@@ -122,6 +122,16 @@ legislation of either kind.
 
 ## Annual update workflow (de2026 → de2027)
 
+Status (#488, 2026-11-29): steps 1–2 are done — `de2027.ts` exists with the
+officially published 2027 values (SVBezGrV 2027, Ø Zusatzbeitrag, RV rate)
+and carries 2026 law, with dated TODOs, for everything still draft or
+unpublished (ESt-Reformgesetz 2027, Basiszins, Rentenwert, PNOG Pflege rates).
+Step 3 (the swap) is deliberately deferred to 2027-01-01; see the dated TODO
+in `src/rules/index.ts`, which also lists the direct `de2026Rules` imports
+that must move to `activeRules` in the same change. From 2027 the KV and PV
+contribution ceilings differ, so the year files carry `careCapYear` /
+`careCapMonth` for Pflege next to the KV fields.
+
 1. **Collect external captures first.** Before writing values, record golden
    captures from the official calculators for the new year into
    `src/test/externalGoldenFixtures.ts` (see `docs/validation.md` for the

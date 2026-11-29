@@ -304,6 +304,7 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
     kvFreibetragVersorgungMonthly,
     pvFreigrenzeVersorgungMonthly,
     monthlyKvPvBbg,
+    monthlyPvBbg = monthlyKvPvBbg,
     healthRate,
     careRate,
   } = ctx
@@ -390,7 +391,8 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   // -------------------------------------------------------------------------
   // 6. BBG cap via proportional scaling
   //
-  //    The assessment base for KV and PV is capped at monthlyKvPvBbg (§6 Abs. 7 SGB V).
+  //    The KV assessment base is capped at monthlyKvPvBbg; the PV base at monthlyPvBbg
+  //    (§55 Abs. 2 SGB XI; defaults to the KV ceiling, which it equalled through 2026).
   //    We compute an "uncapped assessment base" for each tax separately (accounting for the
   //    different effective rates per source) and then scale down if it exceeds BBG.
   //
@@ -420,7 +422,7 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   //    If over: scale = monthlyKvPvBbg / aggregate_base
   //    Apply scale to each base, then multiply by the source's own rate.
   //
-  //    Same logic for PV, using the PV aggregate bases.
+  //    Same logic for PV, using the PV aggregate bases and monthlyPvBbg.
   // -------------------------------------------------------------------------
 
   // KV aggregate assessment base (before applying rates)
@@ -441,8 +443,8 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
     statutoryPensionPvBase +
     freiwilligBase
 
-  const pvScale = pvAggregateBase > monthlyKvPvBbg
-    ? monthlyKvPvBbg / pvAggregateBase
+  const pvScale = pvAggregateBase > monthlyPvBbg
+    ? monthlyPvBbg / pvAggregateBase
     : 1
 
   // -------------------------------------------------------------------------

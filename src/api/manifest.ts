@@ -9,6 +9,7 @@ import type { ApiProductManifestEntry } from './apiTypes'
 import type { ApiSuccess, ApiVersion } from './contracts'
 import { API_VERSION, success } from './contracts'
 import { activeRules } from '../rules'
+import { SUPPORTED_RULE_YEARS } from './rules'
 import { PRODUCT_MANIFEST, PRODUCT_IDS } from '../engine/productRegistry'
 import { defaultProfile, defaultAssumptions, DEFAULT_MONTHLY_NETTO_BELASTUNG_EUR } from '../data/defaultScenario'
 
@@ -57,7 +58,7 @@ export function getManifest(): ApiSuccess<ManifestData> {
   const data: ManifestData = {
     apiVersion: API_VERSION,
     activeRuleYear: activeRules.year,
-    supportedRuleYears: [activeRules.year],
+    supportedRuleYears: [...SUPPORTED_RULE_YEARS],
     products: clonedProducts,
     productIds: clonedProductIds,
     defaultProfile: clonedProfile,
