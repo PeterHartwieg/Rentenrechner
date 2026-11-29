@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "f04efa032077268e1cc67dbb336aacf4b292f949",
-  "baseShaCapturedAt": "2026-11-29T16:17:39.492Z",
+  "baseSha": "af18c075d272fc1a888cf11d8134883aee36b8d2",
+  "baseShaCapturedAt": "2026-11-29T17:26:37.718Z",
   "engineSources": {
-    "digestSha": "d83641cd3574e105",
+    "digestSha": "5892875cf18cdf04",
     "dirty": false,
     "paths": []
   },
@@ -827,5 +827,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#486: retirement income tax now deducts basic KV/PV as Sonderausgaben (§10 Abs. 1 Nr. 3 a/b EStG); issue states the previous retirement-tax values were wrong\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#486 review: household KV/PV deduction computed independently per side (BBG), signed tax deltas, pension-type routing, payout-year lump-sum KV/PV deduction (§10 Abs. 1 Nr. 3, §11 Abs. 2, §34 Abs. 1 Satz 3 EStG)\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
