@@ -678,7 +678,44 @@ export function settleTransferEvents(params: {
       : into
   }
 
-  return years.length === 0 ? new Map() : solve(0, [...eventsOfYear[0]], new Map())
+  if (years.length === 0) return new Map()
+  const settled = solve(0, [...eventsOfYear[0]], new Map())
+
+  // Final-ledger repair (Sol-r9-1). A source's capital can depend on events
+  // settled AFTER its own debits: an insurance surrender allocates basis in
+  // the source's event order, so a later-settled transfer can lower the tax-
+  // adjusted proceeds an earlier debit was funded from. Recheck every source
+  // and year against the COMPLETED ledger and cut the most recently settled
+  // debits by any deficit. Cuts only lower credits, so the loop is monotone
+  // and stops at a ledger where no source pays out more than it holds.
+  const maxPasses = events.length * 4 + 4
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let changed = false
+    for (const year of years) {
+      const debitsBySource = new Map<string, TransferEvent[]>()
+      for (const event of settled.keys()) {
+        if (yearOf(event) !== year) continue
+        const list = debitsBySource.get(event.sourceInstanceId) ?? []
+        list.push(event)
+        debitsBySource.set(event.sourceInstanceId, list)
+      }
+      for (const [sourceId, debits] of debitsBySource) {
+        const available = capitalAvailableAtYearStart(sourceId, year, settled)
+        if (available === undefined) continue
+        let deficit = debits.reduce((sum, event) => sum + settled.get(event)!, 0) - Math.max(0, available)
+        if (deficit <= 1e-6) continue
+        for (let i = debits.length - 1; i >= 0 && deficit > 1e-9; i--) {
+          const amount = settled.get(debits[i])!
+          const cut = Math.min(amount, deficit)
+          settled.set(debits[i], amount - cut)
+          deficit -= cut
+        }
+        changed = true
+      }
+    }
+    if (!changed) break
+  }
+  return settled
 }
 
 /** Trial completions the settlement search may spend per call (`settleTransferEvents`). */

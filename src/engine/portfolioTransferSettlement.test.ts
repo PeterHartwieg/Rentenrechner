@@ -902,3 +902,70 @@ describe('transfer settlement — surrender proceeds can fund a same-year debit 
     for (const r of perInstance['versicherung-b']) expect(r.transferSettlements).toHaveLength(6)
   })
 })
+
+describe('transfer settlement — final ledger never credits more than the source holds (Sol-r9-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'surrender_reinvest', year: YEAR, sourceInstanceId: source, targetInstanceId: target,
+    amountEUR, surrenderHaircutPct: 0,
+  })
+  const bToA = ev('versicherung-b', 'versicherung-a', 10_000)
+  const bToC = ev('versicherung-b', 'versicherung-c', 120_000)
+  const cToB = ev('versicherung-c', 'versicherung-b', 80_000)
+  const cToA = ev('versicherung-c', 'versicherung-a', 140_000)
+  const events = [bToA, bToC, cToB, cToA]
+  const touching = (id: string) => events.filter((e) => e.sourceInstanceId === id || e.targetInstanceId === id)
+  const insurance = (instanceId: string, currentValueEUR: number, taxable: boolean): InsuranceInstance => ({
+    ...ws0.baseline.assumptions.insurance[0],
+    instanceId,
+    label: instanceId,
+    status: 'paid_up',
+    currentValueEUR,
+    ...(taxable
+      ? { contractStartYear: 2020, oldContractTaxFreeEligible: false, historicalCostBasisEUR: 50_000 }
+      : { contractStartYear: 2000, oldContractTaxFreeEligible: true }),
+    transferEvents: touching(instanceId),
+  })
+  const base = withBav(ws0, [], { age: 66, retirementAge: 67 })
+  const ws: Workspace = {
+    ...base,
+    baseline: {
+      ...base.baseline,
+      assumptions: {
+        ...base.baseline.assumptions,
+        insurance: [
+          insurance('versicherung-a', 60_000, false),
+          insurance('versicherung-b', 50_000, true),
+          insurance('versicherung-c', 120_000, false),
+        ],
+      },
+    },
+  }
+
+  it('combine mode: C → A is capped at what C actually holds after the final B → C proceeds', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.insurance).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    const settledOf = (r: ProductResult, e: TransferEvent) => r.transferSettlements?.find((s) =>
+      s.sourceInstanceId === e.sourceInstanceId && s.targetInstanceId === e.targetInstanceId &&
+      s.requestedEUR === e.amountEUR)?.settledEUR ?? 0
+    for (const r of perInstance['versicherung-c']) {
+      const debits = settledOf(r, cToB) + settledOf(r, cToA)
+      // C's actual year-start capital: 120 000 opening + B → C proceeds after
+      // B's surrender tax, as the final ledger computes them.
+      const available = r.rows.find((row) => row.year === 1)?.capitalBeforeTransferWithdrawals ?? 0
+      expect(available).toBeGreaterThan(120_000)
+      expect(debits).toBeLessThanOrEqual(available + 1e-6)
+      // C → A takes exactly what remains after C → B (138 900 EUR), not 140 000.
+      expect(settledOf(r, cToA)).toBeCloseTo(available - 80_000, 6)
+      expect(settledOf(r, cToA)).toBeLessThan(140_000 - 1)
+      // The source debit matches what the target is credited: C ends empty, not negative.
+      expect(r.capitalAtRetirement).toBeGreaterThanOrEqual(-1e-6)
+    }
+    // A is credited only what C actually paid (A and C are tax-free: credit = gross).
+    for (const r of perInstance['versicherung-a']) {
+      const c = perInstance['versicherung-c'].find((x) => x.scenarioId === r.scenarioId)!
+      expect(settledOf(r, cToA)).toBeCloseTo(settledOf(c, cToA), 9)
+    }
+  })
+})
