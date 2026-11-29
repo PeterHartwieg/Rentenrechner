@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile, defaultRiesterAssumptions } from '../data/defaultScenario'
 import type { PersonalProfile } from '../domain'
 import { de2026Rules } from '../rules/de2026'
+import { de2027Rules } from '../rules/de2027'
 import { besteuerungsanteilGrv, versorgungsfreibetrag } from '../rules/legalConstants'
 import {
   bavContributionLimitGoldenValues,
@@ -10,6 +11,7 @@ import {
   besteuerungsanteilGoldenValues,
   bmfEinkommensteuerRechner2026GoldenCases,
   capitalGains2026GoldenValues,
+  derivedLimits2027GoldenValues,
   etfExitTaxGoldenCases,
   etfVorabpauschaleGoldenCases,
   incomeTax2026GoldenCases,
@@ -17,6 +19,7 @@ import {
   riester2026GoldenCases,
   retirementTaxGoldenCases,
   socialSecurity2026GoldenValues,
+  socialSecurity2027GoldenValues,
   statutoryPensionGoldenCases,
   validationSources,
   versorgungsfreibetragGoldenValues,
@@ -51,6 +54,8 @@ describe('external golden validation sources', () => {
       ...bmfEinkommensteuerRechner2026GoldenCases.map(c => c.sourceId),
       ...payroll2026GoldenCases.map(c => c.sourceId),
       ...socialSecurity2026GoldenValues.map(c => c.sourceId),
+      ...socialSecurity2027GoldenValues.map(c => c.sourceId),
+      ...derivedLimits2027GoldenValues.map(c => c.sourceId),
       ...capitalGains2026GoldenValues.map(c => c.sourceId),
       ...riester2026GoldenCases.map(c => c.sourceId),
       ...zfaRiesterCalculatorGoldenCases.map(c => c.sourceId),
@@ -125,6 +130,51 @@ describe('external golden: 2026 statutory constants', () => {
 
   it.each(capitalGains2026GoldenValues)('$id', (fixture) => {
     expect(capitalGainsValue(fixture.field)).toBe(fixture.expected)
+  })
+})
+
+// de2027Rules is compiled but not active before 2027-01-01 (#488); these pin
+// its officially published 2027 values directly against the year file.
+describe('external golden: 2027 statutory constants (de2027Rules)', () => {
+  it.each(socialSecurity2027GoldenValues)('$id', (fixture) => {
+    expect(de2027Rules.socialSecurity[fixture.field]).toBe(fixture.expected)
+  })
+
+  it.each(derivedLimits2027GoldenValues)('$id', (fixture) => {
+    const actual = {
+      bavTaxFreeAnnual: de2027Rules.socialSecurity.pensionCapYear * de2027Rules.bav.taxFreePctOfPensionCap,
+      bavSvFreeAnnual:
+        de2027Rules.socialSecurity.pensionCapYear * de2027Rules.bav.socialSecurityFreePctOfPensionCap,
+      basisrenteCapSingle: de2027Rules.basisrente.schicht1CapSingle,
+    }[fixture.kind]
+    expectCloseToGolden(actual, fixture.expected, 1e-9)
+  })
+
+  it('keeps 2026 law for items still draft or unpublished at the 2026-11-29 cut-off', () => {
+    // ESt-Reformgesetz 2027 (draft), Basiszins 2027 (published in January),
+    // Rentenwert 2027 (July ordinance), PNOG Pflege rates (draft), ALV.
+    expect(de2027Rules.incomeTax).toEqual(de2026Rules.incomeTax)
+    expect(de2027Rules.employeeAllowance).toBe(de2026Rules.employeeAllowance)
+    expect(de2027Rules.capitalGains.basiszins).toBe(de2026Rules.capitalGains.basiszins)
+    expect(de2027Rules.socialSecurity.aktuellerRentenwert).toBe(de2026Rules.socialSecurity.aktuellerRentenwert)
+    for (const field of [
+      'careEmployeeBaseRate',
+      'careEmployeeChildlessRate',
+      'careEmployerRate',
+      'careRetirementChildlessRate',
+      'unemploymentEmployeeRate',
+      'unemploymentEmployerRate',
+      'pensionEmployeeRate',
+      'pensionEmployerRate',
+    ] as const) {
+      expect(de2027Rules.socialSecurity[field], field).toBe(de2026Rules.socialSecurity[field])
+    }
+  })
+
+  it('does not put the 2027 KV ceiling on Pflege (§55 Abs. 2 SGB XI)', () => {
+    expect(de2027Rules.socialSecurity.careCapYear).toBeLessThan(de2027Rules.socialSecurity.healthCareCapYear)
+    expect(de2027Rules.socialSecurity.careCapMonth * 12).toBe(de2027Rules.socialSecurity.careCapYear)
+    expect(de2027Rules.socialSecurity.healthAndCareCapMonth * 12).toBe(de2027Rules.socialSecurity.healthCareCapYear)
   })
 })
 

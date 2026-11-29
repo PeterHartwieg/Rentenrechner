@@ -175,6 +175,17 @@ export function MethodePage({ navigate }: Props) {
     activeRules.socialSecurity.pensionCapYear *
     activeRules.bav.socialSecurityFreePctOfPensionCap
 
+  // KV and PV shared one ceiling through 2026; from 2027 the KV-BBG
+  // (§223 Abs. 4 SGB V) sits above the PV-BBG (§55 Abs. 2 SGB XI).
+  const { healthCareCapYear, careCapYear } = activeRules.socialSecurity
+  const healthCareCapRows =
+    healthCareCapYear === careCapYear
+      ? [{ label: 'Beitragsbemessungsgrenze KV/PV', value: healthCareCapYear, basis: '§ 6 Abs. 7 SGB V / § 55 Abs. 2 SGB XI' }]
+      : [
+          { label: 'Beitragsbemessungsgrenze KV', value: healthCareCapYear, basis: '§ 223 Abs. 4 SGB V' },
+          { label: 'Beitragsbemessungsgrenze PV', value: careCapYear, basis: '§ 55 Abs. 2 SGB XI' },
+        ]
+
   return (
     <div className="methode-shell">
       <div className="methode-main">
@@ -501,16 +512,18 @@ export function MethodePage({ navigate }: Props) {
                       <sup className="methode-footnote-ref">[8]</sup>
                     </td>
                   </tr>
-                  <tr>
-                    <td data-label="Wert">Beitragsbemessungsgrenze KV/PV</td>
-                    <td data-label={RULES_YEAR.toString()} className="methode-table-num">
-                      {formatCurrency(activeRules.socialSecurity.healthCareCapYear)} / Jahr
-                    </td>
-                    <td data-label="Grundlage" className="methode-table-note">
-                      § 6 Abs. 7 SGB V / § 55 Abs. 2 SGB XI{' '}
-                      <sup className="methode-footnote-ref">[8]</sup>
-                    </td>
-                  </tr>
+                  {healthCareCapRows.map((row) => (
+                    <tr key={row.label}>
+                      <td data-label="Wert">{row.label}</td>
+                      <td data-label={RULES_YEAR.toString()} className="methode-table-num">
+                        {formatCurrency(row.value)} / Jahr
+                      </td>
+                      <td data-label="Grundlage" className="methode-table-note">
+                        {row.basis}{' '}
+                        <sup className="methode-footnote-ref">[8]</sup>
+                      </td>
+                    </tr>
+                  ))}
                   <tr>
                     <td data-label="Wert">Bezugsgröße West (monatlich)</td>
                     <td data-label={RULES_YEAR.toString()} className="methode-table-num">

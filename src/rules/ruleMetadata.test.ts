@@ -5,6 +5,10 @@ import {
   activeRules,
   activeRulesMetadata,
   canonicalRuleSetSnapshot,
+  de2026Rules,
+  de2026RulesMetadata,
+  de2027Rules,
+  de2027RulesMetadata,
   RULES_YEAR,
   ruleSetFingerprint,
   ruleSetIdentity,
@@ -192,6 +196,27 @@ describe('rule-data catalog exhaustiveness (#376 review round 3)', () => {
   })
 })
 
+describe('compiled year-file metadata (#488)', () => {
+  it.each([
+    [de2026Rules, de2026RulesMetadata],
+    [de2027Rules, de2027RulesMetadata],
+  ] as const)('%#: metadata carries its own year file identity and provenance', (rules, metadata) => {
+    expect(metadata.ruleYear).toBe(rules.year)
+    expect(metadata.ruleSetId).toBe(`de${rules.year}`)
+    expect(Number.isInteger(metadata.revision)).toBe(true)
+    expect(metadata.revision).toBeGreaterThanOrEqual(1)
+    expect(metadata.calculationModel).toBe(TAX_CALCULATION_MODEL)
+    expect(metadata.areas.length).toBeGreaterThan(0)
+  })
+
+  it('starts the 2027 rule set at revision 1 and keeps it distinct from 2026', () => {
+    expect(de2027RulesMetadata.revision).toBe(1)
+    expect(ruleSetFingerprint(de2027Rules, legalRuleData)).not.toBe(
+      ruleSetFingerprint(de2026Rules, legalRuleData),
+    )
+  })
+})
+
 describe('rule-set content identity (#376)', () => {
   it('stamps ruleSetId, ruleYear, revision, and a 16-hex fingerprint', () => {
     expect(activeRuleSetIdentity.ruleSetId).toBe(activeRulesMetadata.ruleSetId)
@@ -307,6 +332,21 @@ describe('rulesMetadataById judges a full stamp (#376 review)', () => {
     expect(rulesMetadataById(stale)).toBeNull()
     const older = { ...activeRuleSetIdentity, revision: activeRuleSetIdentity.revision - 1 }
     expect(rulesMetadataById(older)).toBeNull()
+  })
+
+  it('rejects a stamp produced under a compiled but non-active year file (#488)', () => {
+    // de2026 and de2027 are both compiled; only the active one may resolve.
+    for (const [rules, metadata] of [
+      [de2026Rules, de2026RulesMetadata],
+      [de2027Rules, de2027RulesMetadata],
+    ] as const) {
+      const stamp = ruleSetIdentity(rules, legalRuleData, metadata)
+      if (metadata.ruleSetId === activeRulesMetadata.ruleSetId) {
+        expect(rulesMetadataById(stamp)).toBe(activeRulesMetadata)
+      } else {
+        expect(rulesMetadataById(stamp)).toBeNull()
+      }
+    }
   })
 
   it('rejects a stamp with a tampered fingerprint', () => {
