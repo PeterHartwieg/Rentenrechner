@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "458c54ebd7109a9cdc15817aad0ba984ce44d46e",
-  "baseShaCapturedAt": "2026-11-29T15:15:49.045Z",
+  "baseSha": "f04efa032077268e1cc67dbb336aacf4b292f949",
+  "baseShaCapturedAt": "2026-11-29T16:17:39.492Z",
   "engineSources": {
-    "digestSha": "eb40189ba9111b65",
+    "digestSha": "d83641cd3574e105",
     "dirty": false,
     "paths": []
   },
@@ -827,5 +827,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"merge main (AVD review round 2: indirectSpouseDeductionIncreaseAnnual, AVD saver funding) into #484 (freiwillig-GKV §106 SGB VI subsidy): combined rules identity recaptured; combine-health-statuses stages combine main's AVD/Riester funding changes with this branch's freiwillig-GKV subsidy\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#486: retirement income tax now deducts basic KV/PV as Sonderausgaben (§10 Abs. 1 Nr. 3 a/b EStG); issue states the previous retirement-tax values were wrong\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
