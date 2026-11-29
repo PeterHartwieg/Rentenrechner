@@ -543,7 +543,9 @@ export function settleTransferEvents(params: {
    * Settle the timeline from `yearIndex` on, starting with `remaining` events
    * of that year, into `into` (mutated); returns the completed settlement.
    * Dependency-free events settle in dependency order. At a same-year cycle
-   * break every candidate edge is first scored by a chronological heuristic
+   * break an exact search first looks for an order that funds every
+   * remaining transfer of the year in full (`findFullyFundedOrder`); only if
+   * none exists does the heuristic search run: every candidate edge is first scored by a chronological heuristic
    * completion on a scratch copy (breadth), then the remaining budget
    * completes the most promising candidates recursively (depth) — later cycle
    * breaks of this year AND all later years. The completion with the
@@ -601,6 +603,17 @@ export function settleTransferEvents(params: {
         settleOne(remaining.splice(free, 1)[0], into)
         continue
       }
+      // Exact first: if some order funds every remaining same-year transfer in
+      // full, take it. All-full orders leave identical balances, so later
+      // years are unaffected by which one is chosen (Sol-r5-1).
+      if (search) {
+        const order = findFullyFundedOrder(remaining, into, headroomIn, requestOf, indexOf)
+        if (order) {
+          for (const event of order) settleOne(event, into)
+          remaining.length = 0
+          break
+        }
+      }
       const candidates = cycleBreakCandidates(remaining, (id) => headroomIn(id, into), requestOf)
       if (search && trialsLeft > 0 && candidates.length > 1) {
         const trial = (candidate: number, deep: boolean) => {
@@ -654,6 +667,49 @@ export function settleTransferEvents(params: {
 
 /** Trial completions the settlement search may spend per call (`settleTransferEvents`). */
 const SETTLEMENT_SEARCH_TRIALS = 256
+
+/** Pending-set states the exact fully-funded-order search may visit per cycle break. */
+const FULL_ORDER_SEARCH_STATES = 4096
+
+/**
+ * Exact search for an order that settles every event in `remaining` at its
+ * full request, each funded from capital its source already holds at that
+ * point. When every settled event is full, the ledger is determined by WHICH
+ * events have settled, not their order, so dead pending sets are memoized and
+ * the search is exact up to 2^n states (capped by `FULL_ORDER_SEARCH_STATES`;
+ * beyond the cap the caller falls back to the heuristic search). Events whose
+ * source lies beyond the horizon (`headroom` undefined) are no-ops.
+ */
+function findFullyFundedOrder(
+  remaining: readonly TransferEvent[],
+  into: TransferSettlementMap,
+  headroomIn: (sourceId: string, settled: TransferSettlementMap) => number | undefined,
+  requestOf: (event: TransferEvent) => number,
+  indexOf: ReadonlyMap<TransferEvent, number>,
+): TransferEvent[] | undefined {
+  const dead = new Set<string>()
+  let visited = 0
+  const dfs = (left: TransferEvent[], ledger: Map<TransferEvent, number>): TransferEvent[] | undefined => {
+    if (left.length === 0) return []
+    const key = left.map((event) => indexOf.get(event)).sort((a, b) => a! - b!).join(',')
+    if (dead.has(key)) return undefined
+    visited += 1
+    if (visited > FULL_ORDER_SEARCH_STATES) return undefined
+    for (let i = 0; i < left.length; i++) {
+      const event = left[i]
+      const room = headroomIn(event.sourceInstanceId, ledger)
+      if (room !== undefined && room < requestOf(event) - 1e-9) continue
+      const next = new Map(ledger)
+      if (room !== undefined) next.set(event, requestOf(event))
+      const rest = dfs([...left.slice(0, i), ...left.slice(i + 1)], next)
+      if (rest) return [event, ...rest]
+      if (visited > FULL_ORDER_SEARCH_STATES) return undefined
+    }
+    dead.add(key)
+    return undefined
+  }
+  return dfs([...remaining], new Map(into))
+}
 
 /**
  * Cycle-break candidates in heuristic preference order: a source that can

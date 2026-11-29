@@ -698,3 +698,75 @@ describe('transfer settlement — every cycle-break candidate is scored before d
     for (const r of perInstance['bav-b']) expect(r.transferSettlements).toHaveLength(6)
   })
 })
+
+describe('transfer settlement — a fully funded same-year order is always found (Sol-r5-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const aToB2 = ev('bav-a', 'bav-b', 2_000)
+  const aToB7 = ev('bav-a', 'bav-b', 7_000)
+  const aToC = ev('bav-a', 'bav-c', 6_000)
+  const bToA3 = ev('bav-b', 'bav-a', 3_000)
+  const bToA9 = ev('bav-b', 'bav-a', 9_000)
+  const cToA = ev('bav-c', 'bav-a', 1_000)
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-a', 4_000, [aToB2, aToB7, aToC, bToA3, bToA9, cToA]),
+    paidUpBav(ws0, 'bav-b', 5_000, [aToB2, aToB7, bToA3, bToA9]),
+    paidUpBav(ws0, 'bav-c', 4_000, [aToC, cToA]),
+  ], { age: 66, retirementAge: 67 })
+
+  it('combine mode: all six same-year transfers settle in full in every scenario', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.bav).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-a', 'bav-b', 'bav-c']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(s.requestedEUR, 9)
+      }
+    }
+    for (const r of perInstance['bav-a']) expect(r.transferSettlements).toHaveLength(6)
+  })
+
+  it('pure driver: whenever brute force finds a fully funded order, settlement funds every request', () => {
+    // Deterministic LCG so the sweep is reproducible.
+    let seed = 0x5eed
+    const rand = (n: number) => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+      return seed % n
+    }
+    const ids = ['bav-a', 'bav-b', 'bav-c']
+    const fundable = (events: TransferEvent[], start: Record<string, number>): boolean => {
+      const go = (left: TransferEvent[], bal: Record<string, number>): boolean => left.length === 0 ||
+        left.some((e, i) => bal[e.sourceInstanceId] >= e.amountEUR && go(
+          [...left.slice(0, i), ...left.slice(i + 1)],
+          { ...bal, [e.sourceInstanceId]: bal[e.sourceInstanceId] - e.amountEUR,
+            [e.targetInstanceId]: bal[e.targetInstanceId] + e.amountEUR },
+        ))
+      return go(events, start)
+    }
+    let checked = 0
+    for (let n = 0; n < 1_500; n++) {
+      const start: Record<string, number> = Object.fromEntries(ids.map((id) => [id, rand(9) * 1_000]))
+      const events: TransferEvent[] = Array.from({ length: 3 + rand(4) }, () => {
+        const s = rand(3)
+        const t = (s + 1 + rand(2)) % 3
+        return ev(ids[s], ids[t], (1 + rand(6)) * 1_000)
+      })
+      if (!fundable(events, start)) continue
+      checked += 1
+      const settled = settleTransferEvents({
+        events,
+        rulesYear: YEAR,
+        requestedDebit: (e) => e.amountEUR,
+        capitalAvailableAtYearStart: (id, _year, done) => {
+          let capital = start[id]
+          for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+          return capital
+        },
+      })
+      for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
+    }
+    expect(checked).toBeGreaterThan(200)
+  })
+})
