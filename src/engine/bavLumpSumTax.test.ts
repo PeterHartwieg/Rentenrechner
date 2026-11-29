@@ -193,8 +193,11 @@ describe('afterTaxBavLumpSum — fuenftelregelung regression (#48)', () => {
       de2026Rules.year + (defaultProfile.retirementAge - defaultProfile.age),
       'fuenftelregelung',
     )
-    // Pre-#48 expected value for basis scenario (from simulate.test.ts): 197,753 EUR
-    expect(Math.round(netFuenftel)).toBeCloseTo(197_753, -1)
+    // Pre-#48 expected value for basis scenario (from simulate.test.ts) was 197,753 EUR.
+    // #486: the payout-year §229 KV/PV (12 of 120 spread months) is now deductible
+    // under §10 Abs. 1 Nr. 3 EStG; with no ordinary income it makes the remaining
+    // zvE negative, so §34 Abs. 1 Satz 3 EStG applies (5 × T(zvE / 5)).
+    expect(Math.round(netFuenftel)).toBeCloseTo(201_018, -1)
   })
 })
 

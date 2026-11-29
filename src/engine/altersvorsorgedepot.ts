@@ -28,6 +28,7 @@ import type {
   AltersvorsorgedepotAssumptions,
   AltersvorsorgedepotFundingResult,
   GermanRules,
+  PensionBaselineType,
   PersonalProfile,
   SalaryResult,
 } from '../domain'
@@ -541,6 +542,7 @@ export function afterTaxAvdLumpSum(
   grvBaselineMonthly = 0,
   /** Retiree health status for the §10 Abs. 1 Nr. 3 EStG KV/PV deduction. */
   retirementHealthStatus?: RetirementHealthStatus,
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): number {
   return afterTaxCertifiedPensionLumpSum(
     partialCapital,
@@ -548,7 +550,9 @@ export function afterTaxAvdLumpSum(
     otherAnnualIncome,
     retirementYear,
     grvBaselineMonthly,
-    retirementHealthStatus ? { profile, healthStatus: retirementHealthStatus } : undefined,
+    retirementHealthStatus
+      ? { profile, healthStatus: retirementHealthStatus, pensionBaselineType }
+      : undefined,
   )
 }
 

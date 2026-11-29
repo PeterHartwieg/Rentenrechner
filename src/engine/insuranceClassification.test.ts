@@ -788,3 +788,48 @@ describe('combinePortfolio — mixed vintages, transferred principal, loss floor
     )
   })
 })
+
+describe('combinePortfolio — signed tax when deductible KV/PV outweighs the taxable share (#486)', () => {
+  // Freiwillig GKV: a 1 000 €/month private Leibrente owes full §240 KV/PV
+  // (deductible, §10 Abs. 1 Nr. 3 EStG) while only its Ertragsanteil is taxable,
+  // so adding it lowers the household's income tax.
+  const GRV = 2_500
+  const instances = [
+    makeInsuranceInstance({
+      instanceId: 'pav-leibrente',
+      contractStartYear: 2020,
+      oldContractTaxFreeEligible: false,
+      payoutMode: 'leibrente',
+    }),
+  ]
+  const results = [
+    makeInsuranceResult({
+      instanceId: 'pav-leibrente',
+      grossMonthlyPayout: 1_000,
+      capitalAtRetirement: 300_000,
+      totalProductContributions: 250_000,
+      totalContributionsBeforeFees: 250_000,
+    }),
+  ]
+  const ctx = makeCombineContext(GRV, { retirementHealthStatus: 'freiwillig_gkv' })
+  const combined = combinePortfolio(makeInsuranceWorkspace(instances), results, ctx)
+  const statutoryOnly = combinePortfolio(makeInsuranceWorkspace([]), [], ctx)
+
+  it('aggregate tax falls below the statutory-only tax and the saving reaches the instance', () => {
+    expect(combined.aggregateTax.totalTaxAnnual).toBeLessThan(statutoryOnly.aggregateTax.totalTaxAnnual)
+    const share = combined.byInstance['pav-leibrente']
+    expect(share.taxShareAnnual).toBeCloseTo(
+      combined.aggregateTax.totalTaxAnnual - statutoryOnly.aggregateTax.totalTaxAnnual,
+      9,
+    )
+    expect(share.taxShareAnnual).toBeLessThan(0)
+  })
+
+  it('household net reconciles to gross − actual KV/PV − aggregate tax', () => {
+    const kvPv = combined.aggregateKvPv.totalKvMonthly + combined.aggregateKvPv.totalPvMonthly
+    expect(combined.monthlyNetIncome).toBeCloseTo(
+      GRV + 1_000 - kvPv - combined.aggregateTax.totalTaxAnnual / 12,
+      9,
+    )
+  })
+})

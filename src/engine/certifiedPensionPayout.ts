@@ -1,4 +1,4 @@
-import type { GermanRules, PersonalProfile } from '../domain'
+import type { GermanRules, PensionBaselineType, PersonalProfile } from '../domain'
 import {
   baselineRetirementKvPvDeductibleAnnual,
   calculateMarginalRetirementTax,
@@ -30,6 +30,8 @@ export function netCertifiedPensionPayout(
    *  statutoryPensionAnnual and into the §240 KV/PV freiwillig assessment base. */
   grvBaselineMonthly = 0,
   retirementHealthStatus: RetirementHealthStatus = 'freiwillig_gkv',
+  /** Baseline pension type — KV/PV routing for the §10 Abs. 1 Nr. 3 EStG deduction. */
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): number {
   return calculateMonthlyRetirementPayout({
     rules,
@@ -41,6 +43,7 @@ export function netCertifiedPensionPayout(
     kvPvChannel: 'freiwillig_other',
     profile,
     healthStatus: retirementHealthStatus,
+    pensionBaselineType,
   }).netMonthly
 }
 
@@ -53,6 +56,7 @@ export function netCertifiedPensionPayoutFull(
   retirementYear = rules.year,
   grvBaselineMonthly = 0,
   retirementHealthStatus: RetirementHealthStatus = 'freiwillig_gkv',
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): { netMonthly: number; kvPvMonthly: number } {
   const r = calculateMonthlyRetirementPayout({
     rules,
@@ -64,6 +68,7 @@ export function netCertifiedPensionPayoutFull(
     kvPvChannel: 'freiwillig_other',
     profile,
     healthStatus: retirementHealthStatus,
+    pensionBaselineType,
   })
   return { netMonthly: r.netMonthly, kvPvMonthly: r.kvPvMonthly }
 }
@@ -85,7 +90,11 @@ export function afterTaxCertifiedPensionLumpSum(
    * Retiree health context. When given, the baseline basic KV/PV is deducted
    * on both sides of the marginal comparison (§10 Abs. 1 Nr. 3 a/b EStG).
    */
-  kvPvContext?: { profile: PersonalProfile; healthStatus: RetirementHealthStatus },
+  kvPvContext?: {
+    profile: PersonalProfile
+    healthStatus: RetirementHealthStatus
+    pensionBaselineType?: PensionBaselineType
+  },
 ): number {
   if (partialCapital <= 0) return 0
 
@@ -100,6 +109,7 @@ export function afterTaxCertifiedPensionLumpSum(
             rules,
             retirementYear,
             healthStatus: kvPvContext.healthStatus,
+            pensionBaselineType: kvPvContext.pensionBaselineType,
             grvBaselineMonthly,
             otherMonthlyIncome: otherAnnualIncome / 12,
           })

@@ -30,6 +30,7 @@ import type {
   BasisrenteFundingResult,
   BasisrenteAssumptions,
   GermanRules,
+  PensionBaselineType,
   PersonalProfile,
   SalaryResult,
 } from '../domain'
@@ -154,6 +155,8 @@ export function netBasisrentePayout(
    *  share the §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil channel) and into
    *  the §240 KV/PV BBG headroom for freiwillig versicherte. */
   grvBaselineMonthly = 0,
+  /** Baseline pension type — KV/PV routing for the §10 Abs. 1 Nr. 3 EStG deduction. */
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): number {
   // Basisrente is taxed on the §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil
   // channel (same cohort table as GRV) and is NOT a Versorgungsbezug under
@@ -168,6 +171,7 @@ export function netBasisrentePayout(
     kvPvChannel: 'freiwillig_other',
     profile,
     healthStatus: retirementHealthStatus,
+    pensionBaselineType,
   }).netMonthly
 }
 
@@ -180,6 +184,7 @@ export function netBasisrentePayoutFull(
   retirementYear = rules.year,
   retirementHealthStatus: RetirementHealthStatus = 'freiwillig_gkv',
   grvBaselineMonthly = 0,
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): { netMonthly: number; kvPvMonthly: number } {
   const r = calculateMonthlyRetirementPayout({
     rules,
@@ -191,6 +196,7 @@ export function netBasisrentePayoutFull(
     kvPvChannel: 'freiwillig_other',
     profile,
     healthStatus: retirementHealthStatus,
+    pensionBaselineType,
   })
   return { netMonthly: r.netMonthly, kvPvMonthly: r.kvPvMonthly }
 }

@@ -18,8 +18,11 @@ import { calculateRetirementTax } from './retirementTax'
 import {
   baselineRetirementKvPvDeductibleAnnual,
   calculateMonthlyRetirementPayout,
+  householdRetirementKvPvDeductibleAnnual,
   retirementIncomeBase,
 } from './retirementPayout'
+import { bavLumpSumBreakdown } from './bavPayout'
+import { insuranceLumpSumBreakdown } from './insurancePayout'
 import { combinePortfolio } from './portfolioCombine'
 import { buildCombineContext } from './combineContext'
 import type { Workspace } from '../domain/workspace'
@@ -248,5 +251,102 @@ describe('#486 combine mode deducts the household KV/PV (paired with compare mod
     const combined = combinePortfolio(emptyWorkspace(), [], ctx)
     expect(combined.aggregateTax.vorsorgeaufwendungenKvPv).toBeCloseTo((560 - 175) * 12, 8)
     expect(combined.aggregateTax.totalTaxAnnual).toBe(compare.taxMonthly * 12)
+  })
+})
+
+describe('#486 review: BBG displacement, signed deltas, pension type, payout-year lump sums', () => {
+  const marginal = (input: Partial<Parameters<typeof calculateMonthlyRetirementPayout>[0]>) =>
+    calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: 0, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 0, taxChannel: 'other', kvPvChannel: 'bav_versorgungsbezug',
+      profile: retiree2026, healthStatus: 'kvdr', ...input,
+    })
+
+  it('at the BBG the "with" side deducts only the real household increase', () => {
+    // Freiwillig GKV, GRV 5 500 €/month, fully taxable bAV 1 000 €/month: the
+    // ceiling binds, so the bAV displaces contributions already paid on the GRV.
+    const household = { profile: retiree2026, rules, retirementYear: 2026,
+      healthStatus: 'freiwillig_gkv' as const, grvBaselineMonthly: 5500, otherMonthlyIncome: 0 }
+    const without = householdRetirementKvPvDeductibleAnnual(household)
+    const withBav = householdRetirementKvPvDeductibleAnnual({ ...household, addedBavMonthly: 1000 })
+    const r = marginal({ grvBaselineMonthly: 5500, grossMonthlyPayout: 1000, healthStatus: 'freiwillig_gkv' })
+    // The bAV's allocated cash charge overstates the household increase.
+    expect(withBav - without).toBeLessThan(r.kvPvMonthly * 12)
+    const base = { ...retirementIncomeBase(2026, { grvBaselineMonthly: 5500 }), deductibleKvPvAnnual: without }
+    const expected =
+      calculateRetirementTax({ ...base, otherTaxableAnnual: 12000, deductibleKvPvAnnual: withBav }, rules)
+        .totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(r.marginalTaxAnnual).toBe(expected)
+  })
+
+  it('compare-mode marginal tax is signed when the deduction outweighs the taxable share', () => {
+    // Freiwillig GKV private Leibrente: full §240 KV/PV, Ertragsanteil 17 % taxable at 67.
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: 2500, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 1000, taxableAnnualOverride: 12000 * 0.17,
+      taxChannel: 'private_insurance', privateInsuranceTaxMode: 'ertragsanteil',
+      kvPvChannel: 'freiwillig_other', profile: retiree2026, healthStatus: 'freiwillig_gkv',
+    })
+    expect(r.marginalTaxAnnual).toBeLessThan(0)
+    expect(r.netMonthly).toBeCloseTo(1000 - r.kvPvMonthly - r.marginalTaxAnnual / 12, 10)
+    expect(r.netMonthly).toBeGreaterThan(1000 - r.kvPvMonthly)
+  })
+
+  it.each(['versorgungswerk', 'beamtenpension'] as const)(
+    'baseline deduction follows the %s projection (no GRV §106 subsidy, Versorgungsbezug routing)',
+    (pensionBaselineType) => {
+      const assumptions = { ...grvManual(3000), pensionBaselineType }
+      const pkv = { ...retiree2026, publicHealthInsurance: false, pkvMonthlyPremium: 700, pPVMonthlyPremium: 60 }
+      for (const profile of [retiree2026, pkv]) {
+        const projection = projectStatutoryPension(profile, rules, assumptions, 0, 2026)
+        const helper = baselineRetirementKvPvDeductibleAnnual({
+          profile, rules, retirementYear: 2026, healthStatus: profile.publicHealthInsurance ? 'kvdr' : 'pkv',
+          grvBaselineMonthly: 3000, otherMonthlyIncome: 0, pensionBaselineType,
+        })
+        expect(helper).toBeCloseTo((projection.kvPvMonthly + projection.pkvRetirementMonthlyCost) * 12, 8)
+      }
+      // PKV: 760 €/month premiums, no subsidy → 9 120 €/year.
+      expect(baselineRetirementKvPvDeductibleAnnual({
+        profile: pkv, rules, retirementYear: 2026, healthStatus: 'pkv',
+        grvBaselineMonthly: 3000, otherMonthlyIncome: 0, pensionBaselineType,
+      })).toBeCloseTo(9120, 8)
+    },
+  )
+
+  it('bAV lump sum deducts the payout-year share of the §229 spread', () => {
+    // Fully taxable 120 000 € capital, GRV 2 500 €/month, KVdR.
+    const lump = bavLumpSumBreakdown(120_000, retiree2026, rules, 0, true, 2026, 'voll_versorgungsbezug', 2500)
+    const household = { profile: retiree2026, rules, retirementYear: 2026,
+      healthStatus: 'kvdr' as const, grvBaselineMonthly: 2500, otherMonthlyIncome: 0 }
+    const without = householdRetirementKvPvDeductibleAnnual(household)
+    const withYear = householdRetirementKvPvDeductibleAnnual({ ...household, addedBavMonthly: 1000 })
+    expect(withYear - without).toBeGreaterThan(2000) // ≈ one year of KV/PV on 1 000 €/month
+    const base = {
+      ...retirementIncomeBase(2026, { grvBaselineMonthly: 2500 }),
+      bavIsLumpSum: true, deductibleKvPvAnnual: without,
+    }
+    const expected =
+      calculateRetirementTax({ ...base, bavPensionAnnual: 120_000, deductibleKvPvAnnual: withYear }, rules)
+        .totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(lump.incomeTax).toBe(expected)
+  })
+
+  it('private-insurance lump sum (freiwillig) deducts its one-off KV/PV in the payout year', () => {
+    const lump = insuranceLumpSumBreakdown(100_000, 60_000, 'halbeinkuenfte', rules, 0, 2026, retiree2026, false, 2500)
+    const noDeductionTax =
+      calculateRetirementTax({
+        ...retirementIncomeBase(2026, { grvBaselineMonthly: 2500 }),
+        privateInsuranceTaxMode: 'halbeinkuenfte',
+        privateInsuranceTaxableAnnual: 40_000,
+        deductibleKvPvAnnual: baselineRetirementKvPvDeductibleAnnual({
+          profile: retiree2026, rules, retirementYear: 2026, healthStatus: 'freiwillig_gkv',
+          grvBaselineMonthly: 2500, otherMonthlyIncome: 0,
+        }),
+      }, rules).totalTaxAnnual - grvOnlyTax(2500, baselineRetirementKvPvDeductibleAnnual({
+        profile: retiree2026, rules, retirementYear: 2026, healthStatus: 'freiwillig_gkv',
+        grvBaselineMonthly: 2500, otherMonthlyIncome: 0,
+      })).totalTaxAnnual
+    expect(lump.kvPv).toBeGreaterThan(0)
+    expect(lump.incomeTax).toBeLessThan(noDeductionTax)
   })
 })

@@ -447,6 +447,27 @@ describe('buildVergleichDetailCardData', () => {
     expect(tax.value).toBe(0)
   })
 
+  it('shows a "+ Steuerersparnis" row when deductible KV/PV outweighs the taxable share (#486)', () => {
+    // Signed marginal tax: gross 1 000, KV/PV 150, net 900 → tax −50/month.
+    const result = makeResult({
+      productId: 'versicherung',
+      grossMonthlyPayout: 1000,
+      netMonthlyPayout: 900,
+      kvPvMonthly: 150,
+    })
+    const d = buildVergleichDetailCardData({
+      result,
+      retirementAge: 67,
+      yearsToRetirement: DEFAULT_YEARS_TO_RETIREMENT,
+      assumptions: ASSUMPTIONS,
+    })
+    const rows = d!.sections[2].rows
+    expect(rows.find((r) => r.label === '− Einkommensteuer')).toBeUndefined()
+    const saving = rows.find((r) => r.label === '+ Steuerersparnis')!
+    expect(saving.kind).toBe('add')
+    expect(saving.value).toBeCloseTo(50, 10)
+  })
+
   // -----------------------------------------------------------------------
   // Regression: PR 290 Codex P2 — bAV `includeGrvReduction` mislabels GRV
   // loss as income tax.

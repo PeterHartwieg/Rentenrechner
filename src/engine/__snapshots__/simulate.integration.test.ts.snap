@@ -22,7 +22,7 @@ exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Rieste
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Riester > netMonthlyPayout 1`] = `384.85799522638683`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > afterTaxLumpSum 1`] = `87138.70626679358`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > afterTaxLumpSum 1`] = `89218.11126679358`;
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > capitalAtRetirement 1`] = `235395.12933179256`;
 

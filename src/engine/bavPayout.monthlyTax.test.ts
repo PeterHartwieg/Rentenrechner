@@ -42,13 +42,13 @@ describe.each(ways)('%s monthly payout routing', (durchfuehrungsweg) => {
       grvBaselineMonthly: 2000, otherMonthlyIncome: 0,
     })
     const base = retirementIncomeBase(2027, { grvBaselineMonthly: 2000, deductibleKvPvAnnual: baselineKvPv })
-    // The marginal tax is floored at 0: when the payout's deductible KV/PV
-    // exceeds its taxable share (§40b Ertragsanteil), the delta is negative.
-    const expectedTax = Math.max(0, calculateRetirementTax({
+    // Signed: when the payout's deductible KV/PV exceeds its taxable share
+    // (§40b Ertragsanteil), the delta is negative — the payout saves tax.
+    const expectedTax = calculateRetirementTax({
       ...base, bavPensionAnnual: isEmployer ? taxable : 0,
       otherTaxableAnnual: isEmployer ? 0 : taxable,
       deductibleKvPvAnnual: baselineKvPv + result.kvPvMonthly * 12,
-    }, de2026Rules).totalTaxAnnual - calculateRetirementTax(base, de2026Rules).totalTaxAnnual)
+    }, de2026Rules).totalTaxAnnual - calculateRetirementTax(base, de2026Rules).totalTaxAnnual
     expect(result.netMonthly + result.kvPvMonthly + expectedTax / 12).toBeCloseTo(1000, 10)
     const fundedKv = netBavPayoutFull(1000, profile, de2026Rules, 0, true, 2027, 2000).kvPvMonthly
     expect(result.kvPvMonthly).toBe(fundedKv)

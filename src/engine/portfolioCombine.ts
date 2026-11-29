@@ -492,8 +492,7 @@ function instanceMarginalTax(
   rules: GermanRules,
   totalTaxFull: number,
   filingStatus: 'single' | 'married',
-  /** This line's monthly KV/PV share — dropped from the §10 Abs. 1 Nr. 3 EStG deduction. */
-  lineKvPvMonthly: number,
+  ctx: CombineContext,
 ): number {
   // Build an "aggregate minus this line" components view and re-call the tax
   // pipeline. This is ~N tax calls in the worst case (one per instance) — for
@@ -530,15 +529,46 @@ function instanceMarginalTax(
     statutoryPensionAnnual,
     otherTaxableAnnual,
     privateInsuranceContributions: insuranceContributions,
-    // Without this instance the household also no longer pays (or deducts)
-    // its KV/PV — mirror of the "with" side in calculateMonthlyRetirementPayout.
-    deductibleKvPvAnnual: Math.max(
-      0,
-      (components.deductibleKvPvAnnual ?? 0) - lineKvPvMonthly * 12,
+    // Without this instance the household pays (and deducts) less KV/PV.
+    // Recompute the household contributions with the line removed rather than
+    // subtracting its proportional share: at the BBG the instance displaces
+    // contributions on other sources, so its share overstates the change.
+    deductibleKvPvAnnual: householdDeductibleKvPvAnnual(
+      ctx,
+      aggregate,
+      line.kvPvChannel === 'bav_versorgungsbezug' ? line.monthlyGross : 0,
+      line.kvPvChannel === 'freiwillig_other' ? line.monthlyGross : 0,
     ),
   }
   const reducedTax = calculateRetirementTax(reduced, rules, filingStatus).totalTaxAnnual
-  return Math.max(0, totalTaxFull - reducedTax)
+  // Signed: an instance whose deductible KV/PV exceeds its taxable share
+  // lowers the household tax.
+  return totalTaxFull - reducedTax
+}
+
+/**
+ * Household basic KV/PV (§10 Abs. 1 Nr. 3 a/b EStG) as an annual deduction:
+ * one BBG-capped KV/PV calculation over the aggregate bases, optionally with
+ * one instance's gross removed from its channel, plus the PKV cost net of the
+ * §106 SGB VI Zuschuss.
+ */
+function householdDeductibleKvPvAnnual(
+  ctx: CombineContext,
+  aggregate: AggregateComponentsAndKvPv,
+  removedBavMonthly = 0,
+  removedFreiwilligOtherMonthly = 0,
+): number {
+  const kvPv = calculateProfileRetirementKvPv(ctx.profile, ctx.rules, ctx.retirementYear, {
+    bavMonthlyVersorgungsbezuege: Math.max(0, aggregate.kvPvBavMonthly - removedBavMonthly),
+    otherMonthlyVersorgungsbezuege: aggregate.kvPvOtherVersorgungMonthly,
+    monthlyStatutoryPension: aggregate.kvPvStatutoryMonthly,
+    freiwilligOtherMonthlyIncome: Math.max(
+      0,
+      aggregate.kvPvFreiwilligOtherMonthly - removedFreiwilligOtherMonthly,
+    ),
+    isFreiwilligVersichert: aggregate.isFreiwilligVersichert,
+  })
+  return (kvPv.totalKvMonthly + kvPv.totalPvMonthly + ctx.pkvRetirementMonthlyCost) * 12
 }
 
 // ---------------------------------------------------------------------------
@@ -706,7 +736,7 @@ export function combinePortfolio(
       ctx.rules,
       aggregateTax.totalTaxAnnual,
       filingStatus,
-      kvPvByInstance[line.instanceId] ?? 0,
+      ctx,
     )
     marginalTaxByInstance[line.instanceId] = m
     sumMarginals += m
@@ -715,14 +745,30 @@ export function combinePortfolio(
   // Portfolio's share of aggregate tax = aggTax - statutoryTax (statutory is
   // accounted for separately above). Allocate this to instances by marginal-delta
   // proportions; falls back to gross when sumMarginals is 0 (e.g. all-ETF).
-  const portfolioTaxAnnual = Math.max(0, aggregateTax.totalTaxAnnual - statutoryTaxAnnual)
+  // Signed: when instances' deductible KV/PV outweighs their taxable share the
+  // household pays less tax than on the statutory pension alone.
+  const portfolioTaxAnnual = aggregateTax.totalTaxAnnual - statutoryTaxAnnual
+  const allMarginalsNonNegative = lines.every(
+    (l) => (marginalTaxByInstance[l.instanceId] ?? 0) >= 0,
+  )
+  const sumAbsMarginals = lines.reduce(
+    (s, l) => s + Math.abs(marginalTaxByInstance[l.instanceId] ?? 0),
+    0,
+  )
   const totalGross = lines.reduce((s, l) => s + l.monthlyGross * 12, 0)
 
   const taxByInstance: Record<string, number> = {}
   for (const line of lines) {
-    if (sumMarginals > 0) {
+    if (allMarginalsNonNegative && sumMarginals > 0) {
       taxByInstance[line.instanceId] =
         portfolioTaxAnnual * (marginalTaxByInstance[line.instanceId] / sumMarginals)
+    } else if (sumAbsMarginals > 0) {
+      // Mixed signs (some instances save tax): each instance keeps its own
+      // signed marginal and the interaction residual is spread by magnitude,
+      // so the allocations still sum to the portfolio's signed share.
+      const m = marginalTaxByInstance[line.instanceId]
+      taxByInstance[line.instanceId] =
+        m + (portfolioTaxAnnual - sumMarginals) * (Math.abs(m) / sumAbsMarginals)
     } else if (totalGross > 0) {
       // No marginal tax (all sources are tax-free or below Grundfreibetrag); split
       // any remaining (should be ≈0) by gross.

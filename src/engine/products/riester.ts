@@ -146,6 +146,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
         payoutYear,
         ctx.grvGrossMonthlyPension,
         ctx.retirementHealthStatus,
+        ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
       )
       return {
         afterTaxLumpSum: partialPct > 0
@@ -157,6 +158,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
               payoutYear,
               ctx.grvGrossMonthlyPension,
               ctx.retirementHealthStatus,
+              ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
             )
           : null,
         grossMonthlyPayout,

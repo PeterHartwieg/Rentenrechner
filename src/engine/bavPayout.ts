@@ -3,19 +3,23 @@ import type {
   BavDurchfuehrungsweg,
   BavLumpSumTaxMode,
   GermanRules,
+  PensionBaselineType,
   PersonalProfile,
+  RetirementIncomeComponents,
 } from '../domain'
 import { legalConstants } from '../rules/legalConstants'
 import { classifyInsuranceMonthlyIncome } from './insurancePayout'
 import type { LumpSumDeductionBreakdown } from './lumpSumBreakdown'
 import {
-  baselineRetirementKvPvDeductibleAnnual,
   calculateMarginalRetirementTax,
   calculateMonthlyRetirementPayout,
   calculateProfileRetirementKvPv,
   healthStatusFromKvdrFlag,
+  householdRetirementKvPvDeductibleAnnual,
   retirementIncomeBase,
 } from './retirementPayout'
+import { calculateRetirementTax } from './retirementTax'
+import { calculateIncomeTax2026, calculateSolidarityTax } from './tax'
 
 /** Monthly tax classification shared by compare and combine; KV/PV stays §229.
  * §22 Nr. 5 Satz 1: §3 Nr. 63 funded insurance pensions are fully taxable.
@@ -98,6 +102,7 @@ export function afterTaxBavLumpSum(
   retirementYear = rules.year,
   taxMode: BavLumpSumTaxMode = 'fuenftelregelung',
   grvBaselineMonthly = 0,
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): number {
   return bavLumpSumBreakdown(
     lumpSum,
@@ -108,6 +113,7 @@ export function afterTaxBavLumpSum(
     retirementYear,
     taxMode,
     grvBaselineMonthly,
+    pensionBaselineType,
   ).net
 }
 
@@ -121,39 +127,75 @@ export function bavLumpSumBreakdown(
   taxMode: BavLumpSumTaxMode = 'fuenftelregelung',
   /** Gross GRV monthly pension. Stacked into both income-tax and KV/PV bases. */
   grvBaselineMonthly = 0,
+  /** Baseline pension type — KV/PV routing for the §10 Abs. 1 Nr. 3 EStG deduction. */
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): LumpSumDeductionBreakdown {
   if (lumpSum <= 0) return { net: 0, incomeTax: 0, kvPv: 0 }
 
-  let incomeTax: number
+  const spreadingMonths = legalConstants.bav.versorgungsbezugSpreadingMonths
+  const monthlyBase = lumpSum / spreadingMonths
 
-  // §10 Abs. 1 Nr. 3 a/b EStG: the baseline basic KV/PV is deductible on both
-  // sides of the marginal comparison. The lump sum's own §229 KV/PV is spread
-  // over 120 months and is not deducted here (conservative simplification).
-  const deductibleKvPvAnnual = baselineRetirementKvPvDeductibleAnnual({
+  // §10 Abs. 1 Nr. 3 a/b with §11 Abs. 2 EStG: the household's basic KV/PV
+  // paid in the payout year is deductible. Without the lump sum that is the
+  // baseline; with it, the first twelve months of the §229 SGB V 1/120 spread
+  // join the same BBG-capped calculation. Later years' contributions stay out
+  // of the payout-year tax base.
+  const householdInput = {
     profile,
     rules,
     retirementYear,
     healthStatus: healthStatusFromKvdrFlag(profile, kvdrMember),
     grvBaselineMonthly,
     otherMonthlyIncome: otherAnnualIncome / 12,
+    pensionBaselineType,
+  }
+  const deductibleWithout = householdRetirementKvPvDeductibleAnnual(householdInput)
+  const deductibleWith = householdRetirementKvPvDeductibleAnnual({
+    ...householdInput,
+    addedBavMonthly: profile.publicHealthInsurance ? monthlyBase : 0,
   })
 
+  let incomeTax: number
   if (taxMode === 'pre2005_steuerfrei') {
     incomeTax = 0
   } else if (taxMode === 'fuenftelregelung') {
+    // §34 Abs. 1 EStG: the payout-year deduction lowers the remaining zvE;
+    // tax = T(rest) + 5 × (T(rest + E/5) − T(rest)), compared with T(baseline).
+    // Satz 3: when the remaining zvE is negative (the deduction exceeds the
+    // ordinary income), tax = 5 × T(zvE / 5) on the whole zvE.
     const fuenftel = legalConstants.bav.fuenftelregelungDivisor
-    incomeTax = Math.max(0, fuenftel * calculateMarginalRetirementTax(
+    const baseline = retirementIncomeBase(retirementYear, {
+      grvBaselineMonthly,
+      otherTaxableAnnual: otherAnnualIncome,
+      deductibleKvPvAnnual: deductibleWithout,
+    })
+    const baselineTax = calculateRetirementTax(baseline, rules, 'single').totalTaxAnnual
+    const restBeforeKvPv = calculateRetirementTax(
+      { ...baseline, deductibleKvPvAnnual: 0 },
       rules,
-      retirementIncomeBase(retirementYear, {
-        grvBaselineMonthly,
-        otherTaxableAnnual: otherAnnualIncome,
-        deductibleKvPvAnnual,
-      }),
-      {
+      'single',
+    ).zuVersteuerndesEinkommen
+    const remainingZvE = restBeforeKvPv - deductibleWith
+    if (remainingZvE < 0) {
+      // Whole zvE (all Pauschbeträge and the payout-year deduction) from the
+      // shared pipeline; Soli per fifth, as in the regular branch below.
+      const wholeZvE = calculateRetirementTax(
+        { ...baseline, bavPensionAnnual: lumpSum, bavIsLumpSum: true, deductibleKvPvAnnual: deductibleWith },
+        rules,
+        'single',
+      ).zuVersteuerndesEinkommen
+      const fifthIncomeTax = calculateIncomeTax2026(wholeZvE / fuenftel, rules)
+      const fifthTax = fifthIncomeTax + calculateSolidarityTax(fifthIncomeTax, rules, 'single')
+      incomeTax = Math.max(0, fuenftel * fifthTax - baselineTax)
+    } else {
+      const rest: RetirementIncomeComponents = { ...baseline, deductibleKvPvAnnual: deductibleWith }
+      const restTax = calculateRetirementTax(rest, rules, 'single').totalTaxAnnual
+      const fifthTax = calculateMarginalRetirementTax(rules, rest, {
         bavPensionAnnual: lumpSum / fuenftel,
         bavIsLumpSum: true,
-      },
-    ))
+      })
+      incomeTax = Math.max(0, restTax - baselineTax + fuenftel * fifthTax)
+    }
   } else {
     // Preserve the existing routing for §22 Nr. 5 full-rate bAV lump sums:
     // user-entered other income is treated as bavPensionAnnual context, while GRV
@@ -167,12 +209,13 @@ export function bavLumpSumBreakdown(
         privateInsuranceTaxableAnnual: 0,
         privateInsuranceTaxMode: 'abgeltungsteuer',
         otherTaxableAnnual: 0,
-        deductibleKvPvAnnual,
+        deductibleKvPvAnnual: deductibleWithout,
         retirementYear,
       },
       {
         bavPensionAnnual: lumpSum,
         bavIsLumpSum: true,
+        deductibleKvPvAnnual: deductibleWith - deductibleWithout,
       },
     ))
   }
@@ -181,8 +224,6 @@ export function bavLumpSumBreakdown(
     return { net: Math.max(0, lumpSum - incomeTax), incomeTax, kvPv: 0 }
   }
 
-  const spreadingMonths = legalConstants.bav.versorgungsbezugSpreadingMonths
-  const monthlyBase = lumpSum / spreadingMonths
   const monthlyOtherIncome = otherAnnualIncome / 12
 
   const kvPv = calculateProfileRetirementKvPv(
@@ -224,9 +265,10 @@ export function netBavPayout(
    *  statutoryPensionAnnual (Besteuerungsanteil applied) and into KV/PV. */
   grvBaselineMonthly = 0,
   taxContext: BavMonthlyTaxContext = defaultMonthlyTaxContext,
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): number {
   return netBavPayoutFull(grossMonthlyPayout, profile, rules, otherMonthlyIncome,
-    kvdrMember, retirementYear, grvBaselineMonthly, taxContext).netMonthly
+    kvdrMember, retirementYear, grvBaselineMonthly, taxContext, pensionBaselineType).netMonthly
 }
 
 /** Like netBavPayout but returns both netMonthly and kvPvMonthly. Used by the product
@@ -240,6 +282,8 @@ export function netBavPayoutFull(
   retirementYear = rules.year,
   grvBaselineMonthly = 0,
   taxContext: BavMonthlyTaxContext = defaultMonthlyTaxContext,
+  /** Baseline pension type — KV/PV routing for the §10 Abs. 1 Nr. 3 EStG deduction. */
+  pensionBaselineType: PensionBaselineType = 'grv',
 ): { netMonthly: number; kvPvMonthly: number } {
   const classification = classifyBavMonthlyIncome({
     ...taxContext, grossMonthlyPayout, retirementAge: profile.retirementAge,
@@ -255,6 +299,7 @@ export function netBavPayoutFull(
     kvPvChannel: 'bav_versorgungsbezug',
     profile,
     healthStatus: kvdrMember ? 'kvdr' : 'freiwillig_gkv',
+    pensionBaselineType,
   })
   return { netMonthly: r.netMonthly, kvPvMonthly: r.kvPvMonthly }
 }

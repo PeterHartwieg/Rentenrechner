@@ -134,13 +134,19 @@ compute KV/PV first:
 - `projectStatutoryPension` (`grv.ts`): the pension's own KV/PV (KVdR half
   rate, or freiwillig §240 net of the §106 SGB VI Zuschuss) plus the PKV
   premium net of the same Zuschuss.
-- `calculateMonthlyRetirementPayout`: baseline KV/PV from
-  `baselineRetirementKvPvDeductibleAnnual` on both sides of the marginal
-  comparison, plus the payout's own KV/PV on the "with" side.
-- Lump-sum helpers: baseline KV/PV on both sides only.
+- `calculateMonthlyRetirementPayout`: household KV/PV from
+  `householdRetirementKvPvDeductibleAnnual`, computed independently without
+  and with the payout (BBG displacement is not double-counted), routed by
+  `pensionBaselineType`. The marginal tax is signed.
+- Lump-sum helpers: baseline KV/PV plus the KV/PV paid in the payout year
+  (12 months of the bAV §229 spread; the one-off pAV KV/PV for freiwillig
+  versicherte). Fünftelregelung with a negative remaining zvE uses §34 Abs. 1
+  Satz 3 EStG.
 - `combinePortfolio`: aggregate household KV/PV plus PKV cost; the statutory
   pension's standalone tax uses its standalone KV/PV (matching compare mode);
-  each instance's marginal "without" side drops its own KV/PV share.
+  each instance's "without" side recomputes household KV/PV with the instance
+  removed. Signed instance tax shares; mixed signs keep each instance's own
+  marginal and spread the residual by magnitude.
 
 Reproduction (single, childless, KVdR, Zusatzbeitrag 2.9 %, €24,000 GRV, 2026
 cohort): KV/PV €259/month, ESt €1,576 → €829/year, net €1,609.67 →

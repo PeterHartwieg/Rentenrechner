@@ -219,20 +219,21 @@ describe('default-profile end-to-end snapshot', () => {
 
   // #486: re-pinned when retirement tax began deducting basic KV/PV as
   // Sonderausgaben (§10 Abs. 1 Nr. 3 EStG); the issue states the old values were wrong.
+  // bAV lump sums also deduct the payout-year share of their §229 KV/PV.
   it('bAV: capitalAtRetirement, afterTaxLumpSum, netMonthlyPayout per scenario', () => {
     const k = find('bav', 'konservativ')
     expect(Math.round(k.capitalAtRetirement)).toBe(151_776)
-    expect(Math.round(k.afterTaxLumpSum!)).toBe(58_717)
+    expect(Math.round(k.afterTaxLumpSum!)).toBe(59_992)
     expect(Math.round(k.netMonthlyPayout)).toBe(280)
 
     const b = find('bav', 'basis')
     expect(Math.round(b.capitalAtRetirement)).toBe(235_395)
-    expect(Math.round(b.afterTaxLumpSum!)).toBe(87_139)
+    expect(Math.round(b.afterTaxLumpSum!)).toBe(89_218)
     expect(Math.round(b.netMonthlyPayout)).toBe(418)
 
     const o = find('bav', 'optimistisch')
     expect(Math.round(o.capitalAtRetirement)).toBe(376_652)
-    expect(Math.round(o.afterTaxLumpSum!)).toBe(131_292)
+    expect(Math.round(o.afterTaxLumpSum!)).toBe(134_960)
     expect(Math.round(o.netMonthlyPayout)).toBe(648)
   })
 

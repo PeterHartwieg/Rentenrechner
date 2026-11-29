@@ -390,12 +390,18 @@ income. This prevents over-deducting a recurring allowance from a one-time spike
   bears are deducted in full as Sonderausgaben (§10 Abs. 1 Nr. 3 a/b EStG; always deductible,
   beyond the §10 Abs. 4 Höchstbetrag) via `RetirementIncomeComponents.deductibleKvPvAnnual`.
   Callers compute KV/PV first: GKV net of the tax-free §106 SGB VI Zuschuss, PKV premium net
-  of the same Zuschuss. Marginal product-tax comparisons deduct the baseline KV/PV on both
-  sides and the product's own monthly KV/PV on the "with" side. Simplifications: the full PKV
-  premium counts as Basisabsicherung (no Wahlleistungen split, matching the salary
-  Vorsorgepauschale); lump sums deduct only the baseline KV/PV, not their own one-off or
-  §229 1/120-spread KV/PV (slightly conservative); the marginal tax stays floored at 0 when a
-  payout's own KV/PV exceeds its taxable share.
+  of the same Zuschuss (only a GRV pension carries the Zuschuss). Marginal product-tax
+  comparisons compute the household's total KV/PV independently with and without the payout
+  (one BBG-capped calculation each, so displaced contributions at the ceiling are not counted
+  twice); combine mode recomputes the household contributions with each instance removed. The
+  baseline pension is routed by its type (GRV statutory channel; Versorgungswerk and
+  Beamtenpension as §229 Versorgungsbezüge). Lump sums deduct the KV/PV paid in the payout year
+  (§11 Abs. 2 EStG): twelve months of the bAV §229 1/120 spread, or the one-off private-insurance
+  KV/PV for freiwillig versicherte; with the Fünftelregelung a negative remaining zvE follows
+  §34 Abs. 1 Satz 3 EStG (5 × T(zvE / 5)). Monthly and combine-mode tax deltas are signed: a
+  payout whose deductible KV/PV exceeds its taxable share lowers household tax. Simplification:
+  the full PKV premium counts as Basisabsicherung (no Wahlleistungen split, matching the salary
+  Vorsorgepauschale, which also uses the single `pkvMonthlyPremium` input).
 
 ---
 

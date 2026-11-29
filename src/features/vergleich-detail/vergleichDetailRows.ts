@@ -333,10 +333,11 @@ function buildPayoutSection(
       ? bavFunding.estimatedMonthlyGrvReduction
       : 0
   const netForTaxDerivation = result.netMonthlyPayout + grvReductionMonthly
-  const incomeTaxMonthly = Math.max(
-    0,
-    result.grossMonthlyPayout - netForTaxDerivation - kvPvMonthly,
-  )
+  // Signed (#486): the payout's deductible KV/PV (§10 Abs. 1 Nr. 3 EStG) can
+  // exceed its taxable share, so adding it lowers household income tax. That
+  // saving is shown as its own add row so the cascade still reconciles.
+  const incomeTaxMonthly =
+    result.grossMonthlyPayout - netForTaxDerivation - kvPvMonthly
 
   // PR 290 R3 CodeRabbit fix: surface the bAV GRV reduction as its own
   // deduction row BEFORE `= Netto-Rente` so the Im-Alter rows reconcile.
@@ -356,7 +357,10 @@ function buildPayoutSection(
   // side, so the more general "GRV-Reduktion" is the better fit.
   const rows: VergleichDetailRow[] = [
     { label: 'Brutto-Rente', value: result.grossMonthlyPayout, kind: 'add' },
-    { label: getPayoutTaxLabel(result.productId), value: incomeTaxMonthly, kind: 'sub' },
+    // Half-cent threshold keeps float noise on a zero tax as the usual row.
+    incomeTaxMonthly < -0.005 && result.productId !== 'etf'
+      ? { label: '+ Steuerersparnis', value: -incomeTaxMonthly, kind: 'add' }
+      : { label: getPayoutTaxLabel(result.productId), value: Math.max(0, incomeTaxMonthly), kind: 'sub' },
     { label: '− KV / PV', value: kvPvMonthly, kind: 'sub' },
   ]
   if (grvReductionMonthly > 0) {
