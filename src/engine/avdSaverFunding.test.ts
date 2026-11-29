@@ -222,7 +222,11 @@ describe('single regime switch (§ 52 Abs. 50a EStG n.F.)', () => {
     const switched = buildPortfolioFunding(ws, rules).riesterYearlyByInstanceId['riester-partner']
     ws.baseline.assumptions.altersvorsorgedepot = []
     const baseline = buildPortfolioFunding(ws, rules).riesterYearlyByInstanceId['riester-partner']
-    expect(switched[Y2027]).toEqual(baseline[Y2027])
+    // The partner keeps the old-law Zulage and minimum; only the refund comes
+    // from the joint return's single Günstigerprüfung across both regimes.
+    const regime = (row: typeof switched[number]) =>
+      ({ ...row, guenstigerpruefungBenefitAnnual: 0, monthlyNetCost: 0 })
+    expect(regime(switched[Y2027])).toEqual(regime(baseline[Y2027]))
   })
 })
 
@@ -513,5 +517,79 @@ describe('audit wave 2b review round 2: Riester transfer before the product star
     expect(result.rows[0].balance).toBe(0)
     expect(result.rows[0].yearlyFees).toBe(0)
     expect(result.rows[Y2027].balance).toBeGreaterThan(10_000)
+  })
+})
+
+describe('audit wave 2b review round 3', () => {
+  function partnerOf(contract: AltersvorsorgedepotInstance, indirect = false): AltersvorsorgedepotInstance {
+    return {
+      ...contract,
+      ownedBy: 'partner',
+      eligibility: indirect
+        ? { ...contract.eligibility, directlyEligible: false, indirectSpouseEligible: true }
+        : contract.eligibility,
+    }
+  }
+
+  it('an ineligible indirect AV-Depot claim does not block a grandfathered direct spouse (Sol-r2-2)', () => {
+    const ws = makeWorkspace({ ...childless, childBirthYears: [2020] })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 0 }
+    ws.baseline.assumptions.riester = [riester(makeWorkspace(), { monthlyOwnContribution: 150 })]
+    ws.baseline.assumptions.altersvorsorgedepot = [partnerOf(avd(ws, 'avd-spouse', 30), true)]
+    expect(riesterHouseholdInputIssues(ws.baseline)).toEqual([])
+    // Once the direct spouse switches, the indirect claim is real and duplicates.
+    ws.baseline.assumptions.riester[0].reformRegimeElected = true
+    expect(riesterHouseholdInputIssues(ws.baseline).some(issue => issue.startsWith('Altersvorsorgedepot:')))
+      .toBe(true)
+  })
+
+  it('a planned 2028 switch does not unlock the indirect deduction in 2027 (Sol-r2-4)', () => {
+    const ws = makeWorkspace()
+    ws.baseline.partner = { ...childless, grossSalaryYear: 0 }
+    ws.baseline.assumptions.riester = [riester(makeWorkspace(), { monthlyOwnContribution: 150 })]
+    ws.baseline.assumptions.altersvorsorgedepot = [
+      avd(ws, 'avd-self-2028', 150, 2028), partnerOf(avd(ws, 'avd-spouse', 30), true),
+    ]
+    const schedule = buildPortfolioFunding(ws, rules).altersvorsorgedepotYearlyByInstanceId['avd-spouse']
+    // Was a 360 EUR base and a 102 EUR refund in 2027.
+    expect(schedule[Y2027].specialExpenseBaseAnnual).toBe(0)
+    expect(schedule[Y2027].guenstigerpruefungBenefitAnnual).toBe(0)
+    expect(schedule[2028 - rules.year].specialExpenseBaseAnnual).toBeGreaterThan(0)
+  })
+
+  it('allocates the joint refund by considered own payments, not Zulagen (Sol-r2-6)', () => {
+    const ws = makeWorkspace({ ...childless, grossSalaryYear: 75_000, childBirthYears: [2020] })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 35_000 }
+    ws.baseline.assumptions.riester = []
+    const partner = partnerOf(avd(ws, 'avd-partner', 150))
+    partner.eligibility = { ...partner.eligibility, claimsChildAllowance: false }
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-self', 150), partner]
+    const funding = buildPortfolioFunding(ws, rules).altersvorsorgedepotYearlyByInstanceId
+    const self = funding['avd-self'][Y2027]
+    const other = funding['avd-partner'][Y2027]
+    expect(self.childAllowanceAnnual).toBeGreaterThan(0)
+    expect(self.guenstigerpruefungBenefitAnnual).toBeGreaterThan(0)
+    expect(self.guenstigerpruefungBenefitAnnual).toBeCloseTo(other.guenstigerpruefungBenefitAnnual, 8)
+  })
+
+  it('one joint Günstigerprüfung across an old-law and a new-law spouse (Sol-r2-3)', () => {
+    const ws = makeWorkspace({ ...childless, grossSalaryYear: 75_000, childBirthYears: [2018, 2020] })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 35_000 }
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-self', 150)]
+    ws.baseline.assumptions.riester = [riester(makeWorkspace(), {
+      instanceId: 'riester-partner', ownedBy: 'partner', monthlyOwnContribution: 150,
+      eligibility: { ...riester(makeWorkspace()).eligibility, claimsChildAllowance: false },
+    })]
+    const funding = buildPortfolioFunding(ws, rules)
+    const joint = funding.riesterFundingContext!.jointTaxableIncome!
+    const avdRow = funding.altersvorsorgedepotYearlyByInstanceId['avd-self'][Y2027]
+    const riesterRow = funding.riesterYearlyByInstanceId['riester-partner'][Y2027]
+    expect(riesterRow.minEigenbeitragAnnual).not.toBe(avdRules.minimumOwnContributionAnnual)
+    const base = avdRow.specialExpenseBaseAnnual + riesterRow.specialExpenseDeductibleAnnual
+    const allowance = avdRow.totalAllowanceAnnual + riesterRow.totalAllowanceAnnual
+    const expected = calculateAllowanceExcessBenefit(
+      calculateSalaryPhaseTaxDelta(rules, joint, base, 'married').taxSavingAnnual, allowance)
+    expect(avdRow.guenstigerpruefungBenefitAnnual + riesterRow.guenstigerpruefungBenefitAnnual)
+      .toBeCloseTo(expected, 8)
   })
 })

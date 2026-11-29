@@ -49,6 +49,7 @@ import {
   maxAvdMonthlyOwnContribution,
 } from './altersvorsorgedepot'
 import {
+  applyJointGuenstigerpruefungAcrossRegimes,
   buildNewLawPools,
   reformSwitchYears,
   riesterResultFromNewLawFunding,
@@ -654,6 +655,11 @@ export function buildPortfolioFunding(
         )
       }
     }
+  }
+  // Joint return with one spouse in each regime: one Günstigerprüfung.
+  for (let yearIndex = 0; yearIndex < riesterYears.length; yearIndex++) {
+    applyJointGuenstigerpruefungAcrossRegimes(rules, jointTaxableIncome, newLawPools, yearIndex,
+      riesterYears[yearIndex].acceptedByInstanceId)
   }
   const currentRiesterYear = riesterYears[0]
   const riesterCapAnnual = Object.values(currentRiesterYear.acceptedByInstanceId)[0]?.portfolioDeductionCapAnnual

@@ -2,7 +2,11 @@ import type { AltersvorsorgedepotFundingResult, GermanRules } from '../domain'
 import type { PortfolioFunding } from '../domain/workspace'
 import { selectPortfolioCareerStarterRecipient } from './portfolioCareerStarter'
 import { calculateRiesterHouseholdFunding } from './riesterHousehold'
-import { buildNewLawPools, riesterResultFromNewLawFunding } from './avdSaverFunding'
+import {
+  applyJointGuenstigerpruefungAcrossRegimes,
+  buildNewLawPools,
+  riesterResultFromNewLawFunding,
+} from './avdSaverFunding'
 
 /**
  * Recompute only contribution-dependent funding, retaining prepared payroll.
@@ -66,6 +70,7 @@ export function evaluateRiesterTopUp(
         pooledOwnAnnual > 0 ? funding.annualOwnContribution / pooledOwnAnnual : 0, riester[instanceId])
     }
   }
+  applyJointGuenstigerpruefungAcrossRegimes(rules, context.jointTaxableIncome, pools, 0, riester)
   return { riester, avd }
 }
 
@@ -92,6 +97,23 @@ export function riesterTopUpHeadroomAnnual(
   const switchYear = context.switchYears[owner]
   const newLaw = switchYear !== undefined && switchYear <= rules.year + yearIndex
   const aggregateWithTopUp = (additionalOwnAnnual: number): number => {
+    if (newLaw) {
+      // The new-law § 10a base and the Zulage belong to the saver's whole pool,
+      // whose rows allocate them differently (Zulage recipients vs. deduction
+      // shares). Compare the pool's inflow with its deduction base.
+      const evaluated = evaluateRiesterTopUp(context, rules, targetId, additionalOwnAnnual / 12, { yearIndex })
+      const riesterRows = context.entries.filter(entry => (entry.ownedBy ?? 'self') === owner &&
+        (entry.instanceId === targetId || (evaluated.riester[entry.instanceId].portfolioTaxBenefitShare ?? 0) > 0))
+      const avdRows = context.heldAvd.filter(contract => (contract.ownedBy ?? 'self') === owner)
+        .map(contract => evaluated.avd[contract.instanceId])
+        .filter(row => row !== undefined && row.specialExpenseBaseAnnual > 0)
+      const requested = riesterRows.reduce((sum, entry) => sum + entry.contract.monthlyOwnContribution * 12 +
+        (entry.instanceId === targetId ? additionalOwnAnnual : 0) + evaluated.riester[entry.instanceId].totalAllowanceAnnual, 0) +
+        avdRows.reduce((sum, row) => sum + row.annualOwnContribution + row.totalAllowanceAnnual, 0)
+      const considered = riesterRows.reduce((sum, entry) => sum + evaluated.riester[entry.instanceId].specialExpenseDeductibleAnnual, 0) +
+        avdRows.reduce((sum, row) => sum + row.specialExpenseBaseAnnual, 0)
+      return requested - considered
+    }
     const funding = evaluateRiesterTopUp(context, rules, targetId, additionalOwnAnnual / 12,
       { includeAvdFunding: false, yearIndex }).riester
     const owned = context.entries.filter(entry => (entry.ownedBy ?? 'self') === owner &&

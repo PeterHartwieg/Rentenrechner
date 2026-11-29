@@ -172,6 +172,26 @@ describe('makeRiesterTopUpCandidate — visible candidate behavior', () => {
     expect(makeRiesterTopUpCandidate(buildGeneratorContext(ws, 100))).toBeNull()
   })
 
+  it('sizes switch-year headroom over the whole pool, AV-Depot rows included (Sol-r2-1)', () => {
+    const ws = buildBerndWorkspace()
+    Object.assign(ws.baseline.profile, { age: 35, retirementAge: 67, grossSalaryYear: 75_000, taxClass: 1, childBirthYears: [] })
+    const a = ws.baseline.assumptions
+    a.bav = []; a.etf = []; a.insurance = []; a.basisrente = []
+    injectRiesterInstance(ws, { monthlyOwnContribution: 50, ownedBy: 'self',
+      eligibility: { ...defaultAssumptions.riester.eligibility, directlyEligible: true,
+        indirectSpouseEligible: false, careerStarterBonusUsed: true } })
+    const depot = (instanceId: string, monthly: number) => ({ ...structuredClone(defaultAssumptions.altersvorsorgedepot),
+      instanceId, status: 'active' as const, label: instanceId, contractStartYear: 2027, evidenceMap: {},
+      monthlyOwnContribution: monthly, eligibility: { ...defaultAssumptions.altersvorsorgedepot.eligibility,
+        directlyEligible: true, careerStarterBonusUsed: true } })
+    a.altersvorsorgedepot = [depot('avd-40', 40), depot('avd-20', 20)]
+    // Pool own payments 1 320 EUR: 480 EUR/year of room up to 1 800 EUR.
+    const draft = makeRiesterTopUpCandidate(buildGeneratorContext(ws, 100))
+    expect(draft).not.toBeNull()
+    expect(draft!.grossMonthlyEUR).toBeCloseTo(40, 6)
+    expect(draft!.cappedToRemaining).toBe(true)
+  })
+
   it('sizes against salary after the accepted simultaneous Basisrente deduction', () => {
     const ws = buildBerndWorkspace()
     ws.baseline.profile.grossSalaryYear = 60_000
