@@ -297,5 +297,7 @@ export function calculateFreiwilligMarginalKvPvByHeadroom(
     added,
     Math.max(0, rules.socialSecurity.careCapMonth - existingMonthly),
   )
-  return kvBase * healthRate + pvBase * careRate
+  // Shared-cap term plus a PV correction: identical arithmetic to the old
+  // single-ceiling formula while KV and PV caps are equal (through 2026).
+  return kvBase * (healthRate + careRate) + (pvBase - kvBase) * careRate
 }

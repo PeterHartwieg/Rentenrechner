@@ -134,9 +134,12 @@ export function calculatePkv257Subsidy(
 ): number {
   const monthlyHealthBase = Math.min(monthlyGross, rules.socialSecurity.healthAndCareCapMonth)
   const monthlyCareBase = Math.min(monthlyGross, rules.socialSecurity.careCapMonth)
+  // Written as the shared-cap term plus a PV correction, so equal KV/PV caps
+  // (through 2026) reproduce the previous arithmetic bit for bit.
   const maxSubsidy =
-    (rules.socialSecurity.healthGeneralRate / 2) * monthlyHealthBase +
-    rules.socialSecurity.careEmployerRate * monthlyCareBase
+    (rules.socialSecurity.healthGeneralRate / 2 + rules.socialSecurity.careEmployerRate) *
+      monthlyHealthBase +
+    rules.socialSecurity.careEmployerRate * (monthlyCareBase - monthlyHealthBase)
   return Math.min((pkvMonthlyPremium + pPVMonthlyPremium) / 2, maxSubsidy)
 }
 
