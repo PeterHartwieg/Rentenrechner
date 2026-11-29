@@ -49,6 +49,10 @@ function injectRiesterInstance(
     ...overrides,
   }
   ws.baseline.assumptions.riester = [baseRiester]
+  // The Bernd AV-Depot switches the saver to the new law from 2027, where the
+  // top-up is sized. Keep their pooled own payments below the 1 800 EUR § 10a
+  // ceiling so a Riester top-up still earns Zulage and deduction.
+  for (const avd of ws.baseline.assumptions.altersvorsorgedepot) avd.monthlyOwnContribution = 50
   return ws
 }
 
@@ -140,6 +144,32 @@ describe('makeRiesterTopUpCandidate — visible candidate behavior', () => {
     const actual2027 = costIn(after, Y2027) - costIn(context.portfolioFunding, Y2027)
     expect(actual2027).toBeCloseTo(draft.netCashOutEUR, 8)
     expect(actual2027).toBeLessThanOrEqual(budget + 1e-8)
+  })
+
+  it('sizes the switch-year headroom from the new-law pool, not exhausted old-law headroom (Sol-r1-1)', () => {
+    const ws = buildBerndWorkspace()
+    Object.assign(ws.baseline.profile, { age: 35, retirementAge: 67, grossSalaryYear: 75_000, taxClass: 1, childBirthYears: [2020] })
+    const a = ws.baseline.assumptions
+    a.bav = []; a.etf = []; a.insurance = []; a.basisrente = []
+    injectRiesterInstance(ws, { monthlyOwnContribution: 140, ownedBy: 'self',
+      eligibility: { ...defaultAssumptions.riester.eligibility, directlyEligible: true,
+        indirectSpouseEligible: false, careerStarterBonusUsed: true } })
+    a.altersvorsorgedepot = [{ ...structuredClone(defaultAssumptions.altersvorsorgedepot),
+      instanceId: 'avd-2027', status: 'active', label: 'AVD', contractStartYear: 2027, evidenceMap: {},
+      monthlyOwnContribution: 0, eligibility: { ...defaultAssumptions.altersvorsorgedepot.eligibility,
+        directlyEligible: true, careerStarterBonusUsed: true } }]
+    const context = buildGeneratorContext(ws, 100)
+    // The old-law 2026 headroom is exhausted ...
+    expect(context.portfolioFunding.headroom.riester.remainingAnnual).toBe(0)
+    // ... but the 2027 new-law pool still admits 120 EUR/year up to 1 800 EUR.
+    const draft = makeRiesterTopUpCandidate(context)
+    expect(draft).not.toBeNull()
+    expect(draft!.grossMonthlyEUR).toBeCloseTo(10, 6)
+    expect(draft!.cappedToRemaining).toBe(true)
+    expect(draft!.netCashOutEUR).toBeLessThan(10)
+    // With the new-law pool exhausted as well there is no candidate.
+    a.altersvorsorgedepot[0].monthlyOwnContribution = 50
+    expect(makeRiesterTopUpCandidate(buildGeneratorContext(ws, 100))).toBeNull()
   })
 
   it('sizes against salary after the accepted simultaneous Basisrente deduction', () => {

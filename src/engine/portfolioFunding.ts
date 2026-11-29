@@ -55,7 +55,7 @@ import {
 } from './avdSaverFunding'
 import { calculateRiesterFunding } from './riester'
 import { selectPortfolioCareerStarterRecipient } from './portfolioCareerStarter'
-import { evaluateRiesterTopUp } from './portfolioRiesterTopUp'
+import { riesterTopUpHeadroomAnnual } from './portfolioRiesterTopUp'
 import { calculateRiesterHouseholdFunding } from './riesterHousehold'
 import { stripInstanceCommonKeys } from './portfolioProjection'
 import { calculateSalaryPhaseTaxDelta } from './salaryPhaseFunding'
@@ -521,6 +521,11 @@ export function buildPortfolioFunding(
   const switchYears = reformSwitchYears(wsa.altersvorsorgedepot, wsa.riester, rules)
   const salaryForOwner = (owner: 'self' | 'partner'): SalaryResult =>
     owner === 'partner' && partnerSalary ? partnerSalary : salaryAfterBasisrenteDeduction
+  // Joint assessment: one § 10a Günstigerprüfung on the joint return, for the
+  // old-law Riester pools and the new-law pools alike.
+  const jointTaxableIncome = (workspace.baseline.riesterJointAssessment ?? jointAssessment)
+    ? salaryAfterBasisrenteDeduction.taxableIncomeForDeductions ?? salaryAfterBasisrenteDeduction.taxableIncome
+    : undefined
   const newLawPools = buildNewLawPools({
     rules,
     profile,
@@ -529,6 +534,7 @@ export function buildPortfolioFunding(
     switchYears,
     careerStarterRecipientId: careerStarterBonusRecipientId,
     salaryFor: salaryForOwner,
+    jointTaxableIncome,
     yearIndices: Array.from({ length: accumulationYears }, (_, yearIndex) => yearIndex),
   })
 
@@ -607,9 +613,7 @@ export function buildPortfolioFunding(
       instanceId: instance.instanceId, ownedBy: instance.ownedBy, contract: singleton,
     })),
     people: riesterPeople,
-    jointTaxableIncome: (workspace.baseline.riesterJointAssessment ?? jointAssessment)
-      ? salaryAfterBasisrenteDeduction.taxableIncomeForDeductions ?? salaryAfterBasisrenteDeduction.taxableIncome
-      : undefined,
+    jointTaxableIncome,
   }
   function calculateActiveRiester(entries: typeof activeRiesterSingletons, yearIndex = 0) {
     return calculateRiesterHouseholdFunding(entries.map(({ instance, singleton }) => ({
@@ -714,48 +718,10 @@ export function buildPortfolioFunding(
   // The recommender adds to the first active Riester contract. Find the exact
   // additional own contribution that remains after its allowance changes,
   // using the same aggregate function as the simulation funding pass.
-  let remainingRiesterAnnual = 0
-  if (activeRiesterSingletons.length > 0 && activeRiesterSingletons[0].singleton.fundingEligible !== false &&
-    (activeRiesterSingletons[0].singleton.eligibility.directlyEligible || activeRiesterSingletons[0].singleton.eligibility.indirectSpouseEligible)) {
-    const targetId = activeRiesterSingletons[0].instance.instanceId
-    const aggregateWithTopUp = (additionalOwnAnnual: number): number => {
-      const entries = activeRiesterSingletons.map(({ instance, singleton }) => {
-        const topUpMonthly = instance.instanceId === targetId
-          ? additionalOwnAnnual / 12
-          : 0
-        return {
-          instance,
-          singleton: {
-            ...singleton,
-            monthlyOwnContribution: singleton.monthlyOwnContribution + topUpMonthly,
-          },
-        }
-      })
-      const funding = evaluateRiesterTopUp(riesterFundingContext, rules, targetId, additionalOwnAnnual / 12, { includeAvdFunding: false }).riester
-      const owner = entries.find(e => e.instance.instanceId === targetId)?.instance.ownedBy ?? 'self'
-      const owned = entries.filter(e => (e.instance.ownedBy ?? 'self') === owner && (funding[e.instance.instanceId].portfolioTaxBenefitShare ?? 0) > 0)
-      if (owned.length === 0) return additionalOwnAnnual
-      const requested = owned.reduce((sum, e) => sum + e.singleton.monthlyOwnContribution * 12 + funding[e.instance.instanceId].totalAllowanceAnnual, 0)
-      const considered = owned.reduce((sum, e) => sum + funding[e.instance.instanceId].specialExpenseDeductibleAnnual, 0)
-      return requested - considered
-    }
-
-    const target = activeRiesterSingletons[0].singleton
-    // Below the indirect minimum the feasible interval is disconnected from
-    // zero. Start at the qualifying payment instead of bisecting it away.
-    const qualifyingTopUp = target.eligibility.directlyEligible ? 0 : Math.max(0,
-      rules.riester.indirectEligibilityMinimumAnnual - target.monthlyOwnContribution * 12)
-    let lo = qualifyingTopUp
-    let hi = riesterCapAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual
-    if (aggregateWithTopUp(lo) <= 1e-8) {
-      for (let i = 0; i < 60; i++) {
-        const mid = (lo + hi) / 2
-        if (aggregateWithTopUp(mid) <= 1e-8) lo = mid
-        else hi = mid
-      }
-      remainingRiesterAnnual = lo
-    }
-  }
+  const remainingRiesterAnnual = activeRiesterSingletons.length > 0
+    ? riesterTopUpHeadroomAnnual(riesterFundingContext, rules,
+        activeRiesterSingletons[0].instance.instanceId, riesterCapAnnual)
+    : 0
 
   const altersvorsorgedepotHeadroomByInstanceId = Object.fromEntries(
     activeAvd.map((instance) => {

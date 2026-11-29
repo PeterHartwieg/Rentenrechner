@@ -25,8 +25,10 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
   const riesterClaimants = new Set(entries.filter(r =>
     r.fundingEligible !== false && r.eligibility.claimsChildAllowance !== false &&
     (r.eligibility.directlyEligible || r.eligibility.indirectSpouseEligible)).map(r => r.ownedBy ?? 'self'))
+  // A mittelbar spouse can hold the new-law Kinderzulage too (§ 85 Abs. 1 EStG n.F.).
   const avdClaimants = new Set(scenario.assumptions.altersvorsorgedepot.filter(a =>
-    a.status === 'active' && a.eligibility.directlyEligible && a.eligibility.claimsChildAllowance !== false)
+    a.status === 'active' && a.eligibility.claimsChildAllowance !== false &&
+    (a.eligibility.directlyEligible || a.eligibility.indirectSpouseEligible))
     .map(a => a.ownedBy ?? 'self'))
   const hasChildren = (year: number) => childBirthYearsUnder25InYear(scenario.profile.childBirthYears, year).length > 0
   if (hasChildren(contributionYear) && riesterClaimants.size > 1) {
@@ -35,8 +37,15 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
     new Set([...riesterClaimants, ...avdClaimants]).size > 1) {
     issues.push('Altersvorsorgedepot: Die Kinderzulagen sind beiden Personen zugeordnet (Riester bzw. Altersvorsorgedepot). Bitte nur bei der empfangenden Person aktivieren.')
   }
+  // The direct spouse's claim can rest on an old-law Riester or, from its
+  // first contribution year, on an AV-Depot (the new-law pool then funds the
+  // indirect contract). Years before that keep the legacy prerequisites and
+  // are simply unfunded; they do not block the household result.
+  const directSpouseAvd = (owner: string) => scenario.assumptions.altersvorsorgedepot.some(a =>
+    (a.ownedBy ?? 'self') !== owner && a.status === 'active' && a.eligibility.directlyEligible)
   if (entries.some(r => r.eligibility.indirectSpouseEligible && !r.eligibility.directlyEligible &&
-    !allActive.some(other => (other.ownedBy ?? 'self') !== (r.ownedBy ?? 'self') && other.eligibility.directlyEligible))) {
+    !allActive.some(other => (other.ownedBy ?? 'self') !== (r.ownedBy ?? 'self') && other.eligibility.directlyEligible) &&
+    !directSpouseAvd(r.ownedBy ?? 'self'))) {
     issues.push('Riester: Für die mittelbare Berechtigung fehlen der Vertrag und die Beiträge der unmittelbar berechtigten Person.')
   }
   return issues

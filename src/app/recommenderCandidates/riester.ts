@@ -16,7 +16,11 @@
  */
 
 import { riesterHouseholdInputIssues } from '../../engine/riesterHousehold'
-import { evaluateRiesterTopUp, riesterTopUpYearIndex } from '../../engine/portfolioRiesterTopUp'
+import {
+  evaluateRiesterTopUp,
+  riesterTopUpHeadroomAnnual,
+  riesterTopUpYearIndex,
+} from '../../engine/portfolioRiesterTopUp'
 import {
   type CandidateDraft,
   type GeneratorContext,
@@ -30,13 +34,18 @@ export function makeRiesterTopUpCandidate(g: GeneratorContext): CandidateDraft |
   const target = wsa.riester.find((r) => r.status === 'active')
   if (!target) return null
   if (riesterHouseholdInputIssues(g.workspace.baseline).length > 0) return null
-  const remainingMonthly = g.portfolioFunding.headroom.riester.remainingAnnual / 12
-  if (remainingMonthly <= 0) return null
   const context = g.portfolioFunding.riesterFundingContext
   if (!context) return null
-  // Baseline and top-up are compared within one contribution year of the
+  // Baseline, top-up and headroom are taken from one contribution year of the
   // shared funding schedule, never 2026 Riester rows against 2027 AVD rows.
   const yearIndex = riesterTopUpYearIndex(context, g.rules, target.instanceId, g.yearsToRetirement)
+  // In the sizing year a switched saver is bounded by the new-law pool, so
+  // exhausted old-law headroom does not suppress a valid top-up.
+  const remainingMonthly = (yearIndex === 0
+    ? g.portfolioFunding.headroom.riester.remainingAnnual
+    : riesterTopUpHeadroomAnnual(context, g.rules, target.instanceId,
+        g.portfolioFunding.headroom.riester.capAnnual, yearIndex)) / 12
+  if (remainingMonthly <= 0) return null
   const fundingAt = (additionalMonthly: number) =>
     evaluateRiesterTopUp(context, g.rules, target.instanceId, additionalMonthly, { yearIndex })
   type Funding = ReturnType<typeof fundingAt>

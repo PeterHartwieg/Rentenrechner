@@ -48,6 +48,7 @@ export function evaluateRiesterTopUp(
     careerStarterRecipientId: recipient,
     salaryFor: owner => owner === 'partner' && context.partnerSalary
       ? context.partnerSalary : context.salaryAfterBasisrenteDeduction,
+    jointTaxableIncome: context.jointTaxableIncome,
     yearIndices: [yearIndex],
   })
   const avd: Record<string, AltersvorsorgedepotFundingResult> = {}
@@ -66,6 +67,59 @@ export function evaluateRiesterTopUp(
     }
   }
   return { riester, avd }
+}
+
+/**
+ * Additional own payment (EUR/year) on `targetId` that is still fully
+ * considered for § 10a in contribution year `yearIndex`: beyond it the
+ * owner's requested inflow (own payments plus Zulagen) exceeds the considered
+ * deduction base. Evaluated on the same funding schedule as the simulation,
+ * so a saver who has switched by `yearIndex` is bounded by the new-law pool
+ * (1 800 EUR own contributions), not by the old-law 2 100 EUR ceiling.
+ *
+ * @param capAnnual - Household old-law deduction ceiling; bounds the search.
+ */
+export function riesterTopUpHeadroomAnnual(
+  context: NonNullable<PortfolioFunding['riesterFundingContext']>, rules: GermanRules,
+  targetId: string, capAnnual: number, yearIndex = 0,
+): number {
+  const targetEntry = context.entries.find(entry => entry.instanceId === targetId)
+  if (!targetEntry) return 0
+  const target = targetEntry.contract
+  if (target.fundingEligible === false ||
+    !(target.eligibility.directlyEligible || target.eligibility.indirectSpouseEligible)) return 0
+  const owner = targetEntry.ownedBy ?? 'self'
+  const switchYear = context.switchYears[owner]
+  const newLaw = switchYear !== undefined && switchYear <= rules.year + yearIndex
+  const aggregateWithTopUp = (additionalOwnAnnual: number): number => {
+    const funding = evaluateRiesterTopUp(context, rules, targetId, additionalOwnAnnual / 12,
+      { includeAvdFunding: false, yearIndex }).riester
+    const owned = context.entries.filter(entry => (entry.ownedBy ?? 'self') === owner &&
+      (funding[entry.instanceId].portfolioTaxBenefitShare ?? 0) > 0)
+    if (owned.length === 0) return additionalOwnAnnual
+    const requested = owned.reduce((sum, entry) => sum + entry.contract.monthlyOwnContribution * 12 +
+      (entry.instanceId === targetId ? additionalOwnAnnual : 0) + funding[entry.instanceId].totalAllowanceAnnual, 0)
+    const considered = owned.reduce((sum, entry) => sum + funding[entry.instanceId].specialExpenseDeductibleAnnual, 0)
+    return requested - considered
+  }
+  // Below the indirect minimum the feasible interval is disconnected from
+  // zero. Start at the qualifying payment instead of bisecting it away.
+  const indirectMinimum = newLaw
+    ? rules.altersvorsorgedepot.minimumOwnContributionAnnual
+    : rules.riester.indirectEligibilityMinimumAnnual
+  const qualifyingTopUp = target.eligibility.directlyEligible ? 0 : Math.max(0,
+    indirectMinimum - target.monthlyOwnContribution * 12)
+  let lo = qualifyingTopUp
+  let hi = Math.max(capAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual,
+    rules.altersvorsorgedepot.specialExpenseOwnContributionCap +
+      rules.altersvorsorgedepot.indirectSpouseDeductionIncreaseAnnual)
+  if (aggregateWithTopUp(lo) > 1e-8) return 0
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2
+    if (aggregateWithTopUp(mid) <= 1e-8) lo = mid
+    else hi = mid
+  }
+  return lo
 }
 
 /**

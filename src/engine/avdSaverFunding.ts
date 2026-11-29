@@ -22,7 +22,13 @@
  *     is subsidised under the new rules. There is no way back.
  *   - Separately, the Zulage goes to at most two contracts per contribution
  *     year (§ 87 Abs. 1, § 89 Abs. 1 Satz 3 EStG): the two with the highest own
- *     contributions. All funded contracts still count for § 10a.
+ *     contributions. All funded contracts still count for § 10a. A mittelbar
+ *     saver's Zulage goes to one contract only (§ 87 Abs. 2 EStG).
+ *
+ * Household level (`buildNewLawPools`): a mittelbar saver's Zulagen follow
+ * the directly eligible spouse's funded payments, and their own payments are
+ * deductible only within the spouse's ceiling raised by 120 EUR (§ 10a Abs. 3
+ * EStG). On a joint return one Günstigerprüfung covers both savers.
  *
  * The AltZertG ceiling (6 840 EUR/year) limits each new contract's own
  * payments only; it is applied per contract before pooling and does not
@@ -46,6 +52,7 @@ import {
   maxAvdMonthlyOwnContribution,
   zeroAvdFunding,
 } from './altersvorsorgedepot'
+import { calculateAllowanceExcessBenefit, calculateSalaryPhaseTaxDelta } from './salaryPhaseFunding'
 
 type Owner = 'self' | 'partner'
 const ownerOf = (instance: { ownedBy?: Owner }): Owner => instance.ownedBy ?? 'self'
@@ -135,11 +142,21 @@ export function newLawPersonEligibility(
  * The Zulage recipients among the funded contracts: the
  * `maxAllowanceRecipientContracts` contracts with the highest own payments in
  * the contribution year (§ 89 Abs. 1 Satz 3 EStG). Input order breaks ties.
+ *
+ * A mittelbar saver claims the Zulage for one contract only (§ 87 Abs. 2
+ * EStG). Without claim data the first funded contract in conclusion order
+ * that meets the minimum own payment is assumed (else the first one).
  */
 function selectAllowanceRecipients<T extends { ownAnnual: number }>(
   funded: readonly T[],
   rules: GermanRules,
+  indirectOnly: boolean,
 ): Set<T> {
+  if (indirectOnly) {
+    const recipient = funded.find(e => e.ownAnnual >= rules.altersvorsorgedepot.minimumOwnContributionAnnual) ??
+      funded[0]
+    return new Set(recipient ? [recipient] : [])
+  }
   return new Set(funded
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => b.entry.ownAnnual - a.entry.ownAnnual || a.index - b.index)
@@ -178,7 +195,9 @@ export function calculateAvdSaverFunding(
     return { contract: c, requestedAnnual, ownAnnual }
   })
   const funded = personEligibility ? accepted.filter(a => a.contract.subsidised) : []
-  const recipients = selectAllowanceRecipients(funded, rules)
+  const recipients = selectAllowanceRecipients(funded, rules,
+    personEligibility !== undefined && !personEligibility.directlyEligible &&
+      personEligibility.indirectSpouseEligible === true)
   const pooledOwnAnnual = funded.reduce((sum, a) => sum + a.ownAnnual, 0)
   const recipientOwnAnnual = [...recipients].reduce((sum, a) => sum + a.ownAnnual, 0)
 
@@ -327,12 +346,19 @@ export interface NewLawPoolInput {
   switchYears: ReformSwitchYears
   careerStarterRecipientId: string | undefined
   salaryFor: (owner: Owner) => SalaryResult
+  /**
+   * Joint-return taxable income when the spouses are assessed jointly: one
+   * Günstigerprüfung then covers both savers' § 10a bases.
+   */
+  jointTaxableIncome?: number
   /** Projection year indices to evaluate (0 = `rules.year`). */
   yearIndices: readonly number[]
 }
 
 export interface NewLawPool {
   owner: Owner
+  /** The saver's claim derives from the directly eligible spouse. */
+  indirect: boolean
   avdIds: string[]
   riesterIds: string[]
   /**
@@ -398,13 +424,16 @@ export function buildNewLawPools(input: NewLawPoolInput): NewLawPool[] {
           subsidised: true,
         })),
       ]
-      const spouseBase = spousePool?.pooledOwnAnnual[i]
+      // A mittelbar saver's Zulagen are computed on the direct spouse's funded
+      // payments. Zero (explicit, or because the spouse stays under the old
+      // law, § 90 Abs. 2 EStG n.F.) means no new-law Zulage.
+      const spouseBase = indirectOnly(owner) ? spousePool?.pooledOwnAnnual[i] ?? 0 : undefined
       const rows = calculateAvdSaverFunding(rules, salary, personEligibility, contracts, {
         profile,
         contributionYear: year,
         isFirstContributionYear: recipient !== undefined &&
           personEligibility?.careerStarterBonusUsed === false && year === firstYearOf(recipient.contract),
-        indirectAllowanceBaseAnnual: spouseBase !== undefined && spouseBase > 0 ? spouseBase : undefined,
+        indirectAllowanceBaseAnnual: spouseBase,
       })
       pooledOwnAnnual.push(personEligibility
         ? contracts.reduce((sum, c) => sum + (c.subsidised ? rows[c.instanceId].annualOwnContribution : 0), 0)
@@ -415,11 +444,81 @@ export function buildNewLawPools(input: NewLawPoolInput): NewLawPool[] {
     })
     pools.push({
       owner,
+      indirect: indirectOnly(owner),
       avdIds: ranked.map(({ contract }) => contract.instanceId),
       riesterIds: switchedRiester.map(r => r.instanceId),
       years,
       pooledOwnAnnual,
     })
   }
+  applyHouseholdDeduction(pools, input)
   return pools
+}
+
+/**
+ * Household § 10a step across the savers' new-law pools, per year:
+ *   - a mittelbar saver's own payments are deductible only within the direct
+ *     spouse's own-contribution ceiling raised by
+ *     `indirectSpouseDeductionIncreaseAnnual` (§ 10a Abs. 3 EStG n.F.); without
+ *     a new-law direct spouse they are not deductible;
+ *   - a mittelbar saver's base is assessed with the direct spouse, and on a
+ *     joint return one Günstigerprüfung covers all bases and Zulagen.
+ * The refund is allocated to the contracts by their deduction base. A single
+ * direct saver without joint assessment is left unchanged.
+ */
+function applyHouseholdDeduction(pools: NewLawPool[], input: NewLawPoolInput): void {
+  const { rules } = input
+  const avdRules = rules.altersvorsorgedepot
+  if (input.jointTaxableIncome === undefined && !pools.some(p => p.indirect)) return
+  const spouseOf = (pool: NewLawPool) =>
+    pools.find(p => p.owner === otherOwner(pool.owner) && !p.indirect)
+  input.yearIndices.forEach((_, i) => {
+    const rowsOf = (pool: NewLawPool) => Object.values(pool.years[i])
+    const sumOf = (pool: NewLawPool, field: 'specialExpenseBaseAnnual' | 'totalAllowanceAnnual') =>
+      rowsOf(pool).reduce((sum, row) => sum + row[field], 0)
+    const ownConsidered = new Map<NewLawPool, number>()
+    for (const pool of pools) {
+      const base = sumOf(pool, 'specialExpenseBaseAnnual')
+      ownConsidered.set(pool, base > 0 ? Math.max(0, base - sumOf(pool, 'totalAllowanceAnnual')) : 0)
+    }
+    for (const pool of pools.filter(p => p.indirect)) {
+      const spouse = spouseOf(pool)
+      const room = spouse
+        ? Math.max(0, avdRules.specialExpenseOwnContributionCap +
+            avdRules.indirectSpouseDeductionIncreaseAnnual - (ownConsidered.get(spouse) ?? 0))
+        : 0
+      const own = Math.min(ownConsidered.get(pool) ?? 0, room)
+      ownConsidered.set(pool, own)
+      const oldBase = sumOf(pool, 'specialExpenseBaseAnnual')
+      const newBase = oldBase > 0 ? own + sumOf(pool, 'totalAllowanceAnnual') : 0
+      for (const row of rowsOf(pool)) {
+        row.specialExpenseBaseAnnual = oldBase > 0 ? row.specialExpenseBaseAnnual * newBase / oldBase : 0
+      }
+    }
+    const groups: { pools: NewLawPool[]; taxableIncome: number; filingStatus: 'single' | 'married' }[] = []
+    if (input.jointTaxableIncome !== undefined) {
+      groups.push({ pools, taxableIncome: input.jointTaxableIncome, filingStatus: 'married' })
+    } else {
+      for (const pool of pools) {
+        if (pool.indirect && spouseOf(pool)) continue
+        const salary = input.salaryFor(pool.owner)
+        groups.push({
+          pools: [pool, ...pools.filter(p => p.indirect && spouseOf(p) === pool)],
+          taxableIncome: salary.taxableIncomeForDeductions ?? salary.taxableIncome,
+          filingStatus: salary.deductionFilingStatus ?? 'single',
+        })
+      }
+    }
+    for (const group of groups) {
+      const rows = group.pools.flatMap(rowsOf)
+      const base = rows.reduce((sum, row) => sum + row.specialExpenseBaseAnnual, 0)
+      const allowance = rows.reduce((sum, row) => sum + row.totalAllowanceAnnual, 0)
+      const { taxSavingAnnual } = calculateSalaryPhaseTaxDelta(rules, group.taxableIncome, base, group.filingStatus)
+      const refund = calculateAllowanceExcessBenefit(taxSavingAnnual, allowance)
+      for (const row of rows) {
+        row.guenstigerpruefungBenefitAnnual = base > 0 ? refund * row.specialExpenseBaseAnnual / base : 0
+        row.monthlyNetCost = Math.max(0, row.monthlyOwnContribution - row.guenstigerpruefungBenefitAnnual / 12)
+      }
+    }
+  })
 }

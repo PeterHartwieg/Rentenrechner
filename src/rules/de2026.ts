@@ -64,6 +64,10 @@ export const de2026Rules: GermanRules = {
     // contracts per contribution year; without a choice, the two with the
     // highest Altersvorsorgebeiträge.
     maxAllowanceRecipientContracts: 2,
+    // § 10a Abs. 3 EStG i.d.F. Altersvorsorgereformgesetz (BGBl. 2026 I Nr. 156):
+    // with an indirectly eligible spouse, the directly eligible spouse's 1 800 EUR
+    // own-contribution ceiling rises by 120 EUR for the spouse's own payments.
+    indirectSpouseDeductionIncreaseAnnual: 120,
     // § 1 Abs. 1 AltZertG: Garantieprodukt guarantee levels (share of contributions + allowances).
     guaranteeLevelPartial: 0.80,
     guaranteeLevelFull: 1.0,

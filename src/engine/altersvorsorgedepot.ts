@@ -103,11 +103,13 @@ export function computeAvdAllowances(
   rules: GermanRules,
   isFirstContributionYear = false,
   /**
-   * Calculation basis of an indirectly eligible spouse's Grundzulage: the
-   * directly eligible spouse's funded own contributions. Defaults to the
-   * saver's own contribution when the direct spouse's base is unknown.
+   * Calculation basis of an indirectly eligible spouse's Zulagen: the
+   * directly eligible spouse's funded own contributions (§ 85 Abs. 1, § 86
+   * EStG n.F.). When unknown (`undefined`, e.g. the compare-mode singleton),
+   * the Grundzulage falls back to the saver's own contribution and no
+   * Kinderzulage is granted to the indirect spouse.
    */
-  indirectAllowanceBaseAnnual = ownContributionAnnual,
+  indirectAllowanceBaseAnnual?: number,
 ): {
   basicAllowanceAnnual: number
   childAllowanceAnnual: number
@@ -121,10 +123,21 @@ export function computeAvdAllowances(
     ? computeBasicAllowance(ownContributionAnnual, rules)
     : 0
 
+  // A mittelbar spouse may hold the Kinderzulage too (§ 85 Abs. 1 EStG n.F.):
+  // their own payment must meet the minimum, the amount follows the directly
+  // eligible spouse's funded contributions.
+  const indirectChildClaim =
+    !eligibility.directlyEligible &&
+    eligibility.indirectSpouseEligible &&
+    indirectAllowanceBaseAnnual !== undefined &&
+    ownContributionAnnual >= avd.minimumOwnContributionAnnual
   const child =
-    eligibility.directlyEligible &&
     eligibility.claimsChildAllowance !== false
-      ? computeChildAllowance(ownContributionAnnual, eligibility.eligibleChildren, rules)
+      ? eligibility.directlyEligible
+        ? computeChildAllowance(ownContributionAnnual, eligibility.eligibleChildren, rules)
+        : indirectChildClaim
+          ? computeChildAllowance(indirectAllowanceBaseAnnual ?? 0, eligibility.eligibleChildren, rules)
+          : 0
       : 0
 
   // Career-starter bonus: one-time, only in first contribution year, age ≤ careerStarterMaxAge.
@@ -137,13 +150,13 @@ export function computeAvdAllowances(
       ? avd.careerStarterBonus
       : 0
 
-  // Indirect spouse gets a separate capped basic allowance (does NOT get child
-  // allowance). The spouse's own minimum payment gates it; the amount follows
-  // the directly eligible spouse's funded contributions.
+  // Indirect spouse gets a separate capped basic allowance. The spouse's own
+  // minimum payment gates it; the amount follows the directly eligible
+  // spouse's funded contributions.
   const indirectSpouse =
     eligibility.indirectSpouseEligible &&
     ownContributionAnnual >= avd.minimumOwnContributionAnnual
-      ? Math.min(computeBasicAllowance(indirectAllowanceBaseAnnual, rules), avd.indirectSpouseBasicAllowanceMax)
+      ? Math.min(computeBasicAllowance(indirectAllowanceBaseAnnual ?? ownContributionAnnual, rules), avd.indirectSpouseBasicAllowanceMax)
       : 0
 
   const total = basic + child + careerStarter + indirectSpouse

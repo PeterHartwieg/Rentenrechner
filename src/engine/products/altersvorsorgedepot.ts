@@ -107,6 +107,16 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
     avd.riesterTransferCapital > 0
       ? Math.max(0, avd.riesterTransferCapital - avd.transferCostEUR)
       : undefined
+  // The transfer can only land once the AV-Depot exists (product start, 2027).
+  // A projection anchored earlier injects it at the start of the first AVD
+  // year, so it earns no AV-Depot return and pays no AV-Depot fee before then.
+  // It stays in the guarantee basis below either way.
+  const firstAvdYearIndex = avdFirstContributionYearIndex(rules)
+  const injectTransferLater =
+    transferInitialCapital !== undefined && firstAvdYearIndex > 0 && firstAvdYearIndex < yearsToRetirement
+  const transferInjection = injectTransferLater
+    ? [{ year: firstAvdYearIndex + 1, amount: transferInitialCapital }]
+    : []
 
   return buildProductResult({
     productId: 'altersvorsorgedepot',
@@ -134,7 +144,8 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
         : undefined,
     policy: mergeInstanceCapitalPolicy(ctx, {
       yearlyReturn,
-      initialCapital: transferInitialCapital,
+      initialCapital: injectTransferLater ? undefined : transferInitialCapital,
+      ...(transferInjection.length > 0 ? { capitalInjections: transferInjection } : {}),
       yearlyContributions: (yearIndex) => {
         const funding = fundingForYear(yearIndex)
         return {
