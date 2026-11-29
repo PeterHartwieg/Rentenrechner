@@ -44,6 +44,7 @@ naming code, tests, issues, and ADRs.
 | **Singleton view** | Compare-mode-shaped projection of a workspace. `singletonViewOfWorkspace()` in `portfolioProjection.ts` returns one ScenarioAssumptions for share-URL ingest, legacy compare paths, and Monte Carlo. |
 | **Transfer event** | A scheduled cash/capital transition between instances or out of an instance: `certified` (tax-free Direktübertragung) or `surrender_reinvest` (surrender with haircut, proceeds reinvested). Type: `TransferEvent` in `src/domain/instances.ts`. Note: `partial_transfer` is not yet in the schema (planned future work); `paid_up` is an instance **status** flag (see `InstanceCommon.status`), not a transfer event type. Collected by `collectTransferEvents` in `portfolioTransfer.ts`. Storage backfill uses the same `transferEventKey` shape from `storage.ts`. |
 | **Capital policy** | Per-instance contract for how transfer events are realised at simulation time (initial capital injections, paid-up runtime overrides, surrender tax). Built by `buildInstanceCapitalPolicy` in `portfolioTransfer.ts`. |
+| **Transfer settlement** | Invariant: each transfer event is settled once per return scenario against the capital its source holds at the event's year start (`settleTransferEvents` in `portfolioTransfer.ts`, driven by `simulatePortfolio`). The settled gross drives both the source withdrawal and the target credit, so a transfer can never increase household capital. A shortfall is reported on `ProductResult.transferSettlements` and as the `transfer-shortfall` readiness assumption. |
 | **Paid-up (beitragsfrei)** | Phase-2 contract state: contributions stop, capital continues to grow under (usually elevated) paid-up fees. Per-product paid-up funding helpers live in `portfolioFunding.ts`. |
 | **Evidence state** | Per-instance per-field confidence flag: `'user_confirmed' \| 'model_estimate' \| 'statement'`. Domain type in `src/domain/instances.ts`. Display mapping via `evidenceStateToProvKind` in `src/features/results/provenanceHelpers.ts`. |
 | **Provenance kind** | Display-layer confidence label (`'user' \| 'confirmed' \| 'model' \| 'default'`) used by `ProvLabel` / `FieldWithProv` in `src/features/results/provenance.tsx`. |
@@ -266,3 +267,12 @@ current KV + PV premiums held constant, less the §106 subsidy on GRV only
 negative when it exceeds the pension. `CombinedResult.statutoryPensionMonthlyNet`
 is the income share before this household expense; `pkvRetirementMonthlyCost`
 is subtracted once from the total and shown separately in composition and exports.
+
+### Freiwillig GKV in retirement (#484)
+
+`calculateRetirementKvPv` charges freiwillig members the full §240 SGB V rate
+on the GRV and nets out the §106 Abs. 1/2 SGB VI Zuschuss (half of
+allgemeiner + kassenindividueller Zusatzbeitragssatz on the pension), reported
+as `statutoryPensionKvSubsidyMonthly`. The net KV burden on the GRV therefore
+equals the KVdR half rate in compare and combine mode; PV on the GRV is not
+subsidised (§59 SGB XI) and every other income source keeps the full §240 rate.
