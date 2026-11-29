@@ -29,7 +29,7 @@ const avdRules = rules.altersvorsorgedepot
 /** Projection index of 2027, the first AV-Depot year, under the 2026 rules. */
 const Y2027 = avdFirstContributionYearIndex(rules)
 
-const childless = { ...defaultProfile, age: 30, retirementAge: 67, childBirthYears: [] }
+const childless = { ...defaultProfile, age: 30, retirementAge: 67, childBirthYears: [] as number[] }
 
 function makeWorkspace(profile = childless): Workspace {
   const ws = migrateV1ToV2(
