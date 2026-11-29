@@ -525,3 +525,52 @@ describe('transfer settlement — surrender settles the gross before the haircut
     }
   })
 })
+
+describe('transfer settlement — cycle break weighs return amounts (Sol-r2-1 round 4)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const aToC = ev('bav-a', 'bav-c', 2_000)
+  const aToB = ev('bav-a', 'bav-b', 3_000)
+  const aToD = ev('bav-a', 'bav-d', 1_000)
+  const bToA = ev('bav-b', 'bav-a', 500)
+  const cToE = ev('bav-c', 'bav-e', 2_000)
+  const dToA = ev('bav-d', 'bav-a', 3_000)
+  const canonical = [aToC, aToB, aToD, bToA, cToE, dToA]
+
+  it('pure driver: a low-value return path (B → A 500) does not starve the cycle', () => {
+    const start: Record<string, number> = { 'bav-a': 3_000, 'bav-b': 0, 'bav-c': 0, 'bav-d': 2_000, 'bav-e': 0 }
+    for (const events of [canonical, [...canonical].reverse()]) {
+      const settled = settleTransferEvents({
+        events,
+        rulesYear: YEAR,
+        requestedDebit: (e) => e.amountEUR,
+        capitalAvailableAtYearStart: (id, _year, done) => {
+          let capital = start[id]
+          for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+          return capital
+        },
+      })
+      for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
+    }
+  })
+
+  it('combine mode: five paid-up bAV contracts settle all six transfers in full', () => {
+    const ws = withBav(ws0, [
+      paidUpBav(ws0, 'bav-a', 3_000, [aToC, aToB, aToD, bToA, dToA]),
+      paidUpBav(ws0, 'bav-b', 0, [aToB, bToA]),
+      paidUpBav(ws0, 'bav-c', 0, [aToC, cToE]),
+      paidUpBav(ws0, 'bav-d', 2_000, [aToD, dToA]),
+      paidUpBav(ws0, 'bav-e', 0, [cToE]),
+    ], { age: 66, retirementAge: 67 })
+    expect(validateWorkspace(ws)).not.toBeNull()
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-a', 'bav-b', 'bav-c', 'bav-d', 'bav-e']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(s.requestedEUR, 9)
+      }
+    }
+    for (const r of perInstance['bav-a']) expect(r.transferSettlements).toHaveLength(5)
+  })
+})
