@@ -125,7 +125,18 @@ export interface GermanRules {
   }
   socialSecurity: {
     pensionCapYear: number
+    /**
+     * GKV (KV) Beitragsbemessungsgrenze, annual EUR. In 2026 the §6 Abs. 7
+     * SGB V value; from 2027 set separately under §223 Abs. 4 SGB V (raised
+     * above the §6 Abs. 7 base by the GKV-BStabG). Pflege uses `careCapYear`.
+     */
     healthCareCapYear: number
+    /**
+     * Soziale Pflegeversicherung Beitragsbemessungsgrenze, annual EUR
+     * (§55 Abs. 2 SGB XI → §6 Abs. 7 SGB V). Equal to `healthCareCapYear`
+     * through 2026; diverges from 2027 unless a separate law raises it.
+     */
+    careCapYear: number
     pensionEmployeeRate: number
     pensionEmployerRate: number
     unemploymentEmployeeRate: number
@@ -140,9 +151,11 @@ export interface GermanRules {
     careEmployerRate: number
     careRetirementChildlessRate: number
     kvFreibetragVersorgungMonthly: number
-    // §6 Abs. 7 SGB V / §55 Abs. 2 SGB XI: KV/PV Beitragsbemessungsgrenze monthly ceiling
-    // (= healthCareCapYear / 12; same ceiling applies to both KV and PV in retirement)
+    // KV Beitragsbemessungsgrenze monthly ceiling (= healthCareCapYear / 12). The name is
+    // historical (KV and PV shared one ceiling through 2026); PV uses `careCapMonth`.
     healthAndCareCapMonth: number
+    // §55 Abs. 2 SGB XI PV Beitragsbemessungsgrenze monthly ceiling (= careCapYear / 12)
+    careCapMonth: number
     // §18 SGB IV Bezugsgröße West — used for bAV minimum entitlement (§1a BetrAVG)
     bezugsgroesseMonthly: number
     // SGB VI Anlage 1 vorläufiges Durchschnittsentgelt — denominator for Entgeltpunkte

@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "2c035eb9b68f0cb971419d6b24114dc94724160d",
-  "baseShaCapturedAt": "2026-11-29T11:11:53.904Z",
+  "baseSha": "24a9b799dcf30dc05b2540305298c7d960656ed2",
+  "baseShaCapturedAt": "2026-11-29T10:18:41.649Z",
   "engineSources": {
-    "digestSha": "d857cb48bcf986a9",
+    "digestSha": "ad7cc767291a0db2",
     "dirty": false,
     "paths": []
   },
@@ -11,10 +11,10 @@
     "ruleSet": {
       "ruleSetId": "de2026",
       "ruleYear": 2026,
-      "revision": 3,
-      "contentFingerprint": "da3aec89b1f41d76"
+      "revision": 4,
+      "contentFingerprint": "6458305c5d7aa3fd"
     },
-    "snapshotSha": "70a2b700d586b64e",
+    "snapshotSha": "8ec35967b4786d4b",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -456,7 +456,6 @@
         "transferCostNewProviderEUR": 150,
         "selfEmployedEligibilityAgeLimit": 67,
         "maxSubsidisedNewContracts": 2,
-        "maxAllowanceRecipientContracts": 2,
         "guaranteeLevelPartial": 0.8,
         "guaranteeLevelFull": 1,
         "maxRiskClass": 5,
@@ -489,6 +488,7 @@
       "socialSecurity": {
         "pensionCapYear": 101400,
         "healthCareCapYear": 69750,
+        "careCapYear": 69750,
         "pensionEmployeeRate": 0.093,
         "pensionEmployerRate": 0.093,
         "unemploymentEmployeeRate": 0.013,
@@ -502,6 +502,7 @@
         "careRetirementChildlessRate": 0.042,
         "kvFreibetragVersorgungMonthly": 197.75,
         "healthAndCareCapMonth": 5812.5,
+        "careCapMonth": 5812.5,
         "bezugsgroesseMonthly": 3955,
         "durchschnittsentgelt": 51944,
         "aktuellerRentenwert": 42.52
@@ -821,5 +822,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"AVD review round 1: maxAllowanceRecipientContracts rule, dated pool membership, two Zulage recipients\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 7584c4df0d722e37. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#488: de2026 revision 4 adds careCapYear/careCapMonth (Pflege BBG split out, same 69,750 EUR value) and the engine routes PV bases through them; rules fingerprint and engine digest change, all compare/combine stage values bit-identical. Two mc.etf.capital last-digit (~1e-12) differences also reproduced with the pre-change engine on the capturing machine (environment float noise), so family-monte-carlo-seeded.json keeps its previous values\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 641c17bff00dfc0e. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }

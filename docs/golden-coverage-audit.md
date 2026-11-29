@@ -23,7 +23,9 @@ not "tidy" the goldens — they are our externally-verified anchor.
 | `bmf-est-2026-tariff` | statutory formula | §32a EStG income-tax tariff. 5 cases across the tariff curve (Grundfreibetrag boundary, Zone B mid, Zone C, 42 % zone, top tax). |
 | `bmf-einkommensteuerrechner-2026` | official BMF calculator | BMF Einkommensteuer-Rechner output. 8 cases incl. Zone B/C/D boundaries, 150 k mid + 300 k Reichensteuer (Soli verified). |
 | `bmf-lohnsteuerrechner-2026` | official BMF calculator | End-to-end working-phase salary engine: gross → zvE → ESt + Soli for Steuerklasse I single. 6 cases: 50/75/100/150 k GKV + child PV discount + PKV with §257 subsidy. |
-| `bmas-sv-rechengroessen-2026` | official table | 2026 statutory constants: pensionCapYear, healthCareCapYear, healthAndCareCapMonth, bezugsgroesseMonthly, durchschnittsentgelt. |
+| `bmas-sv-rechengroessen-2026` | official table | 2026 statutory constants: pensionCapYear, healthCareCapYear, healthAndCareCapMonth, careCapYear, careCapMonth, bezugsgroesseMonthly, durchschnittsentgelt. |
+| `bmas-sv-rechengroessen-2027` | official table (BR-Drs. 576/26) | 2027 constants in `de2027Rules` (not active before 2027-01-01): pensionCapYear, KV-BBG healthCareCapYear / healthAndCareCapMonth (§223 Abs. 4 SGB V), PV-BBG careCapYear / careCapMonth (§55 Abs. 2 SGB XI → §6 Abs. 7 SGB V), bezugsgroesseMonthly, kvFreibetragVersorgungMonthly, durchschnittsentgelt; plus derived §3 Nr. 63 / SvEV and Basisrente caps. |
+| `bmg-zusatzbeitrag-2027` | official table | Ø Zusatzbeitragssatz 2027 (2.9 %) in `de2027Rules`. |
 | `bmas-rentenwert-2026` | official table | Aktueller Rentenwert 42.52 EUR (post 2026-07-01). |
 | `drv-rentenschaetzer-current-2026` | official calculator | Pre-step 40.79 EUR Rentenwert. Used by one statutory-pension fixture row. |
 | `sgb-vi-rentenformel` | statutory formula | §64 SGB VI monthly pension formula. 3 cases incl. BBG-capped EP accrual. |

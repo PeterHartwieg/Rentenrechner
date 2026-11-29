@@ -65,6 +65,11 @@ export function calculateEmployeeSocialContributions(
     annualGrossForSocialSecurity,
     rules.socialSecurity.healthCareCapYear,
   )
+  // §55 Abs. 2 SGB XI: PV has its own ceiling (equal to KV through 2026).
+  const careBase = contributionBase(
+    annualGrossForSocialSecurity,
+    rules.socialSecurity.careCapYear,
+  )
   const additionalHealthRate = profile.healthAdditionalContributionPct / 100
   const healthEmployeeRate = rules.socialSecurity.healthGeneralRate / 2 + additionalHealthRate / 2
 
@@ -72,7 +77,7 @@ export function calculateEmployeeSocialContributions(
   const unemployment = pensionBase * rules.socialSecurity.unemploymentEmployeeRate
   const health = profile.publicHealthInsurance ? healthBase * healthEmployeeRate : 0
   const care = profile.publicHealthInsurance
-    ? healthBase * careEmployeeRateForChildren(profile.childBirthYears, rules.year, rules)
+    ? careBase * careEmployeeRateForChildren(profile.childBirthYears, rules.year, rules)
     : 0
 
   return {
@@ -97,13 +102,17 @@ function calculateEmployerSocialContributions(
     annualGrossForSocialSecurity,
     rules.socialSecurity.healthCareCapYear,
   )
+  const careBase = contributionBase(
+    annualGrossForSocialSecurity,
+    rules.socialSecurity.careCapYear,
+  )
   const additionalHealthRate = profile.healthAdditionalContributionPct / 100
   const healthEmployerRate = rules.socialSecurity.healthGeneralRate / 2 + additionalHealthRate / 2
 
   const pension = pensionBase * rules.socialSecurity.pensionEmployerRate
   const unemployment = pensionBase * rules.socialSecurity.unemploymentEmployerRate
   const health = profile.publicHealthInsurance ? healthBase * healthEmployerRate : 0
-  const care = profile.publicHealthInsurance ? healthBase * rules.socialSecurity.careEmployerRate : 0
+  const care = profile.publicHealthInsurance ? careBase * rules.socialSecurity.careEmployerRate : 0
 
   return {
     pension,
@@ -116,16 +125,21 @@ function calculateEmployerSocialContributions(
 
 // §257 SGB V + §61 SGB XI: employer subsidy for employees with private health/care insurance.
 // Employer pays half the premium, capped at the GKV employer equivalent (§3 Nr. 62 EStG: tax-free).
-// Cap = (healthGeneralRate/2 + careEmployerRate) × min(monthlyGross, healthAndCareCapMonth).
+// Cap = healthGeneralRate/2 × min(monthlyGross, KV-BBG) + careEmployerRate × min(monthlyGross, PV-BBG).
 export function calculatePkv257Subsidy(
   monthlyGross: number,
   pkvMonthlyPremium: number,
   pPVMonthlyPremium: number,
   rules: GermanRules,
 ): number {
-  const monthlyBase = Math.min(monthlyGross, rules.socialSecurity.healthAndCareCapMonth)
+  const monthlyHealthBase = Math.min(monthlyGross, rules.socialSecurity.healthAndCareCapMonth)
+  const monthlyCareBase = Math.min(monthlyGross, rules.socialSecurity.careCapMonth)
+  // Written as the shared-cap term plus a PV correction, so equal KV/PV caps
+  // (through 2026) reproduce the previous arithmetic bit for bit.
   const maxSubsidy =
-    (rules.socialSecurity.healthGeneralRate / 2 + rules.socialSecurity.careEmployerRate) * monthlyBase
+    (rules.socialSecurity.healthGeneralRate / 2 + rules.socialSecurity.careEmployerRate) *
+      monthlyHealthBase +
+    rules.socialSecurity.careEmployerRate * (monthlyCareBase - monthlyHealthBase)
   return Math.min((pkvMonthlyPremium + pPVMonthlyPremium) / 2, maxSubsidy)
 }
 
@@ -143,6 +157,7 @@ export function calculateVorsorgepauschale2026(
 ): number {
   const rvBase = contributionBase(steuerlichArbeitslohn, rules.socialSecurity.pensionCapYear)
   const kvBase = contributionBase(steuerlichArbeitslohn, rules.socialSecurity.healthCareCapYear)
+  const pvBase = contributionBase(steuerlichArbeitslohn, rules.socialSecurity.careCapYear)
   const additionalHealthRate = profile.healthAdditionalContributionPct / 100
 
   const rvTeilbetrag = rvBase * rules.socialSecurity.pensionEmployeeRate
@@ -167,7 +182,7 @@ export function calculateVorsorgepauschale2026(
     : pkvPremiumAnnualAfterSubsidy
 
   const pvTeilbetrag = profile.publicHealthInsurance
-    ? kvBase * careEmployeeRateForChildren(profile.childBirthYears, rules.year, rules)
+    ? pvBase * careEmployeeRateForChildren(profile.childBirthYears, rules.year, rules)
     : 0
 
   // AV Teilbetrag: only included while KV + PV + AV stays within the §39b cap

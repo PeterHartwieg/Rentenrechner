@@ -10,6 +10,25 @@
  * #UX2 — keep entries focused on what a non-expert user sees in this app.
  */
 
+import { activeRules, RULES_YEAR } from '../rules'
+
+// Statutory figures shown in the glossary come from the active rule set (like
+// the Methode page), so the text cannot drift from the values the engine uses.
+function formatGermanNumber(value: number, decimals = 0): string {
+  return value.toLocaleString('de-DE', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
+}
+
+const { aktuellerRentenwert, pensionCapYear, healthCareCapYear, careCapYear } =
+  activeRules.socialSecurity
+
+const healthCareCapText =
+  healthCareCapYear === careCapYear
+    ? `KV/PV ${formatGermanNumber(healthCareCapYear)} EUR/Jahr`
+    : `KV ${formatGermanNumber(healthCareCapYear)} EUR/Jahr, PV ${formatGermanNumber(careCapYear)} EUR/Jahr`
+
 /** Shared hint for the per-contract Kinderzulage claim switch. */
 export const CHILD_ALLOWANCE_CLAIM_HINT = 'Die Kinderzulage bekommt pro Kind nur ein Elternteil: bei verheirateten, nicht dauernd getrennt lebenden Eltern verschiedenen Geschlechts die Mutter, auf gemeinsamen Antrag der Vater; in allen anderen Fällen, wem das Kindergeld ausgezahlt wird (§ 85 Abs. 2 EStG). Abwählen, wenn sie im Vertrag der anderen Person läuft. Deine Kinder bleiben für die Pflegeversicherung erfasst.'
 
@@ -87,7 +106,7 @@ export const TERMS_LIST: Term[] = [
     plainLabel: 'Aktueller Rentenwert',
     expertLabel: 'Aktueller Rentenwert',
     shortHelp:
-      'Wert eines Entgeltpunkts in EUR/Monat. Wird jährlich angepasst. 2026 ≈ 40,79 EUR/EP. Bruttorente = EP × Rentenwert.',
+      `Wert eines Entgeltpunkts in EUR/Monat. Wird jährlich zum 1. Juli angepasst. Der Rechner nutzt ${formatGermanNumber(aktuellerRentenwert, 2)} EUR/EP (Rechenstand ${RULES_YEAR}). Bruttorente = EP × Rentenwert.`,
     legalReference: '§68, §69 SGB VI',
     category: 'grv',
   },
@@ -393,7 +412,7 @@ export const TERMS_LIST: Term[] = [
     plainLabel: 'Beitrags­bemessungs­grenze (BBG)',
     expertLabel: 'Beitrags­bemessungs­grenze',
     shortHelp:
-      'Gehalts­obergrenze für Sozial­versicherungs­beiträge. 2026 RV-West 96.600 EUR/Jahr, KV/PV 69.750 EUR/Jahr. Verdienst darüber ist beitragsfrei.',
+      `Gehalts­obergrenze für Sozial­versicherungs­beiträge. ${RULES_YEAR}: RV/AV ${formatGermanNumber(pensionCapYear)} EUR/Jahr (bundesweit einheitlich), ${healthCareCapText}. Verdienst darüber ist beitragsfrei.`,
     category: 'steuer-sv',
   },
   {

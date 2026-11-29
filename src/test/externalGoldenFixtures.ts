@@ -50,6 +50,27 @@ export const validationSources = [
     notes: 'Official 2026 BBG, Bezugsgröße, and preliminary Durchschnittsentgelt table.',
   },
   {
+    id: 'bmas-sv-rechengroessen-2027',
+    label: 'Sozialversicherungsrechengrößen-Verordnung 2027 (BR-Drs. 576/26)',
+    kind: 'official-table',
+    url: 'https://www.bundesrat.de/SharedDocs/drucksachen/2026/0501-0600/576-26.pdf?__blob=publicationFile&v=1',
+    capturedAt: '2026-11-29',
+    notes:
+      'Verordnung der Bundesregierung (Kabinett 07.10.2026), Bundesrat consent 20.11.2026 ' +
+      '(1070. Sitzung). §1 Bezugsgröße 4 130 EUR/month; §2 Abs. 2 JAEG §6 Abs. 7 SGB V ' +
+      '72 900 EUR (= Pflege-BBG via §55 Abs. 2 SGB XI); §3 KV-BBG §223 Abs. 4 SGB V 76 500 EUR; ' +
+      '§4 Abs. 2 vorläufiges Durchschnittsentgelt 53 452 EUR; §5 BBG RV 106 200 / KnRV 130 800 EUR. ' +
+      'BGBl. promulgation not yet listed on recht.bund.de at capture. TODO(2027-01-15): add BGBl. citation.',
+  },
+  {
+    id: 'bmg-zusatzbeitrag-2027',
+    label: 'BMG durchschnittlicher Zusatzbeitragssatz 2027',
+    kind: 'official-table',
+    url: 'https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt',
+    capturedAt: '2026-11-29',
+    notes: 'BMG press release 30.10.2026: Ø Zusatzbeitragssatz §242a SGB V for 2027 set at 2.9 %.',
+  },
+  {
     id: 'bmas-rentenwert-2026',
     label: 'BMAS Rentenwertbestimmungsverordnung 2026',
     kind: 'official-table',
@@ -321,6 +342,19 @@ export const socialSecurity2026GoldenValues = [
     expected: 5_812.50,
   },
   {
+    // §55 Abs. 2 SGB XI Pflege-BBG: identical to the KV-BBG in 2026 (own field since #488).
+    id: 'pv-bbg-annual',
+    sourceId: 'bmas-sv-rechengroessen-2026',
+    field: 'careCapYear',
+    expected: 69_750,
+  },
+  {
+    id: 'pv-bbg-monthly',
+    sourceId: 'bmas-sv-rechengroessen-2026',
+    field: 'careCapMonth',
+    expected: 5_812.50,
+  },
+  {
     id: 'bezugsgröße-monthly',
     sourceId: 'bmas-sv-rechengroessen-2026',
     field: 'bezugsgroesseMonthly',
@@ -338,6 +372,37 @@ export const socialSecurity2026GoldenValues = [
     field: 'aktuellerRentenwert',
     expected: 42.52,
   },
+] as const
+
+/**
+ * 2027 official-table pins for `de2027Rules` (#488). Only values that changed
+ * by official act for 2027 are listed; carried-forward 2026 law (tariff,
+ * Basiszins, Rentenwert, Pflege rates) stays pinned by the 2026 fixtures.
+ * No official 2027 calculator capture (BMF Lohnsteuer-/ESt-Rechner) was
+ * available at the 2026-11-29 cut-off. TODO(2027-01-15): add those captures.
+ */
+export const socialSecurity2027GoldenValues = [
+  { id: 'rv-av-bbg-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'pensionCapYear', expected: 106_200 },
+  { id: 'kv-bbg-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'healthCareCapYear', expected: 76_500 },
+  { id: 'kv-bbg-monthly-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'healthAndCareCapMonth', expected: 6_375 },
+  { id: 'pv-bbg-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'careCapYear', expected: 72_900 },
+  { id: 'pv-bbg-monthly-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'careCapMonth', expected: 6_075 },
+  { id: 'bezugsgroesse-monthly-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'bezugsgroesseMonthly', expected: 4_130 },
+  // §226 Abs. 2 SGB V / §57 Abs. 1 SGB XI: 1/20 of the 2027 Bezugsgröße.
+  { id: 'kv-freibetrag-versorgung-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'kvFreibetragVersorgungMonthly', expected: 206.50 },
+  { id: 'durchschnittsentgelt-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'durchschnittsentgelt', expected: 53_452 },
+  { id: 'zusatzbeitrag-average-2027', sourceId: 'bmg-zusatzbeitrag-2027', field: 'healthAverageAdditionalRate', expected: 0.029 },
+] as const
+
+/**
+ * 2027 statutory-formula pins derived from the official 2027 BBG values:
+ * §3 Nr. 63 EStG / §1 SvEV = 8 % / 4 % of BBG RV 106 200 EUR, and §10 Abs. 3
+ * EStG Basisrente cap = 24.7 % × KnRV-BBG 130 800 EUR rounded up (18.6 % RV rate).
+ */
+export const derivedLimits2027GoldenValues = [
+  { id: 'bav-tax-free-limit-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', kind: 'bavTaxFreeAnnual', expected: 8_496 },
+  { id: 'bav-sv-free-limit-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', kind: 'bavSvFreeAnnual', expected: 4_248 },
+  { id: 'basisrente-cap-single-2027', sourceId: 'bmas-sv-rechengroessen-2027', kind: 'basisrenteCapSingle', expected: 32_308 },
 ] as const
 
 export const capitalGains2026GoldenValues = [

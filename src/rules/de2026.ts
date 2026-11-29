@@ -110,6 +110,10 @@ export const de2026Rules: GermanRules = {
   socialSecurity: {
     pensionCapYear: 101_400,
     healthCareCapYear: 69_750,
+    // §55 Abs. 2 SGB XI Pflege-BBG: in 2026 identical to the KV-BBG (§6 Abs. 7 SGB V,
+    // SVBezGrV 2026 §2 Abs. 2, BGBl. 2025 I Nr. 278). Split out as its own field in
+    // revision 4 because the two ceilings diverge from 2027 (see de2027.ts); no value change.
+    careCapYear: 69_750,
     pensionEmployeeRate: 0.093,
     pensionEmployerRate: 0.093,
     unemploymentEmployeeRate: 0.013,
@@ -131,6 +135,8 @@ export const de2026Rules: GermanRules = {
     //   Sozialversicherung für 2026 (SVBezGrV 2026), BGBl. 2025 I Nr. 278, §2 Abs. 2) — 69,750 EUR/year.
     //   https://www.bundesgesundheitsministerium.de/beitraege
     healthAndCareCapMonth: 5_812.50,
+    // §55 Abs. 2 SGB XI Pflege-BBG monthly = careCapYear / 12 (identical to KV in 2026).
+    careCapMonth: 5_812.50,
     // Bezugsgröße West 2026 nach §18 Abs. 1 SGB IV
     bezugsgroesseMonthly: 3_955,
     // SGB VI Anlage 1: vorläufiges Durchschnittsentgelt 2026 — denominator for Entgeltpunkte.
@@ -224,7 +230,10 @@ export const de2026Rules: GermanRules = {
 export const de2026RulesMetadata: RuleSetMetadata = {
   ruleSetId: 'de2026',
   ruleYear: 2026,
-  revision: 3,
+  // Revision 4 (2026-11-29, #488): the Pflege-BBG became its own field
+  // (careCapYear / careCapMonth, same 69,750 EUR value) so the 2027 KV/PV
+  // split can be expressed. No 2026 value changed; the content fingerprint did.
+  revision: 4,
   calculationModel: TAX_CALCULATION_MODEL,
   scope:
     'Covers the tax areas routed through src/engine/tax.ts and their rule inputs ' +

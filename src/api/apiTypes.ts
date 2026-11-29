@@ -154,6 +154,8 @@ export interface ApiRetirementKvPvContext {
   kvFreibetragVersorgungMonthly: number
   pvFreigrenzeVersorgungMonthly: number
   monthlyKvPvBbg: number
+  /** Optional separate PV ceiling (§55 Abs. 2 SGB XI); defaults to `monthlyKvPvBbg`. */
+  monthlyPvBbg?: number
   healthRate: number
   careRate: number
 }

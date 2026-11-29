@@ -514,7 +514,8 @@ Four standalone validators are exported for pre-flight input checking. Each retu
 | `isFreiwilligVersichert` | `boolean` | freiwillig vs. KVdR. |
 | `kvFreibetragVersorgungMonthly` | `number` | KV Freibetrag for Versorgungsbezuege. |
 | `pvFreigrenzeVersorgungMonthly` | `number` | PV Freigrenze for Versorgungsbezuege. |
-| `monthlyKvPvBbg` | `number` | Monthly KV/PV BBG. |
+| `monthlyKvPvBbg` | `number` | Monthly KV BBG (also the PV BBG unless `monthlyPvBbg` is given). |
+| `monthlyPvBbg` | `number?` | Optional monthly PV BBG (§55 Abs. 2 SGB XI). Defaults to `monthlyKvPvBbg`; from 2027 the PV ceiling sits below the KV ceiling. |
 | `healthRate` | `number` | Combined KV rate (employer + employee share + Zusatzbeitrag). |
 | `careRate` | `number` | PV contribution rate. |
 
