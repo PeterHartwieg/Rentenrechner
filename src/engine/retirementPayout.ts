@@ -150,8 +150,11 @@ export function calculateMonthlyRetirementPayout(input: {
       const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear, {
         bavMonthlyVersorgungsbezuege: grossMonthlyPayout,
         otherMonthlyVersorgungsbezuege: 0,
-        monthlyStatutoryPension: otherMonthlyIncome + grvBaselineMonthly,
-        freiwilligOtherMonthlyIncome: 0,
+        // Freiwillig: other income is its own §240 SGB V source so the §106
+        // SGB VI subsidy rests on the GRV alone; the BBG base is unchanged.
+        // KVdR: other income only stacks BBG headroom (no subsidy applies).
+        monthlyStatutoryPension: isFreiwillig ? grvBaselineMonthly : otherMonthlyIncome + grvBaselineMonthly,
+        freiwilligOtherMonthlyIncome: isFreiwillig ? otherMonthlyIncome : 0,
         isFreiwilligVersichert: isFreiwillig,
       })
       bavKvMonthly = kvPv.bavKvMonthly

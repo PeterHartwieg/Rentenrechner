@@ -277,8 +277,9 @@ export function calculateRetirementTax(
  *   BBG the capped §240 contribution is apportioned proportionally across sources, but the
  *   subsidy stays based on the unscaled Zahlbetrag der Rente (§106 Abs. 2 SGB VI) and is
  *   subtracted once (the §106 Abs. 3 SGB VI half-premium ceiling applies only to private
- *   insurance). Should the scaled GRV share fall below the subsidy, the excess offsets the
- *   other KV lines so the GRV line stays ≥ 0. Other income stays at the full §240 rate.
+ *   insurance). The subsidy nets on the GRV line only, which may turn negative when the scaled
+ *   GRV share falls below it; the other KV lines never depend on the subsidy. Other income
+ *   stays at the full §240 rate.
  *
  * STATUTORY PENSION PV:
  *   The Versorgungsträger (DRV) does not pay an employer share of PV. The pensioner pays
@@ -470,28 +471,22 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   // SGB VI Zuschuss is subtracted once. The Zuschuss is half the rate applied
   // to the full Zahlbetrag der Rente: other income pushing the household above
   // the BBG must not shrink it, and the half-premium ceiling of §106 Abs. 3
-  // SGB VI applies only to privately insured pensioners. The displayed GRV
-  // line never turns negative: when the BBG scale leaves less GRV-apportioned
-  // KV than the Zuschuss, the excess offsets the other KV lines (other income
-  // first) so the household total stays exact.
+  // SGB VI applies only to privately insured pensioners. The Zuschuss is
+  // netted on the GRV line only: the other KV lines stay the plain §240
+  // contribution, so callers that read a single source line (per-channel
+  // payout helpers stacking other income into `monthlyStatutoryPension` for
+  // BBG headroom) never see a subsidy that belongs to the GRV. When the BBG
+  // scale leaves less GRV-apportioned KV than the Zuschuss, the GRV line turns
+  // negative — the DRV pays out more than the GRV share of the capped
+  // contribution — and the household total stays exact.
   const statutoryPensionKvGrossMonthly = isFreiwilligVersichert
     ? statutoryPensionKvBase * kvScale * healthRate
     : statutoryPensionKvBase * kvScale * statutoryPensionKvHalfRate
   const statutoryPensionKvSubsidyMonthly = statutoryPensionKvBase * healthRate * freiwilligSubsidyShare
-  let excessSubsidy = Math.max(0, statutoryPensionKvSubsidyMonthly - statutoryPensionKvGrossMonthly)
-  const offsetExcess = (line: number) => {
-    const offset = Math.min(line, excessSubsidy)
-    excessSubsidy -= offset
-    return line - offset
-  }
-  const freiwilligOtherKvMonthly = offsetExcess(freiwilligBase * kvScale * healthRate)
-  const otherVersorgungsbezuegeKvMonthly = offsetExcess(otherKvVersorgungBase * kvScale * healthRate)
-  const bavKvMonthly = offsetExcess(bavKvVersorgungBase * kvScale * healthRate)
-  // Residual excess remains only when the Zuschuss exceeds the household's
-  // whole KV contribution (a GRV above twice the BBG); keep it on the GRV line
-  // so the reported subsidy stays the statutory amount.
-  const statutoryPensionKvMonthly =
-    Math.max(0, statutoryPensionKvGrossMonthly - statutoryPensionKvSubsidyMonthly) - excessSubsidy
+  const freiwilligOtherKvMonthly = freiwilligBase * kvScale * healthRate
+  const otherVersorgungsbezuegeKvMonthly = otherKvVersorgungBase * kvScale * healthRate
+  const bavKvMonthly = bavKvVersorgungBase * kvScale * healthRate
+  const statutoryPensionKvMonthly = statutoryPensionKvGrossMonthly - statutoryPensionKvSubsidyMonthly
 
   const bavPvMonthly = bavPvVersorgungBase * pvScale * careRate
   const otherVersorgungsbezuegePvMonthly = otherPvVersorgungBase * pvScale * careRate

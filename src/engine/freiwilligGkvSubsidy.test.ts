@@ -15,7 +15,13 @@ import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { migrateV1ToV2 } from '../storage'
 import { runCombineSimulation } from '../app/useCombineSimulation'
 import { simulateRetirementComparison } from './simulate'
-import { retirementContributionRates, type RetirementHealthStatus } from './retirementPayout'
+import {
+  calculateMonthlyRetirementPayout,
+  retirementContributionRates,
+  type RetirementHealthStatus,
+} from './retirementPayout'
+import { insuranceLumpSumBreakdown } from './insurancePayout'
+import { bavLumpSumBreakdown } from './bavPayout'
 import { calculateRetirementKvPv } from './retirementTax'
 import type { Workspace } from '../domain/workspace'
 
@@ -189,10 +195,12 @@ describe('§106 SGB VI subsidy — GRV above the BBG (Sol-r2-2, Opus-r2-1)', () 
     expect(kv.totalKvMonthly).toBeCloseTo(bbg * healthRate - 568.75, 9)
   })
 
-  it('the GRV KV line stays non-negative; the excess subsidy offsets other income', () => {
+  it('the excess subsidy nets on the GRV line only; other KV lines never absorb it', () => {
     const kv = calculateRetirementKvPv({ ...base, monthlyStatutoryPension: 3_000, freiwilligOtherMonthlyIncome: 9_000 })
-    expect(kv.statutoryPensionKvMonthly).toBe(0)
-    expect(kv.freiwilligOtherKvMonthly).toBeGreaterThan(0)
+    const scale = bbg / 12_000
+    expect(kv.statutoryPensionKvMonthly).toBeCloseTo(3_000 * scale * healthRate - 3_000 * healthRate / 2, 9)
+    expect(kv.statutoryPensionKvMonthly).toBeLessThan(0)
+    expect(kv.freiwilligOtherKvMonthly).toBeCloseTo(9_000 * scale * healthRate, 9)
     // Household total is the capped §240 contribution less the full subsidy.
     expect(kv.totalKvMonthly).toBeCloseTo(bbg * healthRate - 3_000 * healthRate / 2, 9)
   })
@@ -237,5 +245,60 @@ describe('§106 SGB VI subsidy — GRV above the BBG (Sol-r2-2, Opus-r2-1)', () 
     expect(combined.aggregateKvPv.statutoryPensionKvSubsidyMonthly)
       .toBeCloseTo(compare.grossMonthlyPension * (de2026Rules.socialSecurity.healthGeneralRate +
         defaultProfile.healthAdditionalContributionPct / 100) / 2, 9)
+  })
+})
+
+describe('§106 SGB VI subsidy — per-channel payout helpers (Opus-r1-1, Sol-r1-2)', () => {
+  const bbg = de2026Rules.socialSecurity.healthAndCareCapMonth
+  const { healthRate, careRate } = retirementContributionRates(defaultProfile, de2026Rules, de2026Rules.year)
+
+  it('private-insurance lump-sum KV/PV does not depend on the GRV subsidy (freiwillig)', () => {
+    const capital = 100_000
+    const lump = (grv: number) => insuranceLumpSumBreakdown(
+      capital, capital, 'abgeltungsteuer', de2026Rules, 0, de2026Rules.year, defaultProfile, false, grv,
+    )
+    // Capital's share of the capped base at the full §240 rate; no subsidy credit.
+    expect(lump(2_000).kvPv).toBeCloseTo(capital * bbg / (capital + 2_000) * (healthRate + careRate), 6)
+  })
+
+  it('compare mode (singleton): bAV monthly KV above the BBG ignores the subsidy and other income', () => {
+    const payout = calculateMonthlyRetirementPayout({
+      rules: de2026Rules,
+      retirementYear: de2026Rules.year,
+      grvBaselineMonthly: 3_000,
+      otherMonthlyIncome: 8_000,
+      grossMonthlyPayout: 2_000,
+      taxChannel: 'bav_pension',
+      kvPvChannel: 'bav_versorgungsbezug',
+      profile: defaultProfile,
+      healthStatus: 'freiwillig_gkv',
+    })
+    // 2 000 × BBG / 13 000 × rate — the BBG-apportioned §240 contribution.
+    expect(payout.kvPvMonthly).toBeCloseTo(2_000 * bbg / 13_000 * (healthRate + careRate), 6)
+  })
+
+  it('bAV lump sum (§229 1/120) above the BBG ignores the subsidy and other income', () => {
+    const lump = bavLumpSumBreakdown(
+      240_000, defaultProfile, de2026Rules, 8_000 * 12, false, de2026Rules.year, 'fuenftelregelung', 3_000,
+    )
+    expect(lump.kvPv).toBeCloseTo(120 * 2_000 * bbg / 13_000 * (healthRate + careRate), 4)
+  })
+
+  it('combine mode: household KV total still nets the full subsidy once', () => {
+    const kv = calculateRetirementKvPv({
+      bavMonthlyVersorgungsbezuege: 2_000,
+      otherMonthlyVersorgungsbezuege: 0,
+      monthlyStatutoryPension: 3_000,
+      freiwilligOtherMonthlyIncome: 8_000,
+      isFreiwilligVersichert: true,
+      kvFreibetragVersorgungMonthly: 0,
+      pvFreigrenzeVersorgungMonthly: 0,
+      monthlyKvPvBbg: bbg,
+      healthRate,
+      careRate,
+    })
+    expect(kv.statutoryPensionKvSubsidyMonthly).toBeCloseTo(3_000 * healthRate / 2, 9)
+    expect(kv.bavKvMonthly).toBeCloseTo(2_000 * bbg / 13_000 * healthRate, 9)
+    expect(kv.totalKvMonthly).toBeCloseTo(bbg * healthRate - 3_000 * healthRate / 2, 9)
   })
 })
