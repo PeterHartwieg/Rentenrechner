@@ -907,11 +907,7 @@ export function AvdCard({
     ).length,
   }
   const stufen = buildAvdBeitragsstufen(activeRules, eligibility)
-  const vertragsrahmen = maxAvdMonthlyOwnContribution(
-    eligibility,
-    activeRules,
-    !eligibility.careerStarterBonusUsed,
-  )
+  const vertragsrahmen = maxAvdMonthlyOwnContribution(activeRules)
   // A stored contract may already exceed the Vertragsrahmen — the field this
   // replaces allowed up to 50 000 EUR. Raise the bound to the stored value
   // rather than clamping it: silently rewriting a user's contract data on open

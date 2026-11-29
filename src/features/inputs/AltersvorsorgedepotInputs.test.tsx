@@ -89,10 +89,10 @@ describe('AltersvorsorgedepotInputs — the Eigenbeitrag is the primary input', 
     expect(screen.getByText('Mindestbeitrag')).toBeTruthy()
     expect(screen.getByText('Volle Grundzulage')).toBeTruthy()
     expect(screen.getByText('Vertragsrahmen')).toBeTruthy()
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '525')
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '570')
   })
 
-  it('derives the ceiling and quick choices from eligible profile children', () => {
+  it('keeps the own-payment ceiling when profile children add Zulagen', () => {
     const { onAvdOwnContributionChange } = setup({
       profile: {
         ...defaultProfile,
@@ -101,10 +101,11 @@ describe('AltersvorsorgedepotInputs — the Eigenbeitrag is the primary input', 
     })
 
     expect(defaultAssumptions.altersvorsorgedepot.eligibility.eligibleChildren).toBe(0)
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '475')
+    // Zulagen do not count towards the AltZertG ceiling (6 840 EUR own / year).
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '570')
 
     fireEvent.click(screen.getByText('Vertragsrahmen'))
-    expect(onAvdOwnContributionChange).toHaveBeenCalledWith(475)
+    expect(onAvdOwnContributionChange).toHaveBeenCalledWith(570)
   })
 })
 

@@ -83,7 +83,7 @@ describe('AvdCard — contribution control replaces the generic field', () => {
     expect(screen.getByRole('slider')).toBeDisabled()
   })
 
-  it('derives the Vertragsrahmen from eligible children entered in the wizard', () => {
+  it('keeps the own-payment Vertragsrahmen when the wizard has eligible children', () => {
     const onChange = vi.fn()
     render(
       <AvdCard
@@ -94,10 +94,11 @@ describe('AvdCard — contribution control replaces the generic field', () => {
       />,
     )
 
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '500')
+    // Zulagen do not count towards the AltZertG ceiling (6 840 EUR own / year).
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '570')
     fireEvent.click(screen.getByText('Vertragsrahmen'))
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ monthlyContribution: 500 }),
+      expect.objectContaining({ monthlyContribution: 570 }),
     )
   })
 

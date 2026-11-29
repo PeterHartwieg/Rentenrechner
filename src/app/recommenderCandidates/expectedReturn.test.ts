@@ -30,6 +30,9 @@ function buildReturnWorkspace() {
     evidenceMap: {},
     monthlyOwnContribution: 50,
   }]
+  // The AV-Depot switches the saver to the new law from 2027; keep the pooled
+  // own payments below the 1 800 EUR § 10a ceiling so the Riester top-up has room.
+  for (const avd of ws.baseline.assumptions.altersvorsorgedepot) avd.monthlyOwnContribution = 50
   return ws
 }
 

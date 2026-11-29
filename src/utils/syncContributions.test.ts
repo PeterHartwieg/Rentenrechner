@@ -163,12 +163,12 @@ describe('syncMonthlyContributions — pinned AVD Eigenbeitrag', () => {
     },
   )
 
-  it('re-clamps the pinned Eigenbeitrag when profile eligibility lowers the ceiling', () => {
+  it('re-clamps a pinned Eigenbeitrag above the own-payment ceiling, independent of children', () => {
     const profile = {
       ...defaultProfile,
       childBirthYears: [RULES.year - 5, RULES.year - 3],
     }
-    const twoKids: ScenarioAssumptions = pinned(525, {
+    const twoKids: ScenarioAssumptions = pinned(600, {
       altersvorsorgedepot: {
         ...defaultAssumptions.altersvorsorgedepot,
         eligibility: {
@@ -177,11 +177,12 @@ describe('syncMonthlyContributions — pinned AVD Eigenbeitrag', () => {
         },
       },
     })
-    const ceiling = avdMaxMonthlyOwn(twoKids, RULES)
-    expect(ceiling).toBeCloseTo(475, 6)
+    // Zulagen do not count towards the AltZertG ceiling (6 840 EUR own / year).
+    const ceiling = avdMaxMonthlyOwn(RULES)
+    expect(ceiling).toBe(RULES.altersvorsorgedepot.contractContributionCapAnnual / 12)
 
     const result = syncMonthlyContributions(0, twoKids, profile, RULES)
-    expect(result.altersvorsorgedepot.monthlyOwnContribution).toBeCloseTo(475, 6)
+    expect(result.altersvorsorgedepot.monthlyOwnContribution).toBe(ceiling)
     expect(result.contributionInput).toEqual({ kind: 'avd-own', monthlyOwn: ceiling })
   })
 

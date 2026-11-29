@@ -97,7 +97,7 @@ tests.
 |---------|--------|
 | Instance → singleton-shaped `ScenarioAssumptions` projection, neutralised defaults, `singletonViewOfWorkspace` | `src/engine/portfolioProjection.ts` |
 | Transfer event collection, calendar-year ↔ contract-year, `buildInstanceCapitalPolicy`, surrender-tax | `src/engine/portfolioTransfer.ts` |
-| Cross-instance funding apportionment (bAV §3 Nr. 63, Basisrente §10 Abs. 3, Riester €2 100, AVD per-contract) | `src/engine/portfolioFunding.ts` |
+| Cross-instance funding apportionment (bAV §3 Nr. 63, Basisrente §10 Abs. 3, Riester €2 100 old law; AVD + switched Riester one new-law entitlement per saver, own-payment ceiling per contract) | `src/engine/portfolioFunding.ts`, `src/engine/avdSaverFunding.ts` |
 | §20 Abs. 9 EStG Sparerpauschbetrag allocation across multiple ETF instances | `src/engine/portfolioAllowance.ts` |
 | Statutory pension + KV/PV + retirement health routing for combine and recommender | `src/engine/combineContext.ts` |
 

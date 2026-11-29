@@ -97,10 +97,11 @@ export interface AltersvorsorgedepotFundingResult {
   indirectSpouseAllowanceAnnual: number
   /** Total of all annual allowances. */
   totalAllowanceAnnual: number
-  /** Total contract contribution = own + allowances (capped at 6 840 EUR/year limit). */
+  /** Total contract inflow = accepted own contribution + allowances. Only the own
+   *  part is bounded by the 6 840 EUR/year AltZertG ceiling; Zulagen come on top. */
   totalContractContributionAnnual: number
-  /** True when own + allowances exceeded the contractContributionCapAnnual ceiling
-   *  and `totalContractContributionAnnual` was clamped. Drives UI warnings and the
+  /** True when the requested own contribution exceeded the contractContributionCapAnnual
+   *  ceiling and the accepted own contribution was clamped. Drives UI warnings and the
    *  comparison-card cap badge. */
   cappedAtContractMax: boolean
   /** §10a EStG deductible base = min(ownContribution, 1 800) + allowanceEntitlement. */

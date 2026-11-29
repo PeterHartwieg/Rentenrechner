@@ -16,7 +16,11 @@
  *     exceeds the remaining cap after GRV/Versorgungswerk contributions.
  *   - Riester §10a EStG: owner-specific eligible pools and considered-payment
  *     refund shares; deduction ceilings do not truncate actual contributions.
- *   - AVD (AltZertG): per-contract cap plus one career-starter bonus per saver.
+ *   - AVD (§§ 10a, 84–87 EStG n.F.): one Zulage and § 10a base per saver across
+ *     the first two new contracts and any switched Riester contracts
+ *     (`avdSaverFunding.ts`); the AltZertG ceiling binds own payments per contract.
+ *   - Regime switch: an AV-Depot (or an election) ends that saver's old-law
+ *     Riester funding from the first reform year.
  *
  * Projection helpers live in `portfolioProjection.ts`.
  * Transfer/capital policy lives in `portfolioTransfer.ts`.
@@ -39,13 +43,24 @@ import type {
 import type { PortfolioFunding, Workspace } from '../domain/workspace'
 import { bavHasStatutoryMinimumSubsidyRoute, calculateBavFunding, calculateSalaryResult } from './salary'
 import { basisrenteDeductionHeadroom, calculateBasisrenteFunding } from './basisrente'
-import { calculateAvdFunding, maxAvdMonthlyOwnContribution } from './altersvorsorgedepot'
+import {
+  avdFirstContributionYearIndex,
+  calculateAvdFunding,
+  maxAvdMonthlyOwnContribution,
+} from './altersvorsorgedepot'
+import {
+  applyJointGuenstigerpruefungAcrossRegimes,
+  buildNewLawPools,
+  legacyRiesterByRegime,
+  reformSwitchYears,
+  switchedRiesterIds,
+  riesterResultFromNewLawFunding,
+} from './avdSaverFunding'
 import { calculateRiesterFunding } from './riester'
 import { selectPortfolioCareerStarterRecipient } from './portfolioCareerStarter'
-import { evaluateRiesterTopUp } from './portfolioRiesterTopUp'
+import { riesterTopUpHeadroomAnnual } from './portfolioRiesterTopUp'
 import { calculateRiesterHouseholdFunding } from './riesterHousehold'
 import { stripInstanceCommonKeys } from './portfolioProjection'
-import { childBirthYearsUnder25InYear } from './childEligibility'
 import { calculateSalaryPhaseTaxDelta } from './salaryPhaseFunding'
 
 // ---------------------------------------------------------------------------
@@ -196,7 +211,9 @@ export function hasUsedCareerStarterBonus(
  *     `calculateRiesterFunding` with the scaled value. Allowance + Mindesteigen-
  *     beitrag are computed at the per-instance level by the existing helper
  *     (which takes the proper scaled value as input).
- *   - AVD §10a + AltZertG contract cap: sum monthlyOwnContribution; scale.
+ *   - AVD §10a + AltZertG: own payments clamped per contract; one personal
+ *     entitlement per saver allocated by contribution share (§ 87 EStG).
+ *     No AVD cash flow before the product start (2027).
  *
  * Sparerpauschbetrag (ETF cross-instance allowance): apportioned downstream
  * by `applyCrossInstanceSparerpauschbetrag` in `portfolioAllowance.ts`, after
@@ -489,38 +506,60 @@ export function buildPortfolioFunding(
     careerStarterBonusUsed:
       eligibility.careerStarterBonusUsed || instanceId !== careerStarterBonusRecipientId,
   })
-  // AVD has a per-contract contributionCap (6840 EUR/year for 2026). The cap is
-  // per-contract, not per-portfolio, so we don't scale across instances.
-  // §10a deduction is handled inside the funding helper. The career-starter
-  // bonus belongs to the saver, so only the recipient with the largest realised
-  // increase in contract funding plus tax benefit may claim it across all active
-  // AVD and Riester contracts. This prevents a capped contract from absorbing it.
+  // AVD funding is per saver, not per contract (`avdSaverFunding.ts`): one
+  // Zulage tier ladder and one § 10a base across the saver's subsidised
+  // contracts, allocated by contribution share (§ 87 EStG). The AltZertG
+  // ceiling binds each contract's own payments separately. The career-starter
+  // bonus belongs to the saver, so only one recipient across all active AVD
+  // and Riester contracts may claim it.
+  //
+  // Regime switch (§ 52 Abs. 50a EStG i.d.F. Altersvorsorgereformgesetz):
+  // concluding an AV-Depot, or electing the new subsidy for an existing
+  // contract, ends that saver's old-law Riester Bestandsschutz. From the first
+  // reform contribution year their Riester contracts are subsidised in the
+  // same new-law pool, never under the old formula as well. Switching back is
+  // impossible, so paid-up or surrendered AV-Depots still count as concluded.
+  // A saver without such a trigger keeps the old regime.
+  const firstAvdYearIndex = avdFirstContributionYearIndex(rules)
+  const switchYears = reformSwitchYears(wsa.altersvorsorgedepot, wsa.riester, rules)
+  const salaryForOwner = (owner: 'self' | 'partner'): SalaryResult =>
+    owner === 'partner' && partnerSalary ? partnerSalary : salaryAfterBasisrenteDeduction
+  // Joint assessment: one § 10a Günstigerprüfung on the joint return, for the
+  // old-law Riester pools and the new-law pools alike.
+  const jointTaxableIncome = (workspace.baseline.riesterJointAssessment ?? jointAssessment)
+    ? salaryAfterBasisrenteDeduction.taxableIncomeForDeductions ?? salaryAfterBasisrenteDeduction.taxableIncome
+    : undefined
+  const newLawPools = buildNewLawPools({
+    rules,
+    profile,
+    heldAvd: allAvd,
+    activeRiester,
+    switchYears,
+    careerStarterRecipientId: careerStarterBonusRecipientId,
+    salaryFor: salaryForOwner,
+    jointTaxableIncome,
+    yearIndices: Array.from({ length: accumulationYears }, (_, yearIndex) => yearIndex),
+  })
+
   const altersvorsorgedepotByInstanceId: Record<string, AltersvorsorgedepotFundingResult> = {}
   const altersvorsorgedepotYearlyByInstanceId: Record<
     string,
     AltersvorsorgedepotFundingResult[]
   > = {}
-  for (const inst of activeAvd) {
-    const rawSingleton = stripInstanceCommonKeys(
-      inst as unknown as Record<string, unknown>,
-    ) as unknown as AltersvorsorgedepotAssumptions
-    const singleton: AltersvorsorgedepotAssumptions = {
-      ...rawSingleton,
-      eligibility: eligibilityForCareerStarterAllocation(
-        inst.instanceId,
-        rawSingleton.eligibility,
-      ),
+  // The headline describes the contract's first year with AVD cash flow;
+  // earlier projection years (2026, or before its conclusion) carry no
+  // contribution and no Zulage.
+  const headlineYearIndex = (instanceId: string) => {
+    const contract = activeAvd.find(a => a.instanceId === instanceId)
+    const startIndex = Math.max(firstAvdYearIndex, (contract?.contractStartYear ?? rules.year) - rules.year)
+    return Math.min(startIndex, accumulationYears - 1)
+  }
+  for (const pool of newLawPools) {
+    for (const instanceId of pool.avdIds) {
+      const schedule = pool.years.map(year => year[instanceId])
+      altersvorsorgedepotByInstanceId[instanceId] = schedule[headlineYearIndex(instanceId)]
+      altersvorsorgedepotYearlyByInstanceId[instanceId] = schedule
     }
-    const schedule = Array.from({ length: accumulationYears }, (_, yearIndex) =>
-      calculateAvdFunding(rules, salaryAfterBasisrenteDeduction, singleton, {
-        profile,
-        contributionYear: rules.year + yearIndex,
-        isFirstContributionYear:
-          yearIndex === 0 && !singleton.eligibility.careerStarterBonusUsed,
-      }),
-    )
-    altersvorsorgedepotByInstanceId[inst.instanceId] = schedule[0]
-    altersvorsorgedepotYearlyByInstanceId[inst.instanceId] = schedule
   }
   for (const inst of paidUpAvd) {
     const singleton = stripInstanceCommonKeys(
@@ -571,14 +610,13 @@ export function buildPortfolioFunding(
       ? { profile: workspace.baseline.partner, salary: partnerSalary } : undefined,
   }
   const riesterFundingContext = {
-    activeAvd, activeRiester, careerStarterBonusAlreadyUsed, salaryAfterBasisrenteDeduction,
+    activeAvd, heldAvd: allAvd, switchYears, partnerSalary,
+    activeRiester, careerStarterBonusAlreadyUsed, salaryAfterBasisrenteDeduction,
     entries: activeRiesterSingletons.map(({ instance, singleton }) => ({
       instanceId: instance.instanceId, ownedBy: instance.ownedBy, contract: singleton,
     })),
     people: riesterPeople,
-    jointTaxableIncome: (workspace.baseline.riesterJointAssessment ?? jointAssessment)
-      ? salaryAfterBasisrenteDeduction.taxableIncomeForDeductions ?? salaryAfterBasisrenteDeduction.taxableIncome
-      : undefined,
+    jointTaxableIncome,
   }
   function calculateActiveRiester(entries: typeof activeRiesterSingletons, yearIndex = 0) {
     return calculateRiesterHouseholdFunding(entries.map(({ instance, singleton }) => ({
@@ -588,7 +626,11 @@ export function buildPortfolioFunding(
   const aggregateRiesterContractAnnual = (entries: Record<string, RiesterFundingResult>): number =>
     Object.values(entries).reduce((sum, f) => sum + f.specialExpenseDeductibleAnnual, 0)
   function calculateRiesterYear(yearIndex: number) {
-    const acceptedByInstanceId = calculateActiveRiester(activeRiesterSingletons, yearIndex)
+    const acceptedByInstanceId = legacyRiesterByRegime(
+      activeRiesterSingletons.map(entry => ({ ...entry, instanceId: entry.instance.instanceId })),
+      switchedRiesterIds(newLawPools, yearIndex),
+      entries => calculateActiveRiester(entries, yearIndex),
+    )
     const requestedAnnual = activeRiesterSingletons.reduce((sum, { instance, singleton }) => {
       const funding = acceptedByInstanceId[instance.instanceId]
       return sum + (funding.section10aEligible ? singleton.monthlyOwnContribution * 12 : 0) + funding.totalAllowanceAnnual
@@ -601,6 +643,30 @@ export function buildPortfolioFunding(
     { length: accumulationYears },
     (_, yearIndex) => calculateRiesterYear(yearIndex),
   )
+  // Switched savers: from their switch year their Riester contracts are
+  // funded by the new-law pool only, replacing the old-law result.
+  for (const pool of newLawPools) {
+    for (let yearIndex = 0; yearIndex < riesterYears.length; yearIndex++) {
+      const accepted = riesterYears[yearIndex].acceptedByInstanceId
+      const pooledOwnAnnual = pool.pooledOwnAnnual[yearIndex]
+      for (const instanceId of pool.riesterIds) {
+        const funding = pool.years[yearIndex][instanceId]
+        if (!funding) continue
+        accepted[instanceId] = riesterResultFromNewLawFunding(
+          funding,
+          rules,
+          pooledOwnAnnual,
+          pooledOwnAnnual > 0 ? funding.annualOwnContribution / pooledOwnAnnual : 0,
+          accepted[instanceId],
+        )
+      }
+    }
+  }
+  // Joint return with one spouse in each regime: one Günstigerprüfung.
+  for (let yearIndex = 0; yearIndex < riesterYears.length; yearIndex++) {
+    applyJointGuenstigerpruefungAcrossRegimes(rules, jointTaxableIncome, newLawPools, yearIndex,
+      rules.year + yearIndex, riesterYears[yearIndex].acceptedByInstanceId)
+  }
   const currentRiesterYear = riesterYears[0]
   const riesterCapAnnual = Object.values(currentRiesterYear.acceptedByInstanceId)[0]?.portfolioDeductionCapAnnual
     ?? rules.riester.annualCapInclAllowances
@@ -664,77 +730,25 @@ export function buildPortfolioFunding(
   // The recommender adds to the first active Riester contract. Find the exact
   // additional own contribution that remains after its allowance changes,
   // using the same aggregate function as the simulation funding pass.
-  let remainingRiesterAnnual = 0
-  if (activeRiesterSingletons.length > 0 && activeRiesterSingletons[0].singleton.fundingEligible !== false &&
-    (activeRiesterSingletons[0].singleton.eligibility.directlyEligible || activeRiesterSingletons[0].singleton.eligibility.indirectSpouseEligible)) {
-    const targetId = activeRiesterSingletons[0].instance.instanceId
-    const aggregateWithTopUp = (additionalOwnAnnual: number): number => {
-      const entries = activeRiesterSingletons.map(({ instance, singleton }) => {
-        const topUpMonthly = instance.instanceId === targetId
-          ? additionalOwnAnnual / 12
-          : 0
-        return {
-          instance,
-          singleton: {
-            ...singleton,
-            monthlyOwnContribution: singleton.monthlyOwnContribution + topUpMonthly,
-          },
-        }
-      })
-      const funding = evaluateRiesterTopUp(riesterFundingContext, rules, targetId, additionalOwnAnnual / 12, { includeAvdFunding: false }).riester
-      const owner = entries.find(e => e.instance.instanceId === targetId)?.instance.ownedBy ?? 'self'
-      const owned = entries.filter(e => (e.instance.ownedBy ?? 'self') === owner && (funding[e.instance.instanceId].portfolioTaxBenefitShare ?? 0) > 0)
-      if (owned.length === 0) return additionalOwnAnnual
-      const requested = owned.reduce((sum, e) => sum + e.singleton.monthlyOwnContribution * 12 + funding[e.instance.instanceId].totalAllowanceAnnual, 0)
-      const considered = owned.reduce((sum, e) => sum + funding[e.instance.instanceId].specialExpenseDeductibleAnnual, 0)
-      return requested - considered
-    }
-
-    const target = activeRiesterSingletons[0].singleton
-    // Below the indirect minimum the feasible interval is disconnected from
-    // zero. Start at the qualifying payment instead of bisecting it away.
-    const qualifyingTopUp = target.eligibility.directlyEligible ? 0 : Math.max(0,
-      rules.riester.indirectEligibilityMinimumAnnual - target.monthlyOwnContribution * 12)
-    let lo = qualifyingTopUp
-    let hi = riesterCapAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual
-    if (aggregateWithTopUp(lo) <= 1e-8) {
-      for (let i = 0; i < 60; i++) {
-        const mid = (lo + hi) / 2
-        if (aggregateWithTopUp(mid) <= 1e-8) lo = mid
-        else hi = mid
-      }
-      remainingRiesterAnnual = lo
-    }
-  }
+  const remainingRiesterAnnual = activeRiesterSingletons.length > 0
+    ? riesterTopUpHeadroomAnnual(riesterFundingContext, rules,
+        activeRiesterSingletons[0].instance.instanceId, riesterCapAnnual)
+    : 0
 
   const altersvorsorgedepotHeadroomByInstanceId = Object.fromEntries(
     activeAvd.map((instance) => {
       const funding = altersvorsorgedepotByInstanceId[instance.instanceId]
-      const fundedAnnual = funding.totalContractContributionAnnual
-      const capAnnual = rules.altersvorsorgedepot.contractContributionCapAnnual
-      const effectiveEligibility = {
-        ...eligibilityForCareerStarterAllocation(
-          instance.instanceId,
-          instance.eligibility,
-        ),
-        eligibleChildren: childBirthYearsUnder25InYear(
-          profile.childBirthYears,
-          rules.year,
-        ).length,
-      }
-      // Funding amounts now describe accepted cash; retain the original own
-      // request for warnings while using the funding helper's eligible allowance.
-      const requestedAnnual = instance.monthlyOwnContribution * 12 + funding.totalAllowanceAnnual
-      const maximumOwnAnnual = maxAvdMonthlyOwnContribution(
-        effectiveEligibility,
-        rules,
-        !effectiveEligibility.careerStarterBonusUsed,
-      ) * 12
+      // The AltZertG ceiling counts own payments only; Zulagen come on top.
+      const capAnnual = maxAvdMonthlyOwnContribution(rules) * 12
+      const fundedAnnual = funding.annualOwnContribution
+      // Funding amounts describe accepted cash; retain the original own
+      // request for warnings.
+      const requestedAnnual = instance.monthlyOwnContribution * 12
       return [instance.instanceId, {
         capAnnual,
         requestedAnnual,
         fundedAnnual,
-        remainingAnnual: Math.max(0, maximumOwnAnnual - funding.annualOwnContribution),
+        remainingAnnual: Math.max(0, capAnnual - fundedAnnual),
         usedPct: capAnnual > 0 ? Math.min(1, fundedAnnual / capAnnual) : 0,
         constrained: funding.cappedAtContractMax,
         allowanceAnnual: funding.totalAllowanceAnnual,

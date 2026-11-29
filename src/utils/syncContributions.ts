@@ -41,7 +41,6 @@ import { solveBasisrenteGrossFromNet } from '../engine/basisrente'
 import {
   calculateAvdFunding,
   maxAvdMonthlyOwnContribution,
-  resolveAvdEligibility,
   solveAvdOwnFromNet,
 } from '../engine/altersvorsorgedepot'
 import { solveRiesterOwnFromNet } from '../engine/riester'
@@ -94,25 +93,13 @@ const ANCHOR_TOLERANCE_EUR = 1e-6
 const ANCHOR_MAX_ITERATIONS = 20
 
 /**
- * Largest Eigenbeitrag the AltZertG contract ceiling still admits under the
- * given eligibility. Exported so the UI can bound its input with exactly the
- * value the sync will clamp to.
+ * Largest Eigenbeitrag the AltZertG contract ceiling admits. The ceiling
+ * counts own payments only (Zulagen come on top), so it does not depend on
+ * eligibility. Exported so the UI can bound its input with exactly the value
+ * the sync will clamp to.
  */
-export function avdMaxMonthlyOwn(
-  current: ScenarioAssumptions,
-  rules: GermanRules,
-  profile?: PersonalProfile,
-): number {
-  const eligibility = resolveAvdEligibility(
-    current.altersvorsorgedepot.eligibility,
-    profile,
-    rules.year,
-  )
-  return maxAvdMonthlyOwnContribution(
-    eligibility,
-    rules,
-    !eligibility.careerStarterBonusUsed,
-  )
+export function avdMaxMonthlyOwn(rules: GermanRules): number {
+  return maxAvdMonthlyOwnContribution(rules)
 }
 
 /**
@@ -198,7 +185,7 @@ export function syncMonthlyContributions(
   profile: PersonalProfile,
   rules: GermanRules,
 ): ScenarioAssumptions {
-  const avdMaxMonthly = avdMaxMonthlyOwn(current, rules, profile)
+  const avdMaxMonthly = avdMaxMonthlyOwn(rules)
 
   // A pinned AVD Eigenbeitrag only steers the comparison while AVD is part of
   // it. `simulateRetirementComparison` builds the funding context even for

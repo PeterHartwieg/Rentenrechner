@@ -58,11 +58,7 @@ export function AltersvorsorgedepotInstanceInputs({
     ).length,
   }
   const stufen = buildAvdBeitragsstufen(activeRules, eligibility)
-  const vertragsrahmen = maxAvdMonthlyOwnContribution(
-    eligibility,
-    activeRules,
-    !eligibility.careerStarterBonusUsed,
-  )
+  const vertragsrahmen = maxAvdMonthlyOwnContribution(activeRules)
   // Raise the bound for a stored contract that already exceeds the frame
   // rather than silently rewriting the user's contract data on open.
   const maxOwn = Math.max(vertragsrahmen, instance.monthlyOwnContribution ?? 0)

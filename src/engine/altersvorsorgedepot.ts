@@ -102,6 +102,14 @@ export function computeAvdAllowances(
   eligibility: AltersvorsorgedepotAssumptions['eligibility'],
   rules: GermanRules,
   isFirstContributionYear = false,
+  /**
+   * Calculation basis of an indirectly eligible spouse's Zulagen: the
+   * directly eligible spouse's funded own contributions (§ 85 Abs. 1, § 86
+   * EStG n.F.). When unknown (`undefined`, e.g. the compare-mode singleton),
+   * the Grundzulage falls back to the saver's own contribution and no
+   * Kinderzulage is granted to the indirect spouse.
+   */
+  indirectAllowanceBaseAnnual?: number,
 ): {
   basicAllowanceAnnual: number
   childAllowanceAnnual: number
@@ -115,10 +123,21 @@ export function computeAvdAllowances(
     ? computeBasicAllowance(ownContributionAnnual, rules)
     : 0
 
+  // A mittelbar spouse may hold the Kinderzulage too (§ 85 Abs. 1 EStG n.F.):
+  // their own payment must meet the minimum, the amount follows the directly
+  // eligible spouse's funded contributions.
+  const indirectChildClaim =
+    !eligibility.directlyEligible &&
+    eligibility.indirectSpouseEligible &&
+    indirectAllowanceBaseAnnual !== undefined &&
+    ownContributionAnnual >= avd.minimumOwnContributionAnnual
   const child =
-    eligibility.directlyEligible &&
     eligibility.claimsChildAllowance !== false
-      ? computeChildAllowance(ownContributionAnnual, eligibility.eligibleChildren, rules)
+      ? eligibility.directlyEligible
+        ? computeChildAllowance(ownContributionAnnual, eligibility.eligibleChildren, rules)
+        : indirectChildClaim
+          ? computeChildAllowance(indirectAllowanceBaseAnnual ?? 0, eligibility.eligibleChildren, rules)
+          : 0
       : 0
 
   // Career-starter bonus: one-time, only in first contribution year, age ≤ careerStarterMaxAge.
@@ -131,11 +150,13 @@ export function computeAvdAllowances(
       ? avd.careerStarterBonus
       : 0
 
-  // Indirect spouse gets a separate capped basic allowance (does NOT get child allowance).
+  // Indirect spouse gets a separate capped basic allowance. The spouse's own
+  // minimum payment gates it; the amount follows the directly eligible
+  // spouse's funded contributions.
   const indirectSpouse =
     eligibility.indirectSpouseEligible &&
     ownContributionAnnual >= avd.minimumOwnContributionAnnual
-      ? Math.min(computeBasicAllowance(ownContributionAnnual, rules), avd.indirectSpouseBasicAllowanceMax)
+      ? Math.min(computeBasicAllowance(indirectAllowanceBaseAnnual ?? ownContributionAnnual, rules), avd.indirectSpouseBasicAllowanceMax)
       : 0
 
   const total = basic + child + careerStarter + indirectSpouse
@@ -149,62 +170,74 @@ export function computeAvdAllowances(
 }
 
 /**
- * Maximum monthly own contribution before the AltZertG contract cap
- * (`contractContributionCapAnnual`, 6 840 EUR/year for 2026) is breached.
+ * Maximum monthly own contribution the AltZertG contract ceiling admits
+ * (`contractContributionCapAnnual`, 6 840 EUR/year).
  *
- * The cap limits own + allowances. Solve that boundary against
- * `computeAvdAllowances`: with many children the boundary can fall below the
- * own contribution at which the basic allowance saturates, so subtracting the
- * saturated allowance sum would understate the permitted contribution.
+ * The ceiling limits the saver's own payments into one contract only. Zulagen,
+ * earnings and tax-free transfers do not count towards it (Art. 6,
+ * § 1 Abs. 1 Satz 1 Nr. 5 AltZertG i.d.F. BGBl. 2026 I Nr. 156), so a saver may
+ * pay 6 840 EUR and still receive the full Zulage on top. The limit therefore
+ * does not depend on eligibility.
  *
  * Used by the input-sync layer to clamp AVD's value when another product's
  * monthly net cost would push AVD over the contract ceiling, and by UI warnings.
  */
-export function maxAvdMonthlyOwnContribution(
-  eligibility: AltersvorsorgedepotAssumptions['eligibility'],
-  rules: GermanRules,
-  isFirstContributionYear = false,
-): number {
-  const avdRules = rules.altersvorsorgedepot
-  const cap = avdRules.contractContributionCapAnnual
-  const totalContractContribution = (annualOwnContribution: number) =>
-    annualOwnContribution
-    + computeAvdAllowances(
-      annualOwnContribution,
-      eligibility,
-      rules,
-      isFirstContributionYear,
-    ).totalAllowanceAnnual
+export function maxAvdMonthlyOwnContribution(rules: GermanRules): number {
+  return rules.altersvorsorgedepot.contractContributionCapAnnual / 12
+}
 
-  const saturationOwnContribution = avdRules.basicAllowanceTier2MaxContribution
-  const saturationAllowances = computeAvdAllowances(
-    saturationOwnContribution,
-    eligibility,
-    rules,
-    isFirstContributionYear,
-  ).totalAllowanceAnnual
-  if (saturationOwnContribution + saturationAllowances <= cap) {
-    return Math.max(0, (cap - saturationAllowances) / 12)
-  }
+/**
+ * First calendar year in which an AV-Depot can receive contributions or
+ * Zulagen. Contracts can only be concluded from the product start
+ * (1 January 2027, Art. 14 Altersvorsorgereformgesetz, BGBl. 2026 I Nr. 156),
+ * so a projection anchored in an earlier rule year has no AVD cash flow
+ * before then.
+ */
+export function avdFirstContributionYear(rules: GermanRules): number {
+  return Math.max(rules.year, rules.altersvorsorgedepot.productStartYear)
+}
 
-  // Own contribution plus allowances is monotone, so bisection finds the
-  // largest admissible own contribution below allowance saturation without
-  // introducing display rounding into the engine.
-  let lo = 0
-  let hi = saturationOwnContribution
-  for (let i = 0; i < 80; i++) {
-    const mid = (lo + hi) / 2
-    if (totalContractContribution(mid) <= cap) lo = mid
-    else hi = mid
+/** Projection year index (0 = `rules.year`) of the first AVD cash flow. */
+export function avdFirstContributionYearIndex(rules: GermanRules): number {
+  return avdFirstContributionYear(rules) - rules.year
+}
+
+/** Funding result for a year without any AVD cash flow. */
+export function zeroAvdFunding(): AltersvorsorgedepotFundingResult {
+  return {
+    monthlyOwnContribution: 0,
+    annualOwnContribution: 0,
+    basicAllowanceAnnual: 0,
+    childAllowanceAnnual: 0,
+    careerStarterBonusAnnual: 0,
+    indirectSpouseAllowanceAnnual: 0,
+    totalAllowanceAnnual: 0,
+    totalContractContributionAnnual: 0,
+    cappedAtContractMax: false,
+    specialExpenseBaseAnnual: 0,
+    guenstigerpruefungBenefitAnnual: 0,
+    monthlyNetCost: 0,
   }
-  return lo / 12
 }
 
 export interface AvdFundingOptions {
+  /**
+   * Calendar contribution year. Defaults to the first possible AVD year
+   * (`avdFirstContributionYear`). Years before the product start return
+   * `zeroAvdFunding()`.
+   */
   contributionYear?: number
   isFirstContributionYear?: boolean
   profile?: PersonalProfile
   filingStatus?: 'single' | 'married'
+  /**
+   * Own contributions that earn the Zulage, when only some of the saver's
+   * contracts are Zulage recipients (§ 87 Abs. 1 EStG). Defaults to the
+   * accepted own contribution. The § 10a base still uses all contributions.
+   */
+  allowanceOwnContributionAnnual?: number
+  /** See `computeAvdAllowances`. */
+  indirectAllowanceBaseAnnual?: number
 }
 
 /**
@@ -248,12 +281,14 @@ export function resolveAvdEligibility(
 export function calculateAvdFunding(
   rules: GermanRules,
   salaryResult: SalaryResult,
-  avd: AltersvorsorgedepotAssumptions,
+  avd: Pick<AltersvorsorgedepotAssumptions, 'monthlyOwnContribution' | 'eligibility'>,
   options: AvdFundingOptions = {},
 ): AltersvorsorgedepotFundingResult {
   const avdRules = rules.altersvorsorgedepot
   const requestedOwnContributionAnnual = avd.monthlyOwnContribution * 12
-  const contributionYear = options.contributionYear ?? rules.year
+  const contributionYear = options.contributionYear ?? avdFirstContributionYear(rules)
+  // No AV-Depot exists before the product start: no contribution, no Zulage.
+  if (contributionYear < avdRules.productStartYear) return zeroAvdFunding()
   const effectiveEligibility = resolveAvdEligibility(
     avd.eligibility,
     options.profile,
@@ -262,13 +297,9 @@ export function calculateAvdFunding(
   const isFirstContributionYear =
     options.isFirstContributionYear ?? !avd.eligibility.careerStarterBonusUsed
 
-  // Providers reject contributions above own + allowances cap. All funding
-  // amounts and net cost describe accepted cash, not the requested excess.
-  const maximumOwnContributionAnnual = maxAvdMonthlyOwnContribution(
-    effectiveEligibility,
-    rules,
-    isFirstContributionYear,
-  ) * 12
+  // Providers reject own payments above the AltZertG contract ceiling. All
+  // funding amounts and net cost describe accepted cash, not the requested excess.
+  const maximumOwnContributionAnnual = maxAvdMonthlyOwnContribution(rules) * 12
   const annualOwnContribution = Math.min(requestedOwnContributionAnnual, maximumOwnContributionAnnual)
   const monthlyOwnContribution = annualOwnContribution / 12
 
@@ -284,17 +315,22 @@ export function calculateAvdFunding(
     careerStarterBonusAnnual,
     indirectSpouseAllowanceAnnual,
     totalAllowanceAnnual,
-  } = computeAvdAllowances(annualOwnContribution, effectiveEligibility, rules, isFirstContributionYear)
+  } = computeAvdAllowances(
+    Math.min(options.allowanceOwnContributionAnnual ?? annualOwnContribution, annualOwnContribution),
+    effectiveEligibility,
+    rules,
+    isFirstContributionYear,
+    options.indirectAllowanceBaseAnnual,
+  )
 
   // -------------------------------------------------------------------------
-  // 2. Contract contribution = own + allowances, capped at annual contract limit
-  //    (AltZertG / Altersvorsorgereformgesetz: 6 840 EUR/year for 2026).
+  // 2. Contract inflow = accepted own contribution + allowances. The AltZertG
+  //    ceiling (6 840 EUR/year) already bounded the own contribution above;
+  //    Zulagen come on top and are not part of that limit (Art. 6, § 1 Abs. 1
+  //    Satz 1 Nr. 5 AltZertG i.d.F. BGBl. 2026 I Nr. 156), so the inflow may
+  //    exceed 6 840 EUR (e.g. 6 840 own + 540 Grundzulage = 7 380 EUR).
   // -------------------------------------------------------------------------
-  const uncappedContractContributionAnnual = annualOwnContribution + totalAllowanceAnnual
-  const totalContractContributionAnnual = Math.min(
-    uncappedContractContributionAnnual,
-    avdRules.contractContributionCapAnnual,
-  )
+  const totalContractContributionAnnual = annualOwnContribution + totalAllowanceAnnual
   const cappedAtContractMax = requestedOwnContributionAnnual > maximumOwnContributionAnnual
 
   // -------------------------------------------------------------------------
@@ -377,11 +413,7 @@ export function solveAvdOwnFromNet(
 ): number {
   if (targetMonthlyNet <= 0) return 0
 
-  const avdMax = maxAvdMonthlyOwnContribution(
-    avd.eligibility,
-    rules,
-    !avd.eligibility.careerStarterBonusUsed,
-  )
+  const avdMax = maxAvdMonthlyOwnContribution(rules)
 
   const forward = (monthlyOwn: number) =>
     calculateAvdFunding(rules, salaryResult, { ...avd, monthlyOwnContribution: monthlyOwn }).monthlyNetCost

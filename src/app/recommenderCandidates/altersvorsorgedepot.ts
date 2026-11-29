@@ -3,7 +3,8 @@
  *
  * Always generates a NEW-instance candidate. The marginal budget is sized
  * directly to the gross (no tax-phase deduction during accumulation), clamped
- * to the AltZertG per-contract annual contribution cap.
+ * to the AltZertG per-contract ceiling on own payments. The contract starts in
+ * the first AV-Depot year (2027), so a 2026 rule year adds no inflow.
  *
  * AVD is a §22 Nr. 5 EStG certified pension product: at most 30 % of capital
  * may be taken as a partial lump sum; the remainder must be annuitised. To
@@ -15,12 +16,13 @@
 import type { AltersvorsorgedepotInstance } from '../../domain/instances'
 import { defaultAssumptions } from '../../data/defaultScenario'
 import { monthlyPayoutFromCapital } from '../../engine/payoutMath'
-import { maxAvdMonthlyOwnContribution } from '../../engine/altersvorsorgedepot'
-import { childBirthYearsUnder25InYear } from '../../engine/childEligibility'
 import {
-  buildPortfolioFunding,
-  hasUsedCareerStarterBonus,
-} from '../../engine/portfolioFunding'
+  avdFirstContributionYear,
+  avdFirstContributionYearIndex,
+  maxAvdMonthlyOwnContribution,
+} from '../../engine/altersvorsorgedepot'
+import { childBirthYearsUnder25InYear } from '../../engine/childEligibility'
+import { hasUsedCareerStarterBonus } from '../../engine/portfolioFunding'
 import { newInstanceId } from '../workspaceIdentity'
 import {
   type CandidateDraft,
@@ -35,6 +37,10 @@ export function makeAvdCandidate(g: GeneratorContext): CandidateDraft | null {
   const gross = g.marginalMonthlyEUR
   if (gross <= 0) return null
   const baseAvd = defaultAssumptions.altersvorsorgedepot
+  // An AV-Depot can only be concluded from the product start (2027); the
+  // candidate starts there, not in an earlier rule year.
+  const startYear = avdFirstContributionYear(g.rules)
+  const contributionYears = Math.max(0, g.yearsToRetirement - avdFirstContributionYearIndex(g.rules))
   const careerStarterBonusAlreadyUsed = hasUsedCareerStarterBonus(wsa, g.rules)
   const effectiveEligibility = {
     ...baseAvd.eligibility,
@@ -42,11 +48,11 @@ export function makeAvdCandidate(g: GeneratorContext): CandidateDraft | null {
       (instance) => instance.status !== 'surrendered' && instance.status !== 'offered' &&
         instance.eligibility.claimsChildAllowance !== false,
     ),
-    ageAtContractStart: profile.age,
+    ageAtContractStart: profile.age + (startYear - g.rules.year),
     careerStarterBonusUsed: careerStarterBonusAlreadyUsed,
     eligibleChildren: childBirthYearsUnder25InYear(
       profile.childBirthYears,
-      g.rules.year,
+      startYear,
     ).length,
   }
   const newInstanceIdStr = newInstanceId('altersvorsorgedepot')
@@ -54,68 +60,23 @@ export function makeAvdCandidate(g: GeneratorContext): CandidateDraft | null {
     instanceId: newInstanceIdStr,
     label: 'Neues Altersvorsorgedepot',
     status: 'active',
-    contractStartYear: g.rules.year,
+    contractStartYear: startYear,
     evidenceMap: {},
     ...baseAvd,
     eligibility: effectiveEligibility,
     monthlyOwnContribution,
   })
-  const capWithoutBonus = maxAvdMonthlyOwnContribution(
-    effectiveEligibility,
-    g.rules,
-    false,
-  )
-  const capWithBonus = maxAvdMonthlyOwnContribution(
-    effectiveEligibility,
-    g.rules,
-    true,
-  )
-  let candidateReceivesCareerStarterBonus = false
-  if (!careerStarterBonusAlreadyUsed) {
-    const prospectiveFundingAt = (monthlyOwnContribution: number) => {
-      const probe = makeNewInstance(monthlyOwnContribution)
-      return buildPortfolioFunding(
-        {
-          ...g.workspace,
-          baseline: {
-            ...g.workspace.baseline,
-            assumptions: {
-              ...wsa,
-              altersvorsorgedepot: [...wsa.altersvorsorgedepot, probe],
-            },
-          },
-        },
-        g.rules,
-      )
-    }
-    let prospectiveFunding = prospectiveFundingAt(Math.min(gross, capWithoutBonus))
-    candidateReceivesCareerStarterBonus =
-      prospectiveFunding.altersvorsorgedepotByInstanceId[newInstanceIdStr]
-        ?.careerStarterBonusAnnual > 0
-    const portfolioAllocatedCareerStarterBonus = [
-      ...Object.values(prospectiveFunding.altersvorsorgedepotByInstanceId),
-      ...Object.values(prospectiveFunding.riesterByInstanceId),
-    ].some((funding) => funding.careerStarterBonusAnnual > 0)
-    if (!candidateReceivesCareerStarterBonus && !portfolioAllocatedCareerStarterBonus) {
-      prospectiveFunding = prospectiveFundingAt(Math.min(gross, capWithBonus))
-      candidateReceivesCareerStarterBonus =
-        prospectiveFunding.altersvorsorgedepotByInstanceId[newInstanceIdStr]
-          ?.careerStarterBonusAnnual > 0
-    }
-  }
-  const capMonthly = maxAvdMonthlyOwnContribution(
-    effectiveEligibility,
-    g.rules,
-    candidateReceivesCareerStarterBonus,
-  )
+  // The AltZertG ceiling bounds own payments only; Zulagen come on top, so
+  // the career-starter bonus cannot be absorbed by the ceiling.
+  const capMonthly = maxAvdMonthlyOwnContribution(g.rules)
   const cappedToRemaining = gross > capMonthly
   const sized = Math.min(gross, capMonthly)
   if (sized <= 0) return null
 
   const fees = (baseAvd.fees.wrapperAssetFee ?? 0) + (baseAvd.fees.fundAssetFee ?? 0)
   const netReturn = Math.max(-0.5, g.basis.annualReturn - fees)
-  const capital = projectMonthlyContributionFV(sized, netReturn, g.yearsToRetirement)
-  const totalContributions = sized * 12 * g.yearsToRetirement
+  const capital = projectMonthlyContributionFV(sized, netReturn, contributionYears)
+  const totalContributions = sized * 12 * contributionYears
   const payoutYears = Math.max(1, wsa.retirementEndAge - profile.retirementAge)
   const grossPayout = monthlyPayoutFromCapital(capital, netReturn, payoutYears)
 
