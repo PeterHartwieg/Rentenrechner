@@ -154,8 +154,17 @@ export interface RetirementKvPvContext {
    * Below: zero PV on Versorgungsbezüge. Above: full amount at careRate.
    */
   pvFreigrenzeVersorgungMonthly: number
-  /** §6 Abs. 7 SGB V monthly BBG ceiling (same value for both KV and PV) */
+  /**
+   * Monthly KV Beitragsbemessungsgrenze. Also the PV ceiling unless
+   * `monthlyPvBbg` is given (KV and PV shared one ceiling through 2026).
+   */
   monthlyKvPvBbg: number
+  /**
+   * Monthly PV Beitragsbemessungsgrenze (§55 Abs. 2 SGB XI). Optional;
+   * defaults to `monthlyKvPvBbg`. From 2027 the KV ceiling (§223 Abs. 4
+   * SGB V) sits above the PV ceiling, so engine callers pass it explicitly.
+   */
+  monthlyPvBbg?: number
   /** Total KV rate (healthGeneralRate + Zusatzbeitrag) */
   healthRate: number
   /** Total PV rate applicable to retirees (employee share + employer/Versorgungsträger share) */

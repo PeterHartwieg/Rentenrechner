@@ -168,6 +168,48 @@ describe('calculateRetirementKvPvApi', () => {
     if (result.ok) return
     expect(result.errors.some((e) => e.code === 'INVALID_INPUT')).toBe(true)
   })
+
+  // #488: from 2027 the PV ceiling (§55 Abs. 2 SGB XI) sits below the KV one.
+  const freiwilligContext = {
+    bavMonthlyVersorgungsbezuege: 0,
+    otherMonthlyVersorgungsbezuege: 0,
+    monthlyStatutoryPension: 0,
+    freiwilligOtherMonthlyIncome: 7_000,
+    isFreiwilligVersichert: true,
+    kvFreibetragVersorgungMonthly: 206.5,
+    pvFreigrenzeVersorgungMonthly: 206.5,
+    monthlyKvPvBbg: 6_375,
+    healthRate: 0.175,
+    careRate: 0.042,
+  }
+
+  it('applies an optional separate PV ceiling', () => {
+    const shared = calculateRetirementKvPvApi({ context: freiwilligContext })
+    const split = calculateRetirementKvPvApi({ context: { ...freiwilligContext, monthlyPvBbg: 6_075 } })
+    expect(shared.ok && split.ok).toBe(true)
+    if (!shared.ok || !split.ok) return
+    expect(shared.data.totalPvMonthly).toBeCloseTo(6_375 * 0.042, 9)
+    expect(split.data.totalPvMonthly).toBeCloseTo(6_075 * 0.042, 9)
+    expect(split.data.totalKvMonthly).toBe(shared.data.totalKvMonthly)
+  })
+
+  it('rejects a negative monthlyPvBbg', () => {
+    const result = calculateRetirementKvPvApi({
+      context: { ...freiwilligContext, monthlyPvBbg: -1 },
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors.some((e) => e.path === 'context.monthlyPvBbg')).toBe(true)
+  })
+
+  it('rejects a non-finite monthlyPvBbg', () => {
+    const result = calculateRetirementKvPvApi({
+      context: { ...freiwilligContext, monthlyPvBbg: Number.POSITIVE_INFINITY },
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors.some((e) => e.path === 'context.monthlyPvBbg')).toBe(true)
+  })
 })
 
 // ---------------------------------------------------------------------------

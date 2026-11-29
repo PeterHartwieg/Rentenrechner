@@ -51,7 +51,14 @@ export function AssumptionsPanel({
             <h3>Sozialversicherung 2026</h3>
             <dl>
               <div><dt>Beitragsbemessungsgrenze Rente/AV (BBG)</dt><dd>{formatCurrency(rules.socialSecurity.pensionCapYear, 0)} pro Jahr · <a href="https://www.bundesregierung.de/breg-de/aktuelles/beitragsgemessungsgrenzen-2386514" target="_blank" rel="noreferrer">Bundesregierung</a></dd></div>
-              <div><dt>Beitragsbemessungsgrenze KV/PV (BBG)</dt><dd>{formatCurrency(rules.socialSecurity.healthCareCapYear, 0)} pro Jahr</dd></div>
+              {rules.socialSecurity.careCapYear === rules.socialSecurity.healthCareCapYear ? (
+                <div><dt>Beitragsbemessungsgrenze KV/PV (BBG)</dt><dd>{formatCurrency(rules.socialSecurity.healthCareCapYear, 0)} pro Jahr</dd></div>
+              ) : (
+                <>
+                  <div><dt>Beitragsbemessungsgrenze KV (BBG)</dt><dd>{formatCurrency(rules.socialSecurity.healthCareCapYear, 0)} pro Jahr</dd></div>
+                  <div><dt>Beitragsbemessungsgrenze PV (BBG)</dt><dd>{formatCurrency(rules.socialSecurity.careCapYear, 0)} pro Jahr</dd></div>
+                </>
+              )}
               <div><dt>Rentenversicherung AN/AG</dt><dd>{formatPercent(rules.socialSecurity.pensionEmployeeRate)} / {formatPercent(rules.socialSecurity.pensionEmployerRate)} · <a href="https://www.gesetze-im-internet.de/sgb_6/__158.html" target="_blank" rel="noreferrer">SGB VI §158</a></dd></div>
               <div><dt>Arbeitslosenversicherung AN/AG</dt><dd>{formatPercent(rules.socialSecurity.unemploymentEmployeeRate)} / {formatPercent(rules.socialSecurity.unemploymentEmployerRate)}</dd></div>
               <div><dt>Krankenversicherung allgemeiner Beitragssatz</dt><dd>{formatPercent(rules.socialSecurity.healthGeneralRate)} · <a href="https://www.gesetze-im-internet.de/sgb_5/__241.html" target="_blank" rel="noreferrer">SGB V §241</a></dd></div>

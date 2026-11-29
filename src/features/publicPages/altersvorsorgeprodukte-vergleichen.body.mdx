@@ -37,6 +37,10 @@ export const RIESTER_MINIMUM_RATE = (activeRules.riester.minEigenbeitragPct * 10
 export const RIESTER_MINIMUM_CONTRIBUTION = activeRules.riester.sockelbetrag.toLocaleString('de-DE')
 export const RIESTER_CAP_INCOME_THRESHOLD = (activeRules.riester.annualCapInclAllowances / activeRules.riester.minEigenbeitragPct).toLocaleString('de-DE')
 export const RETIREMENT_KV_PV_CAP_MONTH = activeRules.socialSecurity.healthAndCareCapMonth.toLocaleString('de-DE', { minimumFractionDigits: 2 })
+export const RETIREMENT_PV_CAP_MONTH = activeRules.socialSecurity.careCapMonth.toLocaleString('de-DE', { minimumFractionDigits: 2 })
+export const RETIREMENT_KV_PV_CAP_TEXT = activeRules.socialSecurity.careCapMonth === activeRules.socialSecurity.healthAndCareCapMonth
+  ? `KV/PV-Beiträge sind auf die monatliche Beitragsbemessungsgrenze von ${RETIREMENT_KV_PV_CAP_MONTH} € gedeckelt`
+  : `KV-Beiträge sind auf die monatliche Beitragsbemessungsgrenze von ${RETIREMENT_KV_PV_CAP_MONTH} € gedeckelt, PV-Beiträge auf ${RETIREMENT_PV_CAP_MONTH} €`
 export const BAV_DEMO_OWN_ANNUAL = (250 * 12).toLocaleString('de-DE')
 export const BAV_DEMO_EMPLOYER_ANNUAL = (250 * 12 * activeRules.bav.statutoryEmployerSubsidyPct).toLocaleString('de-DE')
 export const BAV_DEMO_CAP_USE = Math.round((250 * 12 * (1 + activeRules.bav.statutoryEmployerSubsidyPct)) / (activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap) * 100).toLocaleString('de-DE')
@@ -96,7 +100,7 @@ Pro Vertrag wird je nach Vertragsstatus simuliert:
 In der Auszahlphase werden alle Verträge gemeinsam durch die Steuer- und KV/PV-Logik geschickt:
 
 - Die nachgelagerte Besteuerung der gesetzlichen Rente, der bAV, der Basisrente und der geförderten Auszahlungen aus Riester und Altersvorsorgedepot läuft durch dieselbe Pipeline.
-- KV/PV-Beiträge sind auf die monatliche Beitragsbemessungsgrenze von {RETIREMENT_KV_PV_CAP_MONTH} € gedeckelt; bei Überschreitung wird proportional über alle Einkunftsquellen verteilt.
+- {RETIREMENT_KV_PV_CAP_TEXT}; bei Überschreitung wird proportional über alle Einkunftsquellen verteilt.
 - Der Sparer-Pauschbetrag wird über mehrere ETF-Verträge anteilig aufgeteilt.
 - Die §-3-Nr.-63-EStG- und §-1-SvEV-Grenzen für die bAV werden im Modell jahresweise gegen die summierte Förderung aller bAV-Verträge geprüft.
 

@@ -189,6 +189,7 @@ type RetirementKvPvSourceContext = Omit<
   | 'kvFreibetragVersorgungMonthly'
   | 'pvFreigrenzeVersorgungMonthly'
   | 'monthlyKvPvBbg'
+  | 'monthlyPvBbg'
   | 'healthRate'
   | 'careRate'
 >
@@ -266,6 +267,7 @@ export function calculateProfileRetirementKvPv(
     kvFreibetragVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
     pvFreigrenzeVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
     monthlyKvPvBbg: rules.socialSecurity.healthAndCareCapMonth,
+    monthlyPvBbg: rules.socialSecurity.careCapMonth,
     healthRate,
     careRate,
   })
@@ -286,9 +288,17 @@ export function calculateFreiwilligMarginalKvPvByHeadroom(
   existingMonthly: number,
 ): number {
   const { healthRate, careRate } = retirementContributionRates(profile, rules, retirementYear)
-  const kvPvBase = Math.min(
-    Math.max(0, addedMonthly),
+  const added = Math.max(0, addedMonthly)
+  const kvBase = Math.min(
+    added,
     Math.max(0, rules.socialSecurity.healthAndCareCapMonth - existingMonthly),
   )
-  return kvPvBase * (healthRate + careRate)
+  // §55 Abs. 2 SGB XI: PV headroom is measured against its own ceiling.
+  const pvBase = Math.min(
+    added,
+    Math.max(0, rules.socialSecurity.careCapMonth - existingMonthly),
+  )
+  // Shared-cap term plus a PV correction: identical arithmetic to the old
+  // single-ceiling formula while KV and PV caps are equal (through 2026).
+  return kvBase * (healthRate + careRate) + (pvBase - kvBase) * careRate
 }

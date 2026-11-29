@@ -262,6 +262,7 @@ export function projectStatutoryPension(
       kvFreibetragVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
       pvFreigrenzeVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
       monthlyKvPvBbg: rules.socialSecurity.healthAndCareCapMonth,
+      monthlyPvBbg: rules.socialSecurity.careCapMonth,
       healthRate,
       careRate,
     })
@@ -279,6 +280,7 @@ export function projectStatutoryPension(
       kvFreibetragVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
       pvFreigrenzeVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
       monthlyKvPvBbg: rules.socialSecurity.healthAndCareCapMonth,
+      monthlyPvBbg: rules.socialSecurity.careCapMonth,
       healthRate,
       careRate,
     })

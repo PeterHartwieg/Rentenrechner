@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "9b3b548f0d3b379261118b7d343b52c96fe71d1c",
-  "baseShaCapturedAt": "2026-11-29T10:17:09.996Z",
+  "baseSha": "24a9b799dcf30dc05b2540305298c7d960656ed2",
+  "baseShaCapturedAt": "2026-11-29T10:18:41.649Z",
   "engineSources": {
-    "digestSha": "f8dfb8b0fb7253cc",
+    "digestSha": "ad7cc767291a0db2",
     "dirty": false,
     "paths": []
   },
@@ -11,10 +11,10 @@
     "ruleSet": {
       "ruleSetId": "de2026",
       "ruleYear": 2026,
-      "revision": 3,
-      "contentFingerprint": "e2a3107201471b0b"
+      "revision": 4,
+      "contentFingerprint": "6458305c5d7aa3fd"
     },
-    "snapshotSha": "eae0aecbf9c7af1c",
+    "snapshotSha": "8ec35967b4786d4b",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -488,6 +488,7 @@
       "socialSecurity": {
         "pensionCapYear": 101400,
         "healthCareCapYear": 69750,
+        "careCapYear": 69750,
         "pensionEmployeeRate": 0.093,
         "pensionEmployerRate": 0.093,
         "unemploymentEmployeeRate": 0.013,
@@ -501,6 +502,7 @@
         "careRetirementChildlessRate": 0.042,
         "kvFreibetragVersorgungMonthly": 197.75,
         "healthAndCareCapMonth": 5812.5,
+        "careCapMonth": 5812.5,
         "bezugsgroesseMonthly": 3955,
         "durchschnittsentgelt": 51944,
         "aktuellerRentenwert": 42.52
@@ -538,9 +540,6 @@
       "legalConstants": {
         "retirementPkv": {
           "subsidyShare": 0.5
-        },
-        "retirementGkv": {
-          "freiwilligPensionKvSubsidyShare": 0.5
         },
         "insurance": {
           "pre2005YearBoundary": 2005,
@@ -823,5 +822,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#484: freiwillig-GKV GRV KV now nets the §106 Abs. 1/2 SGB VI subsidy (half rate, matching compare mode); legalConstants gains retirementGkv.freiwilligPensionKvSubsidyShare\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 3179091b1e9b05d3. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#488: de2026 revision 4 adds careCapYear/careCapMonth (Pflege BBG split out, same 69,750 EUR value) and the engine routes PV bases through them; rules fingerprint and engine digest change, all compare/combine stage values bit-identical. Two mc.etf.capital last-digit (~1e-12) differences also reproduced with the pre-change engine on the capturing machine (environment float noise), so family-monte-carlo-seeded.json keeps its previous values\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 641c17bff00dfc0e. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }

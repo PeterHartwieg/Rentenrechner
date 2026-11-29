@@ -7,10 +7,11 @@
  *   1. Add `de2027.ts` with officially verified statutory values AND the
  *      co-located provenance metadata block at the bottom of the file; any
  *      same-year amendment bumps `revision` and re-points the affected
- *      `source` in the same commit.
- *      TODO(#171): implement the 2027 rollover with official source URLs;
- *      never estimate or copy forward unverified statutory values.
- *   2. Change the `activeRules` re-export below to point at the new year.
+ *      `source` in the same commit. (Done for 2027 in #488: `de2027.ts`
+ *      exists and is exported below, but is NOT active yet.)
+ *   2. Change the `activeRules` re-export below to point at the new year —
+ *      only on/after January 1 of that year, never earlier: switching early
+ *      would apply next year's BBG / caps to still-current calculations.
  *   3. Run tests; goldens that depend on annual rates may need updates — and
  *      every new value set needs its own external captures before it may ship
  *      (see docs/rules-versioning.md).
@@ -20,13 +21,26 @@
  * `legalConstants.ts` and are year-independent — they change only when the
  * underlying law changes.
  */
+// TODO(2027-01-01, #488): swap to `import { de2027Rules as activeRules, de2027RulesMetadata } from './de2027'`
+// and point activeRulesMetadata / activeRuleSetIdentity / rulesMetadataById at de2027RulesMetadata.
+// The same change must re-point the production modules that import `de2026Rules` directly
+// instead of `activeRules` (`grep -rl "rules/de2026'" src --include=*.ts --include=*.tsx`).
+// API: `src/api/rules.ts` keeps 2026 requestable via `RETAINED_API_RULE_SETS` (resolver and
+// manifest share `SUPPORTED_RULE_YEARS`); after the swap verify explicit `ruleYear: 2026`
+// still resolves to de2026Rules and an omitted year resolves to 2027.
+// Displays reading `healthAndCareCapMonth` as a combined KV/PV ceiling must show the separate
+// PV ceiling (`careCapMonth`) once they differ: `KvPvLastPanel` (`monthlyKvPvBbg` prop).
 import { de2026Rules as activeRules, de2026RulesMetadata } from './de2026'
 import { legalRuleData } from './legalConstants'
 import { ruleSetFingerprint, ruleSetIdentity } from './ruleMetadata'
 import type { RuleSetIdentity, RuleSetMetadata } from './ruleMetadata'
 
 export { activeRules }
-export { de2026RulesMetadata }
+// Every compiled year file stays importable (#171: past rule years remain
+// queryable). Only `activeRules` feeds calculations; the calendar never
+// selects a year file (see currentYear.ts).
+export { de2026Rules, de2026RulesMetadata } from './de2026'
+export { de2027Rules, de2027RulesMetadata } from './de2027'
 export { legalConstants, legalRuleData } from './legalConstants'
 export type { LegalConstants, LegalRuleData } from './legalConstants'
 export {
