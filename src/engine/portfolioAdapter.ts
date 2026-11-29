@@ -151,10 +151,8 @@ export function simulatePortfolio(
       inboundBy.get(inst.instanceId) ?? [],
       settled,
     )
-  const requestedDebit = (event: TransferEvent): number => {
-    const source = findInstanceById(workspace, event.sourceInstanceId)
-    return source ? requestedSourceDebit(event, detectProductSlot(source)) : 0
-  }
+  const requestedDebit = (event: TransferEvent): number =>
+    findInstanceById(workspace, event.sourceInstanceId) ? requestedSourceDebit(event) : 0
 
   /**
    * Untagged per-instance simulator for one scenario and one capital policy.

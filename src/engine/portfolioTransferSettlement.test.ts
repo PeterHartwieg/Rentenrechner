@@ -443,3 +443,85 @@ describe('transfer settlement — ETF source with shared Sparerpauschbetrag (Opu
     }
   })
 })
+
+describe('transfer settlement — cycle break ignores a downstream chain (Sol-r1-1 round 3)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR: 1_000,
+  })
+  const aToC = ev('bav-a', 'bav-c')
+  const aToB = ev('bav-a', 'bav-b')
+  const bToA = ev('bav-b', 'bav-a')
+  const cToD = ev('bav-c', 'bav-d')
+
+  it('pure driver: funds all four transfers under every event order', () => {
+    const start: Record<string, number> = { 'bav-a': 1_000, 'bav-b': 0, 'bav-c': 0, 'bav-d': 0 }
+    for (const events of [[aToC, aToB, bToA, cToD], [aToB, aToC, bToA, cToD], [cToD, bToA, aToC, aToB]]) {
+      const settled = settleTransferEvents({
+        events,
+        rulesYear: YEAR,
+        requestedDebit: (e) => e.amountEUR,
+        capitalAvailableAtYearStart: (id, _year, done) => {
+          let capital = start[id]
+          for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+          return capital
+        },
+      })
+      for (const e of events) expect(settled.get(e)).toBe(1_000)
+    }
+  })
+
+  it.each([
+    ['A → C listed first', [aToC, aToB, bToA]],
+    ['A → B listed first', [aToB, aToC, bToA]],
+  ] as const)('combine mode: settles every transfer in full (%s)', (_label, aEvents) => {
+    const ws = withBav(ws0, [
+      paidUpBav(ws0, 'bav-a', 1_000, [...aEvents]),
+      paidUpBav(ws0, 'bav-b', 0, [aToB, bToA]),
+      paidUpBav(ws0, 'bav-c', 0, [aToC, cToD]),
+      paidUpBav(ws0, 'bav-d', 0, [cToD]),
+    ], { age: 66, retirementAge: 67 })
+    expect(validateWorkspace(ws)).not.toBeNull()
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-a', 'bav-b', 'bav-c']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(1_000, 9)
+      }
+    }
+    for (const r of perInstance['bav-d']) expect(r.capitalAtRetirement).toBeGreaterThan(1_000)
+  })
+})
+
+describe('transfer settlement — surrender settles the gross before the haircut (Sol-r1-3 round 3)', () => {
+  const ws0 = baseWorkspace()
+  const event: TransferEvent = {
+    type: 'surrender_reinvest', year: YEAR, sourceInstanceId: 'bav-src', targetInstanceId: 'etf-tgt',
+    amountEUR: 10_200, surrenderHaircutPct: 0.05,
+  }
+  const etf: EtfInstance = {
+    ...ws0.baseline.assumptions.etf[0],
+    instanceId: 'etf-tgt',
+    status: 'paid_up',
+    currentValueEUR: undefined,
+    transferEvents: [event],
+  }
+  const base = withBav(ws0, [paidUpBav(ws0, 'bav-src', 10_000, [event])], { age: 66, retirementAge: 67 })
+  const ws: Workspace = {
+    ...base,
+    baseline: { ...base.baseline, assumptions: { ...base.baseline.assumptions, etf: [etf] } },
+  }
+
+  it('debits the whole 10 000 EUR, discloses the 200 EUR gross shortfall and credits ≤ 9 500 EUR', () => {
+    expect(validateWorkspace(ws)).not.toBeNull()
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-src']) {
+      expect(r.capitalAtRetirement).toBeCloseTo(0, 9)
+      expect(r.transferSettlements?.[0]).toMatchObject({ requestedEUR: 10_200, settledEUR: 10_000 })
+    }
+    for (const r of perInstance['etf-tgt']) {
+      expect(r.transferSettlements?.[0]).toMatchObject({ requestedEUR: 10_200, settledEUR: 10_000 })
+      // 9 500 EUR proceeds before surrender tax, then at most one year of growth.
+      expect(r.capitalAtRetirement).toBeLessThan(9_500 * 1.1)
+    }
+  })
+})

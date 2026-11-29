@@ -389,8 +389,8 @@ export function buildInstanceCapitalPolicy(
       // Source loses gross amountEUR — tax-neutral on source side.
       capitalWithdrawals.push({ year: contractYear, amount: ev.amountEUR })
     } else {
-      // Insurance disposes gross contract capital; haircut only reduces cash
-      // proceeds. Other source channels retain their existing withdrawal model.
+      // Every source disposes the gross request; the haircut only reduces
+      // the cash proceeds credited to the target.
       const currentValue = instance.currentValueEUR ?? 0
       if (import.meta.env?.DEV && ev.amountEUR > currentValue) {
         console.warn(
@@ -399,7 +399,7 @@ export function buildInstanceCapitalPolicy(
           `Accumulation will clamp the withdrawal to actual capital at event year.`,
         )
       }
-      capitalWithdrawals.push({ year: contractYear, amount: requestedSourceDebit(ev, slot) })
+      capitalWithdrawals.push({ year: contractYear, amount: requestedSourceDebit(ev) })
     }
   }
 
@@ -416,9 +416,9 @@ export function buildInstanceCapitalPolicy(
       // Need the source instance to compute surrender tax.
       const sourceInst = findInstanceById(workspace, ev.sourceInstanceId)
       if (!sourceInst) continue // Will fail validation; guard.
-      // Non-insurance sources debit the post-haircut amount (see
-      // `requestedSourceDebit`), so the settled debit IS the cash proceeds.
-      let proceeds = settledGross ?? ev.amountEUR * (1 - ev.surrenderHaircutPct)
+      // The settled (or requested) gross is what the source disposes; the
+      // haircut turns it into cash proceeds before surrender tax.
+      let proceeds = (settledGross ?? ev.amountEUR) * (1 - ev.surrenderHaircutPct)
       let surrenderTax: number
       if (detectProductSlot(sourceInst) === 'insurance') {
         if (!insurancePlans.has(sourceInst.instanceId)) {
@@ -467,16 +467,13 @@ export function buildInstanceCapitalPolicy(
 export type TransferSettlementMap = ReadonlyMap<TransferEvent, number>
 
 /**
- * Gross a transfer event asks its source to give up. Insurance surrender
- * disposes gross contract capital (the haircut only reduces cash proceeds);
- * other surrender sources keep their existing post-haircut withdrawal model.
+ * Gross a transfer event asks its source to give up. Every source disposes
+ * the gross request: the surrender haircut only reduces the cash proceeds
+ * credited to the target, so settling against the source balance caps the
+ * gross and a shortfall is measured on the gross (Sol-r1-3 round 3).
  */
-export function requestedSourceDebit(
-  event: TransferEvent,
-  sourceSlot: ReturnType<typeof detectProductSlot>,
-): number {
-  if (event.type === 'certified' || sourceSlot === 'insurance') return event.amountEUR
-  return event.amountEUR * (1 - event.surrenderHaircutPct)
+export function requestedSourceDebit(event: TransferEvent): number {
+  return event.amountEUR
 }
 
 /**
@@ -553,8 +550,29 @@ export function settleTransferEvents(params: {
         // would spend capital without unlocking anything (Sol-r2-1).
         const feedsCycle = (event: TransferEvent) => remaining.some((other) =>
           other !== event && other.sourceInstanceId === event.targetInstanceId)
+        // Stronger: the target has a pending path back to the event's source,
+        // so the cash can return and fund the source's other withdrawals. A
+        // transfer into a downstream chain (A → C → D) feeds a pending source
+        // but never returns to A (Sol-r1-1 round 3).
+        const returnsToSource = (event: TransferEvent) => {
+          const seen = new Set<string>([event.targetInstanceId])
+          const queue = [event.targetInstanceId]
+          while (queue.length > 0) {
+            const node = queue.shift()!
+            for (const other of remaining) {
+              if (other === event || other.sourceInstanceId !== node) continue
+              if (other.targetInstanceId === event.sourceInstanceId) return true
+              if (!seen.has(other.targetInstanceId)) {
+                seen.add(other.targetInstanceId)
+                queue.push(other.targetInstanceId)
+              }
+            }
+          }
+          return false
+        }
         const fundableAlone = (event: TransferEvent) => fundable(event, Math.max(0, requestedDebit(event)))
         index = remaining.findIndex((event) => fundable(event, pendingFrom(event.sourceInstanceId)))
+        if (index < 0) index = remaining.findIndex((event) => fundableAlone(event) && returnsToSource(event))
         if (index < 0) index = remaining.findIndex((event) => fundableAlone(event) && feedsCycle(event))
         if (index < 0) index = remaining.findIndex(fundableAlone)
         if (index < 0) index = 0
