@@ -116,6 +116,12 @@ export interface PortfolioFunding {
   /** Prepared year-one context for cheap marginal Riester evaluations. */
   riesterFundingContext?: {
     activeAvd: AltersvorsorgedepotInstance[]
+    /** Active and paid-up AV-Depots; they rank for the subsidised-contract slots. */
+    heldAvd: AltersvorsorgedepotInstance[]
+    /** Savers whose Riester contracts are funded under the new law from 2027. */
+    switchedOwners: ('self' | 'partner')[]
+    /** Partner payroll for a partner-owned new-law pool. */
+    partnerSalary?: SalaryResult
     activeRiester: RiesterInstance[]
     careerStarterBonusAlreadyUsed: boolean
     salaryAfterBasisrenteDeduction: SalaryResult

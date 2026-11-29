@@ -108,6 +108,8 @@ describe('makeRiesterTopUpCandidate — visible candidate behavior', () => {
       contractStartYear: de2026Rules.year, evidenceMap: {}, monthlyGrossContribution: 1000,
     }]
     injectRiesterInstance(ws, { monthlyOwnContribution: 50 })
+    // Old-law Riester only: an AV-Depot would pool it into the new-law regime.
+    ws.baseline.assumptions.altersvorsorgedepot = []
     const g = buildGeneratorContext(ws, 100)
     const draft = makeRiesterTopUpCandidate(g)!
     const target = ws.baseline.assumptions.riester[0]

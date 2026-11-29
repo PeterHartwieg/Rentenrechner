@@ -24,3 +24,13 @@ describe('validateRiester — claimsChildAllowance (#371)', () => {
     expect(validateRiester(withEligibility({ claimsChildAllowance: value }))).toBe(false)
   })
 })
+
+describe('validateRiester — reformRegimeElected (#485)', () => {
+  it.each([undefined, true, false])('accepts reformRegimeElected = %p', (value) => {
+    expect(validateRiester({ ...base, reformRegimeElected: value })).toBe(true)
+  })
+
+  it.each(['true', 1, null])('rejects reformRegimeElected = %p', (value) => {
+    expect(validateRiester({ ...base, reformRegimeElected: value as unknown as boolean })).toBe(false)
+  })
+})

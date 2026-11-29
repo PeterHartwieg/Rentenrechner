@@ -22,6 +22,7 @@ export function validateRiester(r: RiesterAssumptions): boolean {
     if (!validateRiester({ ...r, spouse: undefined, eligibility: s.eligibility })) return false
   }
   if (r.fundingEligible !== undefined && typeof r.fundingEligible !== 'boolean') return false
+  if (r.reformRegimeElected !== undefined && typeof r.reformRegimeElected !== 'boolean') return false
   if (!isFiniteNumber(r.monthlyOwnContribution) || r.monthlyOwnContribution < 0) return false
   if (!isFiniteNumber(r.existingCapital) || r.existingCapital < 0) return false
   // eligibility

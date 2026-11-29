@@ -1,6 +1,6 @@
 import type { GermanRules, PersonalProfile, SalaryResult, AltersvorsorgedepotAssumptions, RiesterAssumptions } from '../domain'
 import type { AltersvorsorgedepotInstance, RiesterInstance } from '../domain/instances'
-import { calculateAvdFunding } from './altersvorsorgedepot'
+import { avdFirstContributionYear, calculateAvdFunding } from './altersvorsorgedepot'
 import { calculateRiesterFunding } from './riester'
 import { stripInstanceCommonKeys } from './portfolioProjection'
 
@@ -28,7 +28,8 @@ export function selectPortfolioCareerStarterRecipient(
               singleton,
               {
                 profile,
-                contributionYear: rules.year,
+                // An AV-Depot's first contribution year is the product start.
+                contributionYear: avdFirstContributionYear(rules),
                 isFirstContributionYear: true,
               },
             )
@@ -38,7 +39,7 @@ export function selectPortfolioCareerStarterRecipient(
               singleton,
               {
                 profile,
-                contributionYear: rules.year,
+                contributionYear: avdFirstContributionYear(rules),
                 isFirstContributionYear: false,
               },
             )

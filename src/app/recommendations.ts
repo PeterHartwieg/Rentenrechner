@@ -417,7 +417,7 @@ const riesterCapRemainingRule: Rule = (input: RuleEngineInput): Atom | null => {
 }
 
 /**
- * Altersvorsorgedepot annual contract contribution cap (own contributions + allowances, per AltZertG).
+ * Altersvorsorgedepot annual contract ceiling on own contributions (AltZertG; Zulagen excluded).
  *
  * The per-contract cap is `rules.altersvorsorgedepot.contractContributionCapAnnual`.
  * Each AVD contract has its own independent cap (not portfolio-shared), so one atom

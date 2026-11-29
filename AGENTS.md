@@ -186,7 +186,7 @@ delegates.
 | `src/engine/combineContext.ts` | `buildCombineContext` — single home for statutory-pension tax channel, statutory-pension KV channel, and retirement health status. Recommender + combine simulation share this. |
 | `src/engine/portfolioProjection.ts` | Instance → singleton-shaped `ScenarioAssumptions` projection: neutralised defaults, slot detection, paid-up overrides, `projectInstanceToScenarioAssumptions`, and `singletonViewOfWorkspace` (used by storage / share-URL ingest). |
 | `src/engine/portfolioTransfer.ts` | Transfer event collection (outbound/inbound), calendar-year ↔ contract-year conversion, surrender-tax computation, `buildInstanceCapitalPolicy`. Pairs with `transferEventKey` exported from `src/storage.ts` for backfill dedupe. |
-| `src/engine/portfolioFunding.ts` | Cross-instance funding apportionment under statutory caps: bAV §3 Nr. 63 / §1 SvEV, Basisrente §10 Abs. 3, Riester €2 100, AVD per-contract. Owns paid-up funding helpers. |
+| `src/engine/portfolioFunding.ts` | Cross-instance funding apportionment under statutory caps: bAV §3 Nr. 63 / §1 SvEV, Basisrente §10 Abs. 3, Riester €2 100 (old law), AVD per saver (one Zulage + §10a base across the first two new contracts and switched Riester contracts, pooled in `avdSaverFunding.ts`; 6 840 € own-payment ceiling per contract). Owns paid-up funding helpers. |
 | `src/engine/portfolioAllowance.ts` | §20 Abs. 9 EStG Sparerpauschbetrag allocation across multiple ETF instances (demand calculation, per-year apportionment, ETF re-run orchestration). |
 
 ### App, UI, storage

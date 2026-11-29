@@ -62,6 +62,14 @@ export interface RiesterAssumptions {
   }
   /** Contract qualifies for support; person eligibility is a separate condition. */
   fundingEligible?: boolean
+  /**
+   * Combine mode: the saver has irrevocably elected the reformed subsidy for
+   * this existing contract (§ 52 Abs. 50a EStG i.d.F. Altersvorsorgereformgesetz,
+   * BGBl. 2026 I Nr. 156). Like concluding a new AV-Depot, the election ends the
+   * old-law Bestandsschutz for all of this saver's Riester contracts from the
+   * first reform contribution year; there is no switch back. Absent = false.
+   */
+  reformRegimeElected?: boolean
   /** Monthly own contribution (before state allowances). */
   monthlyOwnContribution: number
   /** Capital already accumulated in the existing contract (0 for new contracts). */

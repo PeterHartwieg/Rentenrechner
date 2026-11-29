@@ -52,7 +52,8 @@ type Eligibility = AltersvorsorgedepotAssumptions['eligibility']
  *   - Volle mittelbare Zulage  — indirect-only savers; where their applicable
  *                                capped allowance reaches its maximum.
  *   - Vertragsrahmen           — the largest Eigenbeitrag the AltZertG contract
- *                                ceiling still admits, allowances included.
+ *                                ceiling admits (own payments only; Zulagen
+ *                                come on top).
  *
  * Levels at or above the Vertragsrahmen are dropped and duplicates collapsed,
  * so a saver with many children (whose ceiling falls below the full-allowance
@@ -63,11 +64,7 @@ export function buildAvdBeitragsstufen(
   eligibility: Eligibility,
 ): AvdBeitragsstufe[] {
   const avd = rules.altersvorsorgedepot
-  const vertragsrahmen = maxAvdMonthlyOwnContribution(
-    eligibility,
-    rules,
-    !eligibility.careerStarterBonusUsed,
-  )
+  const vertragsrahmen = maxAvdMonthlyOwnContribution(rules)
 
   const candidates: AvdBeitragsstufe[] = []
 
@@ -120,7 +117,7 @@ export function buildAvdBeitragsstufen(
   candidates.push({
     value: vertragsrahmen,
     label: 'Vertragsrahmen',
-    hint: `Nutzt die Vertragsobergrenze von ${avd.contractContributionCapAnnual} € im Jahr aus (Eigenbeitrag plus Zulagen).`,
+    hint: `Nutzt die Vertragsobergrenze von ${avd.contractContributionCapAnnual} € im Jahr aus (nur Eigenbeitrag, Zulagen kommen dazu).`,
   })
 
   const out: AvdBeitragsstufe[] = []

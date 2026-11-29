@@ -16,6 +16,7 @@ import { NumberField } from '../../ui/NumberField'
 import { RangeNumberField } from '../../ui/RangeNumberField'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import {
+  avdFirstContributionYear,
   resolveAvdEligibility,
   validateAvdPayoutAge,
 } from '../../engine/altersvorsorgedepot'
@@ -76,9 +77,9 @@ export function AltersvorsorgedepotInputs({
   const effectiveEligibility = resolveAvdEligibility(
     avd.eligibility,
     profile,
-    rules.year,
+    avdFirstContributionYear(rules),
   )
-  const maxOwn = avdMaxMonthlyOwn(assumptions, rules, profile)
+  const maxOwn = avdMaxMonthlyOwn(rules)
   const beitragsstufen = buildAvdBeitragsstufen(rules, effectiveEligibility)
 
   // Every figure below is read straight off `avdFunding`. The panel must not
@@ -344,7 +345,7 @@ export function AltersvorsorgedepotInputs({
         <p className="field-warning">
           AltZertG-Vertragsobergrenze erreicht: max.{' '}
           {formatCurrency(rules.altersvorsorgedepot.contractContributionCapAnnual, 0)}/Jahr
-          (Eigenbeitrag + Zulagen). Höhere Eigenbeiträge fließen nicht mehr ins Depot
+          Eigenbeitrag; Zulagen kommen zusätzlich dazu. Höhere Eigenbeiträge fließen nicht mehr ins Depot
           (§1 AltZertG / Altersvorsorgereformgesetz). Andere Produkte können den Mehrbetrag investieren.
         </p>
       )}

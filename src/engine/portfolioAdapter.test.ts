@@ -30,6 +30,7 @@ import { de2026Rules } from '../rules/de2026'
 import { migrateV1ToV2, buildWorkspaceJson, parseWorkspaceJson } from '../storage'
 import { simulateRetirementComparison } from './simulate'
 import { calculateRiesterFunding } from './riester'
+import { calculateAvdFunding } from './altersvorsorgedepot'
 import {
   NEUTRALISED_ALTERSVORSORGEDEPOT,
   NEUTRALISED_BASISRENTE,
@@ -2126,7 +2127,7 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
   // (via `buildContext` → `calculateAvdFunding`) and combine-mode (via
   // `altersvorsorgedepotFundingOverride`). The primary instance in a multi-instance
   // workspace must preserve the singleton financial outcome and fee-only RIY.
-  it('AVD multi-instance: primary result matches compare-mode with fee-only RIY', () => {
+  it('AVD length-1 matches compare-mode with fee-only RIY; a second contract splits the saver Zulage', () => {
     const baseV1 = makeRichV1()
     // These are alternative-product equivalence checks. Simultaneous Basisrente
     // deductions intentionally reduce certified refunds only in combine mode.
@@ -2156,10 +2157,10 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
       de2026Rules.altersvorsorgedepot.standarddepotEffektivkostenCap,
     )
 
-    // Combine-mode: two AVD instances — no monthlyContribution override needed;
-    // AVD funding is passed via altersvorsorgedepotFundingOverride which derives from
-    // the same calculateAvdFunding call as in compare-mode. The peer instance makes
-    // this a genuine multi-instance regression per the paired-test guardrail.
+    // Combine-mode: AVD funding is passed via altersvorsorgedepotFundingOverride,
+    // which reduces to the same calculateAvdFunding call as compare mode for one
+    // contract. The peer instance below is the multi-instance case of the
+    // paired-test guardrail: the Zulage is per saver, not per contract.
     const avdInst: AltersvorsorgedepotInstance = {
       ...workspace.baseline.assumptions.altersvorsorgedepot[0],
       instanceId: 'avd-equiv',
@@ -2170,16 +2171,19 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
       instanceId: 'avd-riy-peer',
       label: 'AVD RIY peer',
     }
-    const ws: Workspace = {
+    const withAvd = (altersvorsorgedepot: AltersvorsorgedepotInstance[]): Workspace => ({
       ...workspace,
       baseline: {
         ...workspace.baseline,
         assumptions: {
           ...workspace.baseline.assumptions,
-          altersvorsorgedepot: [avdInst, avdPeer],
+          altersvorsorgedepot,
+          // A Riester contract would join the switched saver's new-law pool.
+          riester: [],
         },
       },
-    }
+    })
+    const ws = withAvd([avdInst])
     const { perInstance } = simulatePortfolio(ws, de2026Rules)
     for (const compareR of compareResult.products) {
       if (compareR.productId !== 'altersvorsorgedepot') continue
@@ -2206,7 +2210,28 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
       }
     }
 
-    const peerBasisAvd = perInstance['avd-riy-peer'].find(
+    // Two equal contracts: one personal entitlement on the pooled own
+    // contribution, split 50/50 (§ 87 EStG) instead of a full Zulage each.
+    const pair = simulatePortfolio(withAvd([avdInst, avdPeer]), de2026Rules)
+    const single = simulatePortfolio(ws, de2026Rules).portfolioFunding
+      .altersvorsorgedepotByInstanceId['avd-equiv']
+    const pooled = calculateAvdFunding(
+      de2026Rules,
+      pair.portfolioFunding.salaryAfterBasisrenteDeduction,
+      { ...avdInst, monthlyOwnContribution: avdInst.monthlyOwnContribution * 2 },
+      { profile: ws.baseline.profile },
+    )
+    for (const id of ['avd-equiv', 'avd-riy-peer']) {
+      const funding = pair.portfolioFunding.altersvorsorgedepotByInstanceId[id]
+      expect(funding.annualOwnContribution).toBe(single.annualOwnContribution)
+      expect(funding.totalAllowanceAnnual).toBeCloseTo(pooled.totalAllowanceAnnual / 2, 8)
+      expect(funding.guenstigerpruefungBenefitAnnual).toBeCloseTo(pooled.guenstigerpruefungBenefitAnnual / 2, 8)
+    }
+    const pairPrimaryBasis = pair.perInstance['avd-equiv'].find(r => r.scenarioId === 'basis')
+    const singleBasis = perInstance['avd-equiv'].find(r => r.scenarioId === 'basis')
+    expect(pairPrimaryBasis!.capitalAtRetirement).toBeLessThan(singleBasis!.capitalAtRetirement)
+
+    const peerBasisAvd = pair.perInstance['avd-riy-peer'].find(
       r => r.scenarioId === 'basis',
     )
     expect(peerBasisAvd).toBeDefined()
@@ -2316,6 +2341,8 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
         assumptions: {
           ...workspace.baseline.assumptions,
           riester: [riesterInst],
+          // Length-1 old-law equivalence: no AV-Depot ends the Bestandsschutz.
+          altersvorsorgedepot: [],
         },
       },
     }
@@ -2360,6 +2387,8 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
     }
     workspace.baseline.assumptions.bav = [firstBav, secondBav]
     workspace.baseline.assumptions.riester = [riester]
+    // Old-law regression: an AV-Depot would end the Riester Bestandsschutz.
+    workspace.baseline.assumptions.altersvorsorgedepot = []
 
     const { perInstance, portfolioFunding } = simulatePortfolio(workspace, de2026Rules)
     const result = perInstance[riester.instanceId][0]
@@ -2426,9 +2455,12 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
 
     const { perInstance, portfolioFunding } = simulatePortfolio(workspace, de2026Rules)
     const result = perInstance[avd.instanceId][0]
+    // The headline describes 2027, the first AV-Depot year; 2026 has no cash flow.
     const accepted = portfolioFunding.altersvorsorgedepotByInstanceId[avd.instanceId]
 
-    expect(result.rows[0].yearlyUserCost).toBeCloseTo(
+    expect(result.rows[0].yearlyUserCost).toBe(0)
+    expect(result.rows[0].yearlyProductContribution).toBe(0)
+    expect(result.rows[1].yearlyUserCost).toBeCloseTo(
       accepted.monthlyNetCost * 12,
       8,
     )
@@ -2452,6 +2484,8 @@ describe('PortfolioAdapter — length-1 equivalence goldens (#18)', () => {
     }
     workspace.baseline.assumptions.bav = []
     workspace.baseline.assumptions.riester = [riester]
+    // Old-law regression: an AV-Depot would end the Riester Bestandsschutz.
+    workspace.baseline.assumptions.altersvorsorgedepot = []
 
     const { perInstance, portfolioFunding } = simulatePortfolio(workspace, de2026Rules)
     const result = perInstance[riester.instanceId][0]
