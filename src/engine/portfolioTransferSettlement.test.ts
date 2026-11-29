@@ -574,3 +574,96 @@ describe('transfer settlement — cycle break weighs return amounts (Sol-r2-1 ro
     for (const r of perInstance['bav-a']) expect(r.transferSettlements).toHaveLength(5)
   })
 })
+
+describe('transfer settlement — search spans successive cycle breaks (Sol-r3-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const aToB5 = ev('bav-a', 'bav-b', 5_000)
+  const aToB1 = ev('bav-a', 'bav-b', 1_000)
+  const bToC25 = ev('bav-b', 'bav-c', 2_500)
+  const bToC35 = ev('bav-b', 'bav-c', 3_500)
+  const bToA = ev('bav-b', 'bav-a', 3_000)
+  const cToA = ev('bav-c', 'bav-a', 4_000)
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-a', 1_000, [aToB5, aToB1, bToA, cToA]),
+    paidUpBav(ws0, 'bav-b', 6_000, [aToB5, aToB1, bToC25, bToC35, bToA]),
+    paidUpBav(ws0, 'bav-c', 0, [bToC25, bToC35, cToA]),
+  ], { age: 66, retirementAge: 67 })
+
+  it('combine mode: all six same-year transfers settle in full in every scenario', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.bav).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-a', 'bav-b', 'bav-c']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(s.requestedEUR, 9)
+      }
+    }
+    for (const r of perInstance['bav-b']) expect(r.transferSettlements).toHaveLength(5)
+  })
+})
+
+describe('transfer settlement — cycle break scores later years (Sol-r3-2)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number, year = YEAR): TransferEvent => ({
+    type: 'certified', year, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const aToC = ev('bav-a', 'bav-c', 6_000)
+  const bToC = ev('bav-b', 'bav-c', 6_000)
+  const cToA = ev('bav-c', 'bav-a', 8_000)
+  const cToB = ev('bav-c', 'bav-b', 7_000)
+  const bToANext = ev('bav-b', 'bav-a', 7_000, YEAR + 1)
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-a', 4_000, [aToC, cToA, bToANext]),
+    paidUpBav(ws0, 'bav-b', 2_000, [bToC, cToB, bToANext]),
+    paidUpBav(ws0, 'bav-c', 8_000, [aToC, bToC, cToA, cToB]),
+  ], { age: 65, retirementAge: 67 })
+
+  it('combine mode: the next-year request settles in full and the two-year shortfall is minimal', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.bav).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-b']) {
+      const settlements = r.transferSettlements ?? []
+      const next = settlements.find((s) => s.year === YEAR + 1)
+      expect(next?.settledEUR).toBeCloseTo(7_000, 9)
+      // B can contribute only what it holds before C → B arrives: the 2026
+      // ledger leaves exactly one 4 000 EUR gap (B → C), nothing in 2027.
+      const shortfall = settlements.reduce((sum, s) => sum + s.requestedEUR - s.settledEUR, 0)
+      expect(shortfall).toBeCloseTo(4_000, 9)
+    }
+  })
+})
+
+describe('settleTransferEvents — probe memoization (Opus-r3-1)', () => {
+  it('never probes the same (source, year, settled ledger) twice during the search', () => {
+    const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+      type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+    })
+    const events = [
+      ev('bav-a', 'bav-b', 5_000), ev('bav-a', 'bav-b', 1_000), ev('bav-b', 'bav-c', 2_500),
+      ev('bav-b', 'bav-c', 3_500), ev('bav-b', 'bav-a', 3_000), ev('bav-c', 'bav-a', 4_000),
+    ]
+    const start: Record<string, number> = { 'bav-a': 1_000, 'bav-b': 6_000, 'bav-c': 0 }
+    const seen = new Set<string>()
+    let calls = 0
+    const settled = settleTransferEvents({
+      events,
+      rulesYear: YEAR,
+      requestedDebit: (e) => e.amountEUR,
+      capitalAvailableAtYearStart: (id, year, done) => {
+        calls += 1
+        const key = `${id}|${year}|${[...done].map(([e, a]) => `${events.indexOf(e)}:${a}`).sort().join(',')}`
+        expect(seen.has(key)).toBe(false)
+        seen.add(key)
+        let capital = start[id]
+        for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+        return capital
+      },
+    })
+    expect(calls).toBeGreaterThan(0)
+    for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
+  })
+})

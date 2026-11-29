@@ -485,8 +485,9 @@ export function requestedSourceDebit(event: TransferEvent): number {
  * settle in dependency order). A same-year cycle starts with a source that
  * can fund its pending withdrawals from capital it already holds, then
  * resumes dependency order. Otherwise a fundable transfer feeding another
- * pending source goes first; when several cycle edges are fundable, the one
- * whose heuristic completion leaves the smallest shortfall wins.
+ * pending source goes first. A bounded search (`SETTLEMENT_SEARCH_TRIALS`)
+ * tries alternative cycle breaks and keeps the timeline (this year and all
+ * later years) with the smallest total shortfall.
  * Not-yet-settled inflows count as absent. That is
  * conservative: the later full simulation never has to clamp a settled
  * withdrawal.
@@ -507,141 +508,189 @@ export function settleTransferEvents(params: {
     settled: TransferSettlementMap,
   ) => number | undefined
 }): Map<TransferEvent, number> {
-  const { events, rulesYear, requestedDebit, capitalAvailableAtYearStart } = params
-  const settled = new Map<TransferEvent, number>()
+  const { events, rulesYear, requestedDebit } = params
   const yearOf = (event: TransferEvent) => eventCalendarYearToContractYear(event.year, rulesYear)
   const years = [...new Set(events.map(yearOf))].sort((a, b) => a - b)
+  const eventsOfYear = years.map((year) => events.filter((event) => yearOf(event) === year))
   const requestOf = (event: TransferEvent) => Math.max(0, requestedDebit(event))
 
+  // Probes are pure in (source, year, settled). In combine mode each one is a
+  // full product simulation and the search below revisits states, so they
+  // are memoized per call (Opus-r3-1).
+  const indexOf = new Map(events.map((event, i) => [event, i]))
+  const probeCache = new Map<string, number | undefined>()
+  const capitalAvailableAtYearStart = (sourceId: string, year: number, settled: TransferSettlementMap) => {
+    const key = `${sourceId}|${year}|${signatureOf(settled)}`
+    if (!probeCache.has(key)) probeCache.set(key, params.capitalAvailableAtYearStart(sourceId, year, settled))
+    return probeCache.get(key)
+  }
+
+  /** Requested minus settled gross over every settled event (unsettled = beyond horizon). */
+  const totalShortfall = (settled: TransferSettlementMap) => {
+    let shortfall = 0
+    for (const event of events) {
+      const amount = settled.get(event)
+      if (amount !== undefined) shortfall += requestOf(event) - amount
+    }
+    return shortfall
+  }
+
+  // Search budget: trial completions across the whole timeline. Once spent,
+  // remaining cycle breaks take the heuristic preference directly.
+  let trialsLeft = SETTLEMENT_SEARCH_TRIALS
+
   /**
-   * Settle `remaining` (events of one contract year) into `into`, mutating
-   * both. With `lookahead`, every same-year cycle break tries each fundable
-   * candidate edge, completes the year heuristically on a scratch copy, and
-   * keeps the candidate leaving the smallest shortfall (ties → heuristic
-   * preference order). The heuristic alone can pick an edge whose return
-   * path carries too little cash (Sol-r2-1 round 4).
+   * Settle the timeline from `yearIndex` on, starting with `remaining` events
+   * of that year, into `into` (mutated); returns the completed settlement.
+   * Dependency-free events settle in dependency order. At a same-year cycle
+   * break each candidate edge is tried on a scratch copy and the rest of the
+   * timeline — later cycle breaks of this year AND all later years — is
+   * completed recursively; the completion with the smallest total shortfall
+   * wins (ties keep the heuristic preference order; the first zero-shortfall
+   * completion stops the search). Scoring the whole remaining timeline stops
+   * a choice that settles more this year from starving a later request
+   * (Sol-r3-1, Sol-r3-2). Settlement itself stays chronological.
    */
-  const settleYear = (
-    year: number,
+  // Completed sub-states: different break orders often reach the same
+  // (year, pending set, settled ledger) state, so each is solved once.
+  const signatureOf = (settled: TransferSettlementMap) =>
+    [...settled].map(([event, amount]) => `${indexOf.get(event)}:${amount}`).sort().join(',')
+  const solved = new Map<string, Map<TransferEvent, number>>()
+  const solve = (
+    yearIndex: number,
     remaining: TransferEvent[],
     into: Map<TransferEvent, number>,
-    lookahead: boolean,
-  ): void => {
-    const alreadyDebited = (sourceId: string) => {
+  ): Map<TransferEvent, number> => {
+    const stateKey = `${yearIndex}|${remaining.map((event) => indexOf.get(event)).sort().join(',')}|${signatureOf(into)}`
+    const cached = solved.get(stateKey)
+    if (cached) return new Map(cached)
+    const result = solveUncached(yearIndex, remaining, into)
+    solved.set(stateKey, result)
+    return new Map(result)
+  }
+  const solveUncached = (
+    yearIndex: number,
+    remaining: TransferEvent[],
+    into: Map<TransferEvent, number>,
+  ): Map<TransferEvent, number> => {
+    const year = years[yearIndex]
+    const alreadyDebited = (sourceId: string, settled: TransferSettlementMap) => {
       let sum = 0
-      for (const [other, amount] of into) {
+      for (const [other, amount] of settled) {
         if (other.sourceInstanceId === sourceId && yearOf(other) === year) sum += amount
       }
       return sum
     }
     /** Capital the source still has this year after already-settled debits. */
-    const headroom = (sourceId: string) => {
-      const available = capitalAvailableAtYearStart(sourceId, year, into)
-      return available === undefined ? undefined : available - alreadyDebited(sourceId)
+    const headroomIn = (sourceId: string, settled: TransferSettlementMap) => {
+      const available = capitalAvailableAtYearStart(sourceId, year, settled)
+      return available === undefined ? undefined : available - alreadyDebited(sourceId, settled)
     }
-    const settleOne = (event: TransferEvent) => {
-      const room = headroom(event.sourceInstanceId)
+    const settleOne = (event: TransferEvent, settled: Map<TransferEvent, number>) => {
+      const room = headroomIn(event.sourceInstanceId, settled)
       if (room === undefined) return
-      into.set(event, Math.max(0, Math.min(requestOf(event), room)))
+      settled.set(event, Math.max(0, Math.min(requestOf(event), room)))
     }
     while (remaining.length > 0) {
-      let index = remaining.findIndex((event) =>
+      const free = remaining.findIndex((event) =>
         !remaining.some((other) => other !== event && other.targetInstanceId === event.sourceInstanceId))
-      if (index >= 0) {
-        settleOne(remaining.splice(index, 1)[0])
+      if (free >= 0) {
+        settleOne(remaining.splice(free, 1)[0], into)
         continue
       }
-      // Same-year cycle. Heuristic preference: a source that can fund ALL its
-      // pending withdrawals from capital it already holds, then a fundable
-      // event whose target has a pending path back to its source, then a
-      // fundable event paying into another pending source, then any event its
-      // source can fund alone; only then canonical order. Settling that
-      // source releases its target, so dependency order resumes and the
-      // result does not depend on contract list order.
-      const pendingFrom = (sourceId: string) => remaining
-        .filter((event) => event.sourceInstanceId === sourceId)
-        .reduce((sum, event) => sum + requestOf(event), 0)
-      const headroomBySource = new Map<string, number | undefined>()
-      const headroomOf = (sourceId: string) => {
-        if (!headroomBySource.has(sourceId)) headroomBySource.set(sourceId, headroom(sourceId))
-        return headroomBySource.get(sourceId)
-      }
-      const fundable = (event: TransferEvent, need: number) => {
-        const room = headroomOf(event.sourceInstanceId)
-        return room !== undefined && room >= need
-      }
-      // Feeds liquidity back into the cycle (Sol-r2-1 round 2).
-      const feedsCycle = (event: TransferEvent) => remaining.some((other) =>
-        other !== event && other.sourceInstanceId === event.targetInstanceId)
-      // The cash can return to the source; a downstream chain (A → C → D)
-      // feeds a pending source but never returns to A (Sol-r1-1 round 3).
-      const returnsToSource = (event: TransferEvent) => {
-        const seen = new Set<string>([event.targetInstanceId])
-        const queue = [event.targetInstanceId]
-        while (queue.length > 0) {
-          const node = queue.shift()!
-          for (const other of remaining) {
-            if (other === event || other.sourceInstanceId !== node) continue
-            if (other.targetInstanceId === event.sourceInstanceId) return true
-            if (!seen.has(other.targetInstanceId)) {
-              seen.add(other.targetInstanceId)
-              queue.push(other.targetInstanceId)
-            }
-          }
-        }
-        return false
-      }
-      const fundableAlone = (event: TransferEvent) => fundable(event, requestOf(event))
-      const tiers: ((event: TransferEvent) => boolean)[] = [
-        (event) => fundable(event, pendingFrom(event.sourceInstanceId)),
-        (event) => fundableAlone(event) && returnsToSource(event),
-        (event) => fundableAlone(event) && feedsCycle(event),
-        fundableAlone,
-      ]
-      const candidates: number[] = []
-      for (const tier of tiers) {
-        remaining.forEach((event, i) => {
-          if (!candidates.includes(i) && tier(event)) candidates.push(i)
-        })
-      }
-      index = candidates[0] ?? 0
-      if (lookahead && candidates.length > 1) {
-        // Shortfall of a completed year: requested minus settled gross.
-        const shortfallAfter = (first: number) => {
-          const scratch = new Map(into)
-          const rest = [...remaining]
-          const [event] = rest.splice(first, 1)
-          const room = capitalAvailableAtYearStart(event.sourceInstanceId, year, scratch)
-          if (room !== undefined) {
-            let debited = 0
-            for (const [other, amount] of scratch) {
-              if (other.sourceInstanceId === event.sourceInstanceId && yearOf(other) === year) debited += amount
-            }
-            scratch.set(event, Math.max(0, Math.min(requestOf(event), room - debited)))
-          }
-          settleYear(year, rest, scratch, false)
-          let shortfall = 0
-          for (const e of remaining) shortfall += requestOf(e) - (scratch.get(e) ?? requestOf(e))
-          return shortfall
-        }
-        let best = Infinity
+      const candidates = cycleBreakCandidates(remaining, (id) => headroomIn(id, into), requestOf)
+      if (trialsLeft > 0 && candidates.length > 1) {
+        let best: Map<TransferEvent, number> | undefined
+        let bestShortfall = Infinity
         for (const candidate of candidates) {
-          const shortfall = shortfallAfter(candidate)
-          if (shortfall < best - 1e-9) {
-            best = shortfall
-            index = candidate
+          if (trialsLeft <= 0) break
+          trialsLeft -= 1
+          const rest = [...remaining]
+          const [event] = rest.splice(candidate, 1)
+          const scratch = new Map(into)
+          settleOne(event, scratch)
+          const completed = solve(yearIndex, rest, scratch)
+          const shortfall = totalShortfall(completed)
+          if (shortfall < bestShortfall - 1e-9) {
+            bestShortfall = shortfall
+            best = completed
           }
-          if (best <= 1e-9) break
+          if (bestShortfall <= 1e-9) break
         }
+        if (best) return best
       }
-      settleOne(remaining.splice(index, 1)[0])
+      settleOne(remaining.splice(candidates[0] ?? 0, 1)[0], into)
     }
+    return yearIndex + 1 < years.length
+      ? solve(yearIndex + 1, [...eventsOfYear[yearIndex + 1]], into)
+      : into
   }
 
-  for (const year of years) {
-    settleYear(year, events.filter((event) => yearOf(event) === year), settled, true)
+  return years.length === 0 ? new Map() : solve(0, [...eventsOfYear[0]], new Map())
+}
+
+/** Trial completions the settlement search may spend per call (`settleTransferEvents`). */
+const SETTLEMENT_SEARCH_TRIALS = 256
+
+/**
+ * Cycle-break candidates in heuristic preference order: a source that can
+ * fund ALL its pending withdrawals from capital it already holds, then a
+ * fundable event whose target has a pending path back to its source
+ * (Sol-r1-1), then a fundable event paying into another pending source
+ * (Sol-r2-1), then any event its source can fund alone, then every other
+ * pending event in canonical order. The first entry is the heuristic choice
+ * once the search budget is spent.
+ */
+function cycleBreakCandidates(
+  remaining: readonly TransferEvent[],
+  headroom: (sourceId: string) => number | undefined,
+  requestOf: (event: TransferEvent) => number,
+): number[] {
+  const pendingFrom = (sourceId: string) => remaining
+    .filter((event) => event.sourceInstanceId === sourceId)
+    .reduce((sum, event) => sum + requestOf(event), 0)
+  const headroomBySource = new Map<string, number | undefined>()
+  const headroomOf = (sourceId: string) => {
+    if (!headroomBySource.has(sourceId)) headroomBySource.set(sourceId, headroom(sourceId))
+    return headroomBySource.get(sourceId)
   }
-  return settled
+  const fundable = (event: TransferEvent, need: number) => {
+    const room = headroomOf(event.sourceInstanceId)
+    return room !== undefined && room >= need
+  }
+  const feedsCycle = (event: TransferEvent) => remaining.some((other) =>
+    other !== event && other.sourceInstanceId === event.targetInstanceId)
+  const returnsToSource = (event: TransferEvent) => {
+    const seen = new Set<string>([event.targetInstanceId])
+    const queue = [event.targetInstanceId]
+    while (queue.length > 0) {
+      const node = queue.shift()!
+      for (const other of remaining) {
+        if (other === event || other.sourceInstanceId !== node) continue
+        if (other.targetInstanceId === event.sourceInstanceId) return true
+        if (!seen.has(other.targetInstanceId)) {
+          seen.add(other.targetInstanceId)
+          queue.push(other.targetInstanceId)
+        }
+      }
+    }
+    return false
+  }
+  const fundableAlone = (event: TransferEvent) => fundable(event, requestOf(event))
+  const tiers: ((event: TransferEvent) => boolean)[] = [
+    (event) => fundable(event, pendingFrom(event.sourceInstanceId)),
+    (event) => fundableAlone(event) && returnsToSource(event),
+    (event) => fundableAlone(event) && feedsCycle(event),
+    fundableAlone,
+    () => true,
+  ]
+  const candidates: number[] = []
+  for (const tier of tiers) {
+    remaining.forEach((event, i) => {
+      if (!candidates.includes(i) && tier(event)) candidates.push(i)
+    })
+  }
+  return candidates
 }
 
 /** Settlement summaries for every settled event touching `instanceId`. */
