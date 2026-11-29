@@ -667,3 +667,34 @@ describe('settleTransferEvents — probe memoization (Opus-r3-1)', () => {
     for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
   })
 })
+
+describe('transfer settlement — every cycle-break candidate is scored before deep search (Sol-r4-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const aToB85 = ev('bav-a', 'bav-b', 8_500)
+  const aToB55 = ev('bav-a', 'bav-b', 5_500)
+  const bToC85 = ev('bav-b', 'bav-c', 8_500)
+  const bToC10 = ev('bav-b', 'bav-c', 1_000)
+  const bToA = ev('bav-b', 'bav-a', 9_000)
+  const cToB = ev('bav-c', 'bav-b', 8_500)
+  const cToA = ev('bav-c', 'bav-a', 500)
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-a', 5_000, [aToB85, aToB55, bToA, cToA]),
+    paidUpBav(ws0, 'bav-b', 4_000, [aToB85, aToB55, bToC85, bToC10, bToA, cToB]),
+    paidUpBav(ws0, 'bav-c', 5_000, [bToC85, bToC10, cToB, cToA]),
+  ], { age: 66, retirementAge: 67 })
+
+  it('combine mode: all seven same-year transfers settle in full in every scenario', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.bav).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-a', 'bav-b', 'bav-c']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(s.requestedEUR, 9)
+      }
+    }
+    for (const r of perInstance['bav-b']) expect(r.transferSettlements).toHaveLength(6)
+  })
+})

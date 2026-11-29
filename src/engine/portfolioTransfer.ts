@@ -543,10 +543,11 @@ export function settleTransferEvents(params: {
    * Settle the timeline from `yearIndex` on, starting with `remaining` events
    * of that year, into `into` (mutated); returns the completed settlement.
    * Dependency-free events settle in dependency order. At a same-year cycle
-   * break each candidate edge is tried on a scratch copy and the rest of the
-   * timeline — later cycle breaks of this year AND all later years — is
-   * completed recursively; the completion with the smallest total shortfall
-   * wins (ties keep the heuristic preference order; the first zero-shortfall
+   * break every candidate edge is first scored by a chronological heuristic
+   * completion on a scratch copy (breadth), then the remaining budget
+   * completes the most promising candidates recursively (depth) — later cycle
+   * breaks of this year AND all later years. The completion with the
+   * smallest total shortfall wins (ties keep the heuristic preference order; the first zero-shortfall
    * completion stops the search). Scoring the whole remaining timeline stops
    * a choice that settles more this year from starving a later request
    * (Sol-r3-1, Sol-r3-2). Settlement itself stays chronological.
@@ -560,11 +561,12 @@ export function settleTransferEvents(params: {
     yearIndex: number,
     remaining: TransferEvent[],
     into: Map<TransferEvent, number>,
+    search = true,
   ): Map<TransferEvent, number> => {
-    const stateKey = `${yearIndex}|${remaining.map((event) => indexOf.get(event)).sort().join(',')}|${signatureOf(into)}`
+    const stateKey = `${search ? 's' : 'g'}|${yearIndex}|${remaining.map((event) => indexOf.get(event)).sort().join(',')}|${signatureOf(into)}`
     const cached = solved.get(stateKey)
     if (cached) return new Map(cached)
-    const result = solveUncached(yearIndex, remaining, into)
+    const result = solveUncached(yearIndex, remaining, into, search)
     solved.set(stateKey, result)
     return new Map(result)
   }
@@ -572,6 +574,7 @@ export function settleTransferEvents(params: {
     yearIndex: number,
     remaining: TransferEvent[],
     into: Map<TransferEvent, number>,
+    search: boolean,
   ): Map<TransferEvent, number> => {
     const year = years[yearIndex]
     const alreadyDebited = (sourceId: string, settled: TransferSettlementMap) => {
@@ -599,30 +602,50 @@ export function settleTransferEvents(params: {
         continue
       }
       const candidates = cycleBreakCandidates(remaining, (id) => headroomIn(id, into), requestOf)
-      if (trialsLeft > 0 && candidates.length > 1) {
-        let best: Map<TransferEvent, number> | undefined
-        let bestShortfall = Infinity
-        for (const candidate of candidates) {
-          if (trialsLeft <= 0) break
-          trialsLeft -= 1
+      if (search && trialsLeft > 0 && candidates.length > 1) {
+        const trial = (candidate: number, deep: boolean) => {
           const rest = [...remaining]
           const [event] = rest.splice(candidate, 1)
           const scratch = new Map(into)
           settleOne(event, scratch)
-          const completed = solve(yearIndex, rest, scratch)
+          return solve(yearIndex, rest, scratch, deep)
+        }
+        let best: Map<TransferEvent, number> | undefined
+        let bestShortfall = Infinity
+        const consider = (completed: Map<TransferEvent, number>) => {
           const shortfall = totalShortfall(completed)
           if (shortfall < bestShortfall - 1e-9) {
             bestShortfall = shortfall
             best = completed
           }
+          return shortfall
+        }
+        // Phase 1 — breadth: a chronological (heuristic) completion for EVERY
+        // candidate, so one deep branch cannot spend the budget before an
+        // easy fully funded alternative is even scored (Sol-r4-1). This alone
+        // matches the one-level lookahead. Each candidate is charged one trial
+        // and phase 1 always runs, even if that overdraws the budget.
+        const greedyShortfall = new Map<number, number>()
+        for (const candidate of candidates) {
+          trialsLeft -= 1
+          greedyShortfall.set(candidate, consider(trial(candidate, false)))
+          if (bestShortfall <= 1e-9) return best!
+        }
+        // Phase 2 — depth: spend what is left on recursive search, most
+        // promising candidate first (stable on the heuristic order).
+        const ordered = [...candidates].sort((a, b) => greedyShortfall.get(a)! - greedyShortfall.get(b)!)
+        for (const candidate of ordered) {
+          if (trialsLeft <= 0) break
+          trialsLeft -= 1
+          consider(trial(candidate, true))
           if (bestShortfall <= 1e-9) break
         }
-        if (best) return best
+        return best!
       }
       settleOne(remaining.splice(candidates[0] ?? 0, 1)[0], into)
     }
     return yearIndex + 1 < years.length
-      ? solve(yearIndex + 1, [...eventsOfYear[yearIndex + 1]], into)
+      ? solve(yearIndex + 1, [...eventsOfYear[yearIndex + 1]], into, search)
       : into
   }
 
