@@ -256,7 +256,7 @@ export const de2027Rules: GermanRules = {
     // Aliases `legalConstants.soli.rate` — one 5.5 % definition across tax paths.
     solidarityRate: legalConstants.soli.rate,
     saverAllowance: 1_000,
-    // §18 InvStG / §203 BewG Basiszins for the Vorabpauschale: the 2027 value is published
+    // §18 Abs. 4 InvStG Basiszins for the Vorabpauschale: the 2027 value is published
     // by BMF letter in January 2027 and was unpublished at the 2026-11-29 cut-off.
     // Carries 3.20 % (BMF-Schreiben 2026-01-13).
     // TODO(2027-01-15): replace with the 2027 BMF value and bump `revision`.
@@ -330,9 +330,10 @@ export const de2027RulesMetadata: RuleSetMetadata = {
     },
     {
       area: 'capitalGains.basiszins',
-      statute: '§203 Abs. 2 BewG — Basiszins für die Vorabpauschale',
+      statute: '§18 Abs. 4 InvStG — Basiszins für die Vorabpauschale',
       source:
-        'Carried 2026 value (BMF-Schreiben vom 2026-01-13, 3.20 %): the 2027 Basiszins is ' +
+        'Carried 2026 value (BMF-Schreiben vom 2026-01-13, 3.20 %, ' +
+        'https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Investmentsteuer/2026-01-13-basiszins-berechnung-vorabpauschale.pdf): the 2027 Basiszins is ' +
         'published in January 2027 and was not available at the 2026-11-29 cut-off. ' +
         'TODO(2027-01-15): replace, capture, and bump revision',
       effectiveFrom: '2026-01-01',

@@ -192,6 +192,15 @@ describe('calculateRetirementKvPvApi', () => {
     expect(split.data.totalKvMonthly).toBe(shared.data.totalKvMonthly)
   })
 
+  it('rejects a negative monthlyPvBbg', () => {
+    const result = calculateRetirementKvPvApi({
+      context: { ...freiwilligContext, monthlyPvBbg: -1 },
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors.some((e) => e.path === 'context.monthlyPvBbg')).toBe(true)
+  })
+
   it('rejects a non-finite monthlyPvBbg', () => {
     const result = calculateRetirementKvPvApi({
       context: { ...freiwilligContext, monthlyPvBbg: Number.POSITIVE_INFINITY },

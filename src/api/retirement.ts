@@ -146,16 +146,16 @@ export function calculateRetirementKvPvApi(
     'careRate',
   ])
   if (ctxCheck) return error([ctxCheck], meta)
-  // Optional since #488: a separate PV ceiling must be a finite number when given.
+  // Optional since #488: a separate PV ceiling must be a finite, nonnegative number when given.
   const monthlyPvBbg = (request.context as unknown as Record<string, unknown>).monthlyPvBbg
-  if (monthlyPvBbg !== undefined && (typeof monthlyPvBbg !== 'number' || !isFinite(monthlyPvBbg))) {
+  if (monthlyPvBbg !== undefined && (typeof monthlyPvBbg !== 'number' || !isFinite(monthlyPvBbg) || monthlyPvBbg < 0)) {
     return error(
       [
         {
           path: 'context.monthlyPvBbg',
           code: 'INVALID_INPUT',
           severity: 'error',
-          message: 'context.monthlyPvBbg must be a finite number when given.',
+          message: 'context.monthlyPvBbg must be a finite, nonnegative number when given.',
         },
       ],
       meta,

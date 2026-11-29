@@ -25,6 +25,11 @@
 // and point activeRulesMetadata / activeRuleSetIdentity / rulesMetadataById at de2027RulesMetadata.
 // The same change must re-point the production modules that import `de2026Rules` directly
 // instead of `activeRules` (`grep -rl "rules/de2026'" src --include=*.ts --include=*.tsx`).
+// API: `src/api/rules.ts` keeps 2026 requestable via `RETAINED_API_RULE_SETS` (resolver and
+// manifest share `SUPPORTED_RULE_YEARS`); after the swap verify explicit `ruleYear: 2026`
+// still resolves to de2026Rules and an omitted year resolves to 2027.
+// Displays reading `healthAndCareCapMonth` as a combined KV/PV ceiling must show the separate
+// PV ceiling (`careCapMonth`) once they differ: `KvPvLastPanel` (`monthlyKvPvBbg` prop).
 import { de2026Rules as activeRules, de2026RulesMetadata } from './de2026'
 import { legalRuleData } from './legalConstants'
 import { ruleSetFingerprint, ruleSetIdentity } from './ruleMetadata'
