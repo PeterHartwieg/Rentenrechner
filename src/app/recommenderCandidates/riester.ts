@@ -29,6 +29,9 @@ import {
   synthesizeProductResult,
 } from './types'
 
+/** Float tolerance (EUR/month) when the headroom endpoint costs exactly the budget. */
+const BUDGET_FIT_TOLERANCE_MONTHLY = 1e-6
+
 export function makeRiesterTopUpCandidate(g: GeneratorContext): CandidateDraft | null {
   const wsa = g.workspace.baseline.assumptions
   const target = wsa.riester.find((r) => r.status === 'active')
@@ -63,8 +66,9 @@ export function makeRiesterTopUpCandidate(g: GeneratorContext): CandidateDraft |
     else hi = mid
   }
   // Evaluate the endpoint exactly: approaching an indirect spouse's minimum
-  // from below never qualifies, even when the full top-up is affordable.
-  const own = netCost(fundingAt(remainingMonthly)) - baselineCost <= g.marginalMonthlyEUR
+  // from below never qualifies, even when the full top-up is affordable. A
+  // float-noise tolerance keeps an endpoint priced at exactly the budget.
+  const own = netCost(fundingAt(remainingMonthly)) - baselineCost <= g.marginalMonthlyEUR + BUDGET_FIT_TOLERANCE_MONTHLY
     ? remainingMonthly : lo
   if (own <= 1e-8) return null
   const funding = fundingAt(own)

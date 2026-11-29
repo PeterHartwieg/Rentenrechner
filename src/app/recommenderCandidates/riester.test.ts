@@ -192,6 +192,39 @@ describe('makeRiesterTopUpCandidate — visible candidate behavior', () => {
     expect(draft!.cappedToRemaining).toBe(true)
   })
 
+  it.each([30_000, 75_000])('keeps the qualifying top-up at its exact net budget (salary %s, Sol-r6-1)', (salary) => {
+    const ws = buildBerndWorkspace()
+    Object.assign(ws.baseline.profile, { age: 35, retirementAge: 67, grossSalaryYear: salary, taxClass: 1, childBirthYears: [] })
+    ws.baseline.partner = { ...ws.baseline.profile, grossSalaryYear: 0 }
+    const a = ws.baseline.assumptions
+    a.bav = []; a.etf = []; a.insurance = []; a.basisrente = []
+    a.altersvorsorgedepot = [{ ...structuredClone(defaultAssumptions.altersvorsorgedepot),
+      instanceId: 'avd-direct', status: 'active', label: 'AVD', contractStartYear: 2027, evidenceMap: {},
+      monthlyOwnContribution: 150, eligibility: { ...defaultAssumptions.altersvorsorgedepot.eligibility,
+        directlyEligible: true, indirectSpouseEligible: false, careerStarterBonusUsed: true } }]
+    a.riester = [{ ...defaultAssumptions.riester, instanceId: 'riester-spouse', label: 'Riester', status: 'active',
+      contractStartYear: 2015, evidenceMap: {}, ownedBy: 'partner', monthlyOwnContribution: 4,
+      eligibility: { ...defaultAssumptions.riester.eligibility, directlyEligible: false,
+        indirectSpouseEligible: true, careerStarterBonusUsed: true } }]
+    const probe = buildGeneratorContext(ws, 100)
+    const fundingContext = probe.portfolioFunding.riesterFundingContext!
+    const yearIndex = riesterTopUpYearIndex(fundingContext, de2026Rules, 'riester-spouse', probe.yearsToRetirement)
+    const cost = (monthly: number) => {
+      const f = evaluateRiesterTopUp(fundingContext, de2026Rules, 'riester-spouse', monthly, { yearIndex })
+      return [...Object.values(f.riester), ...Object.values(f.avd)].reduce((sum, row) => sum + row.monthlyNetCost, 0)
+    }
+    // The exact net cost of the 6 EUR/month top-up that reaches the 120 EUR minimum.
+    const budget = cost(6) - cost(0)
+    const draft = makeRiesterTopUpCandidate(buildGeneratorContext(ws, budget))
+    expect(draft).not.toBeNull()
+    // Was 5.99999999996 EUR, below the minimum, with no Zulage.
+    expect(draft!.grossMonthlyEUR).toBeGreaterThanOrEqual(6)
+    a.riester[0].monthlyOwnContribution += draft!.grossMonthlyEUR
+    const after = portfolioFundingModule.buildPortfolioFunding(ws, de2026Rules)
+    expect(after.riesterYearlyByInstanceId['riester-spouse'][yearIndex].grundzulageAnnual)
+      .toBe(de2026Rules.altersvorsorgedepot.indirectSpouseBasicAllowanceMax)
+  })
+
   it('sizes against salary after the accepted simultaneous Basisrente deduction', () => {
     const ws = buildBerndWorkspace()
     ws.baseline.profile.grossSalaryYear = 60_000
