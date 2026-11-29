@@ -697,8 +697,9 @@ const FULL_ORDER_SEARCH_PROBES = 256
  * search is exact within its call-wide budget (`FULL_ORDER_SEARCH_STATES`,
  * `FULL_ORDER_SEARCH_PROBES`); an exhausted budget falls back to the
  * heuristic search. It probes each source's opening capital once and tracks
- * headroom linearly from there (certified inflows 1:1, surrender inflows 0),
- * so search depth costs no product simulations. A per-source net-flow check
+ * headroom linearly from there when all its pending inflows are certified
+ * (1:1), so search depth costs no product simulations; sources that also
+ * receive surrender proceeds are probed against the search ledger. A per-source net-flow check
  * rejects unaffordable years up front. Events whose source lies beyond the
  * horizon (`headroom` undefined) are no-ops.
  */
@@ -716,25 +717,29 @@ function findFullyFundedOrder(input: {
   dead: Set<string>
 }): TransferEvent[] | undefined {
   const { year, remaining, into, headroomIn, requestOf, indexOf, signatureOf, budget, dead } = input
-  // Opening headroom: ONE probe per source at the base ledger. Within the
-  // search, headroom then moves linearly (Sol-r7-1): a settled debit lowers
-  // the source, a certified inflow credits the target its gross 1:1, and a
-  // surrender inflow is conservatively credited 0 (its target receives less
-  // than the gross after haircut and tax). The model only chooses the order;
-  // the caller settles it with real probes, which clamp to actual capital.
+  // Opening headroom: ONE probe per source at the base ledger. A source
+  // whose pending inflows are all certified then moves linearly (Sol-r7-1):
+  // a settled debit lowers it, a certified inflow credits its gross 1:1 —
+  // exact, no further probes. A source that also receives surrender proceeds
+  // (haircut and tax make the credit non-linear) is probed against the
+  // search ledger instead, within the call-wide budget (Sol-r8-1). The
+  // caller settles the chosen order with real probes, which clamp to actual
+  // capital.
+  const sources = new Set(remaining.map((event) => event.sourceInstanceId))
+  const probedSources = new Set(remaining
+    .filter((event) => event.type !== 'certified' && sources.has(event.targetInstanceId))
+    .map((event) => event.targetInstanceId))
   const opening = new Map<string, number | undefined>()
-  for (const event of remaining) {
-    if (!opening.has(event.sourceInstanceId)) opening.set(event.sourceInstanceId, headroomIn(event.sourceInstanceId, into))
-  }
+  for (const sourceId of sources) opening.set(sourceId, headroomIn(sourceId, into))
   if (budget.probesLeft <= 0) return undefined
-  const inflowCredit = (event: TransferEvent) => (event.type === 'certified' ? requestOf(event) : 0)
   // Necessary condition: a source cannot pay out more than its opening
-  // headroom plus every pending inflow.
+  // headroom plus every pending inflow at its gross (an upper bound on any
+  // surrender credit).
   for (const [sourceId, room] of opening) {
     if (room === undefined) continue
     let net = room
     for (const event of remaining) {
-      if (event.targetInstanceId === sourceId) net += inflowCredit(event)
+      if (event.targetInstanceId === sourceId) net += requestOf(event)
       if (event.sourceInstanceId === sourceId) net -= requestOf(event)
     }
     if (net < -1e-9) return undefined
@@ -742,35 +747,44 @@ function findFullyFundedOrder(input: {
   const base = `${year}|${signatureOf(into)}`
   const setKey = (events: readonly TransferEvent[]) =>
     events.map((event) => indexOf.get(event)!).sort((x, y) => x - y).join(',')
+  const exhausted = () => budget.statesLeft <= 0 || budget.probesLeft <= 0
   const dfs = (
     left: TransferEvent[],
     done: TransferEvent[],
     balance: Map<string, number | undefined>,
+    ledger: Map<TransferEvent, number>,
   ): TransferEvent[] | undefined => {
     if (left.length === 0) return []
     const key = `${base}|${setKey(done)}|${setKey(left)}`
     if (dead.has(key)) return undefined
-    if (budget.statesLeft <= 0) return undefined
+    if (exhausted()) return undefined
     budget.statesLeft -= 1
     for (let i = 0; i < left.length; i++) {
       const event = left[i]
-      const room = balance.get(event.sourceInstanceId)
+      const probed = probedSources.has(event.sourceInstanceId)
+      const room = probed ? headroomIn(event.sourceInstanceId, ledger) : balance.get(event.sourceInstanceId)
+      if (exhausted()) return undefined
       const fundable = room === undefined || room >= requestOf(event) - 1e-9
       if (!fundable) continue
       const next = new Map(balance)
+      const nextLedger = new Map(ledger)
       if (room !== undefined) {
-        next.set(event.sourceInstanceId, room - requestOf(event))
+        nextLedger.set(event, requestOf(event))
+        if (!probed) next.set(event.sourceInstanceId, room - requestOf(event))
+        // Linear targets receive only certified inflows (see probedSources).
         const targetRoom = next.get(event.targetInstanceId)
-        if (targetRoom !== undefined) next.set(event.targetInstanceId, targetRoom + inflowCredit(event))
+        if (targetRoom !== undefined && !probedSources.has(event.targetInstanceId)) {
+          next.set(event.targetInstanceId, targetRoom + requestOf(event))
+        }
       }
-      const rest = dfs([...left.slice(0, i), ...left.slice(i + 1)], [...done, event], next)
+      const rest = dfs([...left.slice(0, i), ...left.slice(i + 1)], [...done, event], next, nextLedger)
       if (rest) return [event, ...rest]
-      if (budget.statesLeft <= 0) return undefined
+      if (exhausted()) return undefined
     }
     dead.add(key)
     return undefined
   }
-  return dfs([...remaining], [], opening)
+  return dfs([...remaining], [], opening, new Map(into))
 }
 
 /**

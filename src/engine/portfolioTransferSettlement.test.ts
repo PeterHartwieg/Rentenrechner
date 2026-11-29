@@ -13,7 +13,7 @@ import { migrateV1ToV2 } from '../storage'
 import { validateWorkspace } from '../utils/scenarioSchema'
 import { simulatePortfolio } from './portfolioAdapter'
 import { settleTransferEvents } from './portfolioTransfer'
-import type { BavInstance, EtfInstance, RiesterInstance, TransferEvent } from '../domain/instances'
+import type { BavInstance, EtfInstance, InsuranceInstance, RiesterInstance, TransferEvent } from '../domain/instances'
 import type { Workspace } from '../domain/workspace'
 import type { ProductResult } from '../domain'
 
@@ -849,5 +849,56 @@ describe('transfer settlement — exact search tracks headroom without per-state
     })
     for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
     expect(calls).toBeLessThan(40)
+  })
+})
+
+describe('transfer settlement — surrender proceeds can fund a same-year debit (Sol-r8-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, thousands: number): TransferEvent => ({
+    type: 'surrender_reinvest', year: YEAR, sourceInstanceId: source, targetInstanceId: target,
+    amountEUR: thousands * 1_000, surrenderHaircutPct: 0,
+  })
+  const events = [
+    ev('versicherung-a', 'versicherung-b', 17), ev('versicherung-a', 'versicherung-b', 14),
+    ev('versicherung-b', 'versicherung-a', 13), ev('versicherung-b', 'versicherung-a', 4),
+    ev('versicherung-b', 'versicherung-c', 12), ev('versicherung-b', 'versicherung-a', 16),
+  ]
+  const touching = (id: string) => events.filter((e) => e.sourceInstanceId === id || e.targetInstanceId === id)
+  const taxFreeInsurance = (instanceId: string, currentValueEUR: number): InsuranceInstance => ({
+    ...ws0.baseline.assumptions.insurance[0],
+    instanceId,
+    label: instanceId,
+    status: 'paid_up',
+    currentValueEUR,
+    contractStartYear: 2000,
+    oldContractTaxFreeEligible: true,
+    transferEvents: touching(instanceId),
+  })
+  const base = withBav(ws0, [], { age: 66, retirementAge: 67 })
+  const ws: Workspace = {
+    ...base,
+    baseline: {
+      ...base.baseline,
+      assumptions: {
+        ...base.baseline.assumptions,
+        insurance: [
+          taxFreeInsurance('versicherung-a', 5_000),
+          taxFreeInsurance('versicherung-b', 14_000),
+          taxFreeInsurance('versicherung-c', 5_000),
+        ],
+      },
+    },
+  }
+
+  it('combine mode: all six tax-free surrender transfers settle in full in every scenario', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.insurance).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['versicherung-a', 'versicherung-b', 'versicherung-c']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(s.requestedEUR, 9)
+      }
+    }
+    for (const r of perInstance['versicherung-b']) expect(r.transferSettlements).toHaveLength(6)
   })
 })
