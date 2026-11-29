@@ -230,10 +230,23 @@ export function simulatePortfolio(
   registerFor(wsa.bav, simulateBav, (inst) => ({
     bavFundingOverride: portfolioFunding.bavByInstanceId[inst.instanceId],
   }))
+  // Settlement probes for ETF sources. With ≥2 active ETF instances the final
+  // run shares the §20 Abs. 9 EStG allowance (`applyCrossInstanceSparerpauschbetrag`),
+  // so a source can owe more Vorabpauschale tax than under the full allowance.
+  // Probing with a zero allowance measures a lower bound of the capital the
+  // final run holds, so the settled gross never exceeds the actual source
+  // debit and the target is never credited more than the source loses.
+  const settlementProbes = new Map<string, InstanceSimulator>()
+  const sharesEtfAllowance =
+    wsa.etf.filter((e) => e.status !== 'surrendered' && e.status !== 'offered').length >= 2
   for (const inst of wsa.etf) {
     if (inst.status === 'surrendered' || inst.status === 'offered') continue
     simulators.set(inst.instanceId, (scenario, policy) =>
       simulateEtf(buildEtfInstanceContext(inst, policy), scenarioForInstance(scenario, inst)))
+    if (sharesEtfAllowance) {
+      settlementProbes.set(inst.instanceId, (scenario, policy) =>
+        simulateEtf(buildEtfInstanceContext(inst, policy, () => 0), scenarioForInstance(scenario, inst)))
+    }
     simulatedInstances.push(inst)
   }
   // Combine-mode honors per-instance insurance `monthlyContribution` via the
@@ -274,7 +287,7 @@ export function simulatePortfolio(
         if (contractYear > contractYearsSimulated) return undefined
         const source = findInstanceById(workspace, sourceId)
         if (!source) return 0
-        const simulateSource = simulators.get(sourceId)
+        const simulateSource = settlementProbes.get(sourceId) ?? simulators.get(sourceId)
         if (!simulateSource) {
           // Surrendered / offered sources are not projected forward: they hold
           // today's value plus settled inflows, less earlier settled outflows.

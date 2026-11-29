@@ -13,7 +13,7 @@ import { migrateV1ToV2 } from '../storage'
 import { validateWorkspace } from '../utils/scenarioSchema'
 import { simulatePortfolio } from './portfolioAdapter'
 import { settleTransferEvents } from './portfolioTransfer'
-import type { BavInstance, EtfInstance, TransferEvent } from '../domain/instances'
+import type { BavInstance, EtfInstance, RiesterInstance, TransferEvent } from '../domain/instances'
 import type { Workspace } from '../domain/workspace'
 import type { ProductResult } from '../domain'
 
@@ -259,5 +259,142 @@ describe('settleTransferEvents — pure driver', () => {
       capitalAvailableAtYearStart: () => -5,
     })
     expect(settled.get(event)).toBe(0)
+  })
+})
+
+describe('transfer settlement — guarantee base follows the disposed fraction (Sol-r1-2)', () => {
+  const ws0 = baseWorkspace()
+  const crash = [{ id: 'konservativ' as const, label: 'Crash', annualReturn: -0.2 }]
+  function riester(instanceId: string, currentValueEUR: number, transferEvents: TransferEvent[]): RiesterInstance {
+    return {
+      instanceId,
+      label: instanceId,
+      status: 'paid_up',
+      contractStartYear: 2010,
+      evidenceMap: {},
+      monthlyOwnContribution: 0,
+      existingCapital: 0,
+      currentValueEUR,
+      transferEvents,
+      eligibility: { directlyEligible: true, indirectSpouseEligible: false, ageAtContractStart: 30, careerStarterBonusUsed: false },
+      capitalGuarantee: { enabled: true, floorPctOfContributions: 1 },
+      fees: { wrapperAssetFee: 0.01, fundAssetFee: 0, contributionFee: 0, fixedMonthlyFee: 0, acquisitionCostPct: 0, acquisitionCostSpreadYears: 5, pensionPayoutFeePct: 0 },
+      payoutMode: 'leibrente',
+      rentenfaktor: 28,
+      rentenfaktorConfirmed: false,
+      zeitrenteYears: 20,
+      partialCapitalPct: 0,
+      monthlyOtherRetirementIncome: 0,
+    }
+  }
+  function withRiester(list: RiesterInstance[]): Workspace {
+    return {
+      ...ws0,
+      baseline: {
+        ...ws0.baseline,
+        profile: { ...ws0.baseline.profile, age: 60, retirementAge: 67 },
+        assumptions: {
+          ...ws0.baseline.assumptions,
+          bav: [], etf: [], insurance: [], basisrente: [], altersvorsorgedepot: [],
+          riester: list,
+          returnScenarios: crash,
+        },
+      },
+    }
+  }
+
+  it('a full post-loss transfer clears the source guarantee', () => {
+    const event: TransferEvent = {
+      type: 'certified', year: YEAR + 3, sourceInstanceId: 'riester-src', targetInstanceId: 'riester-tgt', amountEUR: 10_000,
+    }
+    const ws = withRiester([riester('riester-src', 10_000, [event]), riester('riester-tgt', 0, [event])])
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    const [src] = perInstance['riester-src']
+    const settlement = src.transferSettlements?.[0]
+    expect(settlement!.settledEUR).toBeLessThan(10_000 * 0.8 ** 3 + 1)
+    // The whole remaining balance moved, so nothing stays guaranteed.
+    expect(src.guaranteeFloorAtRetirement ?? 0).toBeCloseTo(0, 9)
+    expect(src.capitalAtRetirement).toBeCloseTo(0, 9)
+  })
+
+  it('a half transfer keeps half of the source guarantee base', () => {
+    const half: TransferEvent = {
+      type: 'certified', year: YEAR, sourceInstanceId: 'riester-src', targetInstanceId: 'riester-tgt', amountEUR: 5_000,
+    }
+    const ws = withRiester([riester('riester-src', 10_000, [half]), riester('riester-tgt', 0, [half])])
+    const [src] = simulatePortfolio(ws, de2026Rules).perInstance['riester-src']
+    expect(src.guaranteeFloorAtRetirement).toBeCloseTo(5_000, 6)
+  })
+})
+
+describe('transfer settlement — same-year cycle independent of list order (Sol-r1-3)', () => {
+  const ws0 = baseWorkspace()
+  const aToB: TransferEvent = {
+    type: 'certified', year: YEAR, sourceInstanceId: 'bav-a', targetInstanceId: 'bav-b', amountEUR: 1_000,
+  }
+  const bToC: TransferEvent = {
+    type: 'certified', year: YEAR, sourceInstanceId: 'bav-b', targetInstanceId: 'bav-c', amountEUR: 1_000,
+  }
+  const bToA: TransferEvent = {
+    type: 'certified', year: YEAR, sourceInstanceId: 'bav-b', targetInstanceId: 'bav-a', amountEUR: 1_000,
+  }
+  const a = paidUpBav(ws0, 'bav-a', 1_000, [aToB, bToA])
+  const b = paidUpBav(ws0, 'bav-b', 1_000, [aToB, bToC, bToA])
+  const c = paidUpBav(ws0, 'bav-c', 0, [bToC])
+
+  it.each([
+    ['B first', [b, a, c]],
+    ['A first', [a, b, c]],
+  ] as const)('settles all three transfers in full (%s)', (_label, order) => {
+    const ws = withBav(ws0, [...order], { age: 66, retirementAge: 67 })
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-b']) {
+      expect(r.transferSettlements?.map((s) => s.settledEUR)).toEqual([1_000, 1_000, 1_000])
+    }
+  })
+})
+
+describe('transfer settlement — ETF source with shared Sparerpauschbetrag (Opus-r1-1)', () => {
+  const ws0 = baseWorkspace()
+  const event: TransferEvent = {
+    type: 'surrender_reinvest', year: 2040, sourceInstanceId: 'etf-a', targetInstanceId: 'etf-b',
+    amountEUR: 10_000_000, surrenderHaircutPct: 0,
+  }
+  function etf(instanceId: string, transferEvents: TransferEvent[]): EtfInstance {
+    return {
+      ...ws0.baseline.assumptions.etf[0],
+      instanceId,
+      label: instanceId,
+      status: 'active',
+      currentValueEUR: 200_000,
+      monthlyContribution: 1_000,
+      transferEvents,
+    }
+  }
+  function withEtf(list: EtfInstance[]): Workspace {
+    return {
+      ...ws0,
+      baseline: {
+        ...ws0.baseline,
+        assumptions: {
+          ...ws0.baseline.assumptions,
+          bav: [], insurance: [], basisrente: [], altersvorsorgedepot: [], riester: [],
+          etf: list,
+        },
+      },
+    }
+  }
+
+  it('the target is never credited more than the source debit', () => {
+    const { perInstance } = simulatePortfolio(withEtf([etf('etf-a', [event]), etf('etf-b', [event])]), de2026Rules)
+    const contractYear = 2040 - YEAR + 1
+    for (const src of perInstance['etf-a']) {
+      const settled = src.transferSettlements![0].settledEUR
+      expect(settled).toBeGreaterThan(0)
+      // Final-run capital before the withdrawal (with the shared allowance)
+      // covers the settled gross, so accumulation never clamps it.
+      const before = src.rows.find((r) => r.year === contractYear)!.capitalBeforeTransferWithdrawals!
+      expect(settled).toBeLessThanOrEqual(before + 1e-6)
+    }
   })
 })

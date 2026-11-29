@@ -485,9 +485,11 @@ export function requestedSourceDebit(
  *
  * Events are processed by contract year. Within a year, an event whose source
  * still awaits same-year inbound transfers waits for them (A → B → C chains
- * settle in dependency order); a same-year cycle falls back to canonical
- * order and treats not-yet-settled inflows as absent. That is conservative:
- * the later full simulation never has to clamp a settled withdrawal.
+ * settle in dependency order). A same-year cycle starts with a source that
+ * can fund its pending withdrawals from capital it already holds, then
+ * resumes dependency order; not-yet-settled inflows count as absent. That is
+ * conservative: the later full simulation never has to clamp a settled
+ * withdrawal.
  *
  * `capitalAvailableAtYearStart(sourceId, contractYear, settled)` returns the
  * source's capital at the start of `contractYear` after the given settled
@@ -511,18 +513,48 @@ export function settleTransferEvents(params: {
   const years = [...new Set(events.map(yearOf))].sort((a, b) => a - b)
   for (const year of years) {
     const remaining = events.filter((event) => yearOf(event) === year)
-    while (remaining.length > 0) {
-      const readyIndex = remaining.findIndex((event) =>
-        !remaining.some((other) => other !== event && other.targetInstanceId === event.sourceInstanceId))
-      const [event] = remaining.splice(readyIndex >= 0 ? readyIndex : 0, 1)
-      const available = capitalAvailableAtYearStart(event.sourceInstanceId, year, settled)
-      if (available === undefined) continue
-      let alreadyDebited = 0
+    const alreadyDebited = (sourceId: string) => {
+      let sum = 0
       for (const [other, amount] of settled) {
-        if (other.sourceInstanceId === event.sourceInstanceId && yearOf(other) === year) alreadyDebited += amount
+        if (other.sourceInstanceId === sourceId && yearOf(other) === year) sum += amount
       }
+      return sum
+    }
+    /** Capital the source still has this year after already-settled debits. */
+    const headroom = (sourceId: string) => {
+      const available = capitalAvailableAtYearStart(sourceId, year, settled)
+      return available === undefined ? undefined : available - alreadyDebited(sourceId)
+    }
+    while (remaining.length > 0) {
+      let index = remaining.findIndex((event) =>
+        !remaining.some((other) => other !== event && other.targetInstanceId === event.sourceInstanceId))
+      if (index < 0) {
+        // Same-year cycle. Start with a source that can fund ALL its pending
+        // withdrawals from capital it already holds, then one that can fund
+        // this event alone; only then fall back to canonical order. Settling
+        // that source releases its target, so dependency order resumes and
+        // the result does not depend on contract list order.
+        const pendingFrom = (sourceId: string) => remaining
+          .filter((event) => event.sourceInstanceId === sourceId)
+          .reduce((sum, event) => sum + Math.max(0, requestedDebit(event)), 0)
+        const headroomBySource = new Map<string, number | undefined>()
+        const headroomOf = (sourceId: string) => {
+          if (!headroomBySource.has(sourceId)) headroomBySource.set(sourceId, headroom(sourceId))
+          return headroomBySource.get(sourceId)
+        }
+        const fundable = (event: TransferEvent, need: number) => {
+          const room = headroomOf(event.sourceInstanceId)
+          return room !== undefined && room >= need
+        }
+        index = remaining.findIndex((event) => fundable(event, pendingFrom(event.sourceInstanceId)))
+        if (index < 0) index = remaining.findIndex((event) => fundable(event, Math.max(0, requestedDebit(event))))
+        if (index < 0) index = 0
+      }
+      const [event] = remaining.splice(index, 1)
+      const room = headroom(event.sourceInstanceId)
+      if (room === undefined) continue
       const requested = Math.max(0, requestedDebit(event))
-      settled.set(event, Math.max(0, Math.min(requested, available - alreadyDebited)))
+      settled.set(event, Math.max(0, Math.min(requested, room)))
     }
   }
   return settled
