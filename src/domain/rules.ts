@@ -66,6 +66,11 @@ export interface GermanRules {
     selfEmployedEligibilityAgeLimit: number
     /** Number of contracts concluded after 2026 that are subsidised (2). */
     maxSubsidisedNewContracts: number
+    /** Contracts per saver and contribution year that can receive the Zulage (2). */
+    maxAllowanceRecipientContracts: number
+    /** § 10a Abs. 3 EStG n.F.: increase of the directly eligible spouse's own-contribution
+     *  ceiling for the indirectly eligible spouse's own payments (120 EUR). */
+    indirectSpouseDeductionIncreaseAnnual: number
     /** Garantieprodukt partial guarantee level, decimal (0.80). */
     guaranteeLevelPartial: number
     /** Garantieprodukt full guarantee level, decimal (1.0). */

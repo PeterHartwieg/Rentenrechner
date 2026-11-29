@@ -2,6 +2,7 @@ import type { GermanRules, PersonalProfile, RiesterAssumptions, RiesterFundingRe
 import { calculateRiesterIndividualFunding, computeFullRiesterAllowances } from './riester'
 import { calculateSalaryPhaseTaxDelta } from './salaryPhaseFunding'
 import { childBirthYearsUnder25InYear } from './childEligibility'
+import { reformSwitchYears } from './avdSaverFunding'
 import { activeRules } from '../rules'
 import type { Scenario } from '../domain/workspace'
 
@@ -19,13 +20,59 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
     const incomes = new Set(owned.map(r => r.eligibility.priorYearRelevantIncome).filter(v => v !== undefined))
     if (kinds.size > 1 || incomes.size > 1) issues.push('Riester: Förderberechtigung und Vorjahreseinkommen müssen für alle Verträge derselben Person übereinstimmen. Die Förderfähigkeit des Vertrags ist separat einstellbar.')
   }
-  if (childBirthYearsUnder25InYear(scenario.profile.childBirthYears, contributionYear).length > 0 && new Set(entries.filter(r =>
-    r.fundingEligible !== false && r.eligibility.claimsChildAllowance !== false &&
-    (r.eligibility.directlyEligible || r.eligibility.indirectSpouseEligible)).map(r => r.ownedBy ?? 'self')).size > 1) {
+  // One parent receives the Kinderzulage for a child (§ 85 Abs. 2 EStG), across
+  // Riester and AV-Depot alike: each owner's funding pool applies the same
+  // household children, so two claiming owners would both be paid.
+  // AV-Depot claims are resolved per contribution year: a contract counts
+  // from its first contribution year, and a mittelbar spouse can hold the
+  // new-law Kinderzulage (§ 85 Abs. 1 EStG n.F.) only while the direct spouse
+  // is in the new regime; under the direct spouse's Bestandsschutz there is no
+  // new-law claim (§ 90 Abs. 2 EStG n.F.).
+  const productStart = activeRules.altersvorsorgedepot.productStartYear
+  const switchYears = reformSwitchYears(scenario.assumptions.altersvorsorgedepot, scenario.assumptions.riester, activeRules)
+  const avdClaimantsIn = (year: number) => new Set(scenario.assumptions.altersvorsorgedepot.filter(a => {
+    const owner = a.ownedBy ?? 'self'
+    const spouseSwitch = switchYears[owner === 'self' ? 'partner' : 'self']
+    return a.status === 'active' && a.eligibility.claimsChildAllowance !== false &&
+      Math.max(productStart, a.contractStartYear) <= year &&
+      (a.eligibility.directlyEligible ||
+        (a.eligibility.indirectSpouseEligible === true && spouseSwitch !== undefined && spouseSwitch <= year))
+  }).map(a => a.ownedBy ?? 'self'))
+  // Riester claims in the same year: once its owner has switched, a Riester
+  // contract is funded by the new-law pool, so an indirect claim then needs a
+  // switched direct spouse as well.
+  const riesterClaimantsIn = (year: number) => new Set(entries.filter(r => {
+    const owner = r.ownedBy ?? 'self'
+    const ownSwitch = switchYears[owner]
+    const spouseSwitch = switchYears[owner === 'self' ? 'partner' : 'self']
+    if (r.eligibility.claimsChildAllowance === false) return false
+    if (r.eligibility.directlyEligible) return true
+    if (!r.eligibility.indirectSpouseEligible) return false
+    return ownSwitch === undefined || ownSwitch > year || (spouseSwitch !== undefined && spouseSwitch <= year)
+  }).map(r => r.ownedBy ?? 'self'))
+  const hasChildren = (year: number) => childBirthYearsUnder25InYear(scenario.profile.childBirthYears, year).length > 0
+  const avdYears = [...new Set([
+    Math.max(contributionYear, productStart),
+    ...scenario.assumptions.altersvorsorgedepot.map(a => Math.max(contributionYear, productStart, a.contractStartYear)),
+    ...Object.values(switchYears).map(year => Math.max(contributionYear, year)),
+  ])]
+  // The start year uses the same year-resolved Riester claims: a projection
+  // starting after a switch must not count an ineligible switched claim.
+  if (hasChildren(contributionYear) && riesterClaimantsIn(contributionYear).size > 1) {
     issues.push('Riester: Die Kinderzulagen sind beiden Personen zugeordnet. Bitte nur bei der empfangenden Person aktivieren.')
+  } else if (avdYears.some(year => hasChildren(year) &&
+    new Set([...riesterClaimantsIn(year), ...avdClaimantsIn(year)]).size > 1)) {
+    issues.push('Altersvorsorgedepot: Die Kinderzulagen sind beiden Personen zugeordnet (Riester bzw. Altersvorsorgedepot). Bitte nur bei der empfangenden Person aktivieren.')
   }
+  // The direct spouse's claim can rest on an old-law Riester or, from its
+  // first contribution year, on an AV-Depot (the new-law pool then funds the
+  // indirect contract). Years before that keep the legacy prerequisites and
+  // are simply unfunded; they do not block the household result.
+  const directSpouseAvd = (owner: string) => scenario.assumptions.altersvorsorgedepot.some(a =>
+    (a.ownedBy ?? 'self') !== owner && a.status === 'active' && a.eligibility.directlyEligible)
   if (entries.some(r => r.eligibility.indirectSpouseEligible && !r.eligibility.directlyEligible &&
-    !allActive.some(other => (other.ownedBy ?? 'self') !== (r.ownedBy ?? 'self') && other.eligibility.directlyEligible))) {
+    !allActive.some(other => (other.ownedBy ?? 'self') !== (r.ownedBy ?? 'self') && other.eligibility.directlyEligible) &&
+    !directSpouseAvd(r.ownedBy ?? 'self'))) {
     issues.push('Riester: Für die mittelbare Berechtigung fehlen der Vertrag und die Beiträge der unmittelbar berechtigten Person.')
   }
   return issues

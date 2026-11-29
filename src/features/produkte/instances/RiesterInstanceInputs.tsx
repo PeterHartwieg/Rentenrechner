@@ -14,6 +14,7 @@
  */
 
 import { CHILD_ALLOWANCE_CLAIM_HINT } from '../../../content/terms'
+import { activeRules } from '../../../rules'
 import { RiesterFundingLimitation } from '../../inputs/RiesterFundingLimitation'
 import { InfoTip } from '../../../ui/InfoTip'
 import type { PersonalProfile } from '../../../domain'
@@ -69,6 +70,14 @@ export function RiesterInstanceInputs({ instance, patchInstance, profile, partne
         <CombineNativeInput type="checkbox" checked={instance.fundingEligible !== false}
           onChange={(e) => patchInstance({ fundingEligible: e.target.checked })} />
       </CombineField>
+      <CombineField label="In die neue Förderung gewechselt">
+        <label className="combine-checkbox-field">
+          <CombineNativeInput type="checkbox" checked={instance.reformRegimeElected === true}
+            onChange={(e) => patchInstance({ reformRegimeElected: (e.target as HTMLInputElement).checked })} />
+          ab {activeRules.altersvorsorgedepot.productStartYear}, unwiderruflich
+        </label>
+      </CombineField>
+      <p className="field-hint">Wer ein Altersvorsorgedepot abschließt oder für diesen Vertrag die neue Förderung wählt, verliert den Bestandsschutz. Ab {activeRules.altersvorsorgedepot.productStartYear} werden dann alle Verträge dieser Person nach den neuen Regeln gefördert, mit einer gemeinsamen Zulage. Ein Zurück gibt es nicht.</p>
       <DraftNumberInput label="Rentenversicherungspflichtiges Vorjahreseinkommen (EUR/Jahr)"
         value={instance.eligibility.priorYearRelevantIncome ?? ownerProfile?.grossSalaryYear ?? 0}
         min={0} step={100}

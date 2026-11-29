@@ -157,7 +157,7 @@ function ProductCard({
               className="pec-cap-badge"
               title={
                 contractCapAnnual
-                  ? `AltZertG-Vertragsobergrenze ${formatCurrency(contractCapAnnual, 0)}/Jahr (Eigenbeitrag + Zulagen) erreicht. Andere Produkte können den Mehrbetrag investieren.`
+                  ? `AltZertG-Vertragsobergrenze ${formatCurrency(contractCapAnnual, 0)}/Jahr Eigenbeitrag erreicht (Zulagen kommen dazu). Andere Produkte können den Mehrbetrag investieren.`
                   : 'Beitragsobergrenze erreicht'
               }
             >

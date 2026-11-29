@@ -18,7 +18,9 @@ describe('certified pension refund cash conservation', () => {
         assumptions[product].fees = fees
         assumptions.riester.existingCapital = 0
         assumptions.altersvorsorgedepot.lowRiskAnnualReturn = 0
-        const simulation = simulateRetirementComparison({ ...defaultProfile, age: 66, retirementAge: 67 }, assumptions, rules)
+        // An AV-Depot has no cash flow in 2026, so its one funded year is 2027.
+        const age = product === 'altersvorsorgedepot' ? 65 : 66
+        const simulation = simulateRetirementComparison({ ...defaultProfile, age, retirementAge: 67 }, assumptions, rules)
         const funding = product === 'riester' ? simulation.riesterFunding : simulation.altersvorsorgedepotFunding
         const result = simulation.products[0]
         expect(funding.guenstigerpruefungBenefitAnnual).toBeGreaterThan(0)
@@ -27,7 +29,13 @@ describe('certified pension refund cash conservation', () => {
         expect(result.monthlyProductContribution * 12).toBeCloseTo(result.totalProductContributions, 8)
         expect(result.capitalAtRetirement).toBeCloseTo(result.totalProductContributions, 8)
         if (product === 'altersvorsorgedepot') {
-          expect(result.totalProductContributions).toBeLessThanOrEqual(rules.altersvorsorgedepot.contractContributionCapAnnual)
+          expect(result.rows[0].yearlyProductContribution).toBe(0)
+          expect(result.rows[0].yearlyUserCost).toBe(0)
+          // The AltZertG ceiling binds own payments; Zulagen come on top.
+          expect(funding.annualOwnContribution).toBeLessThanOrEqual(rules.altersvorsorgedepot.contractContributionCapAnnual)
+          expect(result.totalProductContributions).toBeCloseTo(
+            funding.annualOwnContribution + funding.totalAllowanceAnnual, 8,
+          )
         }
       })
     }
@@ -41,7 +49,8 @@ describe('certified pension refund cash conservation', () => {
       assumptions.riester.capitalGuarantee = { enabled: true, floorPctOfContributions: 1 }
       assumptions.altersvorsorgedepot.subtype = 'guarantee_100'
       assumptions.altersvorsorgedepot.riskAllocationPct = 1
-      const simulation = simulateRetirementComparison({ ...defaultProfile, age: 66, retirementAge: 67 }, assumptions, rules)
+      const age = product === 'altersvorsorgedepot' ? 65 : 66
+      const simulation = simulateRetirementComparison({ ...defaultProfile, age, retirementAge: 67 }, assumptions, rules)
       const funding = product === 'riester' ? simulation.riesterFunding : simulation.altersvorsorgedepotFunding
       const result = simulation.products[0]
       const acceptedInflow = funding.monthlyOwnContribution * 12 + funding.totalAllowanceAnnual
@@ -55,8 +64,9 @@ describe('certified pension refund cash conservation', () => {
 describe('AVD accepted contribution cost in combine mode', () => {
   for (const ownMonthly of [150, 1000]) {
     it(`charges only accepted own contributions (${ownMonthly} EUR requested)`, () => {
+      // Two projection years: 2026 (no AV-Depot yet) and 2027 (first contribution).
       const workspace = migrateV1ToV2(
-        { ...defaultProfile, age: 66, retirementAge: 67, childBirthYears: [] },
+        { ...defaultProfile, age: 65, retirementAge: 67, childBirthYears: [] },
         { ...structuredClone(defaultAssumptions) },
       )
       const assumptions = workspace.baseline.assumptions
@@ -69,13 +79,15 @@ describe('AVD accepted contribution cost in combine mode', () => {
       const simulation = simulatePortfolio(workspace, rules)
       const funding = simulation.portfolioFunding.altersvorsorgedepotByInstanceId[instance.instanceId]
       const result = simulation.perInstance[instance.instanceId][0]
-      const acceptedOwn = ownMonthly === 150 ? 1800 : 6300
+      // The ceiling caps own payments at 6 840 EUR; the 540 EUR Zulage comes on top.
+      const acceptedOwn = ownMonthly === 150 ? 1800 : 6840
       expect(funding.annualOwnContribution).toBeCloseTo(acceptedOwn, 8)
       expect(funding.monthlyOwnContribution * 12).toBeCloseTo(acceptedOwn, 8)
       expect(funding.totalAllowanceAnnual).toBeCloseTo(540, 8)
+      expect(funding.totalContractContributionAnnual).toBeCloseTo(acceptedOwn + 540, 8)
       const headroom = simulation.portfolioFunding.headroom.altersvorsorgedepotByInstanceId[instance.instanceId]
-      expect(headroom.requestedAnnual).toBeCloseTo(ownMonthly * 12 + 540, 8)
-      expect(headroom.fundedAnnual).toBeCloseTo(acceptedOwn + 540, 8)
+      expect(headroom.requestedAnnual).toBeCloseTo(ownMonthly * 12, 8)
+      expect(headroom.fundedAnnual).toBeCloseTo(acceptedOwn, 8)
       expect(headroom.constrained).toBe(ownMonthly === 1000)
       expect(result.totalUserCost).toBeCloseTo(acceptedOwn - funding.guenstigerpruefungBenefitAnnual, 8)
       expect(result.totalProductContributions).toBeCloseTo(result.totalUserCost + funding.guenstigerpruefungBenefitAnnual + funding.totalAllowanceAnnual, 8)

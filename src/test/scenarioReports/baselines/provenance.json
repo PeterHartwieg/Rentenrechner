@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "24a9b799dcf30dc05b2540305298c7d960656ed2",
-  "baseShaCapturedAt": "2026-11-29T10:18:41.649Z",
+  "baseSha": "34468806f185cbb0f4b7d95ec34d1ba74aa53a32",
+  "baseShaCapturedAt": "2026-11-29T12:19:56.616Z",
   "engineSources": {
-    "digestSha": "ad7cc767291a0db2",
+    "digestSha": "1439c0696b2a68e3",
     "dirty": false,
     "paths": []
   },
@@ -12,9 +12,9 @@
       "ruleSetId": "de2026",
       "ruleYear": 2026,
       "revision": 4,
-      "contentFingerprint": "6458305c5d7aa3fd"
+      "contentFingerprint": "3aad9a10e35766db"
     },
-    "snapshotSha": "8ec35967b4786d4b",
+    "snapshotSha": "32b72bc590b4d7b5",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -456,6 +456,8 @@
         "transferCostNewProviderEUR": 150,
         "selfEmployedEligibilityAgeLimit": 67,
         "maxSubsidisedNewContracts": 2,
+        "maxAllowanceRecipientContracts": 2,
+        "indirectSpouseDeductionIncreaseAnnual": 120,
         "guaranteeLevelPartial": 0.8,
         "guaranteeLevelFull": 1,
         "maxRiskClass": 5,
@@ -822,5 +824,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#488: de2026 revision 4 adds careCapYear/careCapMonth (Pflege BBG split out, same 69,750 EUR value) and the engine routes PV bases through them; rules fingerprint and engine digest change, all compare/combine stage values bit-identical. Two mc.etf.capital last-digit (~1e-12) differences also reproduced with the pre-change engine on the capturing machine (environment float noise), so family-monte-carlo-seeded.json keeps its previous values\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 641c17bff00dfc0e. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"AVD review round 2: new rule altersvorsorgedepot.indirectSpouseDeductionIncreaseAnnual (§ 10a Abs. 3 EStG n.F.); indirect-spouse claims, joint Günstigerprüfung and the delayed Riester transfer do not touch any captured stage\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: e8352d206f80e26d. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }

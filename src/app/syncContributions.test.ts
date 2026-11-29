@@ -118,10 +118,10 @@ describe('syncMonthlyContributions — single-anchor sync invariant', () => {
   })
 
   it('AVD Eigenbeitrag clamps at the AltZertG contract cap when target exceeds AVD reach', () => {
-    // Default profile (eligible direct, 0 children, no career bonus) → saturated
-    // basic allowance = 540 EUR/year. Cap = 6,840 EUR/year. Max own = (6840-540)/12 = 525 EUR/month.
+    // The AltZertG ceiling counts own payments only: 6,840 EUR/year = 570 EUR/month,
+    // with the Zulage on top.
     const next = syncMonthlyContributions(600, defaultAssumptions, defaultProfile, de2026Rules)
-    expect(next.altersvorsorgedepot.monthlyOwnContribution).toBeLessThanOrEqual(525)
+    expect(next.altersvorsorgedepot.monthlyOwnContribution).toBeLessThanOrEqual(570)
     // bAV/Basisrente/Riester back-solve to the 600 net target — no clamp.
     const nets = effectiveNetCosts(next)
     expect(nets.bav).toBeCloseTo(600, 0)

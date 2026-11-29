@@ -41,6 +41,7 @@ import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { de2026Rules } from '../rules/de2026'
 import { migrateV1ToV2 } from '../storage'
 import { buildPortfolioFunding } from './portfolioFunding'
+import { avdFirstContributionYearIndex } from './altersvorsorgedepot'
 import { calculateSalaryResult } from './salary'
 import type { Workspace, WorkspaceAssumptionsV2 } from '../domain/workspace'
 
@@ -246,10 +247,15 @@ describe('buildPortfolioFunding — generated cap invariants', () => {
         const cap = headroom.capAnnual
 
         const yearly = Object.values(funding.riesterYearlyByInstanceId)
+        // An AV-Depot ends the old-law Bestandsschutz from 2027; those years
+        // follow the new-law § 10a base instead (see F5).
+        const oldLawYears = shape.altersvorsorgedepot.length > 0
+          ? avdFirstContributionYearIndex(de2026Rules)
+          : Number.POSITIVE_INFINITY
         if (yearly.length > 0) {
           const horizon = yearly[0].length
           expect(horizon).toBeGreaterThan(0)
-          for (let y = 0; y < horizon; y++) {
+          for (let y = 0; y < Math.min(horizon, oldLawYears); y++) {
             let aggregate = 0
             for (const schedule of yearly) {
               const f = schedule[y]
@@ -278,7 +284,11 @@ describe('buildPortfolioFunding — generated cap invariants', () => {
           expect(headroom.capAnnual).toBe(cap)
           const f = funding.altersvorsorgedepotByInstanceId[instanceId]
           expect(f).toBeDefined()
-          expect(f!.totalContractContributionAnnual).toBeLessThanOrEqual(cap + 1e-6)
+          // The ceiling binds own payments; Zulagen come on top of it.
+          expect(f!.annualOwnContribution).toBeLessThanOrEqual(cap + 1e-6)
+          expect(f!.totalContractContributionAnnual).toBeCloseTo(
+            f!.annualOwnContribution + f!.totalAllowanceAnnual, 8,
+          )
           expect(headroom.fundedAnnual).toBeLessThanOrEqual(cap + 1e-6)
           expect(headroom.requestedAnnual).toBeGreaterThanOrEqual(headroom.fundedAnnual - 1e-9)
           expect(headroom.remainingAnnual).toBeGreaterThanOrEqual(0)
@@ -286,6 +296,42 @@ describe('buildPortfolioFunding — generated cap invariants', () => {
         }
       }),
       propertyRunParams(40, 3),
+    )
+  })
+
+  it('F5: one new-law entitlement per saver across AV-Depot and switched Riester contracts', () => {
+    fc.assert(
+      fc.property(fundingShapeArb, (shape) => {
+        if (shape.altersvorsorgedepot.length === 0) return
+        const funding = buildPortfolioFunding(makeFundingWorkspace(shape), de2026Rules)
+        const avdRules = de2026Rules.altersvorsorgedepot
+        const avd = Object.values(funding.altersvorsorgedepotYearlyByInstanceId)
+        const riester = Object.values(funding.riesterYearlyByInstanceId)
+        const horizon = avd[0].length
+        for (let y = 0; y < horizon; y++) {
+          const avdRows = avd.map(schedule => schedule[y])
+          const riesterRows = y >= avdFirstContributionYearIndex(de2026Rules)
+            ? riester.map(schedule => schedule[y]) : []
+          const own = [...avdRows, ...riesterRows]
+            .reduce((sum, row) => sum + row.annualOwnContribution, 0)
+          const basic = avdRows.reduce((sum, row) => sum + row.basicAllowanceAnnual, 0) +
+            riesterRows.reduce((sum, row) => sum + row.grundzulageAnnual, 0)
+          const allowances = [...avdRows, ...riesterRows]
+            .reduce((sum, row) => sum + row.totalAllowanceAnnual, 0)
+          const deduction = avdRows.reduce((sum, row) => sum + row.specialExpenseBaseAnnual, 0) +
+            riesterRows.reduce((sum, row) => sum + row.specialExpenseDeductibleAnnual, 0)
+          if (y < avdFirstContributionYearIndex(de2026Rules)) {
+            // No AV-Depot cash flow before the product start.
+            expect(avdRows.every(row => row.totalContractContributionAnnual === 0)).toBe(true)
+            continue
+          }
+          expect(basic).toBeLessThanOrEqual(avdRules.basicAllowanceMax + 1e-6)
+          expect(deduction).toBeLessThanOrEqual(
+            Math.min(own, avdRules.specialExpenseOwnContributionCap) + allowances + 1e-6,
+          )
+        }
+      }),
+      propertyRunParams(40, 4),
     )
   })
 

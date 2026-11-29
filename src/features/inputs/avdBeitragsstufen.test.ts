@@ -16,7 +16,8 @@ describe('buildAvdBeitragsstufen — values derive from the rules', () => {
       avd.minimumOwnContributionAnnual / 12,
       avd.basicAllowanceTier1MaxContribution / 12,
       avd.basicAllowanceTier2MaxContribution / 12,
-      (avd.contractContributionCapAnnual - avd.basicAllowanceMax) / 12,
+      // The AltZertG ceiling counts own payments only; Zulagen come on top.
+      avd.contractContributionCapAnnual / 12,
     ])
     expect(stufen.map((s) => s.label)).toEqual([
       'Mindestbeitrag',
@@ -42,8 +43,7 @@ describe('buildAvdBeitragsstufen — values derive from the rules', () => {
       RULES.altersvorsorgedepot.indirectSpouseBasicAllowanceMax
         / RULES.altersvorsorgedepot.basicAllowanceTier1Rate
         / 12,
-      (RULES.altersvorsorgedepot.contractContributionCapAnnual
-        - RULES.altersvorsorgedepot.indirectSpouseBasicAllowanceMax) / 12,
+      RULES.altersvorsorgedepot.contractContributionCapAnnual / 12,
     ])
     expect(stufen.map((s) => s.label)).toEqual([
       'Mindestbeitrag',
@@ -101,29 +101,34 @@ describe('buildAvdBeitragsstufen — values derive from the rules', () => {
   })
 })
 
-describe('buildAvdBeitragsstufen — Vertragsrahmen tracks eligibility', () => {
-  it.each([
-    [0, 525],
-    [1, 500],
-    [2, 475],
-  ])('drops to %s children -> %s EUR/month', (eligibleChildren, expected) => {
+describe('buildAvdBeitragsstufen — Vertragsrahmen is the own-payment ceiling', () => {
+  // Art. 6, § 1 Abs. 1 Satz 1 Nr. 5 AltZertG (BGBl. 2026 I Nr. 156): the
+  // 6 840 EUR ceiling counts own payments only, so Zulagen never lower it.
+  const ceiling = RULES.altersvorsorgedepot.contractContributionCapAnnual / 12
+
+  it.each([0, 1, 2, 20])('stays at the full ceiling with %s children', (eligibleChildren) => {
     const stufen = buildAvdBeitragsstufen(RULES, { ...BASE, eligibleChildren })
     expect(stufen.at(-1)?.label).toBe('Vertragsrahmen')
-    expect(stufen.at(-1)?.value).toBeCloseTo(expected, 6)
+    expect(stufen.at(-1)?.value).toBe(ceiling)
   })
 
-  it('accounts for an unused career-starter bonus', () => {
-    // The mockup's flat (6840 - 540 - 300*kids)/12 formula misses this: the
-    // bonus is part of the allowance sum that the contract ceiling covers.
+  it('is not reduced by an unused career-starter bonus', () => {
     const young = { ...BASE, ageAtContractStart: 22, careerStarterBonusUsed: false }
-    const stufen = buildAvdBeitragsstufen(RULES, young)
-    expect(stufen.at(-1)?.value).toBeCloseTo(508.3333, 3)
+    expect(buildAvdBeitragsstufen(RULES, young).at(-1)?.value).toBe(ceiling)
   })
 
-  it('accounts for indirect-only spouse eligibility', () => {
+  it('is not reduced for indirect-only spouse eligibility', () => {
     const spouse = { ...BASE, directlyEligible: false, indirectSpouseEligible: true }
-    const stufen = buildAvdBeitragsstufen(RULES, spouse)
-    expect(stufen.at(-1)?.value).toBeCloseTo(555.4167, 3)
+    expect(buildAvdBeitragsstufen(RULES, spouse).at(-1)?.value).toBe(ceiling)
+  })
+
+  it('lets own payments at the ceiling plus the full Zulage exceed 6 840 EUR', () => {
+    const own = buildAvdBeitragsstufen(RULES, BASE).at(-1)!.value * 12
+    const allowances = computeAvdAllowances(own, BASE, RULES)
+    expect(own + allowances.totalAllowanceAnnual).toBe(
+      RULES.altersvorsorgedepot.contractContributionCapAnnual
+        + RULES.altersvorsorgedepot.basicAllowanceMax,
+    )
   })
 
   it('preserves the Vertragsrahmen label when the ceiling matches another level', () => {
@@ -131,9 +136,7 @@ describe('buildAvdBeitragsstufen — Vertragsrahmen tracks eligibility', () => {
       ...RULES,
       altersvorsorgedepot: {
         ...RULES.altersvorsorgedepot,
-        contractContributionCapAnnual:
-          RULES.altersvorsorgedepot.basicAllowanceTier2MaxContribution
-          + RULES.altersvorsorgedepot.basicAllowanceMax,
+        contractContributionCapAnnual: RULES.altersvorsorgedepot.basicAllowanceTier2MaxContribution,
       },
     }
 
@@ -144,32 +147,19 @@ describe('buildAvdBeitragsstufen — Vertragsrahmen tracks eligibility', () => {
     )
     expect(stufen.at(-1)?.label).toBe('Vertragsrahmen')
   })
-
-  it('solves the Vertragsrahmen before allowance saturation for 20 children', () => {
-    const manyKids = { ...BASE, eligibleChildren: 20 }
-    const stufen = buildAvdBeitragsstufen(RULES, manyKids)
-    const vertragsrahmen = stufen.at(-1)
-
-    expect(vertragsrahmen?.label).toBe('Vertragsrahmen')
-    // Hand-computed golden for the 2026 rules (600*12 own + 6240 allowances
-    // = 6840 cap). The rules-independent invariant is asserted below; this
-    // golden only pins the concrete value so a solver regression is obvious.
-    expect(vertragsrahmen?.value).toBeCloseTo(50, 10)
-
-    const annualOwnContribution = vertragsrahmen!.value * 12
-    const allowances = computeAvdAllowances(annualOwnContribution, manyKids, RULES)
-    expect(annualOwnContribution + allowances.totalAllowanceAnnual).toBeCloseTo(
-      RULES.altersvorsorgedepot.contractContributionCapAnnual,
-      8,
-    )
-  })
 })
 
 describe('buildAvdBeitragsstufen — degenerate ceilings', () => {
   it('drops levels above the Vertragsrahmen instead of offering impossible cards', () => {
-    // Enough children that the ceiling falls below the full-allowance level.
-    const manyKids = { ...BASE, eligibleChildren: 20 }
-    const stufen = buildAvdBeitragsstufen(RULES, manyKids)
+    // A ceiling below the full-allowance level.
+    const lowCeiling = {
+      ...RULES,
+      altersvorsorgedepot: {
+        ...RULES.altersvorsorgedepot,
+        contractContributionCapAnnual: RULES.altersvorsorgedepot.basicAllowanceTier1MaxContribution,
+      },
+    }
+    const stufen = buildAvdBeitragsstufen(lowCeiling, BASE)
     expect(stufen.length).toBeGreaterThan(0)
     const ceiling = stufen.at(-1)!.value
     for (const s of stufen) {

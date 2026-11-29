@@ -55,7 +55,7 @@ function setup(
 describe('AltersvorsorgedepotInstanceInputs — statutory bounds', () => {
   it('bounds the contribution by the Vertragsrahmen, not by a generic 5000', () => {
     setup()
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '525')
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '570')
   })
 
   it('offers the same statutory levels as compare mode', () => {
@@ -71,15 +71,16 @@ describe('AltersvorsorgedepotInstanceInputs — statutory bounds', () => {
     expect(patchInstance).toHaveBeenCalledWith({ monthlyOwnContribution: 10 })
   })
 
-  it('derives the Vertragsrahmen from eligible children in the household profile', () => {
+  it('keeps the own-payment Vertragsrahmen when the household has eligible children', () => {
     const { patchInstance } = setup(
       {},
       { ...defaultProfile, childBirthYears: [de2026Rules.year] },
     )
 
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '500')
+    // Zulagen do not count towards the AltZertG ceiling (6 840 EUR own / year).
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '570')
     fireEvent.click(screen.getByText('Vertragsrahmen'))
-    expect(patchInstance).toHaveBeenCalledWith({ monthlyOwnContribution: 500 })
+    expect(patchInstance).toHaveBeenCalledWith({ monthlyOwnContribution: 570 })
   })
 
   it('derives statutory levels and the ceiling from the active rules', () => {
@@ -92,9 +93,9 @@ describe('AltersvorsorgedepotInstanceInputs — statutory bounds', () => {
     }
     const { patchInstance } = setup({}, defaultProfile, alternateRules)
 
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '455')
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '500')
     fireEvent.click(screen.getByText('Vertragsrahmen'))
-    expect(patchInstance).toHaveBeenCalledWith({ monthlyOwnContribution: 455 })
+    expect(patchInstance).toHaveBeenCalledWith({ monthlyOwnContribution: 500 })
   })
 })
 
