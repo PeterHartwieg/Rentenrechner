@@ -17,6 +17,7 @@ import {
   calculateProfileRetirementKvPv,
   healthStatusFromKvdrFlag,
   householdRetirementKvPvDeductibleAnnual,
+  kvPvTotalsIncreaseMonthly,
   retirementIncomeBase,
   retirementKvPvSources,
 } from './retirementPayout'
@@ -137,10 +138,10 @@ export function bavLumpSumBreakdown(
   const spreadingMonths = legalConstants.bav.versorgungsbezugSpreadingMonths
   const monthlyBase = lumpSum / spreadingMonths
 
-  // KV/PV first, from one routing shared by the cash charge and the
-  // deduction (baseline pension by type; KVdR other income only stacks BBG
-  // headroom). The bAV's cash charge is its own line in the with-payout
-  // calculation; the deduction is the household increase.
+  // KV/PV first, with the same pension-type routing for the cash charge and
+  // the deduction. The bAV's cash charge is its own line in the with-payout
+  // calculation (KVdR other income only stacks BBG headroom there); the
+  // deduction is the increase in contributory household totals.
   const monthlyOtherIncome = otherAnnualIncome / 12
   const healthStatus = healthStatusFromKvdrFlag(profile, kvdrMember)
   let kvPvTotal = 0
@@ -151,15 +152,11 @@ export function bavLumpSumBreakdown(
       grvBaselineMonthly,
       otherMonthlyIncome: monthlyOtherIncome,
       pensionBaselineType,
-      kvdrOtherConsumesHeadroom: true,
     }
     const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear,
-      retirementKvPvSources({ ...sourceInput, addedBavMonthly: monthlyBase }))
-    const kvPvWithout = calculateProfileRetirementKvPv(profile, rules, retirementYear,
-      retirementKvPvSources(sourceInput))
+      retirementKvPvSources({ ...sourceInput, addedBavMonthly: monthlyBase, kvdrOtherConsumesHeadroom: true }))
     kvPvTotal = (kvPv.bavKvMonthly + kvPv.bavPvMonthly) * spreadingMonths
-    householdIncreaseMonthly =
-      kvPv.totalKvMonthly + kvPv.totalPvMonthly - (kvPvWithout.totalKvMonthly + kvPvWithout.totalPvMonthly)
+    householdIncreaseMonthly = kvPvTotalsIncreaseMonthly(profile, rules, retirementYear, sourceInput, monthlyBase)
   }
 
   // §10 Abs. 1 Nr. 3 a/b with §11 Abs. 2 EStG: the household's basic KV/PV

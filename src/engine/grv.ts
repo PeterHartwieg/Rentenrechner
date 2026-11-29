@@ -13,7 +13,8 @@
  *   Berufsständisches Versorgungswerk (lawyers, doctors, engineers, etc.).
  *   Same EP-based or manual projection logic as GRV.
  *   Tax: §22 Nr. 1 Satz 3 a aa EStG — VW pensions are taxed identically to GRV.
- *   KV/PV: §229 Abs. 1 Nr. 3 SGB V Versorgungsbezüge — full health rate, §226 Abs. 2 KV-Freibetrag.
+ *   KV/PV: §229 Abs. 1 Nr. 3 SGB V Versorgungsbezüge — full health rate, §226 Abs. 2 Freigrenze
+ *   (the Satz 2 Freibetrag is reserved for Betriebsrenten).
  *   (No §249a SGB V half-rate — VW is not statutory GRV.)
  *   bAV GRV reduction NOT applied (bAV does not reduce VW pension entitlement).
  *
@@ -22,7 +23,7 @@
  *   Manual-only mode (Ruhegehaltssatz depends on plan; user enters Versorgungsauskunft amount).
  *   Tax: §19 EStG Versorgungsbezug — Versorgungsfreibetrag §19 Abs. 2 and Werbungskosten-
  *   Pauschbetrag §9a Nr. 1b apply (same routing as bAV in the retirement tax pipeline).
- *   KV/PV: §229 Abs. 1 Nr. 1 SGB V — full health rate, §226 Abs. 2 KV-Freibetrag.
+ *   KV/PV: §229 Abs. 1 Nr. 1 SGB V — full health rate, §226 Abs. 2 Freigrenze (no Freibetrag).
  *   Zero KV/PV for PKV holders (Beamte typically have Beihilfe + supplemental PKV).
  *   bAV GRV reduction NOT applied.
  *
@@ -232,7 +233,7 @@ export function projectStatutoryPension(
     kvPvMonthly = kvPvResult.totalKvMonthly + kvPvResult.totalPvMonthly
   } else {
     // Versorgungswerk (§229 Abs. 1 Nr. 3 SGB V) and Beamtenpension (§229 Abs. 1 Nr. 1 SGB V):
-    // both are Versorgungsbezüge — full health rate, §226 Abs. 2 KV-Freibetrag applies.
+    // both are Versorgungsbezüge — full health rate, §226 Abs. 2 Freigrenze (no Freibetrag).
     // Route through otherMonthlyVersorgungsbezuege (not monthlyStatutoryPension).
     const kvPvResult = calculateRetirementKvPv({
       bavMonthlyVersorgungsbezuege: 0,

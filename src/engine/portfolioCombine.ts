@@ -11,9 +11,9 @@
  *      higher marginal bracket than any single source taxed in isolation.
  *      Per-source net summation under-counts tax.
  *
- *   2. §226 Abs. 2 SGB V Freibetrag on Versorgungsbezüge applies ONCE across
- *      the aggregate, not once per source. Per-source summation over-counts
- *      the Freibetrag.
+ *   2. §226 Abs. 2 SGB V: the Freigrenze tests the aggregate Versorgungsbezüge
+ *      and the Freibetrag applies ONCE to the aggregate Betriebsrenten (bAV),
+ *      not once per source. Per-source summation over-counts the Freibetrag.
  *
  *   3. §57 Abs. 1 SGB XI PV Freigrenze is all-or-nothing on aggregate
  *      Versorgungsbezüge.

@@ -389,7 +389,16 @@ describe('#486 review round 2: KV/PV schedules, shared routing, Soli after §34'
       profile: retiree2026, healthStatus: 'kvdr', pensionBaselineType: 'versorgungswerk',
     })
     expect(r.kvPvMonthly).toBeCloseTo(withBav.bavKvMonthly + withBav.bavPvMonthly, 10)
-    expect(r.kvPvMonthly).toBeCloseTo(191.11, 2)
+    // §226 Abs. 2 Satz 2: the Freibetrag belongs to the bAV alone; the aggregate
+    // (5 600 + 802.25) exceeds the BBG, so KV and PV are scaled to it.
+    const { healthRate, careRate } = retirementContributionRates(retiree2026, rules, 2026)
+    const kvBase = 1000 - rules.socialSecurity.kvFreibetragVersorgungMonthly
+    const bbgKv = rules.socialSecurity.healthAndCareCapMonth
+    const bbgPv = rules.socialSecurity.careCapMonth
+    expect(r.kvPvMonthly).toBeCloseTo(
+      kvBase * Math.min(1, bbgKv / (5600 + kvBase)) * healthRate + 1000 * Math.min(1, bbgPv / 6600) * careRate,
+      8,
+    )
 
     const lump = bavLumpSumBreakdown(
       120_000, retiree2026, rules, 0, true, 2026, 'voll_versorgungsbezug', 5600, 'versorgungswerk',
@@ -424,5 +433,68 @@ describe('#486 review round 2: KV/PV schedules, shared routing, Soli after §34'
     const est = restEst + 5 * (fifthEst - restEst)
     const expected = est + calculateSolidarityTax(est, rules, 'single') - calculateRetirementTax(baseline, rules).totalTaxAnnual
     expect(lump.incomeTax).toBeCloseTo(expected, 8)
+  })
+})
+
+describe('#486 review round 3: KVdR other income, §226 Abs. 2 Satz 2 Freibetrag', () => {
+  const household = (grv: number, other: number, addedBavMonthly = 0) => householdRetirementKvPvDeductibleAnnual({
+    profile: retiree2026, rules, retirementYear: 2026, healthStatus: 'kvdr',
+    grvBaselineMonthly: grv, otherMonthlyIncome: other, addedBavMonthly,
+  })
+
+  it.each([
+    [3000, 3000],
+    [5000, 1000],
+  ])('monthly bAV: KVdR other income (GRV %d, other %d) does not shrink the deduction', (grv, other) => {
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: grv, otherMonthlyIncome: other,
+      grossMonthlyPayout: 1000, taxChannel: 'other', kvPvChannel: 'bav_versorgungsbezug',
+      profile: retiree2026, healthStatus: 'kvdr',
+    })
+    // Other income owes no KVdR contribution, so it must not change the increase.
+    const without = household(grv, other)
+    const withBav = household(grv, other, 1000)
+    expect(withBav - without).toBeCloseTo(household(grv, 0, 1000) - household(grv, 0), 8)
+    const base = {
+      ...retirementIncomeBase(2026, { grvBaselineMonthly: grv, otherTaxableAnnual: other * 12 }),
+      deductibleKvPvAnnual: without,
+    }
+    const expected =
+      calculateRetirementTax({ ...base, otherTaxableAnnual: other * 12 + 12000, deductibleKvPvAnnual: withBav }, rules)
+        .totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(r.marginalTaxAnnual).toBe(expected)
+  })
+
+  it('reviewer case: GRV 3 000, bAV 1 000, other 3 000 → deduction rises by the full bAV KV/PV', () => {
+    expect(household(3000, 3000, 1000) - household(3000, 3000)).toBeCloseTo(2188.72, 2)
+  })
+
+  it('bAV lump sum: KVdR other income does not shrink the payout-year deduction', () => {
+    const lump = bavLumpSumBreakdown(120_000, retiree2026, rules, 3000 * 12, true, 2026, 'voll_versorgungsbezug', 3000)
+    const without = household(3000, 3000)
+    const withYear = without + (household(3000, 0, 1000) - household(3000, 0))
+    const base = {
+      bavPensionAnnual: 3000 * 12, bavIsLumpSum: true, statutoryPensionAnnual: 3000 * 12,
+      privateInsuranceTaxableAnnual: 0, privateInsuranceTaxMode: 'abgeltungsteuer' as const,
+      otherTaxableAnnual: 0, retirementYear: 2026, deductibleKvPvAnnual: without,
+    }
+    const expected =
+      calculateRetirementTax({ ...base, bavPensionAnnual: 3000 * 12 + 120_000, deductibleKvPvAnnual: withYear }, rules)
+        .totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(lump.incomeTax).toBe(expected)
+  })
+
+  it('Versorgungswerk does not consume the bAV Freibetrag (below the BBG)', () => {
+    // VW 2 500 + bAV 1 000, Zusatzbeitrag 2.9 %, childless PV.
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: 2500, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 1000, taxChannel: 'bav_pension', kvPvChannel: 'bav_versorgungsbezug',
+      profile: retiree2026, healthStatus: 'kvdr', pensionBaselineType: 'versorgungswerk',
+    })
+    expect(r.kvPvMonthly).toBeCloseTo(182.39, 2)
+    const lump = bavLumpSumBreakdown(
+      120_000, retiree2026, rules, 0, true, 2026, 'voll_versorgungsbezug', 2500, 'versorgungswerk',
+    )
+    expect(lump.kvPv).toBeCloseTo(182.39 * 120, 0)
   })
 })

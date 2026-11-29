@@ -146,34 +146,46 @@ describe('calculateRetirementKvPv — (b) BBG cap binding (bAV=4000, GRV=3000)',
 // ---------------------------------------------------------------------------
 // (c) KV Freibetrag granted ONCE on aggregate: two Versorgungsbezüge 1500+1500
 // ---------------------------------------------------------------------------
-describe('calculateRetirementKvPv — (c) Freibetrag once per month (two Versorgungsbezüge)', () => {
+describe('calculateRetirementKvPv — (c) Freibetrag once, Betriebsrente only (§226 Abs. 2 Satz 2 SGB V)', () => {
   /**
-   * totalVersorgungsbezuege = 3000
-   * kvRelevantVersorgung = max(0, 3000 - 197.75) = 2802.25   ← ONE Freibetrag
-   *   (NOT max(0, 1500-197.75) + max(0, 1500-197.75) = 2604.50 which would be WRONG)
-   * bav share = 1500/3000 = 0.5 → bavKvBase = 2802.25 × 0.5 = 1401.125
-   * other share = 0.5 → otherKvBase = 1401.125
-   * totalKvOnVersorgung = 2802.25 × 0.175 = 490.39
+   * bAV (§229 Abs. 1 Satz 1 Nr. 5) 1500 + other Versorgungsbezug (Nr. 1 / Nr. 3) 1500.
+   * Aggregate 3000 > Freigrenze 197.75 → KV owed (Satz 1).
+   * Freibetrag only on the Betriebsrente (Satz 2): bav base 1500 − 197.75 = 1302.25,
+   * other base 1500 (no Freibetrag). Total base 2802.25 — still ONE Freibetrag.
    */
   const bd = calculateRetirementKvPv(makeCtx({
     bavMonthlyVersorgungsbezuege: 1500,
     otherMonthlyVersorgungsbezuege: 1500,
   }))
 
-  it('aggregate KV base = 3000 − 197.75 = 2802.25 (one Freibetrag, not two)', () => {
-    // If two Freibeträge: base = 2604.50; if one: 2802.25
-    // bavKvMonthly = 2802.25 × 0.5 × 0.175 = 245.20
-    // (wrong two-Freibetrag would give: 1302.25 × 0.175 = 227.89)
-    expect(bd.bavKvMonthly).toBeGreaterThan(227.89) // proves single Freibetrag
-    expect(bd.bavKvMonthly).toBeCloseTo(245.20, 1)
+  it('bAV KV base = 1500 − 197.75 = 1302.25 (Freibetrag on the Betriebsrente)', () => {
+    expect(bd.bavKvMonthly).toBeCloseTo(1302.25 * 0.175, 6)
   })
 
-  it('both sources share the KV base equally (proportional split)', () => {
-    expect(bd.bavKvMonthly).toBeCloseTo(bd.otherVersorgungsbezuegeKvMonthly, 4)
+  it('other Versorgungsbezug gets no Freibetrag', () => {
+    expect(bd.otherVersorgungsbezuegeKvMonthly).toBeCloseTo(1500 * 0.175, 6)
   })
 
-  it('total KV on Versorgungsbezüge = 2802.25 × 17.5 % = 490.39', () => {
+  it('total KV on Versorgungsbezüge = 2802.25 × 17.5 % = 490.39 (one Freibetrag, not two)', () => {
     expect(bd.bavKvMonthly + bd.otherVersorgungsbezuegeKvMonthly).toBeCloseTo(490.39, 1)
+  })
+
+  it('aggregate above the Freigrenze: a small bAV is fully freed, the other source is charged', () => {
+    const small = calculateRetirementKvPv(makeCtx({
+      bavMonthlyVersorgungsbezuege: 100,
+      otherMonthlyVersorgungsbezuege: 150,
+    }))
+    expect(small.bavKvMonthly).toBe(0)
+    expect(small.otherVersorgungsbezuegeKvMonthly).toBeCloseTo(150 * 0.175, 6)
+  })
+
+  it('aggregate at or below the Freigrenze: no KV on any Versorgungsbezug (Satz 1)', () => {
+    const below = calculateRetirementKvPv(makeCtx({
+      bavMonthlyVersorgungsbezuege: 100,
+      otherMonthlyVersorgungsbezuege: 50,
+    }))
+    expect(below.bavKvMonthly).toBe(0)
+    expect(below.otherVersorgungsbezuegeKvMonthly).toBe(0)
   })
 })
 

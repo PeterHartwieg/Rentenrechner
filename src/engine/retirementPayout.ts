@@ -137,27 +137,19 @@ export function calculateMonthlyRetirementPayout(input: {
   let householdKvPvIncreaseMonthly: number | null = null
   if (profile.publicHealthInsurance && kvPvChannel !== 'none') {
     if (kvPvChannel === 'bav_versorgungsbezug') {
-      // One routing for the cash charge and the deduction: the baseline
-      // pension by type (GRV statutory channel; Versorgungswerk / Beamtenpension
-      // as §229 Versorgungsbezüge sharing the §226 Abs. 2 Freibetrag with the
-      // bAV). Freiwillig: other income is its own §240 SGB V source. KVdR:
-      // other income only stacks BBG headroom (no subsidy applies).
-      const sourceInput = {
-        healthStatus,
-        grvBaselineMonthly,
-        otherMonthlyIncome,
-        pensionBaselineType,
-        kvdrOtherConsumesHeadroom: true,
-      }
+      // Same pension-type routing for the cash charge and the deduction: GRV
+      // in the statutory channel; Versorgungswerk / Beamtenpension as §229
+      // Versorgungsbezüge (aggregate §226 Abs. 2 Freigrenze, Freibetrag for
+      // the bAV only). Freiwillig: other income is its own §240 SGB V source.
+      // KVdR: other income only stacks BBG headroom for the bAV's cash line;
+      // it owes no contribution, so the deduction uses totals without it.
+      const sourceInput = { healthStatus, grvBaselineMonthly, otherMonthlyIncome, pensionBaselineType }
       const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear,
-        retirementKvPvSources({ ...sourceInput, addedBavMonthly: grossMonthlyPayout }))
-      const kvPvWithout = calculateProfileRetirementKvPv(profile, rules, retirementYear,
-        retirementKvPvSources(sourceInput))
+        retirementKvPvSources({ ...sourceInput, addedBavMonthly: grossMonthlyPayout, kvdrOtherConsumesHeadroom: true }))
       bavKvMonthly = kvPv.bavKvMonthly
       bavPvMonthly = kvPv.bavPvMonthly
       kvPvMonthly = bavKvMonthly + bavPvMonthly
-      householdKvPvIncreaseMonthly =
-        kvPv.totalKvMonthly + kvPv.totalPvMonthly - (kvPvWithout.totalKvMonthly + kvPvWithout.totalPvMonthly)
+      householdKvPvIncreaseMonthly = kvPvTotalsIncreaseMonthly(profile, rules, retirementYear, sourceInput, grossMonthlyPayout)
     } else if (kvPvChannel === 'freiwillig_other' && healthStatus === 'freiwillig_gkv') {
       // §240 SGB V: BBG headroom counts ALL retirement income — GRV, other
       // monthly income already in payout, and the new payout. Bug-fix unifying
@@ -383,11 +375,30 @@ export function householdRetirementKvPvDeductibleAnnual(input: {
 }
 
 /**
+ * Monthly increase in the household's contributions caused by adding a bAV
+ * base, from totals that include only contributory income (no KVdR headroom
+ * stacking), so BBG displacement is real displacement.
+ */
+export function kvPvTotalsIncreaseMonthly(
+  profile: PersonalProfile,
+  rules: GermanRules,
+  retirementYear: number,
+  sourceInput: Omit<Parameters<typeof retirementKvPvSources>[0], 'addedBavMonthly' | 'kvdrOtherConsumesHeadroom'>,
+  addedBavMonthly: number,
+): number {
+  const withBav = calculateProfileRetirementKvPv(profile, rules, retirementYear,
+    retirementKvPvSources({ ...sourceInput, addedBavMonthly }))
+  const without = calculateProfileRetirementKvPv(profile, rules, retirementYear,
+    retirementKvPvSources(sourceInput))
+  return withBav.totalKvMonthly + withBav.totalPvMonthly - (without.totalKvMonthly + without.totalPvMonthly)
+}
+
+/**
  * KV/PV source routing shared by the cash charges and the §10 Abs. 1 Nr. 3
  * EStG deduction, so both classify the baseline pension identically:
  * GRV → statutory channel; Versorgungswerk / Beamtenpension → §229
- * Versorgungsbezüge (full rate, aggregate §226 Abs. 2 Freibetrag with any
- * added bAV). Freiwillig versicherte owe §240 contributions on other income
+ * Versorgungsbezüge (full rate; they count toward the aggregate §226 Abs. 2
+ * Freigrenze, while the Freibetrag is reserved for the bAV). Freiwillig versicherte owe §240 contributions on other income
  * and on `addedFreiwilligOtherMonthly`.
  *
  * `kvdrOtherConsumesHeadroom` reproduces the cash convention for KVdR members:

@@ -416,10 +416,12 @@ in `src/engine/projections.ts`.
 
 ### §226 Abs. 2 SGB V — KV-Freibetrag for Versorgungsbezüge
 
-The monthly KV-Freibetrag (197.75 EUR/month in 2026, = 1/20 of monthly Bezugsgröße West 3,955 EUR)
-is granted **once per month on the aggregate** of all Versorgungsbezüge, not once per source.
-Implementation: sum all Versorgungsbezüge sources first, deduct one Freibetrag from the total,
-then split the KV-relevant excess proportionally back to each source.
+The threshold is 197.75 EUR/month in 2026 (= 1/20 of monthly Bezugsgröße West 3,955 EUR).
+Satz 1: Versorgungsbezüge owe KV only when their **aggregate** exceeds it (Freigrenze). Satz 2:
+the Freibetrag of the same amount is deducted **once per month, only from Betriebsrenten**
+(§229 Abs. 1 Satz 1 Nr. 5 SGB V — the bAV channel), capped at that income. Versorgungswerk and
+Beamtenpension (§229 Abs. 1 Satz 1 Nr. 3 / Nr. 1) count toward the Freigrenze but are charged
+in full (#486 review).
 
 **Important:** §226 Abs. 2 SGB V applies only to KVdR-Pflichtversicherte (§5 Abs. 1 Nr. 11 SGB V).
 For freiwillig Versicherte under §240 SGB V, the FULL Versorgungsbezüge amount is the KV base
