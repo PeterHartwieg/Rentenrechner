@@ -692,13 +692,15 @@ const FULL_ORDER_SEARCH_PROBES = 256
 /**
  * Exact search for an order that settles every event in `remaining` at its
  * full request, each funded from capital its source already holds at that
- * point. When every settled event is full, the ledger is determined by WHICH
+ * point. When every settled event is full, balances are determined by WHICH
  * events have settled, not their order, so dead states are memoized and the
  * search is exact within its call-wide budget (`FULL_ORDER_SEARCH_STATES`,
  * `FULL_ORDER_SEARCH_PROBES`); an exhausted budget falls back to the
- * heuristic search. A per-source net-flow check rejects unaffordable years
- * without new probes. Events whose source lies beyond the horizon
- * (`headroom` undefined) are no-ops.
+ * heuristic search. It probes each source's opening capital once and tracks
+ * headroom linearly from there (certified inflows 1:1, surrender inflows 0),
+ * so search depth costs no product simulations. A per-source net-flow check
+ * rejects unaffordable years up front. Events whose source lies beyond the
+ * horizon (`headroom` undefined) are no-ops.
  */
 function findFullyFundedOrder(input: {
   year: number
@@ -710,45 +712,65 @@ function findFullyFundedOrder(input: {
   signatureOf: (settled: TransferSettlementMap) => string
   /** Call-wide budget, decremented in place; exhausted → give up (no dead marks). */
   budget: { probesLeft: number; statesLeft: number }
-  /** Call-wide failed states keyed by year, ledger and pending set. */
+  /** Call-wide failed states keyed by year, base ledger, settled and pending sets. */
   dead: Set<string>
 }): TransferEvent[] | undefined {
   const { year, remaining, into, headroomIn, requestOf, indexOf, signatureOf, budget, dead } = input
-  const exhausted = () => budget.probesLeft <= 0 || budget.statesLeft <= 0
-  // Necessary condition, from probes at the current ledger only: a source
-  // cannot pay out more than its headroom plus every pending inflow.
-  const sources = new Set(remaining.map((event) => event.sourceInstanceId))
-  for (const sourceId of sources) {
-    const room = headroomIn(sourceId, into)
+  // Opening headroom: ONE probe per source at the base ledger. Within the
+  // search, headroom then moves linearly (Sol-r7-1): a settled debit lowers
+  // the source, a certified inflow credits the target its gross 1:1, and a
+  // surrender inflow is conservatively credited 0 (its target receives less
+  // than the gross after haircut and tax). The model only chooses the order;
+  // the caller settles it with real probes, which clamp to actual capital.
+  const opening = new Map<string, number | undefined>()
+  for (const event of remaining) {
+    if (!opening.has(event.sourceInstanceId)) opening.set(event.sourceInstanceId, headroomIn(event.sourceInstanceId, into))
+  }
+  if (budget.probesLeft <= 0) return undefined
+  const inflowCredit = (event: TransferEvent) => (event.type === 'certified' ? requestOf(event) : 0)
+  // Necessary condition: a source cannot pay out more than its opening
+  // headroom plus every pending inflow.
+  for (const [sourceId, room] of opening) {
     if (room === undefined) continue
     let net = room
     for (const event of remaining) {
-      if (event.targetInstanceId === sourceId) net += requestOf(event)
+      if (event.targetInstanceId === sourceId) net += inflowCredit(event)
       if (event.sourceInstanceId === sourceId) net -= requestOf(event)
     }
     if (net < -1e-9) return undefined
   }
-  const dfs = (left: TransferEvent[], ledger: Map<TransferEvent, number>): TransferEvent[] | undefined => {
+  const base = `${year}|${signatureOf(into)}`
+  const setKey = (events: readonly TransferEvent[]) =>
+    events.map((event) => indexOf.get(event)!).sort((x, y) => x - y).join(',')
+  const dfs = (
+    left: TransferEvent[],
+    done: TransferEvent[],
+    balance: Map<string, number | undefined>,
+  ): TransferEvent[] | undefined => {
     if (left.length === 0) return []
-    const key = `${year}|${signatureOf(ledger)}|${left.map((event) => indexOf.get(event)).sort((a, b) => a! - b!).join(',')}`
+    const key = `${base}|${setKey(done)}|${setKey(left)}`
     if (dead.has(key)) return undefined
-    if (exhausted()) return undefined
+    if (budget.statesLeft <= 0) return undefined
     budget.statesLeft -= 1
     for (let i = 0; i < left.length; i++) {
       const event = left[i]
-      const room = headroomIn(event.sourceInstanceId, ledger)
-      if (exhausted()) return undefined
-      if (room !== undefined && room < requestOf(event) - 1e-9) continue
-      const next = new Map(ledger)
-      if (room !== undefined) next.set(event, requestOf(event))
-      const rest = dfs([...left.slice(0, i), ...left.slice(i + 1)], next)
+      const room = balance.get(event.sourceInstanceId)
+      const fundable = room === undefined || room >= requestOf(event) - 1e-9
+      if (!fundable) continue
+      const next = new Map(balance)
+      if (room !== undefined) {
+        next.set(event.sourceInstanceId, room - requestOf(event))
+        const targetRoom = next.get(event.targetInstanceId)
+        if (targetRoom !== undefined) next.set(event.targetInstanceId, targetRoom + inflowCredit(event))
+      }
+      const rest = dfs([...left.slice(0, i), ...left.slice(i + 1)], [...done, event], next)
       if (rest) return [event, ...rest]
-      if (exhausted()) return undefined
+      if (budget.statesLeft <= 0) return undefined
     }
     dead.add(key)
     return undefined
   }
-  return dfs([...remaining], new Map(into))
+  return dfs([...remaining], [], opening)
 }
 
 /**

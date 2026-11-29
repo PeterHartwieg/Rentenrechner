@@ -803,3 +803,51 @@ describe('settleTransferEvents — exact search stays cheap on an unaffordable c
     expect(shortfall).toBeCloseTo(25_000, 9)
   })
 })
+
+describe('transfer settlement — exact search tracks headroom without per-state probes (Sol-r7-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, thousands: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR: thousands * 1_000,
+  })
+  const events = [
+    ev('bav-a', 'bav-c', 7), ev('bav-b', 'bav-c', 8), ev('bav-b', 'bav-a', 12), ev('bav-b', 'bav-c', 11),
+    ev('bav-b', 'bav-c', 16), ev('bav-c', 'bav-a', 1), ev('bav-c', 'bav-b', 11), ev('bav-c', 'bav-a', 13),
+    ev('bav-c', 'bav-b', 17), ev('bav-c', 'bav-b', 19),
+  ]
+  const touching = (id: string) => events.filter((e) => e.sourceInstanceId === id || e.targetInstanceId === id)
+  const start: Record<string, number> = { 'bav-a': 5_000, 'bav-b': 1_000, 'bav-c': 19_000 }
+
+  it('combine mode: all ten same-year transfers settle in full in every scenario', () => {
+    const ws = withBav(ws0, [
+      paidUpBav(ws0, 'bav-a', start['bav-a'], touching('bav-a')),
+      paidUpBav(ws0, 'bav-b', start['bav-b'], touching('bav-b')),
+      paidUpBav(ws0, 'bav-c', start['bav-c'], touching('bav-c')),
+    ], { age: 66, retirementAge: 67 })
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.assumptions.bav).toHaveLength(3)
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-a', 'bav-b', 'bav-c']) {
+      for (const r of perInstance[id]) {
+        for (const s of r.transferSettlements ?? []) expect(s.settledEUR).toBeCloseTo(s.requestedEUR, 9)
+      }
+    }
+    for (const r of perInstance['bav-c']) expect(r.transferSettlements).toHaveLength(9)
+  })
+
+  it('pure driver: full settlement with few probes (one opening per source, then the settled order)', () => {
+    let calls = 0
+    const settled = settleTransferEvents({
+      events,
+      rulesYear: YEAR,
+      requestedDebit: (e) => e.amountEUR,
+      capitalAvailableAtYearStart: (id, _year, done) => {
+        calls += 1
+        let capital = start[id]
+        for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+        return capital
+      },
+    })
+    for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
+    expect(calls).toBeLessThan(40)
+  })
+})
