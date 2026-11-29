@@ -519,9 +519,18 @@ export function settleTransferEvents(params: {
   // are memoized per call (Opus-r3-1).
   const indexOf = new Map(events.map((event, i) => [event, i]))
   const probeCache = new Map<string, number | undefined>()
+  // Call-wide budget for the exact fully-funded-order search, shared by every
+  // recursive cycle break: uncached probes (each a full product simulation in
+  // combine mode) and visited states. Failed states are reused across breaks
+  // when year, ledger and pending set match (Sol-r6-2).
+  const exact = { probesLeft: FULL_ORDER_SEARCH_PROBES, statesLeft: FULL_ORDER_SEARCH_STATES, active: false }
+  const deadFullOrderStates = new Set<string>()
   const capitalAvailableAtYearStart = (sourceId: string, year: number, settled: TransferSettlementMap) => {
     const key = `${sourceId}|${year}|${signatureOf(settled)}`
-    if (!probeCache.has(key)) probeCache.set(key, params.capitalAvailableAtYearStart(sourceId, year, settled))
+    if (!probeCache.has(key)) {
+      if (exact.active) exact.probesLeft -= 1
+      probeCache.set(key, params.capitalAvailableAtYearStart(sourceId, year, settled))
+    }
     return probeCache.get(key)
   }
 
@@ -604,10 +613,17 @@ export function settleTransferEvents(params: {
         continue
       }
       // Exact first: if some order funds every remaining same-year transfer in
-      // full, take it. All-full orders leave identical balances, so later
-      // years are unaffected by which one is chosen (Sol-r5-1).
-      if (search) {
-        const order = findFullyFundedOrder(remaining, into, headroomIn, requestOf, indexOf)
+      // full, the year's plan is executable as written and is settled so
+      // (Sol-r5-1). All such orders leave identical balances. Only a year
+      // with an unavoidable shortfall uses the heuristic search below, which
+      // scores the remaining timeline (Sol-r3-2).
+      if (search && exact.probesLeft > 0 && exact.statesLeft > 0) {
+        exact.active = true
+        const order = findFullyFundedOrder({
+          year, remaining, into, headroomIn, requestOf, indexOf, signatureOf,
+          budget: exact, dead: deadFullOrderStates,
+        })
+        exact.active = false
         if (order) {
           for (const event of order) settleOne(event, into)
           remaining.length = 0
@@ -668,42 +684,66 @@ export function settleTransferEvents(params: {
 /** Trial completions the settlement search may spend per call (`settleTransferEvents`). */
 const SETTLEMENT_SEARCH_TRIALS = 256
 
-/** Pending-set states the exact fully-funded-order search may visit per cycle break. */
+/** States the exact fully-funded-order search may visit per `settleTransferEvents` call. */
 const FULL_ORDER_SEARCH_STATES = 4096
+/** Uncached probes the exact search may trigger per `settleTransferEvents` call. */
+const FULL_ORDER_SEARCH_PROBES = 256
 
 /**
  * Exact search for an order that settles every event in `remaining` at its
  * full request, each funded from capital its source already holds at that
  * point. When every settled event is full, the ledger is determined by WHICH
- * events have settled, not their order, so dead pending sets are memoized and
- * the search is exact up to 2^n states (capped by `FULL_ORDER_SEARCH_STATES`;
- * beyond the cap the caller falls back to the heuristic search). Events whose
- * source lies beyond the horizon (`headroom` undefined) are no-ops.
+ * events have settled, not their order, so dead states are memoized and the
+ * search is exact within its call-wide budget (`FULL_ORDER_SEARCH_STATES`,
+ * `FULL_ORDER_SEARCH_PROBES`); an exhausted budget falls back to the
+ * heuristic search. A per-source net-flow check rejects unaffordable years
+ * without new probes. Events whose source lies beyond the horizon
+ * (`headroom` undefined) are no-ops.
  */
-function findFullyFundedOrder(
-  remaining: readonly TransferEvent[],
-  into: TransferSettlementMap,
-  headroomIn: (sourceId: string, settled: TransferSettlementMap) => number | undefined,
-  requestOf: (event: TransferEvent) => number,
-  indexOf: ReadonlyMap<TransferEvent, number>,
-): TransferEvent[] | undefined {
-  const dead = new Set<string>()
-  let visited = 0
+function findFullyFundedOrder(input: {
+  year: number
+  remaining: readonly TransferEvent[]
+  into: TransferSettlementMap
+  headroomIn: (sourceId: string, settled: TransferSettlementMap) => number | undefined
+  requestOf: (event: TransferEvent) => number
+  indexOf: ReadonlyMap<TransferEvent, number>
+  signatureOf: (settled: TransferSettlementMap) => string
+  /** Call-wide budget, decremented in place; exhausted → give up (no dead marks). */
+  budget: { probesLeft: number; statesLeft: number }
+  /** Call-wide failed states keyed by year, ledger and pending set. */
+  dead: Set<string>
+}): TransferEvent[] | undefined {
+  const { year, remaining, into, headroomIn, requestOf, indexOf, signatureOf, budget, dead } = input
+  const exhausted = () => budget.probesLeft <= 0 || budget.statesLeft <= 0
+  // Necessary condition, from probes at the current ledger only: a source
+  // cannot pay out more than its headroom plus every pending inflow.
+  const sources = new Set(remaining.map((event) => event.sourceInstanceId))
+  for (const sourceId of sources) {
+    const room = headroomIn(sourceId, into)
+    if (room === undefined) continue
+    let net = room
+    for (const event of remaining) {
+      if (event.targetInstanceId === sourceId) net += requestOf(event)
+      if (event.sourceInstanceId === sourceId) net -= requestOf(event)
+    }
+    if (net < -1e-9) return undefined
+  }
   const dfs = (left: TransferEvent[], ledger: Map<TransferEvent, number>): TransferEvent[] | undefined => {
     if (left.length === 0) return []
-    const key = left.map((event) => indexOf.get(event)).sort((a, b) => a! - b!).join(',')
+    const key = `${year}|${signatureOf(ledger)}|${left.map((event) => indexOf.get(event)).sort((a, b) => a! - b!).join(',')}`
     if (dead.has(key)) return undefined
-    visited += 1
-    if (visited > FULL_ORDER_SEARCH_STATES) return undefined
+    if (exhausted()) return undefined
+    budget.statesLeft -= 1
     for (let i = 0; i < left.length; i++) {
       const event = left[i]
       const room = headroomIn(event.sourceInstanceId, ledger)
+      if (exhausted()) return undefined
       if (room !== undefined && room < requestOf(event) - 1e-9) continue
       const next = new Map(ledger)
       if (room !== undefined) next.set(event, requestOf(event))
       const rest = dfs([...left.slice(0, i), ...left.slice(i + 1)], next)
       if (rest) return [event, ...rest]
-      if (visited > FULL_ORDER_SEARCH_STATES) return undefined
+      if (exhausted()) return undefined
     }
     dead.add(key)
     return undefined

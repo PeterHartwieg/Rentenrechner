@@ -770,3 +770,36 @@ describe('transfer settlement — a fully funded same-year order is always found
     expect(checked).toBeGreaterThan(200)
   })
 })
+
+describe('settleTransferEvents — exact search stays cheap on an unaffordable cycle (Sol-r6-2)', () => {
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const events = [
+    ...[1, 2, 3, 4, 5, 6, 7].map((k) => ev('bav-a', 'bav-b', k * 1_000)),
+    ...[1, 2, 3, 4, 5, 6].map((k) => ev('bav-b', 'bav-a', k * 1_000)),
+    ev('bav-b', 'bav-a', 70_000),
+  ]
+  const start: Record<string, number> = { 'bav-a': 40_000, 'bav-b': 38_000 }
+
+  it('bounds full-simulation probes and still settles the best it can', () => {
+    let calls = 0
+    const settled = settleTransferEvents({
+      events,
+      rulesYear: YEAR,
+      requestedDebit: (e) => e.amountEUR,
+      capitalAvailableAtYearStart: (id, _year, done) => {
+        calls += 1
+        let capital = start[id]
+        for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+        return capital
+      },
+    })
+    // Before the call-wide budget each recursive cycle break restarted a
+    // 4 096-state exact search (≈ 8 000 probes here).
+    expect(calls).toBeLessThan(1_000)
+    let shortfall = 0
+    for (const e of events) shortfall += e.amountEUR - (settled.get(e) ?? 0)
+    expect(shortfall).toBeCloseTo(25_000, 9)
+  })
+})
