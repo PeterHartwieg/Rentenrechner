@@ -139,9 +139,11 @@ compute KV/PV first:
   and with the payout (BBG displacement is not double-counted), routed by
   `pensionBaselineType`. The marginal tax is signed.
 - Lump-sum helpers: baseline KV/PV plus the KV/PV paid in the payout year
-  (12 months of the bAV §229 spread; the one-off pAV KV/PV for freiwillig
-  versicherte). Fünftelregelung with a negative remaining zvE uses §34 Abs. 1
-  Satz 3 EStG.
+  (12 months of the bAV §229 spread; for freiwillig versicherte 12 months of
+  the pAV capital's 1/120 spread, §5 Abs. 4 Beitragsverfahrensgrundsätze
+  Selbstzahler). Cash charges and deductions share `retirementKvPvSources`.
+  Fünftelregelung with a negative remaining zvE uses §34 Abs. 1 Satz 3 EStG;
+  Soli is assessed on the annual ESt after §34.
 - `combinePortfolio`: aggregate household KV/PV plus PKV cost; the statutory
   pension's standalone tax uses its standalone KV/PV (matching compare mode);
   each instance's "without" side recomputes household KV/PV with the instance

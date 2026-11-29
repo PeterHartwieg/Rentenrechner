@@ -11,12 +11,14 @@ import { legalConstants } from '../rules/legalConstants'
 import { classifyInsuranceMonthlyIncome } from './insurancePayout'
 import type { LumpSumDeductionBreakdown } from './lumpSumBreakdown'
 import {
+  addRetirementIncome,
   calculateMarginalRetirementTax,
   calculateMonthlyRetirementPayout,
   calculateProfileRetirementKvPv,
   healthStatusFromKvdrFlag,
   householdRetirementKvPvDeductibleAnnual,
   retirementIncomeBase,
+  retirementKvPvSources,
 } from './retirementPayout'
 import { calculateRetirementTax } from './retirementTax'
 import { calculateIncomeTax2026, calculateSolidarityTax } from './tax'
@@ -135,34 +137,55 @@ export function bavLumpSumBreakdown(
   const spreadingMonths = legalConstants.bav.versorgungsbezugSpreadingMonths
   const monthlyBase = lumpSum / spreadingMonths
 
+  // KV/PV first, from one routing shared by the cash charge and the
+  // deduction (baseline pension by type; KVdR other income only stacks BBG
+  // headroom). The bAV's cash charge is its own line in the with-payout
+  // calculation; the deduction is the household increase.
+  const monthlyOtherIncome = otherAnnualIncome / 12
+  const healthStatus = healthStatusFromKvdrFlag(profile, kvdrMember)
+  let kvPvTotal = 0
+  let householdIncreaseMonthly = 0
+  if (profile.publicHealthInsurance) {
+    const sourceInput = {
+      healthStatus,
+      grvBaselineMonthly,
+      otherMonthlyIncome: monthlyOtherIncome,
+      pensionBaselineType,
+      kvdrOtherConsumesHeadroom: true,
+    }
+    const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear,
+      retirementKvPvSources({ ...sourceInput, addedBavMonthly: monthlyBase }))
+    const kvPvWithout = calculateProfileRetirementKvPv(profile, rules, retirementYear,
+      retirementKvPvSources(sourceInput))
+    kvPvTotal = (kvPv.bavKvMonthly + kvPv.bavPvMonthly) * spreadingMonths
+    householdIncreaseMonthly =
+      kvPv.totalKvMonthly + kvPv.totalPvMonthly - (kvPvWithout.totalKvMonthly + kvPvWithout.totalPvMonthly)
+  }
+
   // §10 Abs. 1 Nr. 3 a/b with §11 Abs. 2 EStG: the household's basic KV/PV
-  // paid in the payout year is deductible. Without the lump sum that is the
-  // baseline; with it, the first twelve months of the §229 SGB V 1/120 spread
-  // join the same BBG-capped calculation. Later years' contributions stay out
-  // of the payout-year tax base.
-  const householdInput = {
+  // paid in the payout year is deductible — the baseline plus the first
+  // twelve months of the §229 SGB V 1/120 spread. Later years' contributions
+  // stay out of the payout-year tax base.
+  const deductibleWithout = householdRetirementKvPvDeductibleAnnual({
     profile,
     rules,
     retirementYear,
-    healthStatus: healthStatusFromKvdrFlag(profile, kvdrMember),
+    healthStatus,
     grvBaselineMonthly,
-    otherMonthlyIncome: otherAnnualIncome / 12,
+    otherMonthlyIncome: monthlyOtherIncome,
     pensionBaselineType,
-  }
-  const deductibleWithout = householdRetirementKvPvDeductibleAnnual(householdInput)
-  const deductibleWith = householdRetirementKvPvDeductibleAnnual({
-    ...householdInput,
-    addedBavMonthly: profile.publicHealthInsurance ? monthlyBase : 0,
   })
+  const deductibleWith = deductibleWithout + householdIncreaseMonthly * 12
 
   let incomeTax: number
   if (taxMode === 'pre2005_steuerfrei') {
     incomeTax = 0
   } else if (taxMode === 'fuenftelregelung') {
     // §34 Abs. 1 EStG: the payout-year deduction lowers the remaining zvE;
-    // tax = T(rest) + 5 × (T(rest + E/5) − T(rest)), compared with T(baseline).
-    // Satz 3: when the remaining zvE is negative (the deduction exceeds the
-    // ordinary income), tax = 5 × T(zvE / 5) on the whole zvE.
+    // ESt = ESt(rest) + 5 × (ESt(rest + E/5) − ESt(rest)). Satz 3: when the
+    // remaining zvE is negative (the deduction exceeds the ordinary income),
+    // ESt = 5 × ESt(zvE / 5) on the whole zvE. Soli is assessed on the annual
+    // ESt after §34 (§3 SolzG), then compared with the baseline tax.
     const fuenftel = legalConstants.bav.fuenftelregelungDivisor
     const baseline = retirementIncomeBase(retirementYear, {
       grvBaselineMonthly,
@@ -175,27 +198,28 @@ export function bavLumpSumBreakdown(
       rules,
       'single',
     ).zuVersteuerndesEinkommen
-    const remainingZvE = restBeforeKvPv - deductibleWith
-    if (remainingZvE < 0) {
+    const rest: RetirementIncomeComponents = { ...baseline, deductibleKvPvAnnual: deductibleWith }
+    let einkommensteuer: number
+    if (restBeforeKvPv - deductibleWith < 0) {
       // Whole zvE (all Pauschbeträge and the payout-year deduction) from the
-      // shared pipeline; Soli per fifth, as in the regular branch below.
+      // shared pipeline.
       const wholeZvE = calculateRetirementTax(
-        { ...baseline, bavPensionAnnual: lumpSum, bavIsLumpSum: true, deductibleKvPvAnnual: deductibleWith },
+        addRetirementIncome(rest, { bavPensionAnnual: lumpSum, bavIsLumpSum: true }),
         rules,
         'single',
       ).zuVersteuerndesEinkommen
-      const fifthIncomeTax = calculateIncomeTax2026(wholeZvE / fuenftel, rules)
-      const fifthTax = fifthIncomeTax + calculateSolidarityTax(fifthIncomeTax, rules, 'single')
-      incomeTax = Math.max(0, fuenftel * fifthTax - baselineTax)
+      einkommensteuer = fuenftel * calculateIncomeTax2026(wholeZvE / fuenftel, rules)
     } else {
-      const rest: RetirementIncomeComponents = { ...baseline, deductibleKvPvAnnual: deductibleWith }
-      const restTax = calculateRetirementTax(rest, rules, 'single').totalTaxAnnual
-      const fifthTax = calculateMarginalRetirementTax(rules, rest, {
-        bavPensionAnnual: lumpSum / fuenftel,
-        bavIsLumpSum: true,
-      })
-      incomeTax = Math.max(0, restTax - baselineTax + fuenftel * fifthTax)
+      const restEst = calculateRetirementTax(rest, rules, 'single').einkommensteuer
+      const fifthEst = calculateRetirementTax(
+        addRetirementIncome(rest, { bavPensionAnnual: lumpSum / fuenftel, bavIsLumpSum: true }),
+        rules,
+        'single',
+      ).einkommensteuer
+      einkommensteuer = restEst + fuenftel * (fifthEst - restEst)
     }
+    const totalTax = einkommensteuer + calculateSolidarityTax(einkommensteuer, rules, 'single')
+    incomeTax = Math.max(0, totalTax - baselineTax)
   } else {
     // Preserve the existing routing for §22 Nr. 5 full-rate bAV lump sums:
     // user-entered other income is treated as bavPensionAnnual context, while GRV
@@ -219,31 +243,6 @@ export function bavLumpSumBreakdown(
       },
     ))
   }
-
-  if (!profile.publicHealthInsurance) {
-    return { net: Math.max(0, lumpSum - incomeTax), incomeTax, kvPv: 0 }
-  }
-
-  const monthlyOtherIncome = otherAnnualIncome / 12
-
-  const kvPv = calculateProfileRetirementKvPv(
-    profile,
-    rules,
-    retirementYear,
-    {
-      bavMonthlyVersorgungsbezuege: monthlyBase,
-      otherMonthlyVersorgungsbezuege: 0,
-      // Freiwillig: other income is its own §240 SGB V source so the §106
-      // SGB VI subsidy rests on the GRV alone; the BBG base is unchanged.
-      // KVdR: other income only stacks BBG headroom (no subsidy applies).
-      monthlyStatutoryPension: kvdrMember ? monthlyOtherIncome + grvBaselineMonthly : grvBaselineMonthly,
-      freiwilligOtherMonthlyIncome: kvdrMember ? 0 : monthlyOtherIncome,
-      isFreiwilligVersichert: !kvdrMember,
-    },
-  )
-
-  const kvPvTotal =
-    (kvPv.bavKvMonthly + kvPv.bavPvMonthly) * spreadingMonths
 
   return {
     net: Math.max(0, lumpSum - incomeTax - kvPvTotal),

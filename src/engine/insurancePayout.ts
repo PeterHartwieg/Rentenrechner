@@ -14,6 +14,7 @@ import {
   calculateProfileRetirementKvPv,
   healthStatusFromKvdrFlag,
   retirementIncomeBase,
+  retirementKvPvSources,
 } from './retirementPayout'
 
 /**
@@ -299,26 +300,34 @@ export function insuranceLumpSumBreakdown(
     // freiwillig versichert: apply KV/PV below (marginalTax = 0).
   }
 
-  // KV/PV for freiwillig Versicherte (#47): private insurance is not a Versorgungsbezug.
-  // For lump sum, use the full lump sum as one-off monthly income; calculateRetirementKvPv caps at BBG.
-  // The payout month's household increase (the capital can displace other
-  // contributions at the BBG) is deductible in the payout year.
+  // KV/PV for freiwillig Versicherte (#47): private insurance is not a Versorgungsbezug,
+  // but a capital payment from an insurer for old-age provision is assessed at
+  // 1/120 a month for 120 months from the month after payout (§5 Abs. 4
+  // Beitragsverfahrensgrundsätze Selbstzahler, GKV-Spitzenverband). Cash: the
+  // capital's share of the §240 line, ×120. Deduction (§10 Abs. 1 Nr. 3 with
+  // §11 Abs. 2 EStG): the household increase for the twelve installments the
+  // model places in the payout year (full-year convention, as for the bAV).
   let kvPvBurden = 0
   let payoutYearDeductionIncrease = 0
   if (profile?.publicHealthInsurance && !kvdrMember) {
-    const otherMonthlyIncome = otherAnnualIncome / 12
-    const monthSources = (freiwilligOtherMonthlyIncome: number) => ({
-      bavMonthlyVersorgungsbezuege: 0,
-      otherMonthlyVersorgungsbezuege: 0,
-      monthlyStatutoryPension: otherMonthlyIncome + grvBaselineMonthly,
-      freiwilligOtherMonthlyIncome,
-      isFreiwilligVersichert: true,
-    })
-    const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear, monthSources(capital))
-    const kvPvWithout = calculateProfileRetirementKvPv(profile, rules, retirementYear, monthSources(0))
-    kvPvBurden = kvPv.freiwilligOtherKvMonthly + kvPv.freiwilligOtherPvMonthly
+    const spreadingMonths = legalConstants.bav.versorgungsbezugSpreadingMonths
+    const monthlyCapital = capital / spreadingMonths
+    const otherMonthlyIncome = Math.max(0, otherAnnualIncome / 12)
+    const sourceInput = {
+      healthStatus: 'freiwillig_gkv' as const,
+      grvBaselineMonthly,
+      otherMonthlyIncome,
+      pensionBaselineType,
+    }
+    const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear,
+      retirementKvPvSources({ ...sourceInput, addedFreiwilligOtherMonthly: monthlyCapital }))
+    const kvPvWithout = calculateProfileRetirementKvPv(profile, rules, retirementYear,
+      retirementKvPvSources(sourceInput))
+    const capitalShare = monthlyCapital > 0 ? monthlyCapital / (otherMonthlyIncome + monthlyCapital) : 0
+    kvPvBurden =
+      (kvPv.freiwilligOtherKvMonthly + kvPv.freiwilligOtherPvMonthly) * capitalShare * spreadingMonths
     payoutYearDeductionIncrease =
-      kvPv.totalKvMonthly + kvPv.totalPvMonthly - (kvPvWithout.totalKvMonthly + kvPvWithout.totalPvMonthly)
+      (kvPv.totalKvMonthly + kvPv.totalPvMonthly - (kvPvWithout.totalKvMonthly + kvPvWithout.totalPvMonthly)) * 12
   }
 
   let marginalTax = 0

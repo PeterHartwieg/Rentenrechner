@@ -396,9 +396,12 @@ income. This prevents over-deducting a recurring allowance from a one-time spike
   twice); combine mode recomputes the household contributions with each instance removed. The
   baseline pension is routed by its type (GRV statutory channel; Versorgungswerk and
   Beamtenpension as §229 Versorgungsbezüge). Lump sums deduct the KV/PV paid in the payout year
-  (§11 Abs. 2 EStG): twelve months of the bAV §229 1/120 spread, or the one-off private-insurance
-  KV/PV for freiwillig versicherte; with the Fünftelregelung a negative remaining zvE follows
-  §34 Abs. 1 Satz 3 EStG (5 × T(zvE / 5)). Monthly and combine-mode tax deltas are signed: a
+  (§11 Abs. 2 EStG): twelve months of the bAV §229 1/120 spread, or for freiwillig versicherte
+  twelve months of the private-insurance capital spread (1/120 for 120 months, §5 Abs. 4
+  Beitragsverfahrensgrundsätze Selbstzahler; cash KV/PV uses the same schedule). The bAV cash
+  charge and the deduction share one KV/PV source routing. With the Fünftelregelung a negative
+  remaining zvE follows §34 Abs. 1 Satz 3 EStG (5 × ESt(zvE / 5)); Soli is assessed on the annual
+  ESt after §34 (§3 SolzG). Monthly and combine-mode tax deltas are signed: a
   payout whose deductible KV/PV exceeds its taxable share lowers household tax. Simplification:
   the full PKV premium counts as Basisabsicherung (no Wahlleistungen split, matching the salary
   Vorsorgepauschale, which also uses the single `pkvMonthlyPremium` input).

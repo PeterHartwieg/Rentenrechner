@@ -18,9 +18,13 @@ import { calculateRetirementTax } from './retirementTax'
 import {
   baselineRetirementKvPvDeductibleAnnual,
   calculateMonthlyRetirementPayout,
+  calculateProfileRetirementKvPv,
   householdRetirementKvPvDeductibleAnnual,
+  retirementContributionRates,
   retirementIncomeBase,
+  retirementKvPvSources,
 } from './retirementPayout'
+import { calculateIncomeTax2026, calculateSolidarityTax } from './tax'
 import { bavLumpSumBreakdown } from './bavPayout'
 import { insuranceLumpSumBreakdown } from './insurancePayout'
 import { combinePortfolio } from './portfolioCombine'
@@ -348,5 +352,77 @@ describe('#486 review: BBG displacement, signed deltas, pension type, payout-yea
       })).totalTaxAnnual
     expect(lump.kvPv).toBeGreaterThan(0)
     expect(lump.incomeTax).toBeLessThan(noDeductionTax)
+  })
+})
+
+describe('#486 review round 2: KV/PV schedules, shared routing, Soli after §34', () => {
+  it('pAV capital (freiwillig) uses the 1/120 schedule for cash and the payout-year deduction', () => {
+    // 100 000 € capital, 60 000 € paid in, GRV 2 500 €/month.
+    const lump = insuranceLumpSumBreakdown(100_000, 60_000, 'halbeinkuenfte', rules, 0, 2026, retiree2026, false, 2500)
+    const { healthRate, careRate } = retirementContributionRates(retiree2026, rules, 2026)
+    // 833 €/month + 2 500 € GRV stays below the BBG: the whole capital at the full §240 rate.
+    expect(lump.kvPv).toBeCloseTo(100_000 * (healthRate + careRate), 6)
+    const baseline = baselineRetirementKvPvDeductibleAnnual({
+      profile: retiree2026, rules, retirementYear: 2026, healthStatus: 'freiwillig_gkv',
+      grvBaselineMonthly: 2500, otherMonthlyIncome: 0,
+    })
+    const base = {
+      ...retirementIncomeBase(2026, { grvBaselineMonthly: 2500, privateInsuranceTaxMode: 'halbeinkuenfte' }),
+      deductibleKvPvAnnual: baseline,
+    }
+    const payoutYearKvPv = 12 * (100_000 / 120) * (healthRate + careRate)
+    const expected =
+      calculateRetirementTax({ ...base, privateInsuranceTaxableAnnual: 40_000, deductibleKvPvAnnual: baseline + payoutYearKvPv }, rules)
+        .totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(lump.incomeTax).toBeCloseTo(expected, 8)
+  })
+
+  it('bAV cash charge and deduction share the Versorgungswerk routing (KVdR, monthly + lump sum)', () => {
+    const sources = (addedBavMonthly: number) => retirementKvPvSources({
+      healthStatus: 'kvdr', grvBaselineMonthly: 5600, otherMonthlyIncome: 0,
+      pensionBaselineType: 'versorgungswerk', addedBavMonthly,
+    })
+    const withBav = calculateProfileRetirementKvPv(retiree2026, rules, 2026, sources(1000))
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: 5600, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 1000, taxChannel: 'bav_pension', kvPvChannel: 'bav_versorgungsbezug',
+      profile: retiree2026, healthStatus: 'kvdr', pensionBaselineType: 'versorgungswerk',
+    })
+    expect(r.kvPvMonthly).toBeCloseTo(withBav.bavKvMonthly + withBav.bavPvMonthly, 10)
+    expect(r.kvPvMonthly).toBeCloseTo(191.11, 2)
+
+    const lump = bavLumpSumBreakdown(
+      120_000, retiree2026, rules, 0, true, 2026, 'voll_versorgungsbezug', 5600, 'versorgungswerk',
+    )
+    const lumpLine = calculateProfileRetirementKvPv(retiree2026, rules, 2026, sources(1000))
+    expect(lump.kvPv).toBeCloseTo((lumpLine.bavKvMonthly + lumpLine.bavPvMonthly) * 120, 6)
+  })
+
+  it('Fünftelregelung charges Soli on the annual ESt after §34 (negative remaining zvE)', () => {
+    // Single PKV retiree, 760 €/month premiums, no other income, 250 000 € Direktzusage.
+    const pkv = { ...retiree2026, publicHealthInsurance: false, pkvMonthlyPremium: 700, pPVMonthlyPremium: 60 }
+    const lump = bavLumpSumBreakdown(250_000, pkv, rules, 0, true, 2026, 'fuenftelregelung', 0, 'none')
+    const wholeZvE = calculateRetirementTax({
+      ...retirementIncomeBase(2026), bavPensionAnnual: 250_000, bavIsLumpSum: true, deductibleKvPvAnnual: 760 * 12,
+    }, rules).zuVersteuerndesEinkommen
+    const est = 5 * calculateIncomeTax2026(wholeZvE / 5, rules)
+    const soli = calculateSolidarityTax(est, rules, 'single')
+    expect(soli).toBeGreaterThan(0)
+    expect(lump.incomeTax).toBeCloseTo(est + soli, 8)
+  })
+
+  it('Fünftelregelung (positive remaining zvE) also assesses Soli on the annual ESt', () => {
+    const lump = bavLumpSumBreakdown(250_000, retiree2026, rules, 0, true, 2026, 'fuenftelregelung', 2500)
+    const household = { profile: retiree2026, rules, retirementYear: 2026,
+      healthStatus: 'kvdr' as const, grvBaselineMonthly: 2500, otherMonthlyIncome: 0 }
+    const without = householdRetirementKvPvDeductibleAnnual(household)
+    const withYear = householdRetirementKvPvDeductibleAnnual({ ...household, addedBavMonthly: 250_000 / 120 })
+    const baseline = { ...retirementIncomeBase(2026, { grvBaselineMonthly: 2500 }), deductibleKvPvAnnual: without }
+    const rest = { ...baseline, deductibleKvPvAnnual: withYear }
+    const restEst = calculateRetirementTax(rest, rules).einkommensteuer
+    const fifthEst = calculateRetirementTax({ ...rest, bavPensionAnnual: 50_000, bavIsLumpSum: true }, rules).einkommensteuer
+    const est = restEst + 5 * (fifthEst - restEst)
+    const expected = est + calculateSolidarityTax(est, rules, 'single') - calculateRetirementTax(baseline, rules).totalTaxAnnual
+    expect(lump.incomeTax).toBeCloseTo(expected, 8)
   })
 })

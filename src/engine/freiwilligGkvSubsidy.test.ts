@@ -257,8 +257,11 @@ describe('§106 SGB VI subsidy — per-channel payout helpers (Opus-r1-1, Sol-r1
     const lump = (grv: number) => insuranceLumpSumBreakdown(
       capital, capital, 'abgeltungsteuer', de2026Rules, 0, de2026Rules.year, defaultProfile, false, grv,
     )
-    // Capital's share of the capped base at the full §240 rate; no subsidy credit.
-    expect(lump(2_000).kvPv).toBeCloseTo(capital * bbg / (capital + 2_000) * (healthRate + careRate), 6)
+    // 1/120 of the capital for 120 months (§5 Abs. 4 Beitragsverfahrensgrundsätze
+    // Selbstzahler): 833 €/month + 2 000 € GRV stays below the BBG, so the full
+    // §240 rate applies to the whole capital; no subsidy credit.
+    expect(lump(2_000).kvPv).toBeCloseTo(capital * (healthRate + careRate), 6)
+    expect(lump(0).kvPv).toBeCloseTo(lump(2_000).kvPv, 6)
   })
 
   it('compare mode (singleton): bAV monthly KV above the BBG ignores the subsidy and other income', () => {
