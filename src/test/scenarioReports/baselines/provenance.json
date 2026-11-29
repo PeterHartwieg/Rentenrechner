@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "1586abf59a831b5b9c088cf10347c05c2dda95c9",
-  "baseShaCapturedAt": "2026-11-29T10:32:11.187Z",
+  "baseSha": "2c035eb9b68f0cb971419d6b24114dc94724160d",
+  "baseShaCapturedAt": "2026-11-29T11:11:53.904Z",
   "engineSources": {
-    "digestSha": "226766ac9b2bb955",
+    "digestSha": "d857cb48bcf986a9",
     "dirty": false,
     "paths": []
   },
@@ -12,9 +12,9 @@
       "ruleSetId": "de2026",
       "ruleYear": 2026,
       "revision": 3,
-      "contentFingerprint": "36bd5587fc5a5c7a"
+      "contentFingerprint": "da3aec89b1f41d76"
     },
-    "snapshotSha": "ae21d80119407896",
+    "snapshotSha": "70a2b700d586b64e",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -456,6 +456,7 @@
         "transferCostNewProviderEUR": 150,
         "selfEmployedEligibilityAgeLimit": 67,
         "maxSubsidisedNewContracts": 2,
+        "maxAllowanceRecipientContracts": 2,
         "guaranteeLevelPartial": 0.8,
         "guaranteeLevelFull": 1,
         "maxRiskClass": 5,
@@ -820,5 +821,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"Issue #485 (Wave 2b): AV-Depot has no contribution or Zulage before the 2027 product start; the 6 840 EUR AltZertG ceiling caps own payments only (headroom requested/funded now exclude Zulagen); per-saver Zulage and regime switch. The compare-mode annualOwnContribution delta (-0.077 EUR/yr) is inverse-solver tolerance from the wider 570 EUR bracket.\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 7ce64fc1b5a88e0b. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"AVD review round 1: maxAllowanceRecipientContracts rule, dated pool membership, two Zulage recipients\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 7584c4df0d722e37. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
