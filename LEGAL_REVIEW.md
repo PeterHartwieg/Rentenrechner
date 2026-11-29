@@ -386,9 +386,25 @@ income. This prevents over-deducting a recurring allowance from a one-time spike
 - **Sparerpauschbetrag for private insurance**: callers are responsible for passing the gain
   net of any Sparerpauschbetrag (relevant for abgeltungsteuer mode). The pipeline does not
   deduct it internally to avoid double-counting with ETF usage.
-- **KV/PV deductions from zvE**: KV/PV contributions in retirement can in theory be deducted
-  as Sonderausgaben under §10 EStG. This is not modeled; the pipeline focuses on gross income
-  decomposition and statutory Pauschbeträge only.
+- **KV/PV deductions from zvE** (#486, modeled): basic KV and PV contributions the retiree
+  bears are deducted in full as Sonderausgaben (§10 Abs. 1 Nr. 3 a/b EStG; always deductible,
+  beyond the §10 Abs. 4 Höchstbetrag) via `RetirementIncomeComponents.deductibleKvPvAnnual`.
+  Callers compute KV/PV first: GKV net of the tax-free §106 SGB VI Zuschuss, PKV premium net
+  of the same Zuschuss (only a GRV pension carries the Zuschuss). Marginal product-tax
+  comparisons compute the household's total KV/PV independently with and without the payout
+  (one BBG-capped calculation each, so displaced contributions at the ceiling are not counted
+  twice); combine mode recomputes the household contributions with each instance removed. The
+  baseline pension is routed by its type (GRV statutory channel; Versorgungswerk and
+  Beamtenpension as §229 Versorgungsbezüge). Lump sums deduct the KV/PV paid in the payout year
+  (§11 Abs. 2 EStG): twelve months of the bAV §229 1/120 spread, or for freiwillig versicherte
+  twelve months of the private-insurance capital spread (1/120 for 120 months, §5 Abs. 4
+  Beitragsverfahrensgrundsätze Selbstzahler; cash KV/PV uses the same schedule). The bAV cash
+  charge and the deduction share one KV/PV source routing. With the Fünftelregelung a negative
+  remaining zvE follows §34 Abs. 1 Satz 3 EStG (5 × ESt(zvE / 5)); Soli is assessed on the annual
+  ESt after §34 (§3 SolzG). Monthly and combine-mode tax deltas are signed: a
+  payout whose deductible KV/PV exceeds its taxable share lowers household tax. Simplification:
+  the full PKV premium counts as Basisabsicherung (no Wahlleistungen split, matching the salary
+  Vorsorgepauschale, which also uses the single `pkvMonthlyPremium` input).
 
 ---
 
@@ -400,10 +416,12 @@ in `src/engine/projections.ts`.
 
 ### §226 Abs. 2 SGB V — KV-Freibetrag for Versorgungsbezüge
 
-The monthly KV-Freibetrag (197.75 EUR/month in 2026, = 1/20 of monthly Bezugsgröße West 3,955 EUR)
-is granted **once per month on the aggregate** of all Versorgungsbezüge, not once per source.
-Implementation: sum all Versorgungsbezüge sources first, deduct one Freibetrag from the total,
-then split the KV-relevant excess proportionally back to each source.
+The threshold is 197.75 EUR/month in 2026 (= 1/20 of monthly Bezugsgröße West 3,955 EUR).
+Satz 1: Versorgungsbezüge owe KV only when their **aggregate** exceeds it (Freigrenze). Satz 2:
+the Freibetrag of the same amount is deducted **once per month, only from Betriebsrenten**
+(§229 Abs. 1 Satz 1 Nr. 5 SGB V — the bAV channel), capped at that income. Versorgungswerk and
+Beamtenpension (§229 Abs. 1 Satz 1 Nr. 3 / Nr. 1) count toward the Freigrenze but are charged
+in full (#486 review).
 
 **Important:** §226 Abs. 2 SGB V applies only to KVdR-Pflichtversicherte (§5 Abs. 1 Nr. 11 SGB V).
 For freiwillig Versicherte under §240 SGB V, the FULL Versorgungsbezüge amount is the KV base

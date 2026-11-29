@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "458c54ebd7109a9cdc15817aad0ba984ce44d46e",
-  "baseShaCapturedAt": "2026-11-29T15:15:49.045Z",
+  "baseSha": "af18c075d272fc1a888cf11d8134883aee36b8d2",
+  "baseShaCapturedAt": "2026-11-29T17:26:37.718Z",
   "engineSources": {
-    "digestSha": "eb40189ba9111b65",
+    "digestSha": "5892875cf18cdf04",
     "dirty": false,
     "paths": []
   },
@@ -827,5 +827,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"merge main (AVD review round 2: indirectSpouseDeductionIncreaseAnnual, AVD saver funding) into #484 (freiwillig-GKV §106 SGB VI subsidy): combined rules identity recaptured; combine-health-statuses stages combine main's AVD/Riester funding changes with this branch's freiwillig-GKV subsidy\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#486 review: household KV/PV deduction computed independently per side (BBG), signed tax deltas, pension-type routing, payout-year lump-sum KV/PV deduction (§10 Abs. 1 Nr. 3, §11 Abs. 2, §34 Abs. 1 Satz 3 EStG)\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }

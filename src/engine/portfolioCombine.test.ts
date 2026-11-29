@@ -381,6 +381,12 @@ describe('combinePortfolio — 2 bAV + 1 ETF combine oracle', () => {
         privateInsuranceTaxableAnnual: 0,
         privateInsuranceTaxMode: 'abgeltungsteuer',
         otherTaxableAnnual: bavSumGross * 12,
+        // §10 Abs. 1 Nr. 3 EStG: aggregate household KV/PV is deductible.
+        deductibleKvPvAnnual:
+          (combined.aggregateKvPv.totalKvMonthly +
+            combined.aggregateKvPv.totalPvMonthly +
+            ctx.pkvRetirementMonthlyCost) *
+          12,
         retirementYear: ctx.retirementYear,
       },
       de2026Rules,

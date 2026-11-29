@@ -11,15 +11,20 @@
  *      higher marginal bracket than any single source taxed in isolation.
  *      Per-source net summation under-counts tax.
  *
- *   2. §226 Abs. 2 SGB V Freibetrag on Versorgungsbezüge applies ONCE across
- *      the aggregate, not once per source. Per-source summation over-counts
- *      the Freibetrag.
+ *   2. §226 Abs. 2 SGB V: the Freigrenze tests the aggregate Versorgungsbezüge
+ *      and the Freibetrag applies ONCE to the aggregate Betriebsrenten (bAV),
+ *      not once per source. Per-source summation over-counts the Freibetrag.
  *
  *   3. §57 Abs. 1 SGB XI PV Freigrenze is all-or-nothing on aggregate
  *      Versorgungsbezüge.
  *
  *   4. §9a + §10c Werbungskosten / Sonderausgaben Pauschbeträge apply once on
  *      the aggregate, not per source.
+ *
+ *   5. §10 Abs. 1 Nr. 3 a/b EStG: the household's basic KV/PV (aggregate
+ *      GKV contributions net of the §106 SGB VI Zuschuss, plus PKV cost) is
+ *      deducted from the aggregate tax base. KV/PV is therefore computed
+ *      before tax.
  *
  * Per-instance values are back-allocated AFTER the aggregate calculation so
  * the dashboard / waterfall view can attribute net retirement income to the
@@ -487,6 +492,7 @@ function instanceMarginalTax(
   rules: GermanRules,
   totalTaxFull: number,
   filingStatus: 'single' | 'married',
+  ctx: CombineContext,
 ): number {
   // Build an "aggregate minus this line" components view and re-call the tax
   // pipeline. This is ~N tax calls in the worst case (one per instance) — for
@@ -523,9 +529,46 @@ function instanceMarginalTax(
     statutoryPensionAnnual,
     otherTaxableAnnual,
     privateInsuranceContributions: insuranceContributions,
+    // Without this instance the household pays (and deducts) less KV/PV.
+    // Recompute the household contributions with the line removed rather than
+    // subtracting its proportional share: at the BBG the instance displaces
+    // contributions on other sources, so its share overstates the change.
+    deductibleKvPvAnnual: householdDeductibleKvPvAnnual(
+      ctx,
+      aggregate,
+      line.kvPvChannel === 'bav_versorgungsbezug' ? line.monthlyGross : 0,
+      line.kvPvChannel === 'freiwillig_other' ? line.monthlyGross : 0,
+    ),
   }
   const reducedTax = calculateRetirementTax(reduced, rules, filingStatus).totalTaxAnnual
-  return Math.max(0, totalTaxFull - reducedTax)
+  // Signed: an instance whose deductible KV/PV exceeds its taxable share
+  // lowers the household tax.
+  return totalTaxFull - reducedTax
+}
+
+/**
+ * Household basic KV/PV (§10 Abs. 1 Nr. 3 a/b EStG) as an annual deduction:
+ * one BBG-capped KV/PV calculation over the aggregate bases, optionally with
+ * one instance's gross removed from its channel, plus the PKV cost net of the
+ * §106 SGB VI Zuschuss.
+ */
+function householdDeductibleKvPvAnnual(
+  ctx: CombineContext,
+  aggregate: AggregateComponentsAndKvPv,
+  removedBavMonthly = 0,
+  removedFreiwilligOtherMonthly = 0,
+): number {
+  const kvPv = calculateProfileRetirementKvPv(ctx.profile, ctx.rules, ctx.retirementYear, {
+    bavMonthlyVersorgungsbezuege: Math.max(0, aggregate.kvPvBavMonthly - removedBavMonthly),
+    otherMonthlyVersorgungsbezuege: aggregate.kvPvOtherVersorgungMonthly,
+    monthlyStatutoryPension: aggregate.kvPvStatutoryMonthly,
+    freiwilligOtherMonthlyIncome: Math.max(
+      0,
+      aggregate.kvPvFreiwilligOtherMonthly - removedFreiwilligOtherMonthly,
+    ),
+    isFreiwilligVersichert: aggregate.isFreiwilligVersichert,
+  })
+  return (kvPv.totalKvMonthly + kvPv.totalPvMonthly + ctx.pkvRetirementMonthlyCost) * 12
 }
 
 // ---------------------------------------------------------------------------
@@ -554,12 +597,8 @@ export function combinePortfolio(
   const filingStatus = ctx.filingStatus
 
   // -------------------------------------------------------------------------
-  // 1. Aggregate retirement-tax (single call over all sources).
-  // -------------------------------------------------------------------------
-  const aggregateTax = calculateRetirementTax(aggregate.components, ctx.rules, filingStatus)
-
-  // -------------------------------------------------------------------------
-  // 2. Aggregate KV/PV (single call over all monthly bases).
+  // 1. Aggregate KV/PV (single call over all monthly bases). Computed first:
+  //    it is deductible from the tax base (§10 Abs. 1 Nr. 3 a/b EStG).
   // -------------------------------------------------------------------------
   const aggregateKvPv: RetirementKvPvBreakdown = calculateProfileRetirementKvPv(
     ctx.profile,
@@ -573,6 +612,21 @@ export function combinePortfolio(
       isFreiwilligVersichert: aggregate.isFreiwilligVersichert,
     },
   )
+
+  // -------------------------------------------------------------------------
+  // 2. Aggregate retirement-tax (single call over all sources). Deducts the
+  //    household's basic KV/PV — GKV net of the §106 SGB VI Zuschuss plus the
+  //    PKV premium net of the same Zuschuss — as Sonderausgaben.
+  // -------------------------------------------------------------------------
+  const aggregateWithDeduction: AggregateComponentsAndKvPv = {
+    ...aggregate,
+    components: {
+      ...aggregate.components,
+      deductibleKvPvAnnual:
+        (aggregateKvPv.totalKvMonthly + aggregateKvPv.totalPvMonthly + ctx.pkvRetirementMonthlyCost) * 12,
+    },
+  }
+  const aggregateTax = calculateRetirementTax(aggregateWithDeduction.components, ctx.rules, filingStatus)
 
   // -------------------------------------------------------------------------
   // 3. Statutory pension net (GRV / VW / Beamten) — its share of the aggregate
@@ -590,7 +644,21 @@ export function combinePortfolio(
 
   let statutoryTaxAnnual = 0
   if (statutoryGrossAnnual > 0 && ctx.statutoryPensionTaxChannel !== 'none') {
-    // Tax of statutory income alone — instances zeroed out.
+    // Tax of statutory income alone — instances zeroed out. The deduction is
+    // the statutory pension's own KV/PV computed alone (as compare mode's
+    // `projectStatutoryPension` does) plus the PKV cost.
+    const statutoryAloneKvPv = calculateProfileRetirementKvPv(
+      ctx.profile,
+      ctx.rules,
+      ctx.retirementYear,
+      {
+        bavMonthlyVersorgungsbezuege: 0,
+        otherMonthlyVersorgungsbezuege: aggregate.kvPvOtherVersorgungMonthly,
+        monthlyStatutoryPension: aggregate.kvPvStatutoryMonthly,
+        freiwilligOtherMonthlyIncome: 0,
+        isFreiwilligVersichert: aggregate.isFreiwilligVersichert,
+      },
+    )
     const statutoryOnlyComponents: RetirementIncomeComponents = {
       statutoryPensionAnnual:
         ctx.statutoryPensionTaxChannel === 'statutory_pension' ? statutoryGrossAnnual : 0,
@@ -600,6 +668,8 @@ export function combinePortfolio(
       privateInsuranceTaxableAnnual: 0,
       privateInsuranceTaxMode: 'abgeltungsteuer',
       otherTaxableAnnual: 0,
+      deductibleKvPvAnnual:
+        (statutoryAloneKvPv.totalKvMonthly + statutoryAloneKvPv.totalPvMonthly + ctx.pkvRetirementMonthlyCost) * 12,
       retirementYear: ctx.retirementYear,
     }
     statutoryTaxAnnual = calculateRetirementTax(statutoryOnlyComponents, ctx.rules, filingStatus).totalTaxAnnual
@@ -634,10 +704,40 @@ export function combinePortfolio(
   //    KV/PV: split the per-channel breakdown proportionally across same-channel
   //    instances by gross.
   // -------------------------------------------------------------------------
+  // KV/PV per-instance shares
+  const sumBavGross = lines
+    .filter((l) => l.kvPvChannel === 'bav_versorgungsbezug')
+    .reduce((s, l) => s + l.monthlyGross, 0)
+  const sumFreiwilligGross = lines
+    .filter((l) => l.kvPvChannel === 'freiwillig_other')
+    .reduce((s, l) => s + l.monthlyGross, 0)
+
+  const bavKvPvTotal = aggregateKvPv.bavKvMonthly + aggregateKvPv.bavPvMonthly
+  const freiwilligKvPvTotal =
+    aggregateKvPv.freiwilligOtherKvMonthly + aggregateKvPv.freiwilligOtherPvMonthly
+
+  const kvPvByInstance: Record<string, number> = {}
+  for (const line of lines) {
+    if (line.kvPvChannel === 'bav_versorgungsbezug' && sumBavGross > 0) {
+      kvPvByInstance[line.instanceId] = bavKvPvTotal * (line.monthlyGross / sumBavGross)
+    } else if (line.kvPvChannel === 'freiwillig_other' && sumFreiwilligGross > 0) {
+      kvPvByInstance[line.instanceId] = freiwilligKvPvTotal * (line.monthlyGross / sumFreiwilligGross)
+    } else {
+      kvPvByInstance[line.instanceId] = 0
+    }
+  }
+
   const marginalTaxByInstance: Record<string, number> = {}
   let sumMarginals = 0
   for (const line of lines) {
-    const m = instanceMarginalTax(aggregate, line, ctx.rules, aggregateTax.totalTaxAnnual, filingStatus)
+    const m = instanceMarginalTax(
+      aggregateWithDeduction,
+      line,
+      ctx.rules,
+      aggregateTax.totalTaxAnnual,
+      filingStatus,
+      ctx,
+    )
     marginalTaxByInstance[line.instanceId] = m
     sumMarginals += m
   }
@@ -645,14 +745,30 @@ export function combinePortfolio(
   // Portfolio's share of aggregate tax = aggTax - statutoryTax (statutory is
   // accounted for separately above). Allocate this to instances by marginal-delta
   // proportions; falls back to gross when sumMarginals is 0 (e.g. all-ETF).
-  const portfolioTaxAnnual = Math.max(0, aggregateTax.totalTaxAnnual - statutoryTaxAnnual)
+  // Signed: when instances' deductible KV/PV outweighs their taxable share the
+  // household pays less tax than on the statutory pension alone.
+  const portfolioTaxAnnual = aggregateTax.totalTaxAnnual - statutoryTaxAnnual
+  const allMarginalsNonNegative = lines.every(
+    (l) => (marginalTaxByInstance[l.instanceId] ?? 0) >= 0,
+  )
+  const sumAbsMarginals = lines.reduce(
+    (s, l) => s + Math.abs(marginalTaxByInstance[l.instanceId] ?? 0),
+    0,
+  )
   const totalGross = lines.reduce((s, l) => s + l.monthlyGross * 12, 0)
 
   const taxByInstance: Record<string, number> = {}
   for (const line of lines) {
-    if (sumMarginals > 0) {
+    if (allMarginalsNonNegative && sumMarginals > 0) {
       taxByInstance[line.instanceId] =
         portfolioTaxAnnual * (marginalTaxByInstance[line.instanceId] / sumMarginals)
+    } else if (sumAbsMarginals > 0) {
+      // Mixed signs (some instances save tax): each instance keeps its own
+      // signed marginal and the interaction residual is spread by magnitude,
+      // so the allocations still sum to the portfolio's signed share.
+      const m = marginalTaxByInstance[line.instanceId]
+      taxByInstance[line.instanceId] =
+        m + (portfolioTaxAnnual - sumMarginals) * (Math.abs(m) / sumAbsMarginals)
     } else if (totalGross > 0) {
       // No marginal tax (all sources are tax-free or below Grundfreibetrag); split
       // any remaining (should be ≈0) by gross.
@@ -684,29 +800,6 @@ export function combinePortfolio(
     }
     if (largest) {
       taxByInstance[largest.instanceId] += drift
-    }
-  }
-
-  // KV/PV per-instance shares
-  const sumBavGross = lines
-    .filter((l) => l.kvPvChannel === 'bav_versorgungsbezug')
-    .reduce((s, l) => s + l.monthlyGross, 0)
-  const sumFreiwilligGross = lines
-    .filter((l) => l.kvPvChannel === 'freiwillig_other')
-    .reduce((s, l) => s + l.monthlyGross, 0)
-
-  const bavKvPvTotal = aggregateKvPv.bavKvMonthly + aggregateKvPv.bavPvMonthly
-  const freiwilligKvPvTotal =
-    aggregateKvPv.freiwilligOtherKvMonthly + aggregateKvPv.freiwilligOtherPvMonthly
-
-  const kvPvByInstance: Record<string, number> = {}
-  for (const line of lines) {
-    if (line.kvPvChannel === 'bav_versorgungsbezug' && sumBavGross > 0) {
-      kvPvByInstance[line.instanceId] = bavKvPvTotal * (line.monthlyGross / sumBavGross)
-    } else if (line.kvPvChannel === 'freiwillig_other' && sumFreiwilligGross > 0) {
-      kvPvByInstance[line.instanceId] = freiwilligKvPvTotal * (line.monthlyGross / sumFreiwilligGross)
-    } else {
-      kvPvByInstance[line.instanceId] = 0
     }
   }
 

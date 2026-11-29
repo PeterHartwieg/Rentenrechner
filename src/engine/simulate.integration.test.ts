@@ -217,38 +217,41 @@ describe('default-profile end-to-end snapshot', () => {
     expect(Math.round(o.netMonthlyPayout)).toBe(1_510)
   })
 
+  // #486: re-pinned when retirement tax began deducting basic KV/PV as
+  // Sonderausgaben (§10 Abs. 1 Nr. 3 EStG); the issue states the old values were wrong.
+  // bAV lump sums also deduct the payout-year share of their §229 KV/PV.
   it('bAV: capitalAtRetirement, afterTaxLumpSum, netMonthlyPayout per scenario', () => {
     const k = find('bav', 'konservativ')
     expect(Math.round(k.capitalAtRetirement)).toBe(151_776)
-    expect(Math.round(k.afterTaxLumpSum!)).toBe(58_040)
-    expect(Math.round(k.netMonthlyPayout)).toBe(254)
+    expect(Math.round(k.afterTaxLumpSum!)).toBe(59_992)
+    expect(Math.round(k.netMonthlyPayout)).toBe(280)
 
     const b = find('bav', 'basis')
     expect(Math.round(b.capitalAtRetirement)).toBe(235_395)
-    expect(Math.round(b.afterTaxLumpSum!)).toBe(86_463)
-    expect(Math.round(b.netMonthlyPayout)).toBe(372)
+    expect(Math.round(b.afterTaxLumpSum!)).toBe(89_218)
+    expect(Math.round(b.netMonthlyPayout)).toBe(418)
 
     const o = find('bav', 'optimistisch')
     expect(Math.round(o.capitalAtRetirement)).toBe(376_652)
-    expect(Math.round(o.afterTaxLumpSum!)).toBe(130_480)
-    expect(Math.round(o.netMonthlyPayout)).toBe(564)
+    expect(Math.round(o.afterTaxLumpSum!)).toBe(134_960)
+    expect(Math.round(o.netMonthlyPayout)).toBe(648)
   })
 
   it('private insurance: capitalAtRetirement, afterTaxLumpSum, netMonthlyPayout per scenario', () => {
     const k = find('versicherung', 'konservativ')
     expect(Math.round(k.capitalAtRetirement)).toBe(80_842)
-    expect(Math.round(k.afterTaxLumpSum!)).toBe(76_191)
+    expect(Math.round(k.afterTaxLumpSum!)).toBe(76_407)
     expect(Math.round(k.netMonthlyPayout)).toBe(212)
 
     const b = find('versicherung', 'basis')
     expect(Math.round(b.capitalAtRetirement)).toBe(126_219)
-    expect(Math.round(b.afterTaxLumpSum!)).toBe(112_916)
-    expect(Math.round(b.netMonthlyPayout)).toBe(331)
+    expect(Math.round(b.afterTaxLumpSum!)).toBe(113_466)
+    expect(Math.round(b.netMonthlyPayout)).toBe(332)
 
     const o = find('versicherung', 'optimistisch')
     expect(Math.round(o.capitalAtRetirement)).toBe(203_158)
-    expect(Math.round(o.afterTaxLumpSum!)).toBe(172_021)
-    expect(Math.round(o.netMonthlyPayout)).toBe(532)
+    expect(Math.round(o.afterTaxLumpSum!)).toBe(172_811)
+    expect(Math.round(o.netMonthlyPayout)).toBe(534)
   })
 })
 

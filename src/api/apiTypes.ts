@@ -141,6 +141,8 @@ export interface ApiRetirementIncomeComponents {
     mode: string
   }>
   otherTaxableAnnual: number
+  /** Optional basic KV/PV contributions deducted under §10 Abs. 1 Nr. 3 EStG (annual EUR). */
+  deductibleKvPvAnnual?: number
   retirementYear: number
 }
 

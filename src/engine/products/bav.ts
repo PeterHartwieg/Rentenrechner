@@ -68,6 +68,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
         payoutYear,
         bavLumpSumTaxMode,
         ctx.grvGrossMonthlyPension,
+        ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
       )
       const bavPayout = netBavPayoutFull(
         grossMonthlyPayout,
@@ -78,6 +79,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
         payoutYear,
         ctx.grvGrossMonthlyPension,
         { bav, capital: projection.capital, totalContributions: projection.totalContributionsBeforeFees },
+        ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
       )
       let netMonthlyPayout = bavPayout.netMonthly
       if (bav.includeGrvReduction) {

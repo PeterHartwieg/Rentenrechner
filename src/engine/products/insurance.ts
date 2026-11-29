@@ -87,6 +87,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Insu
         profile,
         kvdrMember,
         ctx.grvGrossMonthlyPension,
+        ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
       )
       const insPayout = netInsurancePayoutFull(
         grossMonthlyPayout,
@@ -101,6 +102,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Insu
         ins.payoutMode,
         profile.retirementAge,
         ctx.grvGrossMonthlyPension,
+        ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
       )
 
       return {
@@ -213,6 +215,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Insu
       profile,
       kvdrMember,
       ctx.grvGrossMonthlyPension,
+      ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
     )
 
     const netMonthlyPayout = netInsurancePayout(
@@ -228,6 +231,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Insu
       ins.payoutMode,
       profile.retirementAge,
       ctx.grvGrossMonthlyPension,
+      ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
     )
 
     paidUpScenario = {

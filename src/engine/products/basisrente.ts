@@ -59,6 +59,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Basi
         payoutYear,
         ctx.retirementHealthStatus,
         ctx.grvGrossMonthlyPension,
+        ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
       )
       return {
         afterTaxLumpSum: null,

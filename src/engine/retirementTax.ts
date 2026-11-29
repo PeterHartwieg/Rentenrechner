@@ -61,10 +61,20 @@
  *   Sonderausgaben-Pauschbetrag is not capped because it applies to the
  *   whole zvE, not a specific income source.
  *
+ * KV/PV VORSORGEAUFWENDUNGEN (§10 Abs. 1 Nr. 3 a/b EStG)
+ *   Basic KV and PV contributions the retiree bears are deducted in full from
+ *   the zvE as Sonderausgaben (always deductible, beyond the §10 Abs. 4
+ *   Höchstbetrag). The pipeline does not derive them — callers compute the
+ *   KV/PV first (`calculateRetirementKvPv`, PKV premium net of the §106 SGB VI
+ *   Zuschuss) and pass the annual total as `deductibleKvPvAnnual`. The §10c
+ *   Pauschbetrag covers other Sonderausgaben and is granted in addition.
+ *
  * NOT MODELED
  *   - Kirchensteuer (no implementation; note in LEGAL_REVIEW.md)
  *   - Außerordentliche Einkünfte beyond Fünftelregelung
- *   - KV/PV contribution deductions from zvE (modeled separately in retirementPayout.ts)
+ *   - The 4 % Krankengeld reduction of §10 Abs. 1 Nr. 3 a Satz 4 EStG (retirees have
+ *     no Krankengeld entitlement) and Wahlleistungen inside PKV premiums (the full
+ *     PKV premium is treated as Basisabsicherung, matching the salary Vorsorgepauschale)
  *   - Sparerpauschbetrag for private insurance (callers pass the gain net of allowances
  *     if applicable; typically not used for insurance lump-sum but documented here)
  */
@@ -99,6 +109,7 @@ export function calculateRetirementTax(
     privateInsuranceTaxMode,
     privateInsuranceContributions,
     otherTaxableAnnual,
+    deductibleKvPvAnnual = 0,
     retirementYear,
   } = components
 
@@ -193,6 +204,9 @@ export function calculateRetirementTax(
   // §10c: Sonderausgaben-Pauschbetrag — single filer: 36 EUR.
   const sonderausgaben = sonderausgabenPauschbetrag[filingStatus]
 
+  // §10 Abs. 1 Nr. 3 a/b EStG: basic KV/PV contributions, deductible in full.
+  const vorsorgeaufwendungenKvPv = Math.max(0, deductibleKvPvAnnual)
+
   // -------------------------------------------------------------------------
   // 5. Zu versteuerndes Einkommen (zvE)
   // -------------------------------------------------------------------------
@@ -202,7 +216,8 @@ export function calculateRetirementTax(
     privateInsuranceTaxable +
     otherTaxableAnnual
 
-  const totalDeductions = werbungskostenVersorgung + werbungskostenRenten + sonderausgaben
+  const totalDeductions =
+    werbungskostenVersorgung + werbungskostenRenten + sonderausgaben + vorsorgeaufwendungenKvPv
 
   const zuVersteuerndesEinkommen = Math.max(0, grossPersonalBase - totalDeductions)
 
@@ -241,6 +256,7 @@ export function calculateRetirementTax(
     werbungskostenVersorgung,
     werbungskostenRenten,
     sonderausgaben,
+    vorsorgeaufwendungenKvPv,
     zuVersteuerndesEinkommen,
     einkommensteuer,
     solidaritaetszuschlag,
@@ -255,11 +271,12 @@ export function calculateRetirementTax(
  *
  * Design decisions:
  *
- * KV FREIBETRAG (§226 Abs. 2 SGB V):
- *   The Freibetrag is granted ONCE per month on the AGGREGATE of all Versorgungsbezüge,
- *   not once per source. We sum all Versorgungsbezüge, deduct the single monthly Freibetrag,
- *   then split the KV-relevant base back proportionally to each source's share. This matches
- *   §226 Abs. 2 SGB V, which reads "Versorgungsbezüge" in the aggregate.
+ * KV FREIGRENZE + FREIBETRAG (§226 Abs. 2 SGB V, KVdR only):
+ *   Satz 1: Versorgungsbezüge owe KV only when their AGGREGATE exceeds 1/20 of the monthly
+ *   Bezugsgröße (Freigrenze). Satz 2: the Freibetrag of the same amount is deducted only from
+ *   Betriebsrenten (§229 Abs. 1 Satz 1 Nr. 5 SGB V — the bAV channel), capped at that income.
+ *   Versorgungswerk / Beamtenpension (`otherMonthlyVersorgungsbezuege`, Nr. 1 / Nr. 3) count
+ *   toward the Freigrenze but get no Freibetrag.
  *
  * PV FREIGRENZE (§57 Abs. 1 SGB XI):
  *   The Freigrenze is all-or-nothing on the AGGREGATE of Versorgungsbezüge per month.
@@ -336,21 +353,23 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   // -------------------------------------------------------------------------
   const totalVersorgungsbezuege = Math.max(0, bavMonthlyVersorgungsbezuege) +
     Math.max(0, otherMonthlyVersorgungsbezuege)
-  // KVdR Freibetrag applies only when NOT freiwillig (§226 Abs. 2 SGB V)
-  const kvRelevantVersorgung = isFreiwilligVersichert
-    ? totalVersorgungsbezuege
-    : Math.max(0, totalVersorgungsbezuege - kvFreibetragVersorgungMonthly)
+  // KVdR only (§226 Abs. 2 SGB V): aggregate Freigrenze (Satz 1), then the
+  // Freibetrag on the Betriebsrente alone (Satz 2), capped at that income.
+  const bavVersorgung = Math.max(0, bavMonthlyVersorgungsbezuege)
+  const otherVersorgung = Math.max(0, otherMonthlyVersorgungsbezuege)
+  const aboveKvFreigrenze = totalVersorgungsbezuege > kvFreibetragVersorgungMonthly
+  const bavKvVersorgungBase = isFreiwilligVersichert
+    ? bavVersorgung
+    : aboveKvFreigrenze ? Math.max(0, bavVersorgung - kvFreibetragVersorgungMonthly) : 0
+  const otherKvVersorgungBase = isFreiwilligVersichert || aboveKvFreigrenze ? otherVersorgung : 0
 
-  // Per-source proportional share of the KV-relevant Versorgungsbezüge base
+  // Per-source proportional share of the Versorgungsbezüge (PV split below)
   const versorgungShareBav = totalVersorgungsbezuege > 0
-    ? Math.max(0, bavMonthlyVersorgungsbezuege) / totalVersorgungsbezuege
+    ? bavVersorgung / totalVersorgungsbezuege
     : 0
   const versorgungShareOther = totalVersorgungsbezuege > 0
-    ? Math.max(0, otherMonthlyVersorgungsbezuege) / totalVersorgungsbezuege
+    ? otherVersorgung / totalVersorgungsbezuege
     : 0
-
-  const bavKvVersorgungBase = kvRelevantVersorgung * versorgungShareBav
-  const otherKvVersorgungBase = kvRelevantVersorgung * versorgungShareOther
 
   // -------------------------------------------------------------------------
   // 2. PV on Versorgungsbezüge (§57 Abs. 1 SGB XI, all-or-nothing Freigrenze)

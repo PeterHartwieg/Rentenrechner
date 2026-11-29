@@ -40,6 +40,7 @@ function zeroTaxBreakdown(): RetirementTaxBreakdown {
     werbungskostenVersorgung: 0,
     werbungskostenRenten: 0,
     sonderausgaben: 0,
+    vorsorgeaufwendungenKvPv: 0,
     zuVersteuerndesEinkommen: 0,
     einkommensteuer: 0,
     solidaritaetszuschlag: 0,
