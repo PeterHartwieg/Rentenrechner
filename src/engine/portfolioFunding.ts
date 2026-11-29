@@ -51,7 +51,9 @@ import {
 import {
   applyJointGuenstigerpruefungAcrossRegimes,
   buildNewLawPools,
+  legacyRiesterByRegime,
   reformSwitchYears,
+  switchedRiesterIds,
   riesterResultFromNewLawFunding,
 } from './avdSaverFunding'
 import { calculateRiesterFunding } from './riester'
@@ -624,7 +626,11 @@ export function buildPortfolioFunding(
   const aggregateRiesterContractAnnual = (entries: Record<string, RiesterFundingResult>): number =>
     Object.values(entries).reduce((sum, f) => sum + f.specialExpenseDeductibleAnnual, 0)
   function calculateRiesterYear(yearIndex: number) {
-    const acceptedByInstanceId = calculateActiveRiester(activeRiesterSingletons, yearIndex)
+    const acceptedByInstanceId = legacyRiesterByRegime(
+      activeRiesterSingletons.map(entry => ({ ...entry, instanceId: entry.instance.instanceId })),
+      switchedRiesterIds(newLawPools, yearIndex),
+      entries => calculateActiveRiester(entries, yearIndex),
+    )
     const requestedAnnual = activeRiesterSingletons.reduce((sum, { instance, singleton }) => {
       const funding = acceptedByInstanceId[instance.instanceId]
       return sum + (funding.section10aEligible ? singleton.monthlyOwnContribution * 12 : 0) + funding.totalAllowanceAnnual
@@ -659,7 +665,7 @@ export function buildPortfolioFunding(
   // Joint return with one spouse in each regime: one Günstigerprüfung.
   for (let yearIndex = 0; yearIndex < riesterYears.length; yearIndex++) {
     applyJointGuenstigerpruefungAcrossRegimes(rules, jointTaxableIncome, newLawPools, yearIndex,
-      riesterYears[yearIndex].acceptedByInstanceId)
+      rules.year + yearIndex, riesterYears[yearIndex].acceptedByInstanceId)
   }
   const currentRiesterYear = riesterYears[0]
   const riesterCapAnnual = Object.values(currentRiesterYear.acceptedByInstanceId)[0]?.portfolioDeductionCapAnnual

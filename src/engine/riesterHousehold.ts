@@ -41,6 +41,18 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
       (a.eligibility.directlyEligible ||
         (a.eligibility.indirectSpouseEligible === true && spouseSwitch !== undefined && spouseSwitch <= year))
   }).map(a => a.ownedBy ?? 'self'))
+  // Riester claims in the same year: once its owner has switched, a Riester
+  // contract is funded by the new-law pool, so an indirect claim then needs a
+  // switched direct spouse as well.
+  const riesterClaimantsIn = (year: number) => new Set(entries.filter(r => {
+    const owner = r.ownedBy ?? 'self'
+    const ownSwitch = switchYears[owner]
+    const spouseSwitch = switchYears[owner === 'self' ? 'partner' : 'self']
+    if (r.eligibility.claimsChildAllowance === false) return false
+    if (r.eligibility.directlyEligible) return true
+    if (!r.eligibility.indirectSpouseEligible) return false
+    return ownSwitch === undefined || ownSwitch > year || (spouseSwitch !== undefined && spouseSwitch <= year)
+  }).map(r => r.ownedBy ?? 'self'))
   const hasChildren = (year: number) => childBirthYearsUnder25InYear(scenario.profile.childBirthYears, year).length > 0
   const avdYears = [...new Set([
     Math.max(contributionYear, productStart),
@@ -50,7 +62,7 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
   if (hasChildren(contributionYear) && riesterClaimants.size > 1) {
     issues.push('Riester: Die Kinderzulagen sind beiden Personen zugeordnet. Bitte nur bei der empfangenden Person aktivieren.')
   } else if (avdYears.some(year => hasChildren(year) &&
-    new Set([...riesterClaimants, ...avdClaimantsIn(year)]).size > 1)) {
+    new Set([...riesterClaimantsIn(year), ...avdClaimantsIn(year)]).size > 1)) {
     issues.push('Altersvorsorgedepot: Die Kinderzulagen sind beiden Personen zugeordnet (Riester bzw. Altersvorsorgedepot). Bitte nur bei der empfangenden Person aktivieren.')
   }
   // The direct spouse's claim can rest on an old-law Riester or, from its

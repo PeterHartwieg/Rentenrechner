@@ -553,6 +553,32 @@ function applyHouseholdDeduction(pools: NewLawPool[], input: NewLawPoolInput): v
 }
 
 /**
+ * Riester contracts funded by a new-law pool in entry `i` of the pools'
+ * `yearIndices`. The legacy household pass must not see them in that year,
+ * or their allowances and payments would leak into the old-law spouse's
+ * minimum, deduction cap and refund.
+ */
+export function switchedRiesterIds(pools: readonly NewLawPool[], i: number): Set<string> {
+  return new Set(pools.flatMap(pool => pool.riesterIds.filter(id => pool.years[i][id])))
+}
+
+/**
+ * Run the legacy household pass on the contracts that are still old-law in
+ * the year; switched contracts keep the full pass only as the shape their
+ * new-law overlay is built on.
+ */
+export function legacyRiesterByRegime<T extends { instanceId: string }>(
+  entries: readonly T[],
+  switched: ReadonlySet<string>,
+  calculate: (entries: T[]) => Record<string, RiesterFundingResult>,
+): Record<string, RiesterFundingResult> {
+  const full = calculate([...entries])
+  if (switched.size === 0) return full
+  const legacy = entries.filter(entry => !switched.has(entry.instanceId))
+  return { ...full, ...(legacy.length > 0 ? calculate(legacy) : {}) }
+}
+
+/**
  * Apply `applyJointMixedRegimeGuenstigerpruefung` to entry `i` of the pools'
  * `yearIndices`. `riester` holds that year's Riester rows after switched
  * contracts were replaced by their new-law result. Shared by the funding pass
@@ -563,11 +589,13 @@ export function applyJointGuenstigerpruefungAcrossRegimes(
   jointTaxableIncome: number | undefined,
   pools: readonly NewLawPool[],
   i: number,
+  /** Calendar contribution year of entry `i`. */
+  year: number,
   riester: Record<string, RiesterFundingResult>,
 ): void {
   if (jointTaxableIncome === undefined) return
-  const newLawRiesterIds = new Set(pools.flatMap(pool => pool.riesterIds.filter(id => pool.years[i][id])))
-  const newLaw = pools.flatMap(pool => [
+  const newLawRiesterIds = switchedRiesterIds(pools, i)
+  const newLaw = pools.filter(pool => pool.switchYear <= year).flatMap(pool => [
     ...pool.avdIds.map(id => ({ row: pool.years[i][id], consideredOwnAnnual: pool.consideredOwnAnnual[i][id] ?? 0 })),
     ...pool.riesterIds.filter(id => pool.years[i][id] && riester[id])
       .map(id => ({ row: riester[id], consideredOwnAnnual: pool.consideredOwnAnnual[i][id] ?? 0 })),
@@ -593,8 +621,9 @@ export function applyJointMixedRegimeGuenstigerpruefung(
 ): void {
   if (jointTaxableIncome === undefined) return
   const oldRows = oldLawRiester.filter(row => row.section10aEligible && row.specialExpenseDeductibleAnnual > 0)
-  const newRows = newLaw.filter(entry => entry.consideredOwnAnnual > 0 ||
-    ('specialExpenseBaseAnnual' in entry.row ? entry.row.specialExpenseBaseAnnual : entry.row.specialExpenseDeductibleAnnual) > 0)
+  // A switched spouse with a zero base still takes part: their rows then
+  // receive no refund, and the old-law rows get the refund of the final bases.
+  const newRows = newLaw
   if (oldRows.length === 0 || newRows.length === 0) return
   const baseOf = (row: AltersvorsorgedepotFundingResult | RiesterFundingResult) =>
     'specialExpenseBaseAnnual' in row ? row.specialExpenseBaseAnnual : row.specialExpenseDeductibleAnnual

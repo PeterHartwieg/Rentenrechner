@@ -5,7 +5,9 @@ import { calculateRiesterHouseholdFunding } from './riesterHousehold'
 import {
   applyJointGuenstigerpruefungAcrossRegimes,
   buildNewLawPools,
+  legacyRiesterByRegime,
   riesterResultFromNewLawFunding,
+  switchedRiesterIds,
 } from './avdSaverFunding'
 
 /**
@@ -36,8 +38,6 @@ export function evaluateRiesterTopUp(
         ...raw.eligibility, careerStarterBonusUsed: raw.eligibility.careerStarterBonusUsed || entry.instanceId !== recipient,
       } } }
   })
-  const riester = calculateRiesterHouseholdFunding(entries, context.people, rules,
-    { yearIndex, jointTaxableIncome: context.jointTaxableIncome })
   // Headroom callers skip AVD rows; before any switch year the pools then
   // cannot change a Riester row either.
   const year = rules.year + yearIndex
@@ -55,6 +55,10 @@ export function evaluateRiesterTopUp(
     jointTaxableIncome: context.jointTaxableIncome,
     yearIndices: [yearIndex],
   })
+  // The legacy pass sees only the contracts still under the old law.
+  const riester = legacyRiesterByRegime(entries, switchedRiesterIds(pools, 0),
+    subset => calculateRiesterHouseholdFunding(subset, context.people, rules,
+      { yearIndex, jointTaxableIncome: context.jointTaxableIncome }))
   const avd: Record<string, AltersvorsorgedepotFundingResult> = {}
   for (const pool of pools) {
     if (options.includeAvdFunding !== false) {
@@ -70,7 +74,7 @@ export function evaluateRiesterTopUp(
         pooledOwnAnnual > 0 ? funding.annualOwnContribution / pooledOwnAnnual : 0, riester[instanceId])
     }
   }
-  applyJointGuenstigerpruefungAcrossRegimes(rules, context.jointTaxableIncome, pools, 0, riester)
+  applyJointGuenstigerpruefungAcrossRegimes(rules, context.jointTaxableIncome, pools, 0, year, riester)
   return { riester, avd }
 }
 
@@ -126,11 +130,17 @@ export function riesterTopUpHeadroomAnnual(
   }
   // Below the indirect minimum the feasible interval is disconnected from
   // zero. Start at the qualifying payment instead of bisecting it away.
+  // New law: the minimum applies to the saver's pooled payments, which other
+  // contracts (an AV-Depot) may already meet. Old law: per contract.
+  const existingQualifyingAnnual = newLaw
+    ? (evaluateRiesterTopUp(context, rules, targetId, 0, { includeAvdFunding: false, yearIndex })
+        .riester[targetId].portfolioHouseholdOwnContributionMonthly ?? 0) * 12
+    : target.monthlyOwnContribution * 12
   const indirectMinimum = newLaw
     ? rules.altersvorsorgedepot.minimumOwnContributionAnnual
     : rules.riester.indirectEligibilityMinimumAnnual
   const qualifyingTopUp = target.eligibility.directlyEligible ? 0 : Math.max(0,
-    indirectMinimum - target.monthlyOwnContribution * 12)
+    indirectMinimum - existingQualifyingAnnual)
   let lo = qualifyingTopUp
   let hi = Math.max(capAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual,
     rules.altersvorsorgedepot.specialExpenseOwnContributionCap +

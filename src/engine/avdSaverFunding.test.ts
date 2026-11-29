@@ -20,6 +20,7 @@ import {
 } from './altersvorsorgedepot'
 import { calculateAvdSaverFunding } from './avdSaverFunding'
 import { buildPortfolioFunding } from './portfolioFunding'
+import { evaluateRiesterTopUp, riesterTopUpHeadroomAnnual } from './portfolioRiesterTopUp'
 import { calculateRiesterFunding } from './riester'
 import { riesterHouseholdInputIssues } from './riesterHousehold'
 import { calculateSalaryResult } from './salary'
@@ -591,5 +592,73 @@ describe('audit wave 2b review round 3', () => {
       calculateSalaryPhaseTaxDelta(rules, joint, base, 'married').taxSavingAnnual, allowance)
     expect(avdRow.guenstigerpruefungBenefitAnnual + riesterRow.guenstigerpruefungBenefitAnnual)
       .toBeCloseTo(expected, 8)
+  })
+})
+
+describe('audit wave 2b review round 4', () => {
+  /** Direct spouse in grandfathered Riester; indirect spouse switched by a 2027 AV-Depot. */
+  function mixedRegimeHousehold(childBirthYears: number[] = []) {
+    const ws = makeWorkspace({ ...childless, grossSalaryYear: 75_000, childBirthYears })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 0 }
+    const template = makeWorkspace()
+    const spouseAvd = avd(ws, 'avd-spouse', 30)
+    ws.baseline.assumptions.altersvorsorgedepot = [{
+      ...spouseAvd, ownedBy: 'partner',
+      eligibility: { ...spouseAvd.eligibility, directlyEligible: false, indirectSpouseEligible: true },
+    }]
+    ws.baseline.assumptions.riester = [
+      riester(template, { instanceId: 'riester-direct', monthlyOwnContribution: 150 }),
+      riester(template, {
+        instanceId: 'riester-spouse', ownedBy: 'partner', monthlyOwnContribution: 30,
+        eligibility: { ...riester(template).eligibility, directlyEligible: false, indirectSpouseEligible: true },
+      }),
+    ]
+    return ws
+  }
+
+  it('a zero-base switched spouse leaves the old-law joint refund on its own base (Sol-r3-1)', () => {
+    const ws = mixedRegimeHousehold()
+    const funding = buildPortfolioFunding(ws, rules)
+    const joint = funding.riesterFundingContext!.jointTaxableIncome!
+    const direct = funding.riesterYearlyByInstanceId['riester-direct'][Y2027]
+    expect(funding.riesterYearlyByInstanceId['riester-spouse'][Y2027].specialExpenseDeductibleAnnual).toBe(0)
+    expect(funding.altersvorsorgedepotYearlyByInstanceId['avd-spouse'][Y2027].specialExpenseBaseAnnual).toBe(0)
+    const expected = calculateAllowanceExcessBenefit(calculateSalaryPhaseTaxDelta(
+      rules, joint, direct.specialExpenseDeductibleAnnual, 'married').taxSavingAnnual, direct.totalAllowanceAnnual)
+    // Was 243.65 EUR, computed with the switched spouse still in the legacy pool.
+    expect(direct.guenstigerpruefungBenefitAnnual).toBeCloseTo(expected, 8)
+    // The top-up evaluator reproduces the funding pass.
+    const evaluated = evaluateRiesterTopUp(funding.riesterFundingContext!, rules, 'riester-direct', 0,
+      { yearIndex: Y2027 }).riester['riester-direct']
+    expect(evaluated.guenstigerpruefungBenefitAnnual).toBeCloseTo(direct.guenstigerpruefungBenefitAnnual, 8)
+  })
+
+  it('an ineligible switched Riester claim does not block the household (Sol-r3-2)', () => {
+    const ws = mixedRegimeHousehold([2027])
+    expect(riesterHouseholdInputIssues(ws.baseline)).toEqual([])
+    const funding = buildPortfolioFunding(ws, rules)
+    expect(funding.riesterYearlyByInstanceId['riester-direct'][Y2027].childAllowanceAnnual).toBe(300)
+    expect(funding.riesterYearlyByInstanceId['riester-spouse'][Y2027].childAllowanceAnnual).toBe(0)
+  })
+
+  it('an indirect saver whose AV-Depot meets the minimum keeps small top-up room (Sol-r3-3)', () => {
+    const ws = makeWorkspace({ ...childless, grossSalaryYear: 75_000 })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 0 }
+    const template = makeWorkspace()
+    const spouseAvd = avd(ws, 'avd-spouse', 55)
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-self', 100), {
+      ...spouseAvd, ownedBy: 'partner',
+      eligibility: { ...spouseAvd.eligibility, directlyEligible: false, indirectSpouseEligible: true },
+    }]
+    ws.baseline.assumptions.riester = [riester(template, {
+      instanceId: 'riester-spouse', ownedBy: 'partner', monthlyOwnContribution: 0,
+      eligibility: { ...riester(template).eligibility, directlyEligible: false, indirectSpouseEligible: true },
+    })]
+    const funding = buildPortfolioFunding(ws, rules)
+    const headroom = riesterTopUpHeadroomAnnual(funding.riesterFundingContext!, rules, 'riester-spouse',
+      funding.headroom.riester.capAnnual, Y2027)
+    // Was 0: the search started at the 120 EUR contract minimum.
+    expect(headroom).toBeCloseTo(avdRules.specialExpenseOwnContributionCap +
+      avdRules.indirectSpouseDeductionIncreaseAnnual - 1_200 - 660, 6)
   })
 })
