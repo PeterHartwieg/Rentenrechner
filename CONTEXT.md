@@ -273,6 +273,8 @@ is subtracted once from the total and shown separately in composition and export
 `calculateRetirementKvPv` charges freiwillig members the full §240 SGB V rate
 on the GRV and nets out the §106 Abs. 1/2 SGB VI Zuschuss (half of
 allgemeiner + kassenindividueller Zusatzbeitragssatz on the pension), reported
-as `statutoryPensionKvSubsidyMonthly`. The net KV burden on the GRV therefore
-equals the KVdR half rate in compare and combine mode; PV on the GRV is not
+as `statutoryPensionKvSubsidyMonthly`. Below the BBG the net KV burden on the
+GRV therefore equals the KVdR half rate; above it the BBG caps the
+contribution, not the subsidy (no §106 Abs. 3 ceiling for GKV members), and
+compare and combine mode agree; PV on the GRV is not
 subsidised (§59 SGB XI) and every other income source keeps the full §240 rate.

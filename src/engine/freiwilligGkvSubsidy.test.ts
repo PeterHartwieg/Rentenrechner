@@ -165,3 +165,77 @@ describe('§106 SGB VI subsidy — income above the BBG (Sol-r1-1)', () => {
     expect(kv.statutoryPensionKvSubsidyMonthly).toBeCloseTo(gross * rate / 2, 9)
   })
 })
+
+describe('§106 SGB VI subsidy — GRV above the BBG (Sol-r2-2, Opus-r2-1)', () => {
+  const healthRate = 0.175
+  const careRate = 0.036
+  const bbg = de2026Rules.socialSecurity.healthAndCareCapMonth
+  const base = {
+    bavMonthlyVersorgungsbezuege: 0,
+    otherMonthlyVersorgungsbezuege: 0,
+    freiwilligOtherMonthlyIncome: 0,
+    isFreiwilligVersichert: true,
+    kvFreibetragVersorgungMonthly: 0,
+    pvFreigrenzeVersorgungMonthly: 0,
+    monthlyKvPvBbg: bbg,
+    healthRate,
+    careRate,
+  }
+
+  it('the subsidy uses the full Zahlbetrag, not half the capped contribution', () => {
+    const kv = calculateRetirementKvPv({ ...base, monthlyStatutoryPension: 6_500 })
+    // 6 500 × 17.5 % / 2 = 568.75 (the §106 Abs. 3 ceiling is PKV-only).
+    expect(kv.statutoryPensionKvSubsidyMonthly).toBeCloseTo(568.75, 9)
+    expect(kv.totalKvMonthly).toBeCloseTo(bbg * healthRate - 568.75, 9)
+  })
+
+  it('the GRV KV line stays non-negative; the excess subsidy offsets other income', () => {
+    const kv = calculateRetirementKvPv({ ...base, monthlyStatutoryPension: 3_000, freiwilligOtherMonthlyIncome: 9_000 })
+    expect(kv.statutoryPensionKvMonthly).toBe(0)
+    expect(kv.freiwilligOtherKvMonthly).toBeGreaterThan(0)
+    // Household total is the capped §240 contribution less the full subsidy.
+    expect(kv.totalKvMonthly).toBeCloseTo(bbg * healthRate - 3_000 * healthRate / 2, 9)
+  })
+
+  function highGrvAssumptions(status: HealthStatus) {
+    return {
+      ...defaultAssumptions.statutoryPension,
+      retirementHealthStatus: status,
+      manualMonthlyGross: 6_500,
+      rentenwertGrowthRate: 0,
+      includeGrvReduction: false,
+    }
+  }
+
+  it('compare mode (singleton): freiwillig GRV above the BBG gets the full-Zahlbetrag subsidy', () => {
+    const compare = (status: HealthStatus) => simulateRetirementComparison(
+      defaultProfile,
+      { ...defaultAssumptions, statutoryPension: highGrvAssumptions(status) },
+      de2026Rules,
+    ).statutoryPension
+    const kvdr = compare('kvdr')
+    const freiwillig = compare('freiwillig_gkv')
+    expect(freiwillig.grossMonthlyPension).toBeCloseTo(6_500, 9)
+    const rate = de2026Rules.socialSecurity.healthGeneralRate + defaultProfile.healthAdditionalContributionPct / 100
+    // KVdR pays half the capped contribution; freiwillig pays the full capped
+    // contribution less half the rate on the full Zahlbetrag.
+    expect(kvdr.kvPvMonthly - freiwillig.kvPvMonthly).toBeCloseTo((6_500 - bbg) * rate / 2, 6)
+  })
+
+  it('combine mode agrees with compare mode for a freiwillig GRV above the BBG', () => {
+    const ws = combineWorkspace('freiwillig_gkv')
+    ws.baseline.assumptions.statutoryPension = highGrvAssumptions('freiwillig_gkv')
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const combined = bundle.combinedByScenarioId.basis
+    const compare = simulateRetirementComparison(
+      defaultProfile,
+      { ...defaultAssumptions, statutoryPension: highGrvAssumptions('freiwillig_gkv') },
+      de2026Rules,
+    ).statutoryPension
+    expect(bundle.statutoryPension.grossMonthlyPension).toBeCloseTo(compare.grossMonthlyPension, 9)
+    expect(combined.statutoryPensionMonthlyNet).toBeCloseTo(compare.netMonthlyPension, 9)
+    expect(combined.aggregateKvPv.statutoryPensionKvSubsidyMonthly)
+      .toBeCloseTo(compare.grossMonthlyPension * (de2026Rules.socialSecurity.healthGeneralRate +
+        defaultProfile.healthAdditionalContributionPct / 100) / 2, 9)
+  })
+})

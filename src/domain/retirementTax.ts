@@ -173,12 +173,13 @@ export interface RetirementKvPvBreakdown {
   /**
    * Pensioner's net KV burden on the statutory pension: half rate. KVdR:
    * §249a SGB V employee share. Freiwillig GKV: full §240 SGB V contribution
-   * less the §106 SGB VI subsidy (`statutoryPensionKvSubsidyMonthly`).
+   * less the §106 SGB VI subsidy (`statutoryPensionKvSubsidyMonthly`), floored
+   * at 0; any excess subsidy offsets the other KV lines instead.
    */
   statutoryPensionKvMonthly: number
   /**
-   * §106 Abs. 2 SGB VI DRV health subsidy already netted out of
-   * `statutoryPensionKvMonthly` (freiwillig GKV only; 0 for KVdR, where the
+   * §106 Abs. 2 SGB VI DRV health subsidy (half the rate on the full GRV
+   * Zahlbetrag) already netted out of the KV lines (freiwillig GKV only; 0 for KVdR, where the
    * DRV share is a direct §249a SGB V contribution share, not a Zuschuss).
    */
   statutoryPensionKvSubsidyMonthly: number

@@ -354,6 +354,51 @@ describe('transfer settlement — same-year cycle independent of list order (Sol
   })
 })
 
+describe('transfer settlement — cycle break prefers transfers that feed the cycle (Sol-r2-1)', () => {
+  const ws0 = baseWorkspace()
+  const ev = (source: string, target: string, amountEUR: number): TransferEvent => ({
+    type: 'certified', year: YEAR, sourceInstanceId: source, targetInstanceId: target, amountEUR,
+  })
+  const aToB500 = ev('bav-a', 'bav-b', 500)
+  const aToB1000 = ev('bav-a', 'bav-b', 1_000)
+  const bToA = ev('bav-b', 'bav-a', 1_500)
+  const bToC = ev('bav-b', 'bav-c', 1_000)
+  const a = paidUpBav(ws0, 'bav-a', 1_000, [aToB500, aToB1000, bToA])
+  const b = paidUpBav(ws0, 'bav-b', 1_000, [bToA, bToC, aToB500, aToB1000])
+  const c = paidUpBav(ws0, 'bav-c', 0, [bToC])
+
+  it.each([
+    ['A first', [a, b, c]],
+    ['B first', [b, a, c]],
+  ] as const)('settles all four transfers in full (%s)', (_label, order) => {
+    const ws = withBav(ws0, [...order], { age: 66, retirementAge: 67 })
+    expect(validateWorkspace(ws)).not.toBeNull()
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-b']) {
+      const settledByAmount = r.transferSettlements?.map((s) => [s.requestedEUR, s.settledEUR])
+      expect(settledByAmount).toHaveLength(4)
+      for (const [requested, settledEUR] of settledByAmount ?? []) expect(settledEUR).toBeCloseTo(requested, 9)
+    }
+  })
+
+  it('pure driver: settles the cycle in full under both event orders', () => {
+    const start: Record<string, number> = { 'bav-a': 1_000, 'bav-b': 1_000, 'bav-c': 0 }
+    for (const events of [[aToB500, aToB1000, bToA, bToC], [bToA, bToC, aToB500, aToB1000]]) {
+      const settled = settleTransferEvents({
+        events,
+        rulesYear: YEAR,
+        requestedDebit: (e) => e.amountEUR,
+        capitalAvailableAtYearStart: (id, _year, done) => {
+          let capital = start[id]
+          for (const [e, amount] of done) if (e.targetInstanceId === id) capital += amount
+          return capital
+        },
+      })
+      for (const e of events) expect(settled.get(e)).toBe(e.amountEUR)
+    }
+  })
+})
+
 describe('transfer settlement — ETF source with shared Sparerpauschbetrag (Opus-r1-1)', () => {
   const ws0 = baseWorkspace()
   const event: TransferEvent = {

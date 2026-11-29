@@ -487,7 +487,8 @@ export function requestedSourceDebit(
  * still awaits same-year inbound transfers waits for them (A → B → C chains
  * settle in dependency order). A same-year cycle starts with a source that
  * can fund its pending withdrawals from capital it already holds, then
- * resumes dependency order; not-yet-settled inflows count as absent. That is
+ * resumes dependency order. Otherwise a fundable transfer feeding another
+ * pending source goes first; not-yet-settled inflows count as absent. That is
  * conservative: the later full simulation never has to clamp a settled
  * withdrawal.
  *
@@ -530,8 +531,9 @@ export function settleTransferEvents(params: {
         !remaining.some((other) => other !== event && other.targetInstanceId === event.sourceInstanceId))
       if (index < 0) {
         // Same-year cycle. Start with a source that can fund ALL its pending
-        // withdrawals from capital it already holds, then one that can fund
-        // this event alone; only then fall back to canonical order. Settling
+        // withdrawals from capital it already holds, then a fundable event
+        // that pays into another pending source, then any event its source
+        // can fund alone; only then fall back to canonical order. Settling
         // that source releases its target, so dependency order resumes and
         // the result does not depend on contract list order.
         const pendingFrom = (sourceId: string) => remaining
@@ -546,8 +548,15 @@ export function settleTransferEvents(params: {
           const room = headroomOf(event.sourceInstanceId)
           return room !== undefined && room >= need
         }
+        // An event whose target still owes a pending withdrawal feeds liquidity
+        // back into the cycle; settling a transfer to an exit target first
+        // would spend capital without unlocking anything (Sol-r2-1).
+        const feedsCycle = (event: TransferEvent) => remaining.some((other) =>
+          other !== event && other.sourceInstanceId === event.targetInstanceId)
+        const fundableAlone = (event: TransferEvent) => fundable(event, Math.max(0, requestedDebit(event)))
         index = remaining.findIndex((event) => fundable(event, pendingFrom(event.sourceInstanceId)))
-        if (index < 0) index = remaining.findIndex((event) => fundable(event, Math.max(0, requestedDebit(event))))
+        if (index < 0) index = remaining.findIndex((event) => fundableAlone(event) && feedsCycle(event))
+        if (index < 0) index = remaining.findIndex(fundableAlone)
         if (index < 0) index = 0
       }
       const [event] = remaining.splice(index, 1)
