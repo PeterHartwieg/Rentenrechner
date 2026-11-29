@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "12666b24e5a3c97b9ca9c8af99f104037bb59ab0",
-  "baseShaCapturedAt": "2026-11-29T11:35:39.702Z",
+  "baseSha": "458c54ebd7109a9cdc15817aad0ba984ce44d46e",
+  "baseShaCapturedAt": "2026-11-29T15:15:49.045Z",
   "engineSources": {
-    "digestSha": "c03494c1015ce379",
+    "digestSha": "eb40189ba9111b65",
     "dirty": false,
     "paths": []
   },
@@ -12,9 +12,9 @@
       "ruleSetId": "de2026",
       "ruleYear": 2026,
       "revision": 4,
-      "contentFingerprint": "7f2c80b5beaf59e8"
+      "contentFingerprint": "22b8c65383ab2784"
     },
-    "snapshotSha": "8bb182aa527f0ad1",
+    "snapshotSha": "4e449fac5f45e49e",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -456,6 +456,8 @@
         "transferCostNewProviderEUR": 150,
         "selfEmployedEligibilityAgeLimit": 67,
         "maxSubsidisedNewContracts": 2,
+        "maxAllowanceRecipientContracts": 2,
+        "indirectSpouseDeductionIncreaseAnnual": 120,
         "guaranteeLevelPartial": 0.8,
         "guaranteeLevelFull": 1,
         "maxRiskClass": 5,
@@ -825,5 +827,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"merge main (#488 de2026 revision 4 careCapYear/careCapMonth) into #484 (freiwillig-GKV §106 SGB VI subsidy, legalConstants retirementGkv.freiwilligPensionKvSubsidyShare): combined rules identity recaptured; all compare/combine stage values unchanged versus both parents' baselines\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: bef0f1bb9d90420c. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"merge main (AVD review round 2: indirectSpouseDeductionIncreaseAnnual, AVD saver funding) into #484 (freiwillig-GKV §106 SGB VI subsidy): combined rules identity recaptured; combine-health-statuses stages combine main's AVD/Riester funding changes with this branch's freiwillig-GKV subsidy\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
