@@ -137,6 +137,7 @@ describe('calculateRetirementKvPvApi', () => {
     // Not freiwillig versichert -> freiwillig other should be 0
     expect(d.freiwilligOtherKvMonthly).toBe(0)
     expect(d.freiwilligOtherPvMonthly).toBe(0)
+    expect(d.statutoryPensionKvSubsidyMonthly).toBe(0)
   })
 
   it('returns INVALID_INPUT when context is undefined', () => {

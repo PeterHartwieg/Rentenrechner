@@ -274,9 +274,10 @@ export function calculateRetirementTax(
  *   DRV pays a Zuschuss of half of (allgemeiner + kassenindividueller Zusatzbeitragssatz) ×
  *   Zahlbetrag (§106 Abs. 1/2 SGB VI). The net burden on the pension is therefore the same half
  *   rate; the subsidy is reported separately as `statutoryPensionKvSubsidyMonthly`. Above the
- *   BBG the subsidy follows the same proportional apportionment as the contribution (documented
- *   simplification; §238a SGB V would assess the pension first). Other income stays at the full
- *   §240 rate.
+ *   BBG the capped §240 contribution is apportioned proportionally across sources, but the
+ *   subsidy stays based on the unscaled Zahlbetrag der Rente (§106 Abs. 2 SGB VI) and is
+ *   subtracted once from the GRV line (never above half the household KV contribution,
+ *   mirroring the §106 Abs. 3 SGB VI ceiling). Other income stays at the full §240 rate.
  *
  * STATUTORY PENSION PV:
  *   The Versorgungsträger (DRV) does not pay an employer share of PV. The pensioner pays
@@ -463,10 +464,24 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   // -------------------------------------------------------------------------
   const bavKvMonthly = bavKvVersorgungBase * kvScale * healthRate
   const otherVersorgungsbezuegeKvMonthly = otherKvVersorgungBase * kvScale * healthRate
-  const statutoryPensionKvMonthly = statutoryPensionKvBase * kvScale * statutoryPensionKvHalfRate
-  const statutoryPensionKvSubsidyMonthly =
-    statutoryPensionKvBase * kvScale * healthRate * freiwilligSubsidyShare
+  // Freiwillig: the §240 contribution apportioned to the GRV is charged at the
+  // full rate, then the §106 Abs. 2 SGB VI Zuschuss is subtracted once. The
+  // Zuschuss depends on the Zahlbetrag der Rente alone, so other income pushing
+  // the household above the BBG must not shrink it. Mirroring the §106 Abs. 3
+  // SGB VI half-premium ceiling, it never exceeds half the household's actual
+  // KV contribution. Only when the aggregate base exceeds twice the BBG can the GRV line
+  // turn negative: the Zuschuss then also offsets KV apportioned to other income.
+  const statutoryPensionKvGrossMonthly = isFreiwilligVersichert
+    ? statutoryPensionKvBase * kvScale * healthRate
+    : statutoryPensionKvBase * kvScale * statutoryPensionKvHalfRate
   const freiwilligOtherKvMonthly = freiwilligBase * kvScale * healthRate
+  const grossKvMonthly =
+    bavKvMonthly + otherVersorgungsbezuegeKvMonthly + statutoryPensionKvGrossMonthly + freiwilligOtherKvMonthly
+  const statutoryPensionKvSubsidyMonthly = Math.min(
+    statutoryPensionKvBase * healthRate * freiwilligSubsidyShare,
+    grossKvMonthly * freiwilligSubsidyShare,
+  )
+  const statutoryPensionKvMonthly = statutoryPensionKvGrossMonthly - statutoryPensionKvSubsidyMonthly
 
   const bavPvMonthly = bavPvVersorgungBase * pvScale * careRate
   const otherVersorgungsbezuegePvMonthly = otherPvVersorgungBase * pvScale * careRate
