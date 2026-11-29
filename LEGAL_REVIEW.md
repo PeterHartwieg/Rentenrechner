@@ -243,7 +243,7 @@ The current `calculatePkv257Subsidy` caps the employer subsidy at half the actua
 
 ### §106 SGB VI Health-Insurance Subsidy for Freiwillig Versicherte
 
-For freiwillig Versicherte receiving a statutory GRV pension, the Deutsche Rentenversicherung pays a Beitragszuschuss (§106 SGB VI) toward the health-insurance contribution. This subsidy is not modeled; the calculator computes the full health-insurance share for freiwillig Versicherte without the offset. Impact is limited since the default profile uses KVdR.
+For freiwillig Versicherte receiving a statutory GRV pension, the Deutsche Rentenversicherung pays a Zuschuss (§106 Abs. 1/2 SGB VI) of half the amount that results from applying the allgemeiner Beitragssatz plus the kassenindividueller Zusatzbeitragssatz to the Zahlbetrag der Rente. Modeled since #484 (audit 2026-11-29, Codex H10 / Claude H4) in `calculateRetirementKvPv`: the full §240 SGB V rate is owed on the GRV, the subsidy (`statutoryPensionKvSubsidyMonthly`, share in `legalConstants.retirementGkv`) is netted out, so the net KV burden on the GRV equals the KVdR half rate in compare and combine mode. PV on the GRV stays unsubsidised (§59 Abs. 1 and 4 SGB XI); other income keeps the full §240 rate. Simplifications: the subsidy is assumed to be applied for (it is paid auf Antrag), and above the KV/PV BBG it follows the same proportional apportionment as the contribution (§238a SGB V would assess the pension first). Sources: https://www.gesetze-im-internet.de/sgb_6/__106.html, https://www.gesetze-im-internet.de/sgb_11/__59.html (fetched 2026-11-29).
 
 ## Review Checklist For Future Rule Years
 

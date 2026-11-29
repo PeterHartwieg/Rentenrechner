@@ -1,0 +1,111 @@
+/**
+ * §106 Abs. 1/2 SGB VI DRV health subsidy for freiwillig GKV-versicherte
+ * pensioners (audit 2026-11-29, Codex H10 / Claude H4, #484).
+ *
+ * Invariant: statutory-pension KV/PV routing must not diverge between compare
+ * and combine mode. A freiwillig member owes the full §240 SGB V rate on the
+ * GRV but receives a Zuschuss of half, so the net KV burden on the GRV equals
+ * the KVdR half rate. PV on the GRV is not subsidised (§59 Abs. 1 and 4
+ * SGB XI); other income keeps the full §240 rate.
+ */
+
+import { describe, expect, it } from 'vitest'
+import { de2026Rules } from '../rules/de2026'
+import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
+import { migrateV1ToV2 } from '../storage'
+import { runCombineSimulation } from '../app/useCombineSimulation'
+import { simulateRetirementComparison } from './simulate'
+import { retirementContributionRates, type RetirementHealthStatus } from './retirementPayout'
+import type { Workspace } from '../domain/workspace'
+
+type HealthStatus = Exclude<RetirementHealthStatus, 'pkv'>
+
+function compareFor(status: HealthStatus) {
+  return simulateRetirementComparison(
+    defaultProfile,
+    {
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, retirementHealthStatus: status },
+    },
+    de2026Rules,
+  )
+}
+
+function combineWorkspace(status: HealthStatus, keepContracts = false): Workspace {
+  const ws = migrateV1ToV2(
+    defaultProfile as unknown as Record<string, unknown>,
+    defaultAssumptions as unknown as Record<string, unknown>,
+  )
+  const a = ws.baseline.assumptions
+  a.statutoryPension = { ...a.statutoryPension, retirementHealthStatus: status }
+  if (!keepContracts) {
+    a.bav = []
+    a.etf = []
+    a.insurance = []
+    a.basisrente = []
+    a.altersvorsorgedepot = []
+    a.riester = []
+  }
+  return ws
+}
+
+function combinedBasis(status: HealthStatus, keepContracts = false) {
+  const bundle = runCombineSimulation(combineWorkspace(status, keepContracts), de2026Rules)
+  return { bundle, combined: bundle.combinedByScenarioId.basis }
+}
+
+describe('§106 SGB VI subsidy — compare mode (singleton path)', () => {
+  it('GRV net is identical for KVdR and freiwillig GKV', () => {
+    const kvdr = compareFor('kvdr').statutoryPension
+    const freiwillig = compareFor('freiwillig_gkv').statutoryPension
+    expect(freiwillig.grossMonthlyPension).toBeGreaterThan(0)
+    expect(freiwillig.netMonthlyPension).toBeCloseTo(kvdr.netMonthlyPension, 9)
+    expect(freiwillig.kvPvMonthly).toBeCloseTo(kvdr.kvPvMonthly, 9)
+  })
+})
+
+describe('§106 SGB VI subsidy — combine mode', () => {
+  it('freiwillig GKV no longer loses ~205 EUR/month of GRV net versus KVdR (audit reproduction)', () => {
+    const kvdr = combinedBasis('kvdr').combined
+    const freiwillig = combinedBasis('freiwillig_gkv').combined
+    expect(freiwillig.statutoryPensionMonthlyNet).toBeCloseTo(kvdr.statutoryPensionMonthlyNet, 9)
+  })
+
+  it('combine GRV net equals compare GRV net for freiwillig GKV', () => {
+    const { bundle, combined } = combinedBasis('freiwillig_gkv')
+    const compare = compareFor('freiwillig_gkv').statutoryPension
+    expect(bundle.statutoryPension.grossMonthlyPension).toBeCloseTo(compare.grossMonthlyPension, 9)
+    expect(combined.statutoryPensionMonthlyNet).toBeCloseTo(compare.netMonthlyPension, 9)
+  })
+
+  it('reports the subsidy as a separate cash flow: half of the full-rate GRV contribution', () => {
+    const { bundle, combined } = combinedBasis('freiwillig_gkv')
+    const gross = bundle.statutoryPension.grossMonthlyPension
+    const additional = defaultProfile.healthAdditionalContributionPct / 100
+    const healthRate = de2026Rules.socialSecurity.healthGeneralRate + additional
+    // Below the BBG: full rate 17.5 % gross, half of it subsidised.
+    expect(combined.aggregateKvPv.statutoryPensionKvSubsidyMonthly).toBeCloseTo(gross * healthRate / 2, 9)
+    expect(combined.aggregateKvPv.statutoryPensionKvMonthly).toBeCloseTo(gross * healthRate / 2, 9)
+    const kvdr = combinedBasis('kvdr').combined
+    expect(kvdr.aggregateKvPv.statutoryPensionKvSubsidyMonthly).toBe(0)
+    // PV on the GRV is borne by the pensioner alone in both statuses.
+    expect(combined.aggregateKvPv.statutoryPensionPvMonthly)
+      .toBeCloseTo(kvdr.aggregateKvPv.statutoryPensionPvMonthly, 9)
+  })
+
+  it('other income keeps the full §240 SGB V rate (no subsidy on contract payouts)', () => {
+    const { combined } = combinedBasis('freiwillig_gkv', true)
+    const additional = defaultProfile.healthAdditionalContributionPct / 100
+    const healthRate = de2026Rules.socialSecurity.healthGeneralRate + additional
+    const kv = combined.aggregateKvPv
+    // Freiwillig: KV and PV share one assessment base and one BBG scale, so a
+    // line's KV/PV ratio reveals its KV rate relative to the care rate.
+    expect(kv.bavKvMonthly).toBeGreaterThan(0)
+    const retirementYear = de2026Rules.year + (defaultProfile.retirementAge - defaultProfile.age)
+    const { careRate } = retirementContributionRates(defaultProfile, de2026Rules, retirementYear)
+    expect(kv.bavKvMonthly / kv.bavPvMonthly).toBeCloseTo(healthRate / careRate, 9)
+    // The GRV line alone carries the half rate after the §106 subsidy.
+    expect(kv.statutoryPensionKvMonthly / kv.statutoryPensionPvMonthly)
+      .toBeCloseTo((healthRate / 2) / careRate, 9)
+  })
+})

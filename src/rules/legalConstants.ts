@@ -182,6 +182,16 @@ export const legalConstants = {
     /** §106(3) SGB VI: half the rate and at most half the actual KV premium. */
     subsidyShare: 0.5,
   },
+  retirementGkv: {
+    /**
+     * §106 Abs. 1/2 SGB VI: freiwillig GKV-versicherte Rentenbezieher receive a
+     * Zuschuss of half the amount that results from applying the allgemeiner
+     * Beitragssatz plus the kassenindividueller Zusatzbeitragssatz to the
+     * Zahlbetrag der Rente. No subsidy on PV (§59 Abs. 1 and 4 SGB XI).
+     * Source: https://www.gesetze-im-internet.de/sgb_6/__106.html
+     */
+    freiwilligPensionKvSubsidyShare: 0.5,
+  },
   insurance: {
     /** Boundary year for old-contract tax-free treatment per §52 Abs. 28 EStG a.F. */
     pre2005YearBoundary: 2005,
