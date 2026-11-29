@@ -20,7 +20,7 @@
  * Pure: no DOM, no I/O.
  */
 
-import type { GermanRules } from '../domain'
+import type { GermanRules, TransferSettlementSummary } from '../domain'
 import type { Workspace, WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type {
   AltersvorsorgedepotInstance,
@@ -120,6 +120,8 @@ export function collectTransferEvents(
 ): {
   outboundBy: Map<string, TransferEvent[]>
   inboundBy: Map<string, TransferEvent[]>
+  /** The canonical occurrence list both bucket maps are built from. */
+  events: TransferEvent[]
 } {
   const outboundBy = new Map<string, TransferEvent[]>()
   const inboundBy = new Map<string, TransferEvent[]>()
@@ -155,39 +157,48 @@ export function collectTransferEvents(
     const incoming = inboundBy.get(event.targetInstanceId) ?? []
     incoming.push(event); inboundBy.set(event.targetInstanceId, incoming)
   }
-  return { outboundBy, inboundBy }
+  return { outboundBy, inboundBy, events: canonical }
 }
 
 /** Current-year surrender ledger: basis follows the disposed contract fraction.
  * Future-dated insurance surrender is explicitly unavailable at result readiness:
  * no alternate return projection is invented here to value the future source.
  */
-function insuranceSurrenderPlan(source: InsuranceInstance, workspace: Workspace, rules: GermanRules, supplied: TransferEvent[]) {
+function insuranceSurrenderPlan(
+  source: InsuranceInstance,
+  workspace: Workspace,
+  rules: GermanRules,
+  supplied: TransferEvent[],
+  settled?: TransferSettlementMap,
+) {
   const collected = collectTransferEvents(workspace.baseline.assumptions).outboundBy.get(source.instanceId) ?? []
   // Direct policy callers may supply events before attaching them to a workspace.
   const sourceEvents = collected.length ? collected : supplied.filter((event) => event.sourceInstanceId === source.instanceId)
   const events = sourceEvents
+    .filter((event) => !settled || settled.has(event))
     .map((event, index) => ({ event, index })).sort((a, b) => a.event.year - b.event.year || a.index - b.index)
   const plan: { event: TransferEvent; proceeds: number; tax: number }[] = []
   let capital = source.currentValueEUR ?? 0
   let basis = source.historicalCostBasisEUR ?? 0
   for (const { event } of events) {
+    const settledGross = settled?.get(event)
     if (event.year > rules.year) {
       // Retain the legacy raw estimate only as an incomplete placeholder.
       // Readiness blocks publication; this is not a forecast-valued basis.
-      const proceeds = event.type === 'surrender_reinvest' ? event.amountEUR * (1 - event.surrenderHaircutPct) : event.amountEUR
+      const gross = settledGross ?? event.amountEUR
+      const proceeds = event.type === 'surrender_reinvest' ? gross * (1 - event.surrenderHaircutPct) : gross
       const tax = event.type === 'surrender_reinvest' ? computeSurrenderTax(source, proceeds, workspace, rules, event.year) : 0
       plan.push({ event, proceeds, tax })
       continue
     }
-    const disposed = Math.min(capital, event.amountEUR)
-    const allocatedBasis = capital > 0 ? basis * disposed / capital : 0
+    const disposed = settledGross ?? Math.min(capital, event.amountEUR)
+    const allocatedBasis = capital > 0 ? basis * Math.min(1, disposed / capital) : 0
     const proceeds = event.type === 'surrender_reinvest' ? disposed * (1 - event.surrenderHaircutPct) : disposed
     const tax = event.type === 'surrender_reinvest'
       ? computeSurrenderTax(source, proceeds, workspace, rules, event.year, allocatedBasis) : 0
     plan.push({ event, proceeds, tax })
     basis -= allocatedBasis
-    capital -= disposed
+    capital = Math.max(0, capital - disposed)
   }
   return plan
 }
@@ -333,9 +344,15 @@ export function buildInstanceCapitalPolicy(
   instance: AnyInstance,
   workspace: Workspace,
   rules: GermanRules,
-  outbound: TransferEvent[],
-  inbound: TransferEvent[],
+  outboundAll: TransferEvent[],
+  inboundAll: TransferEvent[],
+  settled?: TransferSettlementMap,
 ): InstanceCapitalPolicy | undefined {
+  // With a settlement map, only settled events move capital, and they move the
+  // settled gross on BOTH sides. Without one (direct callers, legacy tests) the
+  // requested amounts are used as-is.
+  const outbound = settled ? outboundAll.filter((ev) => settled.has(ev)) : outboundAll
+  const inbound = settled ? inboundAll.filter((ev) => settled.has(ev)) : inboundAll
   const hasCurrentValue =
     instance.currentValueEUR !== undefined && instance.currentValueEUR > 0
   if (!hasCurrentValue && outbound.length === 0 && inbound.length === 0) return undefined
@@ -363,7 +380,12 @@ export function buildInstanceCapitalPolicy(
   // Outbound: this instance is the source of every event in `outbound`.
   for (const ev of outbound) {
     const contractYear = eventCalendarYearToContractYear(ev.year, rules.year)
-    if (ev.type === 'certified') {
+    const settledGross = settled?.get(ev)
+    if (settledGross !== undefined) {
+      // Settled against this scenario's available capital: the source loses
+      // exactly what the target is credited (before target-side tax/haircut).
+      capitalWithdrawals.push({ year: contractYear, amount: settledGross })
+    } else if (ev.type === 'certified') {
       // Source loses gross amountEUR — tax-neutral on source side.
       capitalWithdrawals.push({ year: contractYear, amount: ev.amountEUR })
     } else {
@@ -377,7 +399,7 @@ export function buildInstanceCapitalPolicy(
           `Accumulation will clamp the withdrawal to actual capital at event year.`,
         )
       }
-      capitalWithdrawals.push({ year: contractYear, amount: slot === 'insurance' ? ev.amountEUR : ev.amountEUR * (1 - ev.surrenderHaircutPct) })
+      capitalWithdrawals.push({ year: contractYear, amount: requestedSourceDebit(ev, slot) })
     }
   }
 
@@ -385,19 +407,22 @@ export function buildInstanceCapitalPolicy(
   // Inbound: this instance is the target.
   for (const ev of inbound) {
     const contractYear = eventCalendarYearToContractYear(ev.year, rules.year)
+    const settledGross = settled?.get(ev)
     if (ev.type === 'certified') {
       // Tax-neutral; cost basis on target unchanged.
-      capitalInjections.push({ year: contractYear, amount: ev.amountEUR })
+      capitalInjections.push({ year: contractYear, amount: settledGross ?? ev.amountEUR })
     } else {
       // surrender_reinvest: target receives after-tax + post-haircut proceeds.
       // Need the source instance to compute surrender tax.
       const sourceInst = findInstanceById(workspace, ev.sourceInstanceId)
       if (!sourceInst) continue // Will fail validation; guard.
-      let proceeds = ev.amountEUR * (1 - ev.surrenderHaircutPct)
+      // Non-insurance sources debit the post-haircut amount (see
+      // `requestedSourceDebit`), so the settled debit IS the cash proceeds.
+      let proceeds = settledGross ?? ev.amountEUR * (1 - ev.surrenderHaircutPct)
       let surrenderTax: number
       if (detectProductSlot(sourceInst) === 'insurance') {
         if (!insurancePlans.has(sourceInst.instanceId)) {
-          insurancePlans.set(sourceInst.instanceId, insuranceSurrenderPlan(sourceInst as InsuranceInstance, workspace, rules, inbound))
+          insurancePlans.set(sourceInst.instanceId, insuranceSurrenderPlan(sourceInst as InsuranceInstance, workspace, rules, inbound, settled))
         }
         const plan = insurancePlans.get(sourceInst.instanceId)!
         const index = plan.findIndex((entry) => sameTransfer(entry.event, ev))
@@ -427,4 +452,98 @@ export function buildInstanceCapitalPolicy(
     return undefined
   }
   return policy
+}
+
+// ---------------------------------------------------------------------------
+// Transfer settlement — one settled gross per event and scenario
+// ---------------------------------------------------------------------------
+
+/**
+ * Settled gross per canonical event object (identity from
+ * `collectTransferEvents().events`). The source is debited and the target is
+ * credited from this one number, so a transfer can never move more capital
+ * than the source holds in that scenario.
+ */
+export type TransferSettlementMap = ReadonlyMap<TransferEvent, number>
+
+/**
+ * Gross a transfer event asks its source to give up. Insurance surrender
+ * disposes gross contract capital (the haircut only reduces cash proceeds);
+ * other surrender sources keep their existing post-haircut withdrawal model.
+ */
+export function requestedSourceDebit(
+  event: TransferEvent,
+  sourceSlot: ReturnType<typeof detectProductSlot>,
+): number {
+  if (event.type === 'certified' || sourceSlot === 'insurance') return event.amountEUR
+  return event.amountEUR * (1 - event.surrenderHaircutPct)
+}
+
+/**
+ * Settle every transfer event once against the capital its source actually
+ * holds at the start of the event's contract year.
+ *
+ * Events are processed by contract year. Within a year, an event whose source
+ * still awaits same-year inbound transfers waits for them (A → B → C chains
+ * settle in dependency order); a same-year cycle falls back to canonical
+ * order and treats not-yet-settled inflows as absent. That is conservative:
+ * the later full simulation never has to clamp a settled withdrawal.
+ *
+ * `capitalAvailableAtYearStart(sourceId, contractYear, settled)` returns the
+ * source's capital at the start of `contractYear` after the given settled
+ * transfers and before any withdrawal of that year, or `undefined` when the
+ * year lies beyond the simulated horizon. Such an event stays unsettled and
+ * is a no-op on both sides.
+ */
+export function settleTransferEvents(params: {
+  events: readonly TransferEvent[]
+  rulesYear: number
+  requestedDebit: (event: TransferEvent) => number
+  capitalAvailableAtYearStart: (
+    sourceInstanceId: string,
+    contractYear: number,
+    settled: TransferSettlementMap,
+  ) => number | undefined
+}): Map<TransferEvent, number> {
+  const { events, rulesYear, requestedDebit, capitalAvailableAtYearStart } = params
+  const settled = new Map<TransferEvent, number>()
+  const yearOf = (event: TransferEvent) => eventCalendarYearToContractYear(event.year, rulesYear)
+  const years = [...new Set(events.map(yearOf))].sort((a, b) => a - b)
+  for (const year of years) {
+    const remaining = events.filter((event) => yearOf(event) === year)
+    while (remaining.length > 0) {
+      const readyIndex = remaining.findIndex((event) =>
+        !remaining.some((other) => other !== event && other.targetInstanceId === event.sourceInstanceId))
+      const [event] = remaining.splice(readyIndex >= 0 ? readyIndex : 0, 1)
+      const available = capitalAvailableAtYearStart(event.sourceInstanceId, year, settled)
+      if (available === undefined) continue
+      let alreadyDebited = 0
+      for (const [other, amount] of settled) {
+        if (other.sourceInstanceId === event.sourceInstanceId && yearOf(other) === year) alreadyDebited += amount
+      }
+      const requested = Math.max(0, requestedDebit(event))
+      settled.set(event, Math.max(0, Math.min(requested, available - alreadyDebited)))
+    }
+  }
+  return settled
+}
+
+/** Settlement summaries for every settled event touching `instanceId`. */
+export function transferSettlementsFor(
+  instanceId: string,
+  events: readonly TransferEvent[],
+  settled: TransferSettlementMap,
+  requestedDebit: (event: TransferEvent) => number,
+): TransferSettlementSummary[] {
+  return events
+    .filter((event) => settled.has(event) &&
+      (event.sourceInstanceId === instanceId || event.targetInstanceId === instanceId))
+    .map((event) => ({
+      type: event.type,
+      year: event.year,
+      sourceInstanceId: event.sourceInstanceId,
+      targetInstanceId: event.targetInstanceId,
+      requestedEUR: Math.max(0, requestedDebit(event)),
+      settledEUR: settled.get(event) ?? 0,
+    }))
 }

@@ -29,16 +29,22 @@ import type {
   ReturnScenario,
 } from '../domain'
 import type { PortfolioFunding, Workspace } from '../domain/workspace'
-import type { EtfInstance } from '../domain/instances'
+import type { EtfInstance, TransferEvent } from '../domain/instances'
 import {
   buildContext,
   buildEtfCalculationContext,
   type BuildContextOverrides,
   type EtfCalculationContext,
+  type InstanceCapitalPolicy,
 } from './simulationContext'
 import {
   buildInstanceCapitalPolicy,
   collectTransferEvents,
+  findInstanceById,
+  requestedSourceDebit,
+  settleTransferEvents,
+  transferSettlementsFor,
+  type TransferSettlementMap,
 } from './portfolioTransfer'
 import { simulate as simulateBav } from './products/bav'
 import { simulateEtf } from './products/etf'
@@ -132,9 +138,37 @@ export function simulatePortfolio(
     })
 
   // Collect all transfer events once so per-instance lookup is O(1).
-  const { outboundBy, inboundBy } = collectTransferEvents(wsa)
+  const { outboundBy, inboundBy, events: transferEvents } = collectTransferEvents(wsa)
+  const capitalPolicyFor = (
+    inst: AnyInstance,
+    settled: TransferSettlementMap,
+  ): InstanceCapitalPolicy | undefined =>
+    buildInstanceCapitalPolicy(
+      inst,
+      workspace,
+      rules,
+      outboundBy.get(inst.instanceId) ?? [],
+      inboundBy.get(inst.instanceId) ?? [],
+      settled,
+    )
+  const requestedDebit = (event: TransferEvent): number => {
+    const source = findInstanceById(workspace, event.sourceInstanceId)
+    return source ? requestedSourceDebit(event, detectProductSlot(source)) : 0
+  }
 
-  const runFor = <T extends AnyInstance>(
+  /**
+   * Untagged per-instance simulator for one scenario and one capital policy.
+   * Contexts are built once per instance; only the capital policy varies, so
+   * transfer settlement can re-run a source cheaply.
+   */
+  type InstanceSimulator = (
+    scenario: ReturnScenario,
+    policy: InstanceCapitalPolicy | undefined,
+  ) => ProductResult
+  const simulators = new Map<string, InstanceSimulator>()
+  const simulatedInstances: AnyInstance[] = []
+
+  const registerFor = <T extends AnyInstance>(
     instances: readonly T[],
     productSimulate: (ctx: ReturnType<typeof buildContext>, scenario: ReturnScenario) => ProductResult,
     fundingOverrideFor: (instance: T) => BuildContextOverrides,
@@ -149,28 +183,11 @@ export function simulatePortfolio(
       const projected = inst.status === 'paid_up'
         ? applyPaidUpOverridesToProjection(projectedRaw, detectProductSlot(inst))
         : projectedRaw
-      const baseOverrides = fundingOverrideFor(inst)
-      const outbound = outboundBy.get(inst.instanceId) ?? []
-      const inbound = inboundBy.get(inst.instanceId) ?? []
-      const instanceCapitalPolicy = buildInstanceCapitalPolicy(inst, workspace, rules, outbound, inbound)
-      const overrides: BuildContextOverrides = instanceCapitalPolicy
-        ? { ...baseOverrides, instanceCapitalPolicy }
-        : baseOverrides
-      const ctx = buildContext(profile, projected, rules, overrides)
-      const results: ProductResult[] = []
-      // Map the slot name to the ProductId used in evidenceMap keying.
-      const slotName = detectProductSlot(inst)
-      const inputConfidence = confidenceForResult(
-        { productId: slotToProductId(slotName) },
-        inst.evidenceMap ?? {},
-      )
-      for (const scenario of projected.returnScenarios) {
-        const r = productSimulate(ctx, scenarioForInstance(scenario, inst))
-        // Tag with instanceId after the simulator returns so the simulator code
-        // stays untouched. Attach inputConfidence from the instance's evidenceMap.
-        results.push({ ...r, instanceId: inst.instanceId, inputConfidence })
-      }
-      perInstance[inst.instanceId] = results
+      // The capital policy is the only per-scenario input; it is attached below.
+      const ctx = buildContext(profile, projected, rules, fundingOverrideFor(inst))
+      simulators.set(inst.instanceId, (scenario, instanceCapitalPolicy) =>
+        productSimulate({ ...ctx, instanceCapitalPolicy }, scenarioForInstance(scenario, inst)))
+      simulatedInstances.push(inst)
     }
   }
 
@@ -190,11 +207,10 @@ export function simulatePortfolio(
     * (workspace.baseline.partner !== undefined ? 2 : 1)
   const buildEtfInstanceContext = (
     inst: EtfInstance,
+    instanceCapitalPolicy: InstanceCapitalPolicy | undefined,
     saverAllowanceOverride?: (yearIndex: number) => number,
-  ): EtfCalculationContext => {
-    const outbound = outboundBy.get(inst.instanceId) ?? []
-    const inbound = inboundBy.get(inst.instanceId) ?? []
-    return buildEtfCalculationContext({
+  ): EtfCalculationContext =>
+    buildEtfCalculationContext({
       profile,
       rules,
       assumptions: {
@@ -207,54 +223,130 @@ export function simulatePortfolio(
       // undefined and the ETF fell back to `bavFunding.monthlyNetCost` of the
       // neutralised bAV projection, which is 0.
       monthlyUserCost: inst.status === 'paid_up' ? 0 : inst.monthlyContribution ?? 0,
-      instanceCapitalPolicy: buildInstanceCapitalPolicy(inst, workspace, rules, outbound, inbound),
+      instanceCapitalPolicy,
       saverAllowanceOverride: saverAllowanceOverride ?? (() => fullEtfAllowance),
     })
+
+  registerFor(wsa.bav, simulateBav, (inst) => ({
+    bavFundingOverride: portfolioFunding.bavByInstanceId[inst.instanceId],
+  }))
+  for (const inst of wsa.etf) {
+    if (inst.status === 'surrendered' || inst.status === 'offered') continue
+    simulators.set(inst.instanceId, (scenario, policy) =>
+      simulateEtf(buildEtfInstanceContext(inst, policy), scenarioForInstance(scenario, inst)))
+    simulatedInstances.push(inst)
   }
+  // Combine-mode honors per-instance insurance `monthlyContribution` via the
+  // override. Compare-mode falls back to `bavFunding.monthlyNetCost` — see
+  // insurance simulator and CLAUDE.md.
+  registerFor(wsa.insurance, simulateInsurance, (inst) => ({
+    insuranceMonthlyUserCostOverride: inst.status === 'paid_up' ? 0 : inst.monthlyContribution,
+  }))
+  registerFor(wsa.basisrente, simulateBasisrente, (inst) => withBavFundingAnchor({
+    basisrenteFundingOverride: portfolioFunding.basisrenteByInstanceId[inst.instanceId],
+  }))
+  registerFor(wsa.altersvorsorgedepot, simulateAvd, (inst) => withBavFundingAnchor({
+    altersvorsorgedepotFundingOverride: portfolioFunding.altersvorsorgedepotByInstanceId[inst.instanceId],
+    altersvorsorgedepotFundingScheduleOverride:
+      portfolioFunding.altersvorsorgedepotYearlyByInstanceId[inst.instanceId],
+  }))
+  registerFor(wsa.riester, simulateRiester, (inst) => withBavFundingAnchor({
+    riesterFundingOverride: portfolioFunding.riesterByInstanceId[inst.instanceId],
+    riesterFundingScheduleOverride:
+      portfolioFunding.riesterYearlyByInstanceId[inst.instanceId],
+  }))
+
+  // ---------------------------------------------------------------------------
+  // Transfer settlement (audit C1) — once per scenario, against the capital
+  // each source actually holds at the event's year start in THAT scenario.
+  // The settled gross drives both the source withdrawal and the target
+  // credit, so a transfer can never create household capital.
+  // ---------------------------------------------------------------------------
+  const contractYearsSimulated = Math.ceil(Math.max(0, profile.retirementAge - profile.age))
+  const settleScenario = (scenario: ReturnScenario): TransferSettlementMap => {
+    if (transferEvents.length === 0) return new Map()
+    const contractYearOf = (event: TransferEvent) => Math.max(1, event.year - rules.year + 1)
+    return settleTransferEvents({
+      events: transferEvents,
+      rulesYear: rules.year,
+      requestedDebit,
+      capitalAvailableAtYearStart: (sourceId, contractYear, settled) => {
+        if (contractYear > contractYearsSimulated) return undefined
+        const source = findInstanceById(workspace, sourceId)
+        if (!source) return 0
+        const simulateSource = simulators.get(sourceId)
+        if (!simulateSource) {
+          // Surrendered / offered sources are not projected forward: they hold
+          // today's value plus settled inflows, less earlier settled outflows.
+          let capital = source.currentValueEUR ?? 0
+          for (const [event, amount] of settled) {
+            if (event.targetInstanceId === sourceId && contractYearOf(event) <= contractYear) capital += amount
+            if (event.sourceInstanceId === sourceId && contractYearOf(event) < contractYear) capital -= amount
+          }
+          return Math.max(0, capital)
+        }
+        // Probe: a zero-amount withdrawal makes the accumulation record the
+        // capital available to year-start withdrawals in `contractYear`.
+        const base = capitalPolicyFor(source, settled)
+        const probe: InstanceCapitalPolicy = {
+          ...(base ?? {}),
+          capitalWithdrawals: [...(base?.capitalWithdrawals ?? []), { year: contractYear, amount: 0 }],
+        }
+        const row = simulateSource(scenario, probe).rows.find((r) => r.year === contractYear)
+        return row ? Math.max(0, row.capitalBeforeTransferWithdrawals ?? 0) : undefined
+      },
+    })
+  }
+  const settledByScenarioId = new Map<string, TransferSettlementMap>()
+  const settlementFor = (scenario: ReturnScenario): TransferSettlementMap => {
+    let settled = settledByScenarioId.get(scenario.id)
+    if (!settled) {
+      settled = settleScenario(scenario)
+      settledByScenarioId.set(scenario.id, settled)
+    }
+    return settled
+  }
+
+  const tagResult = (
+    inst: AnyInstance,
+    result: ProductResult,
+    settled: TransferSettlementMap,
+  ): ProductResult => {
+    const inputConfidence = confidenceForResult(
+      { productId: slotToProductId(detectProductSlot(inst)) },
+      inst.evidenceMap ?? {},
+    )
+    const transferSettlements = transferSettlementsFor(inst.instanceId, transferEvents, settled, requestedDebit)
+    // Tag with instanceId after the simulator returns so the simulator code
+    // stays untouched. Attach inputConfidence from the instance's evidenceMap.
+    return {
+      ...result,
+      instanceId: inst.instanceId,
+      inputConfidence,
+      ...(transferSettlements.length > 0 ? { transferSettlements } : {}),
+    }
+  }
+
+  for (const inst of simulatedInstances) {
+    const simulate = simulators.get(inst.instanceId)!
+    // Initial ETF pass uses the full household Sparerpauschbetrag;
+    // `applyCrossInstanceSparerpauschbetrag` below re-runs when ≥2 ETF
+    // instances are present so they share the §20 Abs. 9 EStG allowance.
+    perInstance[inst.instanceId] = wsa.returnScenarios.map((scenario) => {
+      const settled = settlementFor(scenario)
+      return tagResult(inst, simulate(scenario, capitalPolicyFor(inst, settled)), settled)
+    })
+  }
+
   const simulateEtfInstance = (
     inst: EtfInstance,
     scenario: ReturnScenario,
     saverAllowanceOverride?: (yearIndex: number) => number,
   ): ProductResult => {
-    const ctx = buildEtfInstanceContext(inst, saverAllowanceOverride)
-    const inputConfidence = confidenceForResult(
-      { productId: slotToProductId(detectProductSlot(inst)) },
-      inst.evidenceMap ?? {},
-    )
-    return { ...simulateEtf(ctx, scenarioForInstance(scenario, inst)), instanceId: inst.instanceId, inputConfidence }
+    const settled = settlementFor(scenario)
+    const ctx = buildEtfInstanceContext(inst, capitalPolicyFor(inst, settled), saverAllowanceOverride)
+    return tagResult(inst, simulateEtf(ctx, scenarioForInstance(scenario, inst)), settled)
   }
-
-  runFor(wsa.bav, simulateBav, (inst) => ({
-    bavFundingOverride: portfolioFunding.bavByInstanceId[inst.instanceId],
-  }))
-  for (const inst of wsa.etf) {
-    if (inst.status === 'surrendered' || inst.status === 'offered') continue
-    // Initial pass uses the full household Sparerpauschbetrag.
-    // `applyCrossInstanceSparerpauschbetrag` below re-runs when ≥2 ETF instances
-    // are present so they share the §20 Abs. 9 EStG allowance per year.
-    perInstance[inst.instanceId] = wsa.returnScenarios.map((scenario) =>
-      simulateEtfInstance(inst, scenario),
-    )
-  }
-  // Combine-mode honors per-instance insurance `monthlyContribution` via the
-  // override. Compare-mode falls back to `bavFunding.monthlyNetCost` — see
-  // insurance simulator and CLAUDE.md.
-  runFor(wsa.insurance, simulateInsurance, (inst) => ({
-    insuranceMonthlyUserCostOverride: inst.status === 'paid_up' ? 0 : inst.monthlyContribution,
-  }))
-  runFor(wsa.basisrente, simulateBasisrente, (inst) => withBavFundingAnchor({
-    basisrenteFundingOverride: portfolioFunding.basisrenteByInstanceId[inst.instanceId],
-  }))
-  runFor(wsa.altersvorsorgedepot, simulateAvd, (inst) => withBavFundingAnchor({
-    altersvorsorgedepotFundingOverride: portfolioFunding.altersvorsorgedepotByInstanceId[inst.instanceId],
-    altersvorsorgedepotFundingScheduleOverride:
-      portfolioFunding.altersvorsorgedepotYearlyByInstanceId[inst.instanceId],
-  }))
-  runFor(wsa.riester, simulateRiester, (inst) => withBavFundingAnchor({
-    riesterFundingOverride: portfolioFunding.riesterByInstanceId[inst.instanceId],
-    riesterFundingScheduleOverride:
-      portfolioFunding.riesterYearlyByInstanceId[inst.instanceId],
-  }))
 
   // §20 Abs. 9 EStG grants ONE saver allowance per taxpayer per year (€1 000
   // single / €2 000 joint), not one per account. Re-run ETF instances with a

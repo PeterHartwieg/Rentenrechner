@@ -30,6 +30,11 @@ export interface YearlyProjection {
   cumulativeTaxBasis?: number
   // Gross Vorabpauschale accumulated so far (0 for bAV/insurance); reduces exit taxable gain
   cumulativeVorabpauschale: number
+  /** Capital at the start of this contract year after same-year transfer
+   *  injections and before transfer withdrawals. Present only on years that
+   *  carry a `capitalWithdrawals` entry (also a zero-amount probe); combine-mode
+   *  transfer settlement reads it to cap each event at the available balance. */
+  capitalBeforeTransferWithdrawals?: number
 }
 
 // Year-by-year ETF payout schedule tracking cost basis depletion (#37)
@@ -115,7 +120,26 @@ export interface BaseProductResult {
    * on the legacy compare-mode path (no instance metadata available there).
    */
   inputConfidence?: EvidenceState
+  /**
+   * Combine mode only: how each transfer event touching this instance settled
+   * in this scenario. `settledEUR < requestedEUR` discloses a shortfall — the
+   * source held less than requested, and both sides moved only what was there.
+   */
+  transferSettlements?: TransferSettlementSummary[]
   rows: YearlyProjection[]
+}
+
+/** Per-scenario settlement outcome of one combine-mode transfer event. */
+export interface TransferSettlementSummary {
+  type: 'certified' | 'surrender_reinvest'
+  /** Calendar year of the event. */
+  year: number
+  sourceInstanceId: string
+  targetInstanceId: string
+  /** Gross the event asked the source to give up. */
+  requestedEUR: number
+  /** Gross actually debited from the source (at most `requestedEUR`). */
+  settledEUR: number
 }
 
 export interface EtfProductResult extends BaseProductResult {

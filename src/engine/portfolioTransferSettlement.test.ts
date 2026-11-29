@@ -1,0 +1,263 @@
+/**
+ * Transfer settlement regression tests (audit 2026-11-29, Codex C1 / #484).
+ *
+ * Invariant: a transfer event moves at most the capital its source holds at
+ * the event's year start in the same scenario. Source debit and target credit
+ * use one settled gross, so no transfer can increase household capital.
+ */
+
+import { describe, expect, it } from 'vitest'
+import { de2026Rules } from '../rules/de2026'
+import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
+import { migrateV1ToV2 } from '../storage'
+import { validateWorkspace } from '../utils/scenarioSchema'
+import { simulatePortfolio } from './portfolioAdapter'
+import { settleTransferEvents } from './portfolioTransfer'
+import type { BavInstance, EtfInstance, TransferEvent } from '../domain/instances'
+import type { Workspace } from '../domain/workspace'
+import type { ProductResult } from '../domain'
+
+const YEAR = de2026Rules.year
+
+function baseWorkspace(): Workspace {
+  return migrateV1ToV2(
+    defaultProfile as unknown as Record<string, unknown>,
+    defaultAssumptions as unknown as Record<string, unknown>,
+  )
+}
+
+function paidUpBav(ws: Workspace, instanceId: string, currentValueEUR: number, transferEvents: TransferEvent[]): BavInstance {
+  return {
+    ...ws.baseline.assumptions.bav[0],
+    instanceId,
+    label: instanceId,
+    status: 'paid_up',
+    currentValueEUR,
+    transferEvents,
+  }
+}
+
+function withBav(
+  ws: Workspace,
+  bav: BavInstance[],
+  profilePatch: Partial<Workspace['baseline']['profile']> = {},
+  returnScenarios = ws.baseline.assumptions.returnScenarios,
+): Workspace {
+  return {
+    ...ws,
+    baseline: {
+      ...ws.baseline,
+      profile: { ...ws.baseline.profile, ...profilePatch },
+      assumptions: { ...ws.baseline.assumptions, bav, etf: [], insurance: [], returnScenarios },
+    },
+  }
+}
+
+function capitalByScenario(perInstance: Record<string, ProductResult[]>, ids: string[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const id of ids) {
+    for (const r of perInstance[id] ?? []) out[r.scenarioId] = (out[r.scenarioId] ?? 0) + r.capitalAtRetirement
+  }
+  return out
+}
+
+describe('transfer settlement — certified bAV over-request (audit C1 reproduction)', () => {
+  const ws0 = baseWorkspace()
+  const event: TransferEvent = {
+    type: 'certified', year: YEAR, sourceInstanceId: 'bav-src', targetInstanceId: 'bav-tgt', amountEUR: 10_000,
+  }
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-src', 1_000, [event]),
+    paidUpBav(ws0, 'bav-tgt', 0, [event]),
+  ], { age: 66, retirementAge: 67 })
+  const wsNoTransfer = withBav(ws0, [
+    paidUpBav(ws0, 'bav-src', 1_000, []),
+    paidUpBav(ws0, 'bav-tgt', 0, []),
+  ], { age: 66, retirementAge: 67 })
+
+  it('the validator still accepts the event — settlement, not validation, caps it', () => {
+    const validated = validateWorkspace(ws)
+    expect(validated).not.toBeNull()
+    expect(validated!.baseline.assumptions.bav[0].transferEvents).toHaveLength(1)
+  })
+
+  it('target receives only the 1 000 EUR the source holds, in every scenario', () => {
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-src']) expect(r.capitalAtRetirement).toBe(0)
+    for (const r of perInstance['bav-tgt']) {
+      // One year of growth on 1 000 EUR — far below the 10 217.60+ of the bug.
+      expect(r.capitalAtRetirement).toBeGreaterThan(1_000)
+      expect(r.capitalAtRetirement).toBeLessThan(1_100)
+    }
+  })
+
+  it('household capital does not increase versus no transfer', () => {
+    const withTransfer = capitalByScenario(simulatePortfolio(ws, de2026Rules).perInstance, ['bav-src', 'bav-tgt'])
+    const without = capitalByScenario(simulatePortfolio(wsNoTransfer, de2026Rules).perInstance, ['bav-src', 'bav-tgt'])
+    for (const [scenarioId, total] of Object.entries(withTransfer)) {
+      expect(total).toBeLessThanOrEqual(without[scenarioId] + 1e-6)
+      // Same fee model on both contracts: the move is capital-neutral.
+      expect(total).toBeCloseTo(without[scenarioId], 6)
+    }
+  })
+
+  it('discloses the shortfall on source and target results', () => {
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const id of ['bav-src', 'bav-tgt']) {
+      for (const r of perInstance[id]) {
+        expect(r.transferSettlements).toEqual([{
+          type: 'certified', year: YEAR, sourceInstanceId: 'bav-src', targetInstanceId: 'bav-tgt',
+          requestedEUR: 10_000, settledEUR: 1_000,
+        }])
+      }
+    }
+  })
+})
+
+describe('transfer settlement — multiple transfers drawing on one balance', () => {
+  const ws0 = baseWorkspace()
+  const first: TransferEvent = {
+    type: 'certified', year: YEAR, sourceInstanceId: 'bav-src', targetInstanceId: 'bav-a', amountEUR: 600,
+  }
+  const second: TransferEvent = {
+    type: 'certified', year: YEAR, sourceInstanceId: 'bav-src', targetInstanceId: 'bav-b', amountEUR: 600,
+  }
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-src', 1_000, [first, second]),
+    paidUpBav(ws0, 'bav-a', 0, [first]),
+    paidUpBav(ws0, 'bav-b', 0, [second]),
+  ], { age: 66, retirementAge: 67 })
+
+  it('settles in order: 600 then the remaining 400', () => {
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-src']) {
+      expect(r.transferSettlements?.map((s) => s.settledEUR)).toEqual([600, 400])
+      expect(r.capitalAtRetirement).toBe(0)
+    }
+    const a = perInstance['bav-a']
+    const b = perInstance['bav-b']
+    a.forEach((ra, i) => {
+      expect(ra.capitalAtRetirement / b[i].capitalAtRetirement).toBeCloseTo(600 / 400, 9)
+    })
+  })
+
+  it('household capital equals the single-balance projection', () => {
+    const noTransfer = withBav(ws0, [
+      paidUpBav(ws0, 'bav-src', 1_000, []),
+      paidUpBav(ws0, 'bav-a', 0, []),
+      paidUpBav(ws0, 'bav-b', 0, []),
+    ], { age: 66, retirementAge: 67 })
+    const ids = ['bav-src', 'bav-a', 'bav-b']
+    const withTransfer = capitalByScenario(simulatePortfolio(ws, de2026Rules).perInstance, ids)
+    const without = capitalByScenario(simulatePortfolio(noTransfer, de2026Rules).perInstance, ids)
+    for (const [scenarioId, total] of Object.entries(withTransfer)) {
+      expect(total).toBeCloseTo(without[scenarioId], 6)
+    }
+  })
+})
+
+describe('transfer settlement — future transfer after a market loss', () => {
+  const ws0 = baseWorkspace()
+  const event: TransferEvent = {
+    type: 'certified', year: YEAR + 3, sourceInstanceId: 'bav-src', targetInstanceId: 'bav-tgt', amountEUR: 10_000,
+  }
+  const crash = [{ id: 'konservativ' as const, label: 'Crash', annualReturn: -0.2 }]
+  const ws = withBav(ws0, [
+    paidUpBav(ws0, 'bav-src', 10_000, [event]),
+    paidUpBav(ws0, 'bav-tgt', 0, [event]),
+  ], { age: 60, retirementAge: 67 }, crash)
+  const noTransfer = withBav(ws0, [
+    paidUpBav(ws0, 'bav-src', 10_000, []),
+    paidUpBav(ws0, 'bav-tgt', 0, []),
+  ], { age: 60, retirementAge: 67 }, crash)
+
+  it('moves only the shrunken balance and keeps household capital unchanged', () => {
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    const [src] = perInstance['bav-src']
+    const [tgt] = perInstance['bav-tgt']
+    const settlement = src.transferSettlements?.[0]
+    expect(settlement?.requestedEUR).toBe(10_000)
+    // Three years of −20 % before the event: well under the requested amount.
+    expect(settlement!.settledEUR).toBeLessThan(10_000 * 0.8 ** 3 + 1)
+    expect(settlement!.settledEUR).toBeGreaterThan(0)
+    // The settled amount equals the source balance at the end of contract year 3.
+    expect(settlement!.settledEUR).toBeCloseTo(src.rows.find((r) => r.year === 3)!.balance, 9)
+    expect(src.capitalAtRetirement).toBe(0)
+    const without = simulatePortfolio(noTransfer, de2026Rules).perInstance
+    expect(src.capitalAtRetirement + tgt.capitalAtRetirement)
+      .toBeCloseTo(without['bav-src'][0].capitalAtRetirement + without['bav-tgt'][0].capitalAtRetirement, 6)
+  })
+})
+
+describe('transfer settlement — chains and surrender', () => {
+  it('a same-year chain A → B → C settles in dependency order regardless of storage order', () => {
+    const ws0 = baseWorkspace()
+    const bToC: TransferEvent = {
+      type: 'certified', year: YEAR, sourceInstanceId: 'bav-b', targetInstanceId: 'bav-c', amountEUR: 1_000,
+    }
+    const aToB: TransferEvent = {
+      type: 'certified', year: YEAR, sourceInstanceId: 'bav-a', targetInstanceId: 'bav-b', amountEUR: 1_000,
+    }
+    const ws = withBav(ws0, [
+      paidUpBav(ws0, 'bav-b', 0, [bToC, aToB]),
+      paidUpBav(ws0, 'bav-a', 1_000, [aToB]),
+      paidUpBav(ws0, 'bav-c', 0, [bToC]),
+    ], { age: 66, retirementAge: 67 })
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['bav-b']) {
+      expect(r.transferSettlements?.map((s) => s.settledEUR)).toEqual([1_000, 1_000])
+      expect(r.capitalAtRetirement).toBeCloseTo(0, 9)
+    }
+    for (const r of perInstance['bav-c']) expect(r.capitalAtRetirement).toBeGreaterThan(1_000)
+  })
+
+  it('surrender_reinvest bAV → ETF credits at most the available source capital', () => {
+    const ws0 = baseWorkspace()
+    const event: TransferEvent = {
+      type: 'surrender_reinvest', year: YEAR, sourceInstanceId: 'bav-src', targetInstanceId: 'etf-tgt',
+      amountEUR: 50_000, surrenderHaircutPct: 0,
+    }
+    const etf: EtfInstance = {
+      ...ws0.baseline.assumptions.etf[0],
+      instanceId: 'etf-tgt',
+      status: 'paid_up',
+      currentValueEUR: undefined,
+      transferEvents: [event],
+    }
+    const base = withBav(ws0, [paidUpBav(ws0, 'bav-src', 2_000, [event])], { age: 66, retirementAge: 67 })
+    const ws: Workspace = {
+      ...base,
+      baseline: { ...base.baseline, assumptions: { ...base.baseline.assumptions, etf: [etf] } },
+    }
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const r of perInstance['etf-tgt']) {
+      expect(r.transferSettlements?.[0]).toMatchObject({ requestedEUR: 50_000, settledEUR: 2_000 })
+      // After surrender tax and one year of growth: still bounded by 2 000 EUR × growth.
+      expect(r.capitalAtRetirement).toBeLessThan(2_000 * 1.1)
+    }
+  })
+})
+
+describe('settleTransferEvents — pure driver', () => {
+  it('leaves events beyond the horizon unsettled', () => {
+    const event: TransferEvent = {
+      type: 'certified', year: YEAR + 50, sourceInstanceId: 'bav-a', targetInstanceId: 'bav-b', amountEUR: 100,
+    }
+    const settled = settleTransferEvents({
+      events: [event], rulesYear: YEAR, requestedDebit: (e) => e.amountEUR,
+      capitalAvailableAtYearStart: () => undefined,
+    })
+    expect(settled.has(event)).toBe(false)
+  })
+
+  it('never settles a negative amount', () => {
+    const event: TransferEvent = {
+      type: 'certified', year: YEAR, sourceInstanceId: 'bav-a', targetInstanceId: 'bav-b', amountEUR: 100,
+    }
+    const settled = settleTransferEvents({
+      events: [event], rulesYear: YEAR, requestedDebit: (e) => e.amountEUR,
+      capitalAvailableAtYearStart: () => -5,
+    })
+    expect(settled.get(event)).toBe(0)
+  })
+})

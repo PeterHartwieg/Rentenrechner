@@ -1782,12 +1782,16 @@ describe('PortfolioAdapter — TransferEvents (issue 15)', () => {
         },
       },
     }
-    // import.meta.env?.DEV is true in vitest — expect the dev warning.
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const { perInstance } = simulatePortfolio(ws, de2026Rules)
-    expect(warnSpy).toHaveBeenCalledTimes(1)
-    expect(warnSpy.mock.calls[0][0]).toContain('versicherung-small')
-    warnSpy.mockRestore()
+    // Audit C1: the shortfall is settled against the 1 000 EUR balance and
+    // disclosed on both sides instead of only warning in development builds.
+    for (const id of ['versicherung-small', 'etf-clamp-target']) {
+      for (const result of perInstance[id]) {
+        expect(result.transferSettlements).toEqual([
+          expect.objectContaining({ requestedEUR: 50_000, settledEUR: 1_000 }),
+        ])
+      }
+    }
     // Source residual capital is non-negative throughout all scenarios.
     for (const result of perInstance['versicherung-small']) {
       expect(result.capitalAtRetirement).toBeGreaterThanOrEqual(0)
