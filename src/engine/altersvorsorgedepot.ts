@@ -533,12 +533,14 @@ export function netAvdPayout(
  */
 export function afterTaxAvdLumpSum(
   partialCapital: number,
-  _profile: PersonalProfile,
+  profile: PersonalProfile,
   rules: GermanRules,
   otherAnnualIncome: number,
   retirementYear = rules.year,
   /** Gross GRV monthly pension stacked into the marginal-tax base. */
   grvBaselineMonthly = 0,
+  /** Retiree health status for the §10 Abs. 1 Nr. 3 EStG KV/PV deduction. */
+  retirementHealthStatus?: RetirementHealthStatus,
 ): number {
   return afterTaxCertifiedPensionLumpSum(
     partialCapital,
@@ -546,6 +548,7 @@ export function afterTaxAvdLumpSum(
     otherAnnualIncome,
     retirementYear,
     grvBaselineMonthly,
+    retirementHealthStatus ? { profile, healthStatus: retirementHealthStatus } : undefined,
   )
 }
 

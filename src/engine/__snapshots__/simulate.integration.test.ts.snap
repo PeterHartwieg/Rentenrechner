@@ -4,11 +4,11 @@ exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Alters
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Altersvorsorgedepot > capitalAtRetirement 1`] = `238094.7138679263`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Altersvorsorgedepot > netMonthlyPayout 1`] = `1080.2143320348198`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Altersvorsorgedepot > netMonthlyPayout 1`] = `1103.7143320348198`;
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Basisrente > capitalAtRetirement 1`] = `179504.07586434096`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Basisrente > netMonthlyPayout 1`] = `350.94474575348806`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Basisrente > netMonthlyPayout 1`] = `358.3614124201547`;
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > ETF > afterTaxLumpSum 1`] = `135904.18380918892`;
 
@@ -20,19 +20,19 @@ exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Rieste
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Riester > capitalAtRetirement 1`] = `192955.23639037623`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Riester > netMonthlyPayout 1`] = `376.85799522638683`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > Riester > netMonthlyPayout 1`] = `384.85799522638683`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > afterTaxLumpSum 1`] = `86462.58626679356`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > afterTaxLumpSum 1`] = `87138.70626679358`;
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > capitalAtRetirement 1`] = `235395.12933179256`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > netMonthlyPayout 1`] = `371.5494088003807`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > bAV > netMonthlyPayout 1`] = `417.8827421337141`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > private insurance (Schicht 3) > afterTaxLumpSum 1`] = `112915.69485636648`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > private insurance (Schicht 3) > afterTaxLumpSum 1`] = `113465.69485636648`;
 
 exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > private insurance (Schicht 3) > capitalAtRetirement 1`] = `126218.69485636648`;
 
-exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > private insurance (Schicht 3) > netMonthlyPayout 1`] = `330.7778270805254`;
+exports[`simulateRetirementComparison — golden snapshots (basis, 5 %) > private insurance (Schicht 3) > netMonthlyPayout 1`] = `331.69449374719204`;
 
 exports[`simulateRetirementComparison — golden snapshots (konservativ, 3 %) > ETF > afterTaxLumpSum 1`] = `90867.65799809012`;
 
@@ -42,4 +42,4 @@ exports[`simulateRetirementComparison — golden snapshots (konservativ, 3 %) > 
 
 exports[`simulateRetirementComparison — golden snapshots (konservativ, 3 %) > bAV > capitalAtRetirement 1`] = `151776.04981825032`;
 
-exports[`simulateRetirementComparison — golden snapshots (konservativ, 3 %) > bAV > netMonthlyPayout 1`] = `254.21152435640337`;
+exports[`simulateRetirementComparison — golden snapshots (konservativ, 3 %) > bAV > netMonthlyPayout 1`] = `279.7948576897367`;

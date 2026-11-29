@@ -101,8 +101,9 @@ already-paying §3 Nr. 66 commitments transferred into Pensionsfonds (Satz 11).
 `pensionsfonds_3_63` is an ordinary funded contract, not that exception. For
 nonqualifying old-contract nonlife benefits the existing proportional positive
 gain model is retained; no vintage-specific interest ledger or loss deduction
-is added. Retirement KV/PV income-tax deductions and the tax pipeline's
-existing §22 Werbungskosten scope are outside this classification correction.
+is added. The tax pipeline's existing §22 Werbungskosten scope is outside this
+classification correction. (Retirement KV/PV income-tax deductions were added
+later by #486; see "Retirement KV/PV as Sonderausgaben" below.)
 
 Reproduction: GRV €2,000/month plus funded bAV €1,000/month, retirement 2027,
 single filing, active 2026 tariff: annual aggregate tax €4,452 → €4,828
@@ -119,3 +120,30 @@ external anchors are unchanged. For example `combine-single-bav/single-conversio
 annual aggregate tax rises €59/€66/€76 in conservative/baseline/optimistic
 returns; household net falls €4.9166667/€5.5/€6.3333333 per month. These are
 intentional internal regression re-pins caused by removing §19 allowances.
+
+## Retirement KV/PV as Sonderausgaben (#486, November 2026)
+
+Basic KV and PV contributions the retiree bears are deductible Sonderausgaben
+under §10 Abs. 1 Nr. 3 a/b EStG, beyond the §10 Abs. 4 Höchstbetrag
+(https://www.gesetze-im-internet.de/estg/__10.html, fetched 2026-11-29).
+`calculateRetirementTax` deducts `RetirementIncomeComponents.deductibleKvPvAnnual`
+in addition to the §10c Pauschbetrag and reports it as
+`vorsorgeaufwendungenKvPv`. The pipeline does not derive the amount; callers
+compute KV/PV first:
+
+- `projectStatutoryPension` (`grv.ts`): the pension's own KV/PV (KVdR half
+  rate, or freiwillig §240 net of the §106 SGB VI Zuschuss) plus the PKV
+  premium net of the same Zuschuss.
+- `calculateMonthlyRetirementPayout`: baseline KV/PV from
+  `baselineRetirementKvPvDeductibleAnnual` on both sides of the marginal
+  comparison, plus the payout's own KV/PV on the "with" side.
+- Lump-sum helpers: baseline KV/PV on both sides only.
+- `combinePortfolio`: aggregate household KV/PV plus PKV cost; the statutory
+  pension's standalone tax uses its standalone KV/PV (matching compare mode);
+  each instance's marginal "without" side drops its own KV/PV share.
+
+Reproduction (single, childless, KVdR, Zusatzbeitrag 2.9 %, €24,000 GRV, 2026
+cohort): KV/PV €259/month, ESt €1,576 → €829/year, net €1,609.67 →
+€1,671.92/month. Default-profile compare snapshots rise accordingly (bAV basis
+net €372 → €418/month; AVD, Riester, Basisrente and pAV nets and the bAV/pAV
+lump sums also rise). Model limits are listed in `LEGAL_REVIEW.md`.

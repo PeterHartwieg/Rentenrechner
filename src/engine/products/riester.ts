@@ -156,6 +156,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
               otherAnnual,
               payoutYear,
               ctx.grvGrossMonthlyPension,
+              ctx.retirementHealthStatus,
             )
           : null,
         grossMonthlyPayout,

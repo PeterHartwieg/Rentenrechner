@@ -61,10 +61,20 @@
  *   Sonderausgaben-Pauschbetrag is not capped because it applies to the
  *   whole zvE, not a specific income source.
  *
+ * KV/PV VORSORGEAUFWENDUNGEN (§10 Abs. 1 Nr. 3 a/b EStG)
+ *   Basic KV and PV contributions the retiree bears are deducted in full from
+ *   the zvE as Sonderausgaben (always deductible, beyond the §10 Abs. 4
+ *   Höchstbetrag). The pipeline does not derive them — callers compute the
+ *   KV/PV first (`calculateRetirementKvPv`, PKV premium net of the §106 SGB VI
+ *   Zuschuss) and pass the annual total as `deductibleKvPvAnnual`. The §10c
+ *   Pauschbetrag covers other Sonderausgaben and is granted in addition.
+ *
  * NOT MODELED
  *   - Kirchensteuer (no implementation; note in LEGAL_REVIEW.md)
  *   - Außerordentliche Einkünfte beyond Fünftelregelung
- *   - KV/PV contribution deductions from zvE (modeled separately in retirementPayout.ts)
+ *   - The 4 % Krankengeld reduction of §10 Abs. 1 Nr. 3 a Satz 4 EStG (retirees have
+ *     no Krankengeld entitlement) and Wahlleistungen inside PKV premiums (the full
+ *     PKV premium is treated as Basisabsicherung, matching the salary Vorsorgepauschale)
  *   - Sparerpauschbetrag for private insurance (callers pass the gain net of allowances
  *     if applicable; typically not used for insurance lump-sum but documented here)
  */
@@ -99,6 +109,7 @@ export function calculateRetirementTax(
     privateInsuranceTaxMode,
     privateInsuranceContributions,
     otherTaxableAnnual,
+    deductibleKvPvAnnual = 0,
     retirementYear,
   } = components
 
@@ -193,6 +204,9 @@ export function calculateRetirementTax(
   // §10c: Sonderausgaben-Pauschbetrag — single filer: 36 EUR.
   const sonderausgaben = sonderausgabenPauschbetrag[filingStatus]
 
+  // §10 Abs. 1 Nr. 3 a/b EStG: basic KV/PV contributions, deductible in full.
+  const vorsorgeaufwendungenKvPv = Math.max(0, deductibleKvPvAnnual)
+
   // -------------------------------------------------------------------------
   // 5. Zu versteuerndes Einkommen (zvE)
   // -------------------------------------------------------------------------
@@ -202,7 +216,8 @@ export function calculateRetirementTax(
     privateInsuranceTaxable +
     otherTaxableAnnual
 
-  const totalDeductions = werbungskostenVersorgung + werbungskostenRenten + sonderausgaben
+  const totalDeductions =
+    werbungskostenVersorgung + werbungskostenRenten + sonderausgaben + vorsorgeaufwendungenKvPv
 
   const zuVersteuerndesEinkommen = Math.max(0, grossPersonalBase - totalDeductions)
 
@@ -241,6 +256,7 @@ export function calculateRetirementTax(
     werbungskostenVersorgung,
     werbungskostenRenten,
     sonderausgaben,
+    vorsorgeaufwendungenKvPv,
     zuVersteuerndesEinkommen,
     einkommensteuer,
     solidaritaetszuschlag,

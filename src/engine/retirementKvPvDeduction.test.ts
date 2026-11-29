@@ -1,0 +1,252 @@
+/**
+ * #486 — basic KV/PV contributions are Sonderausgaben (§10 Abs. 1 Nr. 3 a/b EStG).
+ *
+ * Retirement income tax must deduct the KV/PV the retiree bears (GKV net of
+ * the §106 SGB VI Zuschuss; PKV premium net of the same Zuschuss) before the
+ * tariff. The deduction must also sit on both sides of every marginal
+ * product-tax comparison, and combine mode must use the same base as compare
+ * mode for the statutory pension.
+ *
+ * Source: https://www.gesetze-im-internet.de/estg/__10.html (fetched 2026-11-29).
+ */
+import { describe, expect, it } from 'vitest'
+import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
+import type { PersonalProfile, StatutoryPensionAssumptions } from '../domain'
+import { de2026Rules } from '../rules/de2026'
+import { projectStatutoryPension } from './grv'
+import { calculateRetirementTax } from './retirementTax'
+import {
+  baselineRetirementKvPvDeductibleAnnual,
+  calculateMonthlyRetirementPayout,
+  retirementIncomeBase,
+} from './retirementPayout'
+import { combinePortfolio } from './portfolioCombine'
+import { buildCombineContext } from './combineContext'
+import type { Workspace } from '../domain/workspace'
+import { migrateV1ToV2 } from '../storage'
+
+const rules = de2026Rules
+
+/** Retiree starting the pension in 2026 (age = retirementAge → retirementYear 2026). */
+const retiree2026: PersonalProfile = {
+  ...defaultProfile,
+  age: 67,
+  retirementAge: 67,
+  childBirthYears: [],
+  publicHealthInsurance: true,
+  healthAdditionalContributionPct: 2.9,
+}
+
+const grvManual = (
+  monthly: number,
+  retirementHealthStatus: StatutoryPensionAssumptions['retirementHealthStatus'] = 'kvdr',
+): StatutoryPensionAssumptions => ({
+  ...defaultAssumptions.statutoryPension,
+  pensionBaselineType: 'grv',
+  manualMonthlyGross: monthly,
+  includeGrvReduction: false,
+  rentenwertGrowthRate: 0,
+  retirementHealthStatus,
+})
+
+const grvOnlyTax = (monthly: number, deductibleKvPvAnnual: number) =>
+  calculateRetirementTax(
+    { ...retirementIncomeBase(2026, { grvBaselineMonthly: monthly }), deductibleKvPvAnnual },
+    rules,
+    'single',
+  )
+
+describe('#486 calculateRetirementTax — §10 Abs. 1 Nr. 3 EStG KV/PV deduction', () => {
+  it('deducts the KV/PV from the zvE on top of the Pauschbeträge', () => {
+    const without = grvOnlyTax(2000, 0)
+    const withDeduction = grvOnlyTax(2000, 3108)
+    expect(without.zuVersteuerndesEinkommen).toBe(20022)
+    expect(withDeduction.vorsorgeaufwendungenKvPv).toBe(3108)
+    expect(withDeduction.sonderausgaben).toBe(36) // §10c stays in addition
+    expect(withDeduction.zuVersteuerndesEinkommen).toBe(20022 - 3108)
+  })
+
+  it('omitted or negative deduction leaves the legacy base unchanged', () => {
+    const base = retirementIncomeBase(2026, { grvBaselineMonthly: 2000 })
+    const { deductibleKvPvAnnual: _omit, ...legacy } = base
+    void _omit
+    expect(calculateRetirementTax(legacy, rules).zuVersteuerndesEinkommen).toBe(20022)
+    expect(grvOnlyTax(2000, -50).vorsorgeaufwendungenKvPv).toBe(0)
+  })
+})
+
+describe('#486 projectStatutoryPension — audit reproductions', () => {
+  it('Codex H2: single, childless, KVdR, Zusatzbeitrag 2.9 %, 24 000 € GRV (2026 cohort)', () => {
+    const r = projectStatutoryPension(retiree2026, rules, grvManual(2000), 0, 2026)
+    // KV 8.75 % (half of 14.6 % + 2.9 %) + PV 4.2 % (childless) on 2 000 €.
+    expect(r.kvPvMonthly).toBeCloseTo(259, 10)
+    // zvE = 24 000 × 84 % − 102 − 36 − 3 108 = 16 914 → ESt 829 (was 1 576).
+    expect(r.taxMonthly * 12).toBe(829)
+    expect(r.netMonthlyPension).toBeCloseTo(1671.92, 2)
+  })
+
+  it('Claude H2: GRV 2 000 €/month, one child (PV 3.6 %), Rentenbeginn 2026', () => {
+    const profile = { ...retiree2026, childBirthYears: [1990] }
+    const r = projectStatutoryPension(profile, rules, grvManual(2000), 0, 2026)
+    // KV 8.75 % + PV 3.6 % = 12.35 % × 24 000 = 2 964.
+    expect(r.kvPvMonthly * 12).toBeCloseTo(2964, 8)
+    // zvE 20 022 − 2 964 = 17 058 → ESt 862 (was 1 576).
+    expect(grvOnlyTax(2000, 2964).zuVersteuerndesEinkommen).toBe(17058)
+    expect(r.taxMonthly * 12).toBe(862)
+  })
+
+  it('freiwillig GKV deducts the §240 contribution net of the §106 Zuschuss', () => {
+    // Below the BBG the net GRV burden equals the KVdR half rate, so the
+    // deductible amount — and the tax — match KVdR.
+    const kvdr = projectStatutoryPension(retiree2026, rules, grvManual(2000, 'kvdr'), 0, 2026)
+    const frw = projectStatutoryPension(retiree2026, rules, grvManual(2000, 'freiwillig_gkv'), 0, 2026)
+    expect(frw.kvPvMonthly).toBeCloseTo(kvdr.kvPvMonthly, 10)
+    expect(frw.taxMonthly).toBe(kvdr.taxMonthly)
+    expect(frw.taxMonthly * 12).toBe(grvOnlyTax(2000, frw.kvPvMonthly * 12).totalTaxAnnual)
+  })
+
+  it('PKV deducts the premium net of the §106 SGB VI Zuschuss', () => {
+    const pkv = { ...retiree2026, publicHealthInsurance: false, pkvMonthlyPremium: 500, pPVMonthlyPremium: 60 }
+    const r = projectStatutoryPension(pkv, rules, grvManual(2000), 0, 2026)
+    // Zuschuss = min(2 000 × (14.6 % + 2.9 %) / 2, 500 / 2) = 175.
+    expect(r.pkvRetirementMonthlyCost).toBeCloseTo(560 - 175, 10)
+    expect(r.kvPvMonthly).toBe(0)
+    expect(r.taxMonthly * 12).toBe(grvOnlyTax(2000, (560 - 175) * 12).totalTaxAnnual)
+    expect(r.taxMonthly * 12).toBeLessThan(grvOnlyTax(2000, 0).totalTaxAnnual)
+  })
+})
+
+describe('#486 product marginal tax uses the same deductible base', () => {
+  const grvMonthly = 2000
+
+  it('baseline helper matches the GRV projection for KVdR, freiwillig GKV and PKV', () => {
+    const pkv = { ...retiree2026, publicHealthInsurance: false, pkvMonthlyPremium: 500, pPVMonthlyPremium: 60 }
+    const cases = [
+      { profile: retiree2026, status: 'kvdr' as const },
+      { profile: retiree2026, status: 'freiwillig_gkv' as const },
+      { profile: pkv, status: 'pkv' as const },
+    ]
+    for (const { profile, status } of cases) {
+      const grv = projectStatutoryPension(
+        profile, rules, grvManual(grvMonthly, status === 'pkv' ? 'kvdr' : status), 0, 2026,
+      )
+      const helper = baselineRetirementKvPvDeductibleAnnual({
+        profile, rules, retirementYear: 2026, healthStatus: status,
+        grvBaselineMonthly: grvMonthly, otherMonthlyIncome: 0,
+      })
+      expect(helper).toBeCloseTo((grv.kvPvMonthly + grv.pkvRetirementMonthlyCost) * 12, 8)
+    }
+  })
+
+  it('§22 Nr. 5 payout (KVdR, no own KV/PV): deduction on both sides', () => {
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: grvMonthly, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 500, taxChannel: 'other', kvPvChannel: 'freiwillig_other',
+      profile: retiree2026, healthStatus: 'kvdr',
+    })
+    const grv = projectStatutoryPension(retiree2026, rules, grvManual(grvMonthly), 0, 2026)
+    const baseDeduct = grv.kvPvMonthly * 12
+    const base = { ...retirementIncomeBase(2026, { grvBaselineMonthly: grvMonthly }), deductibleKvPvAnnual: baseDeduct }
+    const expected =
+      calculateRetirementTax({ ...base, otherTaxableAnnual: 6000 }, rules).totalTaxAnnual -
+      calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(r.kvPvMonthly).toBe(0)
+    expect(r.marginalTaxAnnual).toBe(expected)
+    // Baseline side matches the GRV projection's own tax.
+    expect(calculateRetirementTax(base, rules).totalTaxAnnual).toBe(grv.taxMonthly * 12)
+  })
+
+  it('bAV Versorgungsbezug (KVdR): the payout KV/PV joins the "with" side only', () => {
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: grvMonthly, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 800, taxChannel: 'bav_pension', kvPvChannel: 'bav_versorgungsbezug',
+      profile: retiree2026, healthStatus: 'kvdr',
+    })
+    const baseDeduct = baselineRetirementKvPvDeductibleAnnual({
+      profile: retiree2026, rules, retirementYear: 2026, healthStatus: 'kvdr',
+      grvBaselineMonthly: grvMonthly, otherMonthlyIncome: 0,
+    })
+    const base = { ...retirementIncomeBase(2026, { grvBaselineMonthly: grvMonthly }), deductibleKvPvAnnual: baseDeduct }
+    const expected =
+      calculateRetirementTax(
+        { ...base, bavPensionAnnual: 9600, deductibleKvPvAnnual: baseDeduct + r.kvPvMonthly * 12 },
+        rules,
+      ).totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(r.kvPvMonthly).toBeGreaterThan(0)
+    expect(r.marginalTaxAnnual).toBe(expected)
+    // Without the payout's own KV/PV deduction the marginal tax would be higher.
+    const withoutOwnDeduction =
+      calculateRetirementTax({ ...base, bavPensionAnnual: 9600 }, rules).totalTaxAnnual -
+      calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(r.marginalTaxAnnual).toBeLessThan(withoutOwnDeduction)
+  })
+
+  it('freiwillig GKV §22 Nr. 5 payout: own §240 KV/PV is deductible', () => {
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: grvMonthly, otherMonthlyIncome: 0,
+      grossMonthlyPayout: 500, taxChannel: 'other', kvPvChannel: 'freiwillig_other',
+      profile: retiree2026, healthStatus: 'freiwillig_gkv',
+    })
+    const baseDeduct = baselineRetirementKvPvDeductibleAnnual({
+      profile: retiree2026, rules, retirementYear: 2026, healthStatus: 'freiwillig_gkv',
+      grvBaselineMonthly: grvMonthly, otherMonthlyIncome: 0,
+    })
+    const base = { ...retirementIncomeBase(2026, { grvBaselineMonthly: grvMonthly }), deductibleKvPvAnnual: baseDeduct }
+    const expected =
+      calculateRetirementTax(
+        { ...base, otherTaxableAnnual: 6000, deductibleKvPvAnnual: baseDeduct + r.kvPvMonthly * 12 },
+        rules,
+      ).totalTaxAnnual - calculateRetirementTax(base, rules).totalTaxAnnual
+    expect(r.kvPvMonthly).toBeGreaterThan(0)
+    expect(r.marginalTaxAnnual).toBe(expected)
+  })
+})
+
+describe('#486 combine mode deducts the household KV/PV (paired with compare mode)', () => {
+  const emptyWorkspace = (): Workspace => {
+    const ws = migrateV1ToV2(
+      retiree2026 as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    ws.baseline.assumptions.etf = []
+    ws.baseline.assumptions.bav = []
+    ws.baseline.assumptions.insurance = []
+    ws.baseline.assumptions.basisrente = []
+    ws.baseline.assumptions.altersvorsorgedepot = []
+    ws.baseline.assumptions.riester = []
+    return ws
+  }
+
+  it.each(['kvdr', 'freiwillig_gkv'] as const)(
+    'statutory-only household (%s): combine GRV net equals compare-mode GRV net',
+    (status) => {
+      const compare = projectStatutoryPension(retiree2026, rules, grvManual(2000, status), 0, 2026)
+      const ctx = buildCombineContext({
+        profile: retiree2026,
+        rules,
+        statutoryPension: grvManual(2000, status),
+        grvGrossMonthlyPension: compare.grossMonthlyPension,
+        hasPartner: false,
+      })
+      const combined = combinePortfolio(emptyWorkspace(), [], ctx)
+      expect(combined.aggregateTax.vorsorgeaufwendungenKvPv).toBeCloseTo(compare.kvPvMonthly * 12, 8)
+      expect(combined.aggregateTax.totalTaxAnnual).toBe(compare.taxMonthly * 12)
+      expect(combined.statutoryPensionMonthlyNet).toBeCloseTo(compare.netMonthlyPension, 8)
+    },
+  )
+
+  it('PKV household: combine deducts the PKV cost net of the §106 Zuschuss', () => {
+    const pkv = { ...retiree2026, publicHealthInsurance: false, pkvMonthlyPremium: 500, pPVMonthlyPremium: 60 }
+    const compare = projectStatutoryPension(pkv, rules, grvManual(2000), 0, 2026)
+    const ctx = buildCombineContext({
+      profile: pkv,
+      rules,
+      statutoryPension: grvManual(2000),
+      grvGrossMonthlyPension: compare.grossMonthlyPension,
+      hasPartner: false,
+    })
+    const combined = combinePortfolio(emptyWorkspace(), [], ctx)
+    expect(combined.aggregateTax.vorsorgeaufwendungenKvPv).toBeCloseTo((560 - 175) * 12, 8)
+    expect(combined.aggregateTax.totalTaxAnnual).toBe(compare.taxMonthly * 12)
+  })
+})

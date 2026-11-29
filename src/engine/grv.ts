@@ -195,7 +195,7 @@ export function projectStatutoryPension(
   grossMonthlyPension = Math.max(0, grossMonthlyPension - grvReductionApplied)
 
   // -------------------------------------------------------------------------
-  // 2. Income tax
+  // 2. Contribution rates
   // -------------------------------------------------------------------------
   const additionalHealthRate = (profile.healthAdditionalContributionPct ?? 0) / 100
   const healthRate = rules.socialSecurity.healthGeneralRate + additionalHealthRate
@@ -203,45 +203,8 @@ export function projectStatutoryPension(
     careEmployeeRateForChildren(profile.childBirthYears, retirementYear, rules) +
     rules.socialSecurity.careEmployerRate
 
-  let taxMonthly: number
-
-  if (pensionBaselineType === 'beamtenpension') {
-    // §19 EStG: Versorgungsbezug — Versorgungsfreibetrag §19 Abs. 2 applies.
-    // Route through bavPensionAnnual (same channel as bAV Versorgungsbezüge in the pipeline).
-    const taxResult = calculateRetirementTax(
-      {
-        statutoryPensionAnnual: 0,
-        bavPensionAnnual: grossMonthlyPension * 12,
-        bavIsLumpSum: false,
-        privateInsuranceTaxableAnnual: 0,
-        privateInsuranceTaxMode: 'abgeltungsteuer',
-        otherTaxableAnnual: 0,
-        retirementYear,
-      },
-      rules,
-      'single',
-    )
-    taxMonthly = taxResult.totalTaxAnnual / 12
-  } else {
-    // GRV and Versorgungswerk: §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil.
-    const taxResult = calculateRetirementTax(
-      {
-        statutoryPensionAnnual: grossMonthlyPension * 12,
-        bavPensionAnnual: 0,
-        bavIsLumpSum: false,
-        privateInsuranceTaxableAnnual: 0,
-        privateInsuranceTaxMode: 'abgeltungsteuer',
-        otherTaxableAnnual: 0,
-        retirementYear,
-      },
-      rules,
-      'single',
-    )
-    taxMonthly = taxResult.totalTaxAnnual / 12
-  }
-
   // -------------------------------------------------------------------------
-  // 3. KV/PV
+  // 3. KV/PV (computed before tax: deductible under §10 Abs. 1 Nr. 3 EStG)
   // -------------------------------------------------------------------------
   let kvPvMonthly: number
 
@@ -287,7 +250,53 @@ export function projectStatutoryPension(
     kvPvMonthly = kvPvResult.totalKvMonthly + kvPvResult.totalPvMonthly
   }
 
+  // -------------------------------------------------------------------------
+  // 4. Income tax. The retiree's own basic KV/PV — GKV net of the §106 SGB VI
+  //    Zuschuss, or the PKV premium net of the same Zuschuss — is deducted as
+  //    Sonderausgaben (§10 Abs. 1 Nr. 3 a/b EStG).
+  // -------------------------------------------------------------------------
   const pkvRetirementMonthlyCost = calculatePkvRetirementMonthlyCost(profile, rules, pensionBaselineType, grossMonthlyPension)
+  const deductibleKvPvAnnual = (kvPvMonthly + pkvRetirementMonthlyCost) * 12
+
+  let taxMonthly: number
+
+  if (pensionBaselineType === 'beamtenpension') {
+    // §19 EStG: Versorgungsbezug — Versorgungsfreibetrag §19 Abs. 2 applies.
+    // Route through bavPensionAnnual (same channel as bAV Versorgungsbezüge in the pipeline).
+    const taxResult = calculateRetirementTax(
+      {
+        statutoryPensionAnnual: 0,
+        bavPensionAnnual: grossMonthlyPension * 12,
+        bavIsLumpSum: false,
+        privateInsuranceTaxableAnnual: 0,
+        privateInsuranceTaxMode: 'abgeltungsteuer',
+        otherTaxableAnnual: 0,
+        deductibleKvPvAnnual,
+        retirementYear,
+      },
+      rules,
+      'single',
+    )
+    taxMonthly = taxResult.totalTaxAnnual / 12
+  } else {
+    // GRV and Versorgungswerk: §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil.
+    const taxResult = calculateRetirementTax(
+      {
+        statutoryPensionAnnual: grossMonthlyPension * 12,
+        bavPensionAnnual: 0,
+        bavIsLumpSum: false,
+        privateInsuranceTaxableAnnual: 0,
+        privateInsuranceTaxMode: 'abgeltungsteuer',
+        otherTaxableAnnual: 0,
+        deductibleKvPvAnnual,
+        retirementYear,
+      },
+      rules,
+      'single',
+    )
+    taxMonthly = taxResult.totalTaxAnnual / 12
+  }
+
   const netMonthlyPension = Math.max(0, grossMonthlyPension - taxMonthly - kvPvMonthly) - pkvRetirementMonthlyCost
 
   return {

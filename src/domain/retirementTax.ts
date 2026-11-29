@@ -58,6 +58,19 @@ export interface RetirementIncomeComponents {
   /** Other ordinary taxable income (rental, part-time job, etc.) — enters personal base directly. */
   otherTaxableAnnual: number
   /**
+   * Taxpayer-borne basic KV/PV contributions for the year (annual EUR), deducted
+   * in full as Sonderausgaben under §10 Abs. 1 Nr. 3 Buchst. a/b EStG. Basic
+   * KV and PV are always deductible, beyond the §10 Abs. 4 EStG Höchstbetrag.
+   *
+   * Pass the amount the retiree actually bears: GKV contributions net of the
+   * tax-free §106 SGB VI Zuschuss (§3 Nr. 14 EStG, §10 Abs. 2 Satz 1 Nr. 1
+   * EStG), or the PKV Basisabsicherung + private PV premium net of the same
+   * Zuschuss. Omitted or 0 means no deduction (callers without a health
+   * context). Pass the same household figure on both sides of a marginal
+   * comparison, plus the added source's own KV/PV on the "with" side.
+   */
+  deductibleKvPvAnnual?: number
+  /**
    * Calendar year the pension/payout first begins — used for cohort-based table lookups.
    * For accumulation scenarios this equals the profile.retirementAge's calendar year.
    */
@@ -94,9 +107,14 @@ export interface RetirementTaxBreakdown {
   werbungskostenRenten: number
   /** §10c EStG: 36 EUR (single) or 72 EUR (married). */
   sonderausgaben: number
+  /**
+   * §10 Abs. 1 Nr. 3 a/b EStG: basic KV/PV contributions deducted as
+   * Vorsorgeaufwendungen (= `deductibleKvPvAnnual`, floored at 0).
+   */
+  vorsorgeaufwendungenKvPv: number
 
   // --- Income-tax result ---
-  /** Sum of all components minus all Pauschbeträge, floored at 0. */
+  /** Sum of all components minus all Pauschbeträge and KV/PV Vorsorgeaufwendungen, floored at 0. */
   zuVersteuerndesEinkommen: number
   /** Income tax on zvE (personal rate). */
   einkommensteuer: number

@@ -9,9 +9,11 @@ import { legalConstants } from '../rules/legalConstants'
 import { classifyInsuranceMonthlyIncome } from './insurancePayout'
 import type { LumpSumDeductionBreakdown } from './lumpSumBreakdown'
 import {
+  baselineRetirementKvPvDeductibleAnnual,
   calculateMarginalRetirementTax,
   calculateMonthlyRetirementPayout,
   calculateProfileRetirementKvPv,
+  healthStatusFromKvdrFlag,
   retirementIncomeBase,
 } from './retirementPayout'
 
@@ -124,6 +126,18 @@ export function bavLumpSumBreakdown(
 
   let incomeTax: number
 
+  // §10 Abs. 1 Nr. 3 a/b EStG: the baseline basic KV/PV is deductible on both
+  // sides of the marginal comparison. The lump sum's own §229 KV/PV is spread
+  // over 120 months and is not deducted here (conservative simplification).
+  const deductibleKvPvAnnual = baselineRetirementKvPvDeductibleAnnual({
+    profile,
+    rules,
+    retirementYear,
+    healthStatus: healthStatusFromKvdrFlag(profile, kvdrMember),
+    grvBaselineMonthly,
+    otherMonthlyIncome: otherAnnualIncome / 12,
+  })
+
   if (taxMode === 'pre2005_steuerfrei') {
     incomeTax = 0
   } else if (taxMode === 'fuenftelregelung') {
@@ -133,6 +147,7 @@ export function bavLumpSumBreakdown(
       retirementIncomeBase(retirementYear, {
         grvBaselineMonthly,
         otherTaxableAnnual: otherAnnualIncome,
+        deductibleKvPvAnnual,
       }),
       {
         bavPensionAnnual: lumpSum / fuenftel,
@@ -152,6 +167,7 @@ export function bavLumpSumBreakdown(
         privateInsuranceTaxableAnnual: 0,
         privateInsuranceTaxMode: 'abgeltungsteuer',
         otherTaxableAnnual: 0,
+        deductibleKvPvAnnual,
         retirementYear,
       },
       {

@@ -6,6 +6,7 @@ import type {
   RetirementKvPvContext,
 } from '../domain'
 import { careEmployeeRateForChildren } from './salary'
+import { calculatePkvRetirementMonthlyCost } from './grv'
 import { calculateRetirementKvPv, calculateRetirementTax } from './retirementTax'
 
 export type RetirementHealthStatus = 'kvdr' | 'freiwillig_gkv' | 'pkv'
@@ -106,32 +107,8 @@ export function calculateMonthlyRetirementPayout(input: {
   const otherAnnual = otherMonthlyIncome * 12
 
   // -------------------------------------------------------------------------
-  // 1. Marginal income tax. Skip the calculation when the tax channel is
-  //    pre-2005 private insurance (handled by callers as a short-circuit).
-  // -------------------------------------------------------------------------
-  let marginalTaxAnnual = 0
-  if (!(taxChannel === 'private_insurance' && privateInsuranceTaxMode === 'pre2005')) {
-    const base = retirementIncomeBase(retirementYear, {
-      grvBaselineMonthly,
-      otherTaxableAnnual: otherAnnual,
-      privateInsuranceTaxMode:
-        taxChannel === 'private_insurance' ? privateInsuranceTaxMode : undefined,
-    })
-    let delta: RetirementIncomeDelta
-    if (taxChannel === 'statutory_pension') {
-      delta = { statutoryPensionAnnual: taxableAnnual }
-    } else if (taxChannel === 'bav_pension') {
-      delta = { bavPensionAnnual: taxableAnnual }
-    } else if (taxChannel === 'private_insurance') {
-      delta = { privateInsuranceTaxableAnnual: taxableAnnual }
-    } else {
-      delta = { otherTaxableAnnual: taxableAnnual }
-    }
-    marginalTaxAnnual = Math.max(0, calculateMarginalRetirementTax(rules, base, delta))
-  }
-
-  // -------------------------------------------------------------------------
-  // 2. KV/PV. PKV and explicit 'none' KV channels owe nothing.
+  // 1. KV/PV — computed first because it is deductible from the tax base in
+  //    step 2. PKV and explicit 'none' KV channels owe nothing.
   //    Note on freiwillig + GRV stacking: KVdR members pay the §249a SGB V
   //    half rate on the GRV; freiwillig versicherte owe the full §240 SGB V
   //    rate but receive the §106 SGB VI subsidy, so the net GRV burden is the
@@ -177,6 +154,42 @@ export function calculateMonthlyRetirementPayout(input: {
     // §229 SGB V: payout is not a Versorgungsbezug, and KVdR §240 doesn't apply).
   }
 
+  // -------------------------------------------------------------------------
+  // 2. Marginal income tax. Skip the calculation when the tax channel is
+  //    pre-2005 private insurance (handled by callers as a short-circuit).
+  //    §10 Abs. 1 Nr. 3 a/b EStG: the baseline household KV/PV is deductible
+  //    on both sides; the payout's own KV/PV only on the "with" side.
+  // -------------------------------------------------------------------------
+  let marginalTaxAnnual = 0
+  if (!(taxChannel === 'private_insurance' && privateInsuranceTaxMode === 'pre2005')) {
+    const base = retirementIncomeBase(retirementYear, {
+      grvBaselineMonthly,
+      otherTaxableAnnual: otherAnnual,
+      deductibleKvPvAnnual: baselineRetirementKvPvDeductibleAnnual({
+        profile,
+        rules,
+        retirementYear,
+        healthStatus,
+        grvBaselineMonthly,
+        otherMonthlyIncome,
+      }),
+      privateInsuranceTaxMode:
+        taxChannel === 'private_insurance' ? privateInsuranceTaxMode : undefined,
+    })
+    let delta: RetirementIncomeDelta
+    if (taxChannel === 'statutory_pension') {
+      delta = { statutoryPensionAnnual: taxableAnnual }
+    } else if (taxChannel === 'bav_pension') {
+      delta = { bavPensionAnnual: taxableAnnual }
+    } else if (taxChannel === 'private_insurance') {
+      delta = { privateInsuranceTaxableAnnual: taxableAnnual }
+    } else {
+      delta = { otherTaxableAnnual: taxableAnnual }
+    }
+    delta.deductibleKvPvAnnual = kvPvMonthly * 12
+    marginalTaxAnnual = Math.max(0, calculateMarginalRetirementTax(rules, base, delta))
+  }
+
   const netMonthly = kvPvChannel === 'bav_versorgungsbezug'
     ? Math.max(0, grossMonthlyPayout - marginalTaxAnnual / 12 - bavKvMonthly - bavPvMonthly)
     : Math.max(0, grossMonthlyPayout - marginalTaxAnnual / 12 - kvPvMonthly)
@@ -203,9 +216,12 @@ export function retirementIncomeBase(
     grvBaselineMonthly?: number
     otherTaxableAnnual?: number
     privateInsuranceTaxMode?: RetirementIncomeComponents['privateInsuranceTaxMode']
+    /** Baseline basic KV/PV deductible under §10 Abs. 1 Nr. 3 EStG (annual EUR). */
+    deductibleKvPvAnnual?: number
   } = {},
 ): RetirementIncomeComponents {
   return {
+    deductibleKvPvAnnual: input.deductibleKvPvAnnual ?? 0,
     statutoryPensionAnnual: (input.grvBaselineMonthly ?? 0) * 12,
     bavPensionAnnual: 0,
     bavIsLumpSum: false,
@@ -230,6 +246,8 @@ export function addRetirementIncome(
     privateInsuranceTaxMode:
       delta.privateInsuranceTaxMode ?? base.privateInsuranceTaxMode,
     otherTaxableAnnual: base.otherTaxableAnnual + (delta.otherTaxableAnnual ?? 0),
+    deductibleKvPvAnnual:
+      (base.deductibleKvPvAnnual ?? 0) + (delta.deductibleKvPvAnnual ?? 0),
     retirementYear: base.retirementYear,
   }
 }
@@ -274,6 +292,54 @@ export function calculateProfileRetirementKvPv(
     healthRate,
     careRate,
   })
+}
+
+/**
+ * Baseline basic KV/PV the retiree bears before any product payout, as the
+ * annual Sonderausgaben amount for §10 Abs. 1 Nr. 3 a/b EStG. Mirrors how the
+ * monthly cascade models the baseline: `grvBaselineMonthly` is a GRV pension
+ * (Besteuerungsanteil channel), `otherMonthlyIncome` is a generic stream.
+ *
+ * - KVdR: §249a SGB V half-rate KV + full PV on the GRV. Other income owes no
+ *   KVdR contributions here (it only consumes BBG headroom in the cascade).
+ * - Freiwillig GKV: full §240 SGB V rate on GRV + other income (BBG-capped),
+ *   less the tax-free §106 SGB VI Zuschuss (§10 Abs. 2 Satz 1 Nr. 1 EStG).
+ * - PKV: KV + PV premium less the §106 SGB VI Zuschuss on the GRV. The full
+ *   premium counts as Basisabsicherung (same as the salary Vorsorgepauschale).
+ *
+ * Used on both sides of every marginal product-tax comparison so the product's
+ * bracket is measured on the same deductible base as the baseline pension.
+ */
+export function baselineRetirementKvPvDeductibleAnnual(input: {
+  profile: PersonalProfile
+  rules: GermanRules
+  retirementYear: number
+  healthStatus: RetirementHealthStatus
+  grvBaselineMonthly: number
+  otherMonthlyIncome: number
+}): number {
+  const { profile, rules, retirementYear, healthStatus, grvBaselineMonthly, otherMonthlyIncome } = input
+  if (!profile.publicHealthInsurance) {
+    return calculatePkvRetirementMonthlyCost(profile, rules, 'grv', grvBaselineMonthly) * 12
+  }
+  const isFreiwillig = healthStatus === 'freiwillig_gkv'
+  const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear, {
+    bavMonthlyVersorgungsbezuege: 0,
+    otherMonthlyVersorgungsbezuege: 0,
+    monthlyStatutoryPension: Math.max(0, grvBaselineMonthly),
+    freiwilligOtherMonthlyIncome: isFreiwillig ? Math.max(0, otherMonthlyIncome) : 0,
+    isFreiwilligVersichert: isFreiwillig,
+  })
+  return Math.max(0, (kvPv.totalKvMonthly + kvPv.totalPvMonthly) * 12)
+}
+
+/** Maps the lump-sum helpers' `kvdrMember` flag onto a retirement health status. */
+export function healthStatusFromKvdrFlag(
+  profile: PersonalProfile,
+  kvdrMember: boolean,
+): RetirementHealthStatus {
+  if (!profile.publicHealthInsurance) return 'pkv'
+  return kvdrMember ? 'kvdr' : 'freiwillig_gkv'
 }
 
 export function appliesFreiwilligGkv(

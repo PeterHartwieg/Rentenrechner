@@ -1,5 +1,6 @@
 import type { GermanRules, PersonalProfile } from '../domain'
 import {
+  baselineRetirementKvPvDeductibleAnnual,
   calculateMarginalRetirementTax,
   calculateMonthlyRetirementPayout,
   retirementIncomeBase,
@@ -80,6 +81,11 @@ export function afterTaxCertifiedPensionLumpSum(
   retirementYear = rules.year,
   /** Gross GRV monthly pension stacked into the marginal-tax base. */
   grvBaselineMonthly = 0,
+  /**
+   * Retiree health context. When given, the baseline basic KV/PV is deducted
+   * on both sides of the marginal comparison (§10 Abs. 1 Nr. 3 a/b EStG).
+   */
+  kvPvContext?: { profile: PersonalProfile; healthStatus: RetirementHealthStatus },
 ): number {
   if (partialCapital <= 0) return 0
 
@@ -88,6 +94,16 @@ export function afterTaxCertifiedPensionLumpSum(
     retirementIncomeBase(retirementYear, {
       grvBaselineMonthly,
       otherTaxableAnnual: otherAnnualIncome,
+      deductibleKvPvAnnual: kvPvContext
+        ? baselineRetirementKvPvDeductibleAnnual({
+            profile: kvPvContext.profile,
+            rules,
+            retirementYear,
+            healthStatus: kvPvContext.healthStatus,
+            grvBaselineMonthly,
+            otherMonthlyIncome: otherAnnualIncome / 12,
+          })
+        : 0,
     }),
     {
       otherTaxableAnnual: partialCapital,

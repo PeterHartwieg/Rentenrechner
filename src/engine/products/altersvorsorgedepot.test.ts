@@ -11,6 +11,7 @@ import {
   validateAvdPayoutAge,
 } from '../altersvorsorgedepot'
 import { AVD_UI_SELECTABLE_PAYOUT_MODES } from './altersvorsorgedepot.validation'
+import { netCertifiedPensionPayoutFull } from '../certifiedPensionPayout'
 import { calculateSalaryResult } from '../salary'
 import { de2026Rules } from '../../rules/de2026'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
@@ -498,11 +499,12 @@ describe('netAvdPayout — freiwillig-GKV BBG headroom (Session 5 fix)', () => {
   const retirementYear = 2060
   const bbg = rules.socialSecurity.healthAndCareCapMonth // 5,812.50 EUR/month
 
-  // Isolate the KV/PV component by comparing freiwillig vs kvdr (kvdr = 0 KV/PV
-  // on §22 Nr. 5 income — the marginal-tax delta is identical between the two).
-  const kvPvAmount = (gross: number, other: number) =>
-    netAvdPayout(gross, profile, rules, other, retirementYear, 0, 'kvdr') -
-    netAvdPayout(gross, profile, rules, other, retirementYear, 0, 'freiwillig_gkv')
+  // The KV/PV charged on the payout itself. (Differencing kvdr vs freiwillig net
+  // no longer isolates it: freiwillig KV/PV is deductible, §10 Abs. 1 Nr. 3 EStG.)
+  const kvPvFor = (gross: number, other: number, grv: number) =>
+    netCertifiedPensionPayoutFull(gross, profile, rules, other, retirementYear, grv, 'freiwillig_gkv')
+      .kvPvMonthly
+  const kvPvAmount = (gross: number, other: number) => kvPvFor(gross, other, 0)
 
   it('otherMonthlyIncome occupies BBG headroom (no GRV): KV/PV decreases as other rises', () => {
     // gross 500, other 0 → full KV/PV charged on 500.
@@ -523,9 +525,7 @@ describe('netAvdPayout — freiwillig-GKV BBG headroom (Session 5 fix)', () => {
     // produce the same KV/PV (within rounding) — the two channels are
     // symmetric in the §240 SGB V freiwillig assessment base.
     const kvAllOther = kvPvAmount(500, 2_000)
-    const kvSplit =
-      netAvdPayout(500, profile, rules, 1_000, retirementYear, 1_000, 'kvdr') -
-      netAvdPayout(500, profile, rules, 1_000, retirementYear, 1_000, 'freiwillig_gkv')
+    const kvSplit = kvPvFor(500, 1_000, 1_000)
     // Same 2k occupation → same headroom impact → same KV/PV magnitude.
     expect(kvAllOther).toBeCloseTo(kvSplit, 1)
   })

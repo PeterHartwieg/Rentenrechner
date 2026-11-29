@@ -195,6 +195,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
               otherAnnual,
               payoutYear,
               ctx.grvGrossMonthlyPension,
+              ctx.retirementHealthStatus,
             )
           : null,
         grossMonthlyPayout,

@@ -7,9 +7,11 @@ import type {
 import { ertragsanteilByAge, halbeinkuenfteMinAgeForContractStartYear, legalConstants } from '../rules/legalConstants'
 import type { LumpSumDeductionBreakdown } from './lumpSumBreakdown'
 import {
+  baselineRetirementKvPvDeductibleAnnual,
   calculateMarginalRetirementTax,
   calculateMonthlyRetirementPayout,
   calculateProfileRetirementKvPv,
+  healthStatusFromKvdrFlag,
   retirementIncomeBase,
 } from './retirementPayout'
 
@@ -295,6 +297,18 @@ export function insuranceLumpSumBreakdown(
         grvBaselineMonthly,
         otherTaxableAnnual: otherAnnualIncome,
         privateInsuranceTaxMode: taxMode,
+        // §10 Abs. 1 Nr. 3 a/b EStG: baseline basic KV/PV on both sides. The
+        // one-off KV/PV on the capital itself is not deducted (conservative).
+        deductibleKvPvAnnual: profile
+          ? baselineRetirementKvPvDeductibleAnnual({
+              profile,
+              rules,
+              retirementYear,
+              healthStatus: healthStatusFromKvdrFlag(profile, kvdrMember),
+              grvBaselineMonthly,
+              otherMonthlyIncome: otherAnnualIncome / 12,
+            })
+          : 0,
       }),
       {
         privateInsuranceTaxableAnnual: gain,

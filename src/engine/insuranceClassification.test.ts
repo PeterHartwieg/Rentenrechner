@@ -284,6 +284,7 @@ function expectTaxBreakdownsEqual(
   expect(actual.werbungskostenVersorgung).toBe(expected.werbungskostenVersorgung)
   expect(actual.werbungskostenRenten).toBe(expected.werbungskostenRenten)
   expect(actual.sonderausgaben).toBe(expected.sonderausgaben)
+  expect(actual.vorsorgeaufwendungenKvPv).toBe(expected.vorsorgeaufwendungenKvPv)
   expect(actual.zuVersteuerndesEinkommen).toBe(expected.zuVersteuerndesEinkommen)
   expect(actual.einkommensteuer).toBe(expected.einkommensteuer)
   expect(actual.solidaritaetszuschlag).toBe(expected.solidaritaetszuschlag)
@@ -710,11 +711,20 @@ describe('combinePortfolio — mixed vintages, transferred principal, loss floor
         privateInsuranceTaxMode: 'abgeltungsteuer',
         privateInsuranceContributions: contributions,
         otherTaxableAnnual: 0,
+        // §10 Abs. 1 Nr. 3 EStG: the household's basic KV/PV (KVdR → GRV only;
+        // pAV is not a Versorgungsbezug) is deducted from the aggregate base.
+        deductibleKvPvAnnual:
+          (combined.aggregateKvPv.totalKvMonthly + combined.aggregateKvPv.totalPvMonthly) * 12,
         retirementYear: RETIREMENT_YEAR,
       },
       RULES,
       'single',
     )
+    expect(combined.aggregateKvPv.totalKvMonthly + combined.aggregateKvPv.totalPvMonthly).toBeCloseTo(
+      combined.aggregateKvPv.statutoryPensionKvMonthly + combined.aggregateKvPv.statutoryPensionPvMonthly,
+      10,
+    )
+    expect(combined.aggregateTax.vorsorgeaufwendungenKvPv).toBeGreaterThan(0)
     expectTaxBreakdownsEqual(combined.aggregateTax, expectedTax)
 
     // And the concrete classification behind it:
@@ -748,12 +758,12 @@ describe('combinePortfolio — mixed vintages, transferred principal, loss floor
     expect(combined.byInstance['pav-halbeink-transfer'].taxShareAnnual).toBeGreaterThan(0)
     expect(combined.byInstance['pav-leibrente'].taxShareAnnual).toBeGreaterThan(0)
     // The transfer-shrunk halbeinkuenfte gain is smaller than the Leibrente
-    // base — characterization pins from the pre-refactor aggregation
-    // (#379 refactor must leave these byte-identical):
-    expect(combined.byInstance['pav-halbeink-transfer'].taxShareAnnual).toBe(184.86135181975735)
-    expect(combined.byInstance['pav-leibrente'].taxShareAnnual).toBe(362.1386481802426)
-    expect(combined.byInstance['pav-halbeink-transfer'].monthlyNet).toBe(1184.5948873483535)
-    expect(combined.byInstance['pav-leibrente'].monthlyNet).toBe(869.8217793183131)
+    // base — characterization pins from the #379 aggregation, re-pinned when
+    // #486 deducted the household's basic KV/PV (§10 Abs. 1 Nr. 3 EStG):
+    expect(combined.byInstance['pav-halbeink-transfer'].taxShareAnnual).toBe(154.15320910973085)
+    expect(combined.byInstance['pav-leibrente'].taxShareAnnual).toBe(299.8467908902691)
+    expect(combined.byInstance['pav-halbeink-transfer'].monthlyNet).toBe(1187.1538992408557)
+    expect(combined.byInstance['pav-leibrente'].monthlyNet).toBe(875.0127674258109)
   })
 
   it('keeps the household identity: statutory net + per-instance nets = aggregate net', () => {

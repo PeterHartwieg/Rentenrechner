@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { de2026Rules } from '../../rules/de2026'
 import type { PersonalProfile, ProductId } from '../../domain'
-import { calculateBasisrenteFunding, netBasisrentePayout, validateBasisrentePayoutAge } from '../basisrente'
+import {
+  calculateBasisrenteFunding,
+  netBasisrentePayout,
+  netBasisrentePayoutFull,
+  validateBasisrentePayoutAge,
+} from '../basisrente'
 import { calculateSalaryResult } from '../salary'
 import { simulateRetirementComparison } from '../simulate'
 
@@ -183,10 +188,11 @@ describe('netBasisrentePayout — KV/PV health status (Group E step 3)', () => {
 
 describe('freiwillig-GKV BBG cap interaction (marginal approach)', () => {
   const bbg = de2026Rules.socialSecurity.healthAndCareCapMonth // 5812.50 EUR/month
-  // Helper: isolate the KV/PV component by comparing freiwillig vs kvdr (same tax, no KV/PV for kvdr).
+  // Helper: the KV/PV charged on the payout itself. (Differencing kvdr vs freiwillig
+  // net no longer isolates it: freiwillig KV/PV is deductible, §10 Abs. 1 Nr. 3 EStG.)
   const kvPvAmount = (gross: number, other: number) =>
-    netBasisrentePayout(gross, defaultProfile, de2026Rules, other, de2026Rules.year, 'kvdr') -
-    netBasisrentePayout(gross, defaultProfile, de2026Rules, other, de2026Rules.year, 'freiwillig_gkv')
+    netBasisrentePayoutFull(gross, defaultProfile, de2026Rules, other, de2026Rules.year, 'freiwillig_gkv')
+      .kvPvMonthly
 
   it('below BBG: full KV/PV charged on gross payout', () => {
     // otherMonthlyIncome = 0, gross = 500 → kvPvBase = min(500, BBG) = 500

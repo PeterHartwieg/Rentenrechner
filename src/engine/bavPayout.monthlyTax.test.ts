@@ -4,7 +4,7 @@ import type { BavDurchfuehrungsweg, PayoutMode } from '../domain'
 import { de2026Rules } from '../rules/de2026'
 import { classifyBavMonthlyIncome, netBavPayoutFull } from './bavPayout'
 import { calculateRetirementTax } from './retirementTax'
-import { retirementIncomeBase } from './retirementPayout'
+import { baselineRetirementKvPvDeductibleAnnual, retirementIncomeBase } from './retirementPayout'
 
 describe('bAV monthly tax classification', () => {
   it('funded Direktversicherung does not receive the §19 allowance', () => {
@@ -34,12 +34,21 @@ describe.each(ways)('%s monthly payout routing', (durchfuehrungsweg) => {
     // Age 67: statutory Ertragsanteil 17%; nonlife proportional gain is 40%.
     const taxable = 12000 * (isOld ? payoutMode === 'leibrente' ? 0.17 : 0.4 : 1)
     const profile = { ...defaultProfile, retirementAge: 67 }
-    const base = retirementIncomeBase(2027, { grvBaselineMonthly: 2000 })
-    const expectedTax = calculateRetirementTax({
+    const result = netBavPayoutFull(1000, profile, de2026Rules, 0, true, 2027, 2000, taxContext)
+    // §10 Abs. 1 Nr. 3 EStG: baseline KV/PV deducted on both sides, the
+    // payout's own KV/PV only on the "with" side.
+    const baselineKvPv = baselineRetirementKvPvDeductibleAnnual({
+      profile, rules: de2026Rules, retirementYear: 2027, healthStatus: 'kvdr',
+      grvBaselineMonthly: 2000, otherMonthlyIncome: 0,
+    })
+    const base = retirementIncomeBase(2027, { grvBaselineMonthly: 2000, deductibleKvPvAnnual: baselineKvPv })
+    // The marginal tax is floored at 0: when the payout's deductible KV/PV
+    // exceeds its taxable share (§40b Ertragsanteil), the delta is negative.
+    const expectedTax = Math.max(0, calculateRetirementTax({
       ...base, bavPensionAnnual: isEmployer ? taxable : 0,
       otherTaxableAnnual: isEmployer ? 0 : taxable,
-    }, de2026Rules).totalTaxAnnual - calculateRetirementTax(base, de2026Rules).totalTaxAnnual
-    const result = netBavPayoutFull(1000, profile, de2026Rules, 0, true, 2027, 2000, taxContext)
+      deductibleKvPvAnnual: baselineKvPv + result.kvPvMonthly * 12,
+    }, de2026Rules).totalTaxAnnual - calculateRetirementTax(base, de2026Rules).totalTaxAnnual)
     expect(result.netMonthly + result.kvPvMonthly + expectedTax / 12).toBeCloseTo(1000, 10)
     const fundedKv = netBavPayoutFull(1000, profile, de2026Rules, 0, true, 2027, 2000).kvPvMonthly
     expect(result.kvPvMonthly).toBe(fundedKv)
