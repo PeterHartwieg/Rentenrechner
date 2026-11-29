@@ -349,13 +349,14 @@ describe('buildInstanceCapitalPolicy — generated conservation properties', () 
             surrenderHaircutPct: ev.surrenderHaircutPct,
           }
 
-          // Source model: withdrawal = proceeds = amount × (1 − haircut).
+          // Source model: every source disposes the gross request; the
+          // haircut only reduces the cash proceeds (Sol-r1-3).
           const proceeds = (ev.slot === 'versicherung' ? Math.min(ev.amountEUR, capital.currentValue) : ev.amountEUR) * (1 - ev.surrenderHaircutPct)
           const sourcePolicy = buildInstanceCapitalPolicy(source, ws, de2026Rules, [event], [])
           expect(sourcePolicy).toBeDefined()
           const withdrawals = sourcePolicy!.capitalWithdrawals ?? []
           expect(withdrawals).toHaveLength(1)
-          expect(closeTo(withdrawals[0].amount, ev.slot === 'versicherung' ? ev.amountEUR : proceeds)).toBe(true)
+          expect(closeTo(withdrawals[0].amount, ev.amountEUR)).toBe(true)
           expect(withdrawals[0].year).toBe(eventCalendarYearToContractYear(event.year, RULES_YEAR))
 
           // Target model: injection = proceeds − surrenderTax, basis mirrors injection.
@@ -468,7 +469,8 @@ describe('buildInstanceCapitalPolicy — boundary matrix (deterministic)', () =>
       [{ ...base, type: 'surrender_reinvest', amountEUR: 20_000, surrenderHaircutPct: 1 }],
       [],
     )
-    expect(empty!.capitalWithdrawals).toEqual([{ year: 3, amount: 0 }])
+    // The source still disposes the gross; a 100 % haircut leaves no proceeds.
+    expect(empty!.capitalWithdrawals).toEqual([{ year: 3, amount: 20_000 }])
     // Proceeds of 0 short-circuit the surrender-tax path — nothing arrives.
     const targetPolicy = buildInstanceCapitalPolicy(
       target,

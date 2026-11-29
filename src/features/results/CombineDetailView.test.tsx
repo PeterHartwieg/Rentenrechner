@@ -57,6 +57,7 @@ function zeroKvPvBreakdown(): RetirementKvPvBreakdown {
     otherVersorgungsbezuegeKvMonthly: 0,
     otherVersorgungsbezuegePvMonthly: 0,
     statutoryPensionKvMonthly: 0,
+    statutoryPensionKvSubsidyMonthly: 0,
     statutoryPensionPvMonthly: 0,
     freiwilligOtherKvMonthly: 0,
     freiwilligOtherPvMonthly: 0,

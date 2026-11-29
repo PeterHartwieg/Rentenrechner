@@ -115,7 +115,10 @@ export interface RetirementKvPvResponse {
   bavPvMonthly: number
   otherVersorgungsbezuegeKvMonthly: number
   otherVersorgungsbezuegePvMonthly: number
+  /** Net of the §106 SGB VI subsidy for freiwillig GKV members. */
   statutoryPensionKvMonthly: number
+  /** §106 Abs. 2 SGB VI DRV health subsidy netted out of `statutoryPensionKvMonthly` (freiwillig only; else 0). */
+  statutoryPensionKvSubsidyMonthly: number
   statutoryPensionPvMonthly: number
   freiwilligOtherKvMonthly: number
   freiwilligOtherPvMonthly: number
@@ -177,6 +180,7 @@ export function calculateRetirementKvPvApi(
     otherVersorgungsbezuegeKvMonthly: result.otherVersorgungsbezuegeKvMonthly,
     otherVersorgungsbezuegePvMonthly: result.otherVersorgungsbezuegePvMonthly,
     statutoryPensionKvMonthly: result.statutoryPensionKvMonthly,
+    statutoryPensionKvSubsidyMonthly: result.statutoryPensionKvSubsidyMonthly,
     statutoryPensionPvMonthly: result.statutoryPensionPvMonthly,
     freiwilligOtherKvMonthly: result.freiwilligOtherKvMonthly,
     freiwilligOtherPvMonthly: result.freiwilligOtherPvMonthly,

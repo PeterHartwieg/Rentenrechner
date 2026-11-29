@@ -176,8 +176,11 @@ export function bavLumpSumBreakdown(
     {
       bavMonthlyVersorgungsbezuege: monthlyBase,
       otherMonthlyVersorgungsbezuege: 0,
-      monthlyStatutoryPension: monthlyOtherIncome + grvBaselineMonthly,
-      freiwilligOtherMonthlyIncome: 0,
+      // Freiwillig: other income is its own §240 SGB V source so the §106
+      // SGB VI subsidy rests on the GRV alone; the BBG base is unchanged.
+      // KVdR: other income only stacks BBG headroom (no subsidy applies).
+      monthlyStatutoryPension: kvdrMember ? monthlyOtherIncome + grvBaselineMonthly : grvBaselineMonthly,
+      freiwilligOtherMonthlyIncome: kvdrMember ? 0 : monthlyOtherIncome,
       isFreiwilligVersichert: !kvdrMember,
     },
   )

@@ -219,7 +219,8 @@ describe('calculateRetirementKvPv — (e) KVdR vs freiwillig versichert', () => 
    *
    * freiwillig (isFreiwilligVersichert = true):
    *   insurance income goes into freiwilligBase = 2000
-   *   KV = 1000 × 0.175 (full rate on GRV) + 2000 × 0.175 = 175 + 350 = 525.00
+   *   GRV: 1000 × 0.175 (full §240 rate) = 175 less §106 SGB VI Zuschuss 87.50 = 87.50
+   *   KV = 87.50 + 2000 × 0.175 = 87.50 + 350 = 437.50
    */
   const kvdrBd = calculateRetirementKvPv(makeCtx({
     monthlyStatutoryPension: 1000,
@@ -245,8 +246,26 @@ describe('calculateRetirementKvPv — (e) KVdR vs freiwillig versichert', () => 
     expect(freiwilligBd.freiwilligOtherKvMonthly).toBeCloseTo(2000 * HEALTH_RATE, 2) // 350.00
   })
 
-  it('freiwillig: totalKvMonthly = GRV(full) + insurance = 525.00', () => {
-    expect(freiwilligBd.totalKvMonthly).toBeCloseTo(525.00, 1)
+  it('freiwillig: totalKvMonthly = GRV(net of §106 subsidy) + insurance = 437.50', () => {
+    expect(freiwilligBd.totalKvMonthly).toBeCloseTo(437.50, 2)
+  })
+
+  it('freiwillig: §106 SGB VI subsidy makes the GRV KV burden equal to KVdR (half rate)', () => {
+    expect(freiwilligBd.statutoryPensionKvMonthly).toBeCloseTo(1000 * HEALTH_RATE / 2, 10)
+    expect(freiwilligBd.statutoryPensionKvMonthly).toBeCloseTo(kvdrBd.statutoryPensionKvMonthly, 10)
+    expect(freiwilligBd.statutoryPensionKvSubsidyMonthly).toBeCloseTo(1000 * HEALTH_RATE / 2, 10)
+    expect(kvdrBd.statutoryPensionKvSubsidyMonthly).toBe(0)
+  })
+
+  it('freiwillig: §106 subsidy covers KV only — PV on the GRV stays at the full care rate', () => {
+    expect(freiwilligBd.statutoryPensionPvMonthly).toBeCloseTo(1000 * CARE_RATE, 10)
+    expect(freiwilligBd.statutoryPensionPvMonthly).toBeCloseTo(kvdrBd.statutoryPensionPvMonthly, 10)
+  })
+
+  it('freiwillig: audit example — 2 000 EUR GRV at 17.5 % yields a 175 EUR subsidy', () => {
+    const bd = calculateRetirementKvPv(makeCtx({ monthlyStatutoryPension: 2000, isFreiwilligVersichert: true }))
+    expect(bd.statutoryPensionKvSubsidyMonthly).toBeCloseTo(175, 10)
+    expect(bd.statutoryPensionKvMonthly).toBeCloseTo(175, 10)
   })
 
   it('freiwillig totalKv > KVdR totalKv (insurance adds to base)', () => {

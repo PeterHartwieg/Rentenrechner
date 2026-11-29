@@ -267,11 +267,19 @@ export function calculateRetirementTax(
  *   amount is subject to PV (no deduction — Freigrenze, not Freibetrag). Per-source PV is
  *   then split proportionally to each source's share of the aggregate.
  *
- * STATUTORY PENSION KV (§249a SGB V):
+ * STATUTORY PENSION KV (§249a SGB V / §106 SGB VI):
  *   For KVdR members: the pensioner pays the employee half of healthRate (the Rentenversicherung
- *   pays the other half as Beitragszuschuss). Effective rate = healthRate / 2.
- *   For freiwillig Versicherte: §240 SGB V applies — the pensioner pays the full healthRate
- *   on statutory pension income just like on all other income. (No institutional half-rate split.)
+ *   carries the other half, §249a SGB V). Effective rate = healthRate / 2.
+ *   For freiwillig Versicherte: §240 SGB V charges the full healthRate on the pension, and the
+ *   DRV pays a Zuschuss of half of (allgemeiner + kassenindividueller Zusatzbeitragssatz) ×
+ *   Zahlbetrag (§106 Abs. 1/2 SGB VI). The net burden on the pension is therefore the same half
+ *   rate; the subsidy is reported separately as `statutoryPensionKvSubsidyMonthly`. Above the
+ *   BBG the capped §240 contribution is apportioned proportionally across sources, but the
+ *   subsidy stays based on the unscaled Zahlbetrag der Rente (§106 Abs. 2 SGB VI) and is
+ *   subtracted once (the §106 Abs. 3 SGB VI half-premium ceiling applies only to private
+ *   insurance). The subsidy nets on the GRV line only, which may turn negative when the scaled
+ *   GRV share falls below it; the other KV lines never depend on the subsidy. Other income
+ *   stays at the full §240 rate.
  *
  * STATUTORY PENSION PV:
  *   The Versorgungsträger (DRV) does not pay an employer share of PV. The pensioner pays
@@ -359,10 +367,18 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   const otherPvVersorgungBase = pvRelevantVersorgung * versorgungShareOther
 
   // -------------------------------------------------------------------------
-  // 3. KV on statutory pension (§249a SGB V: half-rate for KVdR; full rate for freiwillig)
-  //    PV on statutory pension: full careRate in both cases (DRV has no employer PV share).
+  // 3. KV on statutory pension: net half rate in both statuses.
+  //    KVdR: §249a SGB V employee share. Freiwillig: full §240 SGB V rate less
+  //    the §106 Abs. 2 SGB VI Zuschuss (half), computed in step 7.
+  //    PV on statutory pension: full careRate in both cases — no PV subsidy
+  //    (§59 Abs. 1 and 4 SGB XI).
   // -------------------------------------------------------------------------
-  const statutoryPensionKvHalfRate = isFreiwilligVersichert ? healthRate : healthRate / 2
+  const freiwilligSubsidyShare = isFreiwilligVersichert
+    ? legalConstants.retirementGkv.freiwilligPensionKvSubsidyShare
+    : 0
+  const statutoryPensionKvHalfRate = isFreiwilligVersichert
+    ? healthRate * (1 - freiwilligSubsidyShare)
+    : healthRate / 2
   const statutoryPensionKvBase = Math.max(0, monthlyStatutoryPension)
   const statutoryPensionPvBase = Math.max(0, monthlyStatutoryPension)
 
@@ -450,10 +466,27 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
   // -------------------------------------------------------------------------
   // 7. Apply scaled bases × rates to get final per-source monthly deductions
   // -------------------------------------------------------------------------
-  const bavKvMonthly = bavKvVersorgungBase * kvScale * healthRate
-  const otherVersorgungsbezuegeKvMonthly = otherKvVersorgungBase * kvScale * healthRate
-  const statutoryPensionKvMonthly = statutoryPensionKvBase * kvScale * statutoryPensionKvHalfRate
+  // Freiwillig: the §240 contribution apportioned to the GRV is charged at the
+  // full rate (the BBG caps the contribution, §240 SGB V), then the §106 Abs. 2
+  // SGB VI Zuschuss is subtracted once. The Zuschuss is half the rate applied
+  // to the full Zahlbetrag der Rente: other income pushing the household above
+  // the BBG must not shrink it, and the half-premium ceiling of §106 Abs. 3
+  // SGB VI applies only to privately insured pensioners. The Zuschuss is
+  // netted on the GRV line only: the other KV lines stay the plain §240
+  // contribution, so callers that read a single source line (per-channel
+  // payout helpers stacking other income into `monthlyStatutoryPension` for
+  // BBG headroom) never see a subsidy that belongs to the GRV. When the BBG
+  // scale leaves less GRV-apportioned KV than the Zuschuss, the GRV line turns
+  // negative — the DRV pays out more than the GRV share of the capped
+  // contribution — and the household total stays exact.
+  const statutoryPensionKvGrossMonthly = isFreiwilligVersichert
+    ? statutoryPensionKvBase * kvScale * healthRate
+    : statutoryPensionKvBase * kvScale * statutoryPensionKvHalfRate
+  const statutoryPensionKvSubsidyMonthly = statutoryPensionKvBase * healthRate * freiwilligSubsidyShare
   const freiwilligOtherKvMonthly = freiwilligBase * kvScale * healthRate
+  const otherVersorgungsbezuegeKvMonthly = otherKvVersorgungBase * kvScale * healthRate
+  const bavKvMonthly = bavKvVersorgungBase * kvScale * healthRate
+  const statutoryPensionKvMonthly = statutoryPensionKvGrossMonthly - statutoryPensionKvSubsidyMonthly
 
   const bavPvMonthly = bavPvVersorgungBase * pvScale * careRate
   const otherVersorgungsbezuegePvMonthly = otherPvVersorgungBase * pvScale * careRate
@@ -478,6 +511,7 @@ export function calculateRetirementKvPv(ctx: RetirementKvPvContext): RetirementK
     otherVersorgungsbezuegeKvMonthly,
     otherVersorgungsbezuegePvMonthly,
     statutoryPensionKvMonthly,
+    statutoryPensionKvSubsidyMonthly,
     statutoryPensionPvMonthly,
     freiwilligOtherKvMonthly,
     freiwilligOtherPvMonthly,

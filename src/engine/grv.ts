@@ -250,13 +250,15 @@ export function projectStatutoryPension(
     kvPvMonthly = 0
   } else if (pensionBaselineType === 'grv') {
     // §249a SGB V: KVdR members pay half healthRate on GRV pension; DRV pays the other half.
+    // Freiwillig GKV: full §240 SGB V rate on the BBG-capped pension less the §106 SGB VI
+    // Zuschuss on the full Zahlbetrag — the same calculation combine mode uses.
     // PV: full careRate (DRV has no employer PV share).
     const kvPvResult = calculateRetirementKvPv({
       bavMonthlyVersorgungsbezuege: 0,
       otherMonthlyVersorgungsbezuege: 0,
       monthlyStatutoryPension: grossMonthlyPension,
       freiwilligOtherMonthlyIncome: 0,
-      isFreiwilligVersichert: false,
+      isFreiwilligVersichert: assumptions.retirementHealthStatus === 'freiwillig_gkv',
       kvFreibetragVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
       pvFreigrenzeVersorgungMonthly: rules.socialSecurity.kvFreibetragVersorgungMonthly,
       monthlyKvPvBbg: rules.socialSecurity.healthAndCareCapMonth,

@@ -102,6 +102,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
               guaranteePrincipalAfterTransfers(
                 projection.totalProductContributions + riester.existingCapital,
                 ctx.instanceCapitalPolicy,
+                projection,
               ) * guaranteePct,
           }
         : undefined,

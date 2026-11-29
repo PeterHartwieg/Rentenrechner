@@ -139,6 +139,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
               guaranteePrincipalAfterTransfers(
                 projection.totalProductContributions + (transferInitialCapital ?? 0),
                 ctx.instanceCapitalPolicy,
+                projection,
               ) * guaranteePct,
           }
         : undefined,

@@ -132,10 +132,11 @@ export function calculateMonthlyRetirementPayout(input: {
 
   // -------------------------------------------------------------------------
   // 2. KV/PV. PKV and explicit 'none' KV channels owe nothing.
-  //    Note on freiwillig + GRV stacking: §249a SGB V applies the half-rate to
-  //    statutory pension only for KVdR members. For freiwillig versicherte the
-  //    KV/PV pipeline below charges the full healthRate on GRV (consistent with
-  //    §240 SGB V treatment of all retirement income).
+  //    Note on freiwillig + GRV stacking: KVdR members pay the §249a SGB V
+  //    half rate on the GRV; freiwillig versicherte owe the full §240 SGB V
+  //    rate but receive the §106 SGB VI subsidy, so the net GRV burden is the
+  //    same half rate (`calculateRetirementKvPv`). Other income stays at the
+  //    full §240 rate.
   // -------------------------------------------------------------------------
   // For the bav_versorgungsbezug channel we deduct KV and PV separately to
   // match the historical accumulation order (gross - tax/12 - kv - pv); this
@@ -149,8 +150,11 @@ export function calculateMonthlyRetirementPayout(input: {
       const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear, {
         bavMonthlyVersorgungsbezuege: grossMonthlyPayout,
         otherMonthlyVersorgungsbezuege: 0,
-        monthlyStatutoryPension: otherMonthlyIncome + grvBaselineMonthly,
-        freiwilligOtherMonthlyIncome: 0,
+        // Freiwillig: other income is its own §240 SGB V source so the §106
+        // SGB VI subsidy rests on the GRV alone; the BBG base is unchanged.
+        // KVdR: other income only stacks BBG headroom (no subsidy applies).
+        monthlyStatutoryPension: isFreiwillig ? grvBaselineMonthly : otherMonthlyIncome + grvBaselineMonthly,
+        freiwilligOtherMonthlyIncome: isFreiwillig ? otherMonthlyIncome : 0,
         isFreiwilligVersichert: isFreiwillig,
       })
       bavKvMonthly = kvPv.bavKvMonthly

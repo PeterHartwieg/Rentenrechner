@@ -11,6 +11,7 @@ import type {
   ScenarioAssumptions,
   StatutoryPensionResult,
 } from '../domain'
+import type { AccumulationResult } from './accumulation'
 import { calculateBasisrenteFunding } from './basisrente'
 import { calculateAvdFunding } from './altersvorsorgedepot'
 import { calculateRiesterFunding } from './riester'
@@ -136,20 +137,48 @@ export interface InstanceCapitalPolicy {
  * Adjust a product's guaranteed principal for capital moved by transfer events.
  * The source must not keep guaranteeing principal it transferred away, while a
  * guaranteed target contract inherits the injected principal.
+ *
+ * With the accumulation `projection`, each withdrawal reduces the guarantee
+ * base by the FRACTION of the balance it disposes (withdrawal ÷ capital
+ * available at that year start): a full transfer after losses clears the
+ * guarantee on the transferred holdings instead of leaving the euro gap
+ * guaranteed. Without a projection (or when the available capital was not
+ * recorded) the legacy euro-for-euro reduction applies.
  */
 export function guaranteePrincipalAfterTransfers(
   basePrincipal: number,
   policy?: InstanceCapitalPolicy,
+  projection?: Pick<AccumulationResult, 'totalProductContributions' | 'rows'>,
 ): number {
-  const injected = policy?.capitalInjections?.reduce(
-    (sum, entry) => sum + entry.amount,
-    0,
-  ) ?? 0
-  const withdrawn = policy?.capitalWithdrawals?.reduce(
-    (sum, entry) => sum + entry.amount,
-    0,
-  ) ?? 0
-  return Math.max(0, basePrincipal + injected - withdrawn)
+  const injections = policy?.capitalInjections ?? []
+  const withdrawals = policy?.capitalWithdrawals ?? []
+  const sumAt = (entries: readonly { year: number; amount: number }[], year?: number) =>
+    entries.reduce((sum, entry) => (year === undefined || entry.year === year ? sum + entry.amount : sum), 0)
+  if (!projection || withdrawals.length === 0) {
+    return Math.max(0, basePrincipal + sumAt(injections) - sumAt(withdrawals))
+  }
+  // Principal not stemming from in-horizon product contributions (existing
+  // capital, initial transfer capital).
+  const existingPrincipal = basePrincipal - projection.totalProductContributions
+  const years = [...new Set([...injections, ...withdrawals].map((entry) => entry.year))].sort((a, b) => a - b)
+  let transferAdjustment = 0
+  for (const year of years) {
+    // Accumulation applies same-year injections before withdrawals.
+    transferAdjustment += sumAt(injections, year)
+    const withdrawn = sumAt(withdrawals, year)
+    if (withdrawn <= 0) continue
+    const capitalBefore = projection.rows[year - 1]?.capitalBeforeTransferWithdrawals
+    const contributionsBefore = year >= 2
+      ? projection.rows[year - 2]?.cumulativeProductContributions ?? 0
+      : 0
+    const principalBefore = Math.max(0, existingPrincipal + contributionsBefore + transferAdjustment)
+    if (capitalBefore === undefined) {
+      transferAdjustment -= withdrawn
+    } else if (capitalBefore > 0) {
+      transferAdjustment -= principalBefore * Math.min(1, withdrawn / capitalBefore)
+    }
+  }
+  return Math.max(0, basePrincipal + transferAdjustment)
 }
 
 /**

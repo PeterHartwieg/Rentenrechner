@@ -162,6 +162,10 @@ export function projectAccumulation(input: AccumulationInput): AccumulationResul
   for (const w of policy?.capitalWithdrawals ?? []) {
     withdrawalsByYear.set(w.year, (withdrawalsByYear.get(w.year) ?? 0) + w.amount)
   }
+  // Capital available to year-start transfer withdrawals (after same-year
+  // injections). Recorded for every year with a withdrawal entry so the
+  // combine-mode settlement can cap a transfer at the source's balance.
+  const capitalBeforeWithdrawalsByYear = new Map<number, number>()
   const costBasisInjectionsByYear = new Map<number, number>()
   for (const cb of policy?.costBasisInjections ?? []) {
     costBasisInjectionsByYear.set(cb.year, (costBasisInjectionsByYear.get(cb.year) ?? 0) + cb.amount)
@@ -218,6 +222,7 @@ export function projectAccumulation(input: AccumulationInput): AccumulationResul
         balanceAtYearStart += inj
       }
       if (cb > 0) injectedPrincipal += cb
+      if (withdrawalsByYear.has(contractYear)) capitalBeforeWithdrawalsByYear.set(contractYear, capital)
       if (wd > 0) {
         const actualWithdrawal = Math.min(wd, capital)
         if (policy?.proportionalCostBasisWithdrawals && capital > 0) {
@@ -296,6 +301,9 @@ export function projectAccumulation(input: AccumulationInput): AccumulationResul
         cumulativeProductContributions: totalProductContributions,
         ...(rowBasis !== totalProductContributions ? { cumulativeTaxBasis: rowBasis } : {}),
         cumulativeVorabpauschale,
+        ...(capitalBeforeWithdrawalsByYear.has(year)
+          ? { capitalBeforeTransferWithdrawals: capitalBeforeWithdrawalsByYear.get(year) }
+          : {}),
       })
       balanceAtYearStart = capital
       feesInCurrentYear = 0

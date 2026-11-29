@@ -29,6 +29,7 @@ import { riesterHouseholdInputIssues } from '../engine/riesterHousehold'
 import { activeRules } from '../rules'
 import { PRODUCT_REGISTRY } from '../engine/productRegistry'
 import { resolveInputStatus } from '../features/results/provenanceHelpers'
+import { formatCurrency } from '../utils/format'
 import type { CombineSimulationBundle } from './useCombineSimulation'
 import { ROUTES, type Route } from './useRoute'
 
@@ -41,6 +42,7 @@ export type ReadinessCode =
   | 'instance-capital-unknown'
   | 'instance-tax-basis-unknown'
   | 'future-insurance-surrender-unsupported'
+  | 'transfer-shortfall'
   | 'instance-contribution-unknown'
   | 'pkv-premium-unknown'
   | 'pkv-retirement-premium-assumed'
@@ -327,6 +329,37 @@ export function selectResultReadiness(
     if (productId === 'etf' || instance.payoutMode === 'kapitalverzehr') {
       drawdownInstanceIds.push(instance.instanceId)
     }
+  }
+
+  // Transfer settlement (audit C1): a transfer moves at most what its source
+  // holds in each scenario. Disclose every event that settled below the
+  // requested amount; the result itself is computed with the settled amount.
+  const shortfallByEvent = new Map<string, { sourceId: string; year: number; requested: number; minSettled: number }>()
+  for (const results of Object.values(simulation?.perInstance ?? {})) {
+    for (const result of results) {
+      for (const s of result.transferSettlements ?? []) {
+        if (s.requestedEUR - s.settledEUR < 0.005) continue
+        const key = `${s.type}|${s.year}|${s.sourceInstanceId}|${s.targetInstanceId}|${s.requestedEUR}`
+        const prior = shortfallByEvent.get(key)
+        shortfallByEvent.set(key, {
+          sourceId: s.sourceInstanceId,
+          year: s.year,
+          requested: s.requestedEUR,
+          minSettled: Math.min(prior?.minSettled ?? Infinity, s.settledEUR),
+        })
+      }
+    }
+  }
+  for (const shortfall of shortfallByEvent.values()) {
+    const source = listWorkspaceInstances(wsa).find(({ instance }) => instance.instanceId === shortfall.sourceId)
+    const label = source ? instanceLabel(source.instance, source.productId) : shortfall.sourceId
+    reasons.push({
+      code: 'transfer-shortfall',
+      severity: 'assumption',
+      label: `Übertragung aus „${label}“ (${shortfall.year}): Statt ${formatCurrency(shortfall.requested)} sind in mindestens einem Renditeszenario nur ${formatCurrency(shortfall.minSettled)} vorhanden. Gerechnet wird mit dem vorhandenen Betrag.`,
+      target: { route: ROUTES.vertragBearbeiten(shortfall.sourceId) },
+      instanceId: shortfall.sourceId,
+    })
   }
 
   if (anyAssumedFees) {

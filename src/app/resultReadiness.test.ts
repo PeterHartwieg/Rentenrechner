@@ -285,3 +285,48 @@ describe('selectResultReadiness', () => {
     expect(householdTotalBlockedLabels(blocked)).toHaveLength(1)
   })
 })
+
+describe('selectResultReadiness — transfer shortfall (audit C1)', () => {
+  it('discloses a transfer that exceeds the source balance as an assumption', () => {
+    const ws = makeWorkspace()
+    clearContracts(ws)
+    const template = makeWorkspace().baseline.assumptions.bav[0]
+    const event = {
+      type: 'certified' as const,
+      year: de2026Rules.year,
+      sourceInstanceId: 'bav-src',
+      targetInstanceId: 'bav-tgt',
+      amountEUR: 10_000,
+    }
+    ws.baseline.assumptions.bav = [
+      { ...template, instanceId: 'bav-src', label: 'Alte bAV', status: 'paid_up', currentValueEUR: 1_000, transferEvents: [event] },
+      { ...template, instanceId: 'bav-tgt', label: 'Neue bAV', status: 'paid_up', currentValueEUR: 0, transferEvents: [event] },
+    ]
+    const readiness = selectResultReadiness(ws, bundleFor(ws))
+    const reasons = readiness.reasons.filter((r) => r.code === 'transfer-shortfall')
+    expect(reasons).toHaveLength(1)
+    expect(reasons[0].severity).toBe('assumption')
+    expect(reasons[0].instanceId).toBe('bav-src')
+    expect(reasons[0].label).toContain('Alte bAV')
+    expect(reasons[0].target.route).toEqual(ROUTES.vertragBearbeiten('bav-src'))
+  })
+
+  it('stays silent when the source covers the transfer', () => {
+    const ws = makeWorkspace()
+    clearContracts(ws)
+    const template = makeWorkspace().baseline.assumptions.bav[0]
+    const event = {
+      type: 'certified' as const,
+      year: de2026Rules.year,
+      sourceInstanceId: 'bav-src',
+      targetInstanceId: 'bav-tgt',
+      amountEUR: 500,
+    }
+    ws.baseline.assumptions.bav = [
+      { ...template, instanceId: 'bav-src', status: 'paid_up', currentValueEUR: 1_000, transferEvents: [event] },
+      { ...template, instanceId: 'bav-tgt', status: 'paid_up', currentValueEUR: 0, transferEvents: [event] },
+    ]
+    const readiness = selectResultReadiness(ws, bundleFor(ws))
+    expect(readiness.reasons.some((r) => r.code === 'transfer-shortfall')).toBe(false)
+  })
+})
