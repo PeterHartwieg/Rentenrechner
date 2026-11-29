@@ -142,12 +142,13 @@ export function riesterTopUpHeadroomAnnual(
   const indirectMinimum = newLaw
     ? rules.altersvorsorgedepot.minimumOwnContributionAnnual
     : rules.riester.indirectEligibilityMinimumAnnual
-  // Cent amounts summed as floats can land just below the minimum
-  // (0.40 + 9.60 EUR/month -> 119.99999999999999 EUR/year). Probe a hair
-  // above the deficit so the qualifying interval is not missed.
+  // New law: the pooled minimum is reached through float sums across
+  // contracts (4.50 + 5.40 EUR/month topped up by exactly the deficit lands at
+  // 119.99999999999999 EUR/year). Probe a hair above the deficit so the
+  // qualifying interval is not missed. Old law keeps the exact contract minimum.
   const minimumDeficit = indirectMinimum - existingQualifyingAnnual
   const qualifyingTopUp = target.eligibility.directlyEligible || minimumDeficit <= 0
-    ? 0 : minimumDeficit + QUALIFYING_PROBE_EPSILON_ANNUAL
+    ? 0 : minimumDeficit + (newLaw ? QUALIFYING_PROBE_EPSILON_ANNUAL : 0)
   let lo = qualifyingTopUp
   let hi = Math.max(capAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual,
     rules.altersvorsorgedepot.specialExpenseOwnContributionCap +
