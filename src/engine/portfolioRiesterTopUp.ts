@@ -78,6 +78,9 @@ export function evaluateRiesterTopUp(
   return { riester, avd }
 }
 
+/** Float tolerance (EUR/year) for probing a payment minimum; not a statutory value. */
+const QUALIFYING_PROBE_EPSILON_ANNUAL = 1e-6
+
 /**
  * Additional own payment (EUR/year) on `targetId` that is still fully
  * considered for § 10a in contribution year `yearIndex`: beyond it the
@@ -139,8 +142,12 @@ export function riesterTopUpHeadroomAnnual(
   const indirectMinimum = newLaw
     ? rules.altersvorsorgedepot.minimumOwnContributionAnnual
     : rules.riester.indirectEligibilityMinimumAnnual
-  const qualifyingTopUp = target.eligibility.directlyEligible ? 0 : Math.max(0,
-    indirectMinimum - existingQualifyingAnnual)
+  // Cent amounts summed as floats can land just below the minimum
+  // (0.40 + 9.60 EUR/month -> 119.99999999999999 EUR/year). Probe a hair
+  // above the deficit so the qualifying interval is not missed.
+  const minimumDeficit = indirectMinimum - existingQualifyingAnnual
+  const qualifyingTopUp = target.eligibility.directlyEligible || minimumDeficit <= 0
+    ? 0 : minimumDeficit + QUALIFYING_PROBE_EPSILON_ANNUAL
   let lo = qualifyingTopUp
   let hi = Math.max(capAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual,
     rules.altersvorsorgedepot.specialExpenseOwnContributionCap +

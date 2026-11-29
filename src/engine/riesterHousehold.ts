@@ -23,9 +23,6 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
   // One parent receives the Kinderzulage for a child (§ 85 Abs. 2 EStG), across
   // Riester and AV-Depot alike: each owner's funding pool applies the same
   // household children, so two claiming owners would both be paid.
-  const riesterClaimants = new Set(entries.filter(r =>
-    r.fundingEligible !== false && r.eligibility.claimsChildAllowance !== false &&
-    (r.eligibility.directlyEligible || r.eligibility.indirectSpouseEligible)).map(r => r.ownedBy ?? 'self'))
   // AV-Depot claims are resolved per contribution year: a contract counts
   // from its first contribution year, and a mittelbar spouse can hold the
   // new-law Kinderzulage (§ 85 Abs. 1 EStG n.F.) only while the direct spouse
@@ -59,7 +56,9 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
     ...scenario.assumptions.altersvorsorgedepot.map(a => Math.max(contributionYear, productStart, a.contractStartYear)),
     ...Object.values(switchYears).map(year => Math.max(contributionYear, year)),
   ])]
-  if (hasChildren(contributionYear) && riesterClaimants.size > 1) {
+  // The start year uses the same year-resolved Riester claims: a projection
+  // starting after a switch must not count an ineligible switched claim.
+  if (hasChildren(contributionYear) && riesterClaimantsIn(contributionYear).size > 1) {
     issues.push('Riester: Die Kinderzulagen sind beiden Personen zugeordnet. Bitte nur bei der empfangenden Person aktivieren.')
   } else if (avdYears.some(year => hasChildren(year) &&
     new Set([...riesterClaimantsIn(year), ...avdClaimantsIn(year)]).size > 1)) {
