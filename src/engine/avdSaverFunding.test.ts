@@ -712,3 +712,25 @@ describe('audit wave 2b review round 5', () => {
       avdRules.indirectSpouseDeductionIncreaseAnnual - 1_200 - 4.5 * 12 - 5.4 * 12, 3)
   })
 })
+
+describe('audit wave 2b review round 6', () => {
+  it('a top-up reaching the minimum with exactly the remaining deduction room is kept (Sol-r5-1)', () => {
+    const ws = makeWorkspace({ ...childless, grossSalaryYear: 75_000 })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 0 }
+    const template = makeWorkspace()
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-self', 150)]
+    ws.baseline.assumptions.riester = [riester(template, {
+      instanceId: 'riester-spouse', ownedBy: 'partner', monthlyOwnContribution: 4,
+      eligibility: { ...riester(template).eligibility, directlyEligible: false, indirectSpouseEligible: true },
+    })]
+    const funding = buildPortfolioFunding(ws, rules)
+    const headroom = riesterTopUpHeadroomAnnual(funding.riesterFundingContext!, rules, 'riester-spouse',
+      funding.headroom.riester.capAnnual, Y2027)
+    // The direct spouse's 1 800 EUR leaves the 120 EUR increase; 48 EUR are paid.
+    // Was 0 with a probe nudge larger than the deduction-fit tolerance.
+    expect(headroom).toBeCloseTo(avdRules.indirectSpouseDeductionIncreaseAnnual - 48, 6)
+    const toppedUp = evaluateRiesterTopUp(funding.riesterFundingContext!, rules, 'riester-spouse', headroom / 12,
+      { yearIndex: Y2027 }).riester['riester-spouse']
+    expect(toppedUp.grundzulageAnnual).toBe(avdRules.indirectSpouseBasicAllowanceMax)
+  })
+})

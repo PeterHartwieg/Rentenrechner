@@ -78,8 +78,15 @@ export function evaluateRiesterTopUp(
   return { riester, avd }
 }
 
-/** Float tolerance (EUR/year) for probing a payment minimum; not a statutory value. */
-const QUALIFYING_PROBE_EPSILON_ANNUAL = 1e-6
+/** Tolerance (EUR/year) within which a top-up still fits the deduction base. */
+const DEDUCTION_FIT_TOLERANCE_ANNUAL = 1e-8
+/**
+ * Float nudge (EUR/year) for probing a payment minimum; not a statutory value.
+ * Far above the float error near 120 EUR (~1e-14) and below the fit
+ * tolerance, so a minimum reached with exactly the remaining deduction room
+ * still fits.
+ */
+const QUALIFYING_PROBE_EPSILON_ANNUAL = DEDUCTION_FIT_TOLERANCE_ANNUAL / 10
 
 /**
  * Additional own payment (EUR/year) on `targetId` that is still fully
@@ -153,10 +160,10 @@ export function riesterTopUpHeadroomAnnual(
   let hi = Math.max(capAnnual + rules.riester.indirectSpouseDeductionIncreaseAnnual,
     rules.altersvorsorgedepot.specialExpenseOwnContributionCap +
       rules.altersvorsorgedepot.indirectSpouseDeductionIncreaseAnnual)
-  if (aggregateWithTopUp(lo) > 1e-8) return 0
+  if (aggregateWithTopUp(lo) > DEDUCTION_FIT_TOLERANCE_ANNUAL) return 0
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2
-    if (aggregateWithTopUp(mid) <= 1e-8) lo = mid
+    if (aggregateWithTopUp(mid) <= DEDUCTION_FIT_TOLERANCE_ANNUAL) lo = mid
     else hi = mid
   }
   return lo
