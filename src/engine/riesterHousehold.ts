@@ -19,10 +19,21 @@ export function riesterHouseholdInputIssues(scenario: Scenario, contributionYear
     const incomes = new Set(owned.map(r => r.eligibility.priorYearRelevantIncome).filter(v => v !== undefined))
     if (kinds.size > 1 || incomes.size > 1) issues.push('Riester: Förderberechtigung und Vorjahreseinkommen müssen für alle Verträge derselben Person übereinstimmen. Die Förderfähigkeit des Vertrags ist separat einstellbar.')
   }
-  if (childBirthYearsUnder25InYear(scenario.profile.childBirthYears, contributionYear).length > 0 && new Set(entries.filter(r =>
+  // One parent receives the Kinderzulage for a child (§ 85 Abs. 2 EStG), across
+  // Riester and AV-Depot alike: each owner's funding pool applies the same
+  // household children, so two claiming owners would both be paid.
+  const riesterClaimants = new Set(entries.filter(r =>
     r.fundingEligible !== false && r.eligibility.claimsChildAllowance !== false &&
-    (r.eligibility.directlyEligible || r.eligibility.indirectSpouseEligible)).map(r => r.ownedBy ?? 'self')).size > 1) {
+    (r.eligibility.directlyEligible || r.eligibility.indirectSpouseEligible)).map(r => r.ownedBy ?? 'self'))
+  const avdClaimants = new Set(scenario.assumptions.altersvorsorgedepot.filter(a =>
+    a.status === 'active' && a.eligibility.directlyEligible && a.eligibility.claimsChildAllowance !== false)
+    .map(a => a.ownedBy ?? 'self'))
+  const hasChildren = (year: number) => childBirthYearsUnder25InYear(scenario.profile.childBirthYears, year).length > 0
+  if (hasChildren(contributionYear) && riesterClaimants.size > 1) {
     issues.push('Riester: Die Kinderzulagen sind beiden Personen zugeordnet. Bitte nur bei der empfangenden Person aktivieren.')
+  } else if (hasChildren(Math.max(contributionYear, activeRules.altersvorsorgedepot.productStartYear)) &&
+    new Set([...riesterClaimants, ...avdClaimants]).size > 1) {
+    issues.push('Altersvorsorgedepot: Die Kinderzulagen sind beiden Personen zugeordnet (Riester bzw. Altersvorsorgedepot). Bitte nur bei der empfangenden Person aktivieren.')
   }
   if (entries.some(r => r.eligibility.indirectSpouseEligible && !r.eligibility.directlyEligible &&
     !allActive.some(other => (other.ownedBy ?? 'self') !== (r.ownedBy ?? 'self') && other.eligibility.directlyEligible))) {

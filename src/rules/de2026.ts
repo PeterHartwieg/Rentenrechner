@@ -60,6 +60,10 @@ export const de2026Rules: GermanRules = {
     selfEmployedEligibilityAgeLimit: 67,
     // § 82 Abs. 5 EStG: only the first two contracts concluded after 2026 are subsidised.
     maxSubsidisedNewContracts: 2,
+    // § 87 Abs. 1, § 89 Abs. 1 Satz 3 EStG: the Zulage is paid for at most two
+    // contracts per contribution year; without a choice, the two with the
+    // highest Altersvorsorgebeiträge.
+    maxAllowanceRecipientContracts: 2,
     // § 1 Abs. 1 AltZertG: Garantieprodukt guarantee levels (share of contributions + allowances).
     guaranteeLevelPartial: 0.80,
     guaranteeLevelFull: 1.0,

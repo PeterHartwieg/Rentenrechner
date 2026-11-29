@@ -531,7 +531,7 @@ describe('buildPortfolioFunding — AVD', () => {
     expect(funding.altersvorsorgedepotByInstanceId['avd-paidup'].totalAllowanceAnnual).toBe(0)
   })
 
-  it('grants one career-starter bonus per saver in the first AVD year, split across contracts', () => {
+  it('grants one career-starter bonus per saver in the first AVD year, to the contract concluded then', () => {
     const ws = makeBaseWorkspace()
     const base = ws.baseline.assumptions.altersvorsorgedepot[0]
     const makeEligibleAvd = (
@@ -564,15 +564,13 @@ describe('buildPortfolioFunding — AVD', () => {
     // 2026: no AV-Depot cash flow at all.
     expect(earlierSchedule[0].totalContractContributionAnnual).toBe(0)
     expect(laterSchedule[0].totalContractContributionAnnual).toBe(0)
-    // 2027: the saver's single bonus, allocated by contribution share (§ 87).
-    expect(
-      earlierSchedule[1].careerStarterBonusAnnual +
-        laterSchedule[1].careerStarterBonusAnnual,
-    ).toBeCloseTo(de2026Rules.altersvorsorgedepot.careerStarterBonus, 8)
+    // 2027: the saver's single bonus. The 2028 contract is not yet concluded,
+    // so it carries no cash flow and the whole bonus goes to the 2027 one.
     expect(earlierSchedule[1].careerStarterBonusAnnual).toBeCloseTo(
-      de2026Rules.altersvorsorgedepot.careerStarterBonus / 2,
+      de2026Rules.altersvorsorgedepot.careerStarterBonus,
       8,
     )
+    expect(laterSchedule[1].totalContractContributionAnnual).toBe(0)
     expect(earlierSchedule[2].careerStarterBonusAnnual).toBe(0)
     expect(laterSchedule[2].careerStarterBonusAnnual).toBe(0)
 

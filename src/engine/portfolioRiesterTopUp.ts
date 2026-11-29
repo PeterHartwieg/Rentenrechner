@@ -2,15 +2,23 @@ import type { AltersvorsorgedepotFundingResult, GermanRules } from '../domain'
 import type { PortfolioFunding } from '../domain/workspace'
 import { selectPortfolioCareerStarterRecipient } from './portfolioCareerStarter'
 import { calculateRiesterHouseholdFunding } from './riesterHousehold'
-import { avdFirstContributionYearIndex } from './altersvorsorgedepot'
 import { buildNewLawPools, riesterResultFromNewLawFunding } from './avdSaverFunding'
 
-/** Recompute only contribution-dependent funding, retaining prepared payroll. */
+/**
+ * Recompute only contribution-dependent funding, retaining prepared payroll.
+ *
+ * Riester and AV-Depot rows describe one contribution year (`yearIndex`,
+ * 0 = `rules.year`), taken from the same per-saver schedule as the funding
+ * pass. A switched saver's Riester rows carry the new-law result in that year,
+ * so a top-up changes the shared new-law entitlement exactly as the
+ * simulation will.
+ */
 export function evaluateRiesterTopUp(
   context: NonNullable<PortfolioFunding['riesterFundingContext']>, rules: GermanRules,
   targetId: string, additionalMonthly: number,
-  options: { includeAvdFunding?: boolean } = {},
+  options: { includeAvdFunding?: boolean; yearIndex?: number } = {},
 ) {
+  const yearIndex = options.yearIndex ?? 0
   const activeRiester = context.activeRiester.map(contract => contract.instanceId === targetId
     ? { ...contract, monthlyOwnContribution: contract.monthlyOwnContribution + additionalMonthly }
     : contract)
@@ -25,39 +33,53 @@ export function evaluateRiesterTopUp(
       } } }
   })
   const riester = calculateRiesterHouseholdFunding(entries, context.people, rules,
-    { jointTaxableIncome: context.jointTaxableIncome })
-  // AVD rows are the first-AVD-year headline from the same per-saver pools
-  // as the funding pass, so a switched saver's Riester top-up changes the
-  // shared new-law entitlement exactly as the simulation will. Headroom needs
-  // allocation effects on Riester, but not the competing AVD rows.
-  const firstAvdYearIndex = avdFirstContributionYearIndex(rules)
-  const needsPools = options.includeAvdFunding !== false || firstAvdYearIndex === 0
-  const pools = needsPools ? buildNewLawPools({
+    { yearIndex, jointTaxableIncome: context.jointTaxableIncome })
+  // Headroom callers skip AVD rows; before any switch year the pools then
+  // cannot change a Riester row either.
+  const year = rules.year + yearIndex
+  const needsPools = options.includeAvdFunding !== false ||
+    Object.values(context.switchYears).some(switchYear => switchYear !== undefined && switchYear <= year)
+  const pools = !needsPools ? [] : buildNewLawPools({
     rules,
     profile: context.people.self.profile,
     heldAvd: context.heldAvd,
     activeRiester,
-    switchedOwners: context.switchedOwners,
+    switchYears: context.switchYears,
     careerStarterRecipientId: recipient,
     salaryFor: owner => owner === 'partner' && context.partnerSalary
       ? context.partnerSalary : context.salaryAfterBasisrenteDeduction,
-    yearIndices: [firstAvdYearIndex],
-  }) : []
+    yearIndices: [yearIndex],
+  })
   const avd: Record<string, AltersvorsorgedepotFundingResult> = {}
   for (const pool of pools) {
     if (options.includeAvdFunding !== false) {
       for (const instanceId of pool.avdIds) avd[instanceId] = pool.years[0][instanceId]
     }
-    // Riester rows describe the current year; once that is a reform year, a
-    // switched saver's contracts carry the new-law result, as in the funding pass.
-    if (firstAvdYearIndex === 0) {
-      for (const instanceId of pool.riesterIds) {
-        const funding = pool.years[0][instanceId]
-        const pooledOwnAnnual = pool.pooledOwnAnnual[0]
-        riester[instanceId] = riesterResultFromNewLawFunding(funding, rules, pooledOwnAnnual,
-          pooledOwnAnnual > 0 ? funding.annualOwnContribution / pooledOwnAnnual : 0, riester[instanceId])
-      }
+    // From the saver's switch year their Riester contracts carry the new-law
+    // result, as in the funding pass.
+    const pooledOwnAnnual = pool.pooledOwnAnnual[0]
+    for (const instanceId of pool.riesterIds) {
+      const funding = pool.years[0][instanceId]
+      if (!funding) continue
+      riester[instanceId] = riesterResultFromNewLawFunding(funding, rules, pooledOwnAnnual,
+        pooledOwnAnnual > 0 ? funding.annualOwnContribution / pooledOwnAnnual : 0, riester[instanceId])
     }
   }
   return { riester, avd }
+}
+
+/**
+ * The contribution year a recurring top-up on `targetId` is sized in: the
+ * owner's switch year when they enter the new regime during the projection
+ * (the regime that holds for every later year), else the current year.
+ */
+export function riesterTopUpYearIndex(
+  context: NonNullable<PortfolioFunding['riesterFundingContext']>, rules: GermanRules,
+  targetId: string, yearsToRetirement: number,
+): number {
+  const target = context.activeRiester.find(contract => contract.instanceId === targetId)
+  const switchYear = context.switchYears[target?.ownedBy ?? 'self']
+  if (switchYear === undefined) return 0
+  const index = Math.max(0, switchYear - rules.year)
+  return index < yearsToRetirement ? index : 0
 }

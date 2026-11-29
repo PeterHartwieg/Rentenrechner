@@ -21,6 +21,7 @@ import {
 import { calculateAvdSaverFunding } from './avdSaverFunding'
 import { buildPortfolioFunding } from './portfolioFunding'
 import { calculateRiesterFunding } from './riester'
+import { riesterHouseholdInputIssues } from './riesterHousehold'
 import { calculateSalaryResult } from './salary'
 import { simulateRetirementComparison } from './simulate'
 
@@ -86,7 +87,13 @@ describe('AV-Depot subsidy is per saver, not per contract (§§ 84–87 EStG n.F
       avd(ws, 'avd-c', 150, 2029), avd(ws, 'avd-a', 150, 2027), avd(ws, 'avd-b', 150, 2028),
     ]
     const funding = buildPortfolioFunding(ws, rules)
-    const at = (id: string) => funding.altersvorsorgedepotYearlyByInstanceId[id][Y2027]
+    const schedule = (id: string) => funding.altersvorsorgedepotYearlyByInstanceId[id]
+    // Each contract takes part from its conclusion year only.
+    expect([2027, 2028].map(year => schedule('avd-b')[year - rules.year].annualOwnContribution)).toEqual([0, 1_800])
+    expect(schedule('avd-c')[2028 - rules.year].annualOwnContribution).toBe(0)
+    expect(schedule('avd-a')[Y2027].basicAllowanceAnnual).toBe(avdRules.basicAllowanceMax)
+    const Y2029 = 2029 - rules.year
+    const at = (id: string) => schedule(id)[Y2029]
 
     // Was [540, 540, 540]. Conclusion order a, b, c; c is the third new contract.
     expect([at('avd-a'), at('avd-b'), at('avd-c')].map(f => f.basicAllowanceAnnual))
@@ -284,5 +291,96 @@ describe('no AV-Depot accrual in 2026 (Art. 14 Altersvorsorgereformgesetz)', () 
     expect(schedule[0].totalContractContributionAnnual).toBe(0)
     expect(schedule[0].totalAllowanceAnnual).toBe(0)
     expect(schedule[Y2027].totalContractContributionAnnual).toBeGreaterThan(0)
+  })
+})
+
+describe('audit wave 2b review round 1', () => {
+  it('an active third AV-Depot behind two paid-up ones gets a row without subsidy (Sol-r1-1)', () => {
+    const ws = makeWorkspace()
+    ws.baseline.assumptions.riester = []
+    ws.baseline.assumptions.altersvorsorgedepot = [
+      { ...avd(ws, 'avd-paid-1', 150, 2027), status: 'paid_up' },
+      { ...avd(ws, 'avd-paid-2', 150, 2027), status: 'paid_up' },
+      avd(ws, 'avd-third', 150, 2028),
+    ]
+    const funding = buildPortfolioFunding(ws, rules)
+    const third = funding.altersvorsorgedepotYearlyByInstanceId['avd-third'][2028 - rules.year]
+    expect(third.annualOwnContribution).toBe(1_800)
+    expect(third.totalAllowanceAnnual).toBe(0)
+    expect(third.specialExpenseBaseAnnual).toBe(0)
+    expect(third.monthlyNetCost).toBe(150)
+    expect(funding.altersvorsorgedepotByInstanceId['avd-third'].annualOwnContribution).toBe(1_800)
+  })
+
+  it('the Zulage goes to at most two contracts; § 10a still counts all three (Sol-r1-4)', () => {
+    const ws = makeWorkspace()
+    ws.baseline.assumptions.riester = [riester(ws, { monthlyOwnContribution: 30 })]
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-a', 60), avd(ws, 'avd-b', 60)]
+    const funding = buildPortfolioFunding(ws, rules)
+    const a = funding.altersvorsorgedepotYearlyByInstanceId['avd-a'][Y2027]
+    const b = funding.altersvorsorgedepotYearlyByInstanceId['avd-b'][Y2027]
+    const r = funding.riesterYearlyByInstanceId['riester-legacy'][Y2027]
+    // Was 216 + 216 + 108: the switched Riester was a third recipient.
+    expect(r.totalAllowanceAnnual).toBe(0)
+    expect(a.basicAllowanceAnnual + b.basicAllowanceAnnual).toBeCloseTo(computeBasicAllowance(1_440, rules), 8)
+    expect(a.specialExpenseBaseAnnual + b.specialExpenseBaseAnnual + r.specialExpenseDeductibleAnnual)
+      .toBeCloseTo(1_800 + computeBasicAllowance(1_440, rules), 8)
+    expect(r.specialExpenseDeductibleAnnual).toBeGreaterThan(0)
+  })
+
+  it('a contract concluded in 2028 neither receives funding nor switches the saver in 2027 (Sol-r1-5)', () => {
+    const ws = makeWorkspace()
+    ws.baseline.assumptions.riester = [riester(ws)]
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-2028', 150, 2028)]
+    const withFuture = buildPortfolioFunding(ws, rules)
+    ws.baseline.assumptions.altersvorsorgedepot = []
+    const without = buildPortfolioFunding(ws, rules)
+    const Y2028 = 2028 - rules.year
+
+    const avdYears = withFuture.altersvorsorgedepotYearlyByInstanceId['avd-2028']
+    // Was 1 800 EUR own payments and 405 EUR Grundzulage in 2027.
+    expect(avdYears[Y2027].annualOwnContribution).toBe(0)
+    expect(avdYears[Y2027].totalAllowanceAnnual).toBe(0)
+    expect(withFuture.altersvorsorgedepotByInstanceId['avd-2028']).toEqual(avdYears[Y2028])
+    // Riester keeps the old law until the AV-Depot is concluded.
+    expect(withFuture.riesterYearlyByInstanceId['riester-legacy'][Y2027])
+      .toEqual(without.riesterYearlyByInstanceId['riester-legacy'][Y2027])
+    expect(withFuture.riesterYearlyByInstanceId['riester-legacy'][Y2028].minEigenbeitragAnnual)
+      .toBe(avdRules.minimumOwnContributionAnnual)
+    expect(withFuture.riesterYearlyByInstanceId['riester-legacy'][Y2028].grundzulageAnnual
+      + avdYears[Y2028].basicAllowanceAnnual).toBeCloseTo(computeBasicAllowance(2_400, rules), 8)
+  })
+
+  it('an indirectly eligible spouse follows the direct saver into the new regime (Sol-r1-6)', () => {
+    const ws = makeWorkspace()
+    ws.baseline.partner = { ...childless, grossSalaryYear: 0 }
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-self', 150)]
+    const spouse = riester(ws, {
+      instanceId: 'riester-spouse', ownedBy: 'partner', monthlyOwnContribution: 10,
+      eligibility: { ...riester(ws).eligibility, directlyEligible: false, indirectSpouseEligible: true },
+    })
+    ws.baseline.assumptions.riester = [riester(ws, { monthlyOwnContribution: 30 }), spouse]
+    const funding = buildPortfolioFunding(ws, rules)
+    const spouseYear = funding.riesterYearlyByInstanceId['riester-spouse'][Y2027]
+    // Was the old-law 36 EUR with a 60 EUR minimum. The new-law Grundzulage of
+    // the mittelbar spouse is computed on the direct saver's 2 160 EUR.
+    expect(spouseYear.minEigenbeitragAnnual).toBe(avdRules.minimumOwnContributionAnnual)
+    expect(spouseYear.grundzulageAnnual).toBe(avdRules.indirectSpouseBasicAllowanceMax)
+    // 2026 stays on the old law for both.
+    expect(funding.riesterYearlyByInstanceId['riester-spouse'][0].minEigenbeitragAnnual)
+      .not.toBe(avdRules.minimumOwnContributionAnnual)
+  })
+
+  it('flags a Kinderzulage claimed by both owners across AV-Depot and Riester (Sol-r1-3)', () => {
+    const ws = makeWorkspace({ ...childless, childBirthYears: [2020] })
+    ws.baseline.partner = { ...childless, grossSalaryYear: 40_000 }
+    ws.baseline.assumptions.altersvorsorgedepot = [avd(ws, 'avd-self', 150)]
+    ws.baseline.assumptions.riester = [riester(ws, {
+      instanceId: 'riester-partner', ownedBy: 'partner', monthlyOwnContribution: 150, reformRegimeElected: true,
+    })]
+    expect(riesterHouseholdInputIssues(ws.baseline).some(issue => issue.startsWith('Altersvorsorgedepot:')))
+      .toBe(true)
+    ws.baseline.assumptions.riester[0].eligibility.claimsChildAllowance = false
+    expect(riesterHouseholdInputIssues(ws.baseline)).toEqual([])
   })
 })

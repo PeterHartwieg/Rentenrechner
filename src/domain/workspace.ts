@@ -118,8 +118,8 @@ export interface PortfolioFunding {
     activeAvd: AltersvorsorgedepotInstance[]
     /** Active and paid-up AV-Depots; they rank for the subsidised-contract slots. */
     heldAvd: AltersvorsorgedepotInstance[]
-    /** Savers whose Riester contracts are funded under the new law from 2027. */
-    switchedOwners: ('self' | 'partner')[]
+    /** First new-regime contribution year per switched saver (`reformSwitchYears`). */
+    switchYears: Partial<Record<'self' | 'partner', number>>
     /** Partner payroll for a partner-owned new-law pool. */
     partnerSalary?: SalaryResult
     activeRiester: RiesterInstance[]

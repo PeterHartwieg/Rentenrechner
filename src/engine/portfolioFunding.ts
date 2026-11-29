@@ -50,7 +50,7 @@ import {
 } from './altersvorsorgedepot'
 import {
   buildNewLawPools,
-  reformRegimeOwners,
+  reformSwitchYears,
   riesterResultFromNewLawFunding,
 } from './avdSaverFunding'
 import { calculateRiesterFunding } from './riester'
@@ -518,7 +518,7 @@ export function buildPortfolioFunding(
   // impossible, so paid-up or surrendered AV-Depots still count as concluded.
   // A saver without such a trigger keeps the old regime.
   const firstAvdYearIndex = avdFirstContributionYearIndex(rules)
-  const switchedOwners = reformRegimeOwners(wsa.altersvorsorgedepot, wsa.riester)
+  const switchYears = reformSwitchYears(wsa.altersvorsorgedepot, wsa.riester, rules)
   const salaryForOwner = (owner: 'self' | 'partner'): SalaryResult =>
     owner === 'partner' && partnerSalary ? partnerSalary : salaryAfterBasisrenteDeduction
   const newLawPools = buildNewLawPools({
@@ -526,7 +526,7 @@ export function buildPortfolioFunding(
     profile,
     heldAvd: allAvd,
     activeRiester,
-    switchedOwners,
+    switchYears,
     careerStarterRecipientId: careerStarterBonusRecipientId,
     salaryFor: salaryForOwner,
     yearIndices: Array.from({ length: accumulationYears }, (_, yearIndex) => yearIndex),
@@ -537,13 +537,18 @@ export function buildPortfolioFunding(
     string,
     AltersvorsorgedepotFundingResult[]
   > = {}
-  // The headline describes the first year with AVD cash flow; earlier
-  // projection years (2026) carry no contribution and no Zulage.
-  const headlineYearIndex = Math.min(firstAvdYearIndex, accumulationYears - 1)
+  // The headline describes the contract's first year with AVD cash flow;
+  // earlier projection years (2026, or before its conclusion) carry no
+  // contribution and no Zulage.
+  const headlineYearIndex = (instanceId: string) => {
+    const contract = activeAvd.find(a => a.instanceId === instanceId)
+    const startIndex = Math.max(firstAvdYearIndex, (contract?.contractStartYear ?? rules.year) - rules.year)
+    return Math.min(startIndex, accumulationYears - 1)
+  }
   for (const pool of newLawPools) {
     for (const instanceId of pool.avdIds) {
       const schedule = pool.years.map(year => year[instanceId])
-      altersvorsorgedepotByInstanceId[instanceId] = schedule[headlineYearIndex]
+      altersvorsorgedepotByInstanceId[instanceId] = schedule[headlineYearIndex(instanceId)]
       altersvorsorgedepotYearlyByInstanceId[instanceId] = schedule
     }
   }
@@ -596,7 +601,7 @@ export function buildPortfolioFunding(
       ? { profile: workspace.baseline.partner, salary: partnerSalary } : undefined,
   }
   const riesterFundingContext = {
-    activeAvd, heldAvd: allAvd, switchedOwners, partnerSalary,
+    activeAvd, heldAvd: allAvd, switchYears, partnerSalary,
     activeRiester, careerStarterBonusAlreadyUsed, salaryAfterBasisrenteDeduction,
     entries: activeRiesterSingletons.map(({ instance, singleton }) => ({
       instanceId: instance.instanceId, ownedBy: instance.ownedBy, contract: singleton,
@@ -627,14 +632,15 @@ export function buildPortfolioFunding(
     { length: accumulationYears },
     (_, yearIndex) => calculateRiesterYear(yearIndex),
   )
-  // Switched savers: from the first reform year their Riester contracts are
+  // Switched savers: from their switch year their Riester contracts are
   // funded by the new-law pool only, replacing the old-law result.
   for (const pool of newLawPools) {
-    for (let yearIndex = firstAvdYearIndex; yearIndex < riesterYears.length; yearIndex++) {
+    for (let yearIndex = 0; yearIndex < riesterYears.length; yearIndex++) {
       const accepted = riesterYears[yearIndex].acceptedByInstanceId
       const pooledOwnAnnual = pool.pooledOwnAnnual[yearIndex]
       for (const instanceId of pool.riesterIds) {
         const funding = pool.years[yearIndex][instanceId]
+        if (!funding) continue
         accepted[instanceId] = riesterResultFromNewLawFunding(
           funding,
           rules,

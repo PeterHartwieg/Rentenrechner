@@ -9,15 +9,20 @@
  * split across the contracts in proportion to the contributions paid into
  * them (§ 87 EStG).
  *
- * Which contracts take part:
+ * Which contracts take part, per contribution year:
+ *   - A new contract takes part from the later of the product start and its
+ *     conclusion year (`contractStartYear`).
  *   - Next to old contracts, at most two further new Altersvorsorgeverträge
- *     are subsidised (`maxSubsidisedNewContracts`). New contracts are ranked
- *     by conclusion date (`contractStartYear`, then input order); later new
- *     contracts receive no Zulage and no § 10a deduction.
- *   - Old Riester contracts join the pool once the saver has switched to the
- *     new system (see `portfolioFunding.ts`): concluding a new contract, or an
- *     election for the existing contract, ends the old-law Bestandsschutz and
- *     the old contract is subsidised under the new rules. There is no way back.
+ *     are funded (§ 82 Abs. 5 EStG, `maxSubsidisedNewContracts`). New
+ *     contracts are ranked by conclusion date (`contractStartYear`, then input
+ *     order); later new contracts receive no Zulage and no § 10a deduction.
+ *   - Old Riester contracts join the pool from the saver's switch year (see
+ *     `reformSwitchYears`): concluding a new contract, or an election for the
+ *     existing contract, ends the old-law Bestandsschutz and the old contract
+ *     is subsidised under the new rules. There is no way back.
+ *   - Separately, the Zulage goes to at most two contracts per contribution
+ *     year (§ 87 Abs. 1, § 89 Abs. 1 Satz 3 EStG): the two with the highest own
+ *     contributions. All funded contracts still count for § 10a.
  *
  * The AltZertG ceiling (6 840 EUR/year) limits each new contract's own
  * payments only; it is applied per contract before pooling and does not
@@ -37,7 +42,6 @@ import type {
 } from '../domain'
 import type { AltersvorsorgedepotInstance, RiesterInstance } from '../domain/instances'
 import {
-  avdFirstContributionYearIndex,
   calculateAvdFunding,
   maxAvdMonthlyOwnContribution,
   zeroAvdFunding,
@@ -45,6 +49,7 @@ import {
 
 type Owner = 'self' | 'partner'
 const ownerOf = (instance: { ownedBy?: Owner }): Owner => instance.ownedBy ?? 'self'
+const otherOwner = (owner: Owner): Owner => owner === 'self' ? 'partner' : 'self'
 
 /** One contract taking part in a saver's new-law funding pool. */
 export interface AvdPoolContract {
@@ -62,6 +67,8 @@ export interface AvdPoolOptions {
   isFirstContributionYear: boolean
   profile?: PersonalProfile
   filingStatus?: 'single' | 'married'
+  /** A mittelbar saver's Grundzulage basis: the direct spouse's funded own contributions. */
+  indirectAllowanceBaseAnnual?: number
 }
 
 /**
@@ -88,7 +95,8 @@ export function rankNewContractsByConclusion<T extends { instanceId: string; con
  * career-starter bonus enters the pool only when the household recipient is
  * one of the saver's new contracts; a Riester recipient is paid under the old
  * law in its first year. Without a new contract (election only), the facts of
- * the saver's first switched Riester contract are used.
+ * the saver's first switched Riester contract are used. `undefined` when the
+ * pool holds no funded contract.
  */
 export function newLawPersonEligibility(
   rankedNewContracts: readonly { contract: AltersvorsorgedepotInstance; subsidised: boolean }[],
@@ -124,19 +132,39 @@ export function newLawPersonEligibility(
 }
 
 /**
+ * The Zulage recipients among the funded contracts: the
+ * `maxAllowanceRecipientContracts` contracts with the highest own payments in
+ * the contribution year (§ 89 Abs. 1 Satz 3 EStG). Input order breaks ties.
+ */
+function selectAllowanceRecipients<T extends { ownAnnual: number }>(
+  funded: readonly T[],
+  rules: GermanRules,
+): Set<T> {
+  return new Set(funded
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => b.entry.ownAnnual - a.entry.ownAnnual || a.index - b.index)
+    .slice(0, rules.altersvorsorgedepot.maxAllowanceRecipientContracts)
+    .map(({ entry }) => entry))
+}
+
+/**
  * Compute one personal new-law entitlement for a saver and allocate it to the
  * pool contracts. Every result describes accepted cash for its contract.
  *
+ * Zulagen are split by own contribution across the Zulage recipients; the
+ * § 10a base and the Günstigerprüfung refund across all funded contracts.
  * With a single contract the result is exactly `calculateAvdFunding` for that
  * contract, so the compare-mode singleton path is unchanged.
  *
  * @param personEligibility - The saver's eligibility (direct / mittelbar,
  *   children, career-starter state) used for the personal entitlement.
+ *   `undefined` when no contract in the pool is funded: every contract then
+ *   keeps its own payments without Zulage or deduction.
  */
 export function calculateAvdSaverFunding(
   rules: GermanRules,
   salaryResult: SalaryResult,
-  personEligibility: AltersvorsorgedepotAssumptions['eligibility'],
+  personEligibility: AltersvorsorgedepotAssumptions['eligibility'] | undefined,
   contracts: readonly AvdPoolContract[],
   options: AvdPoolOptions,
 ): Record<string, AltersvorsorgedepotFundingResult> {
@@ -149,40 +177,47 @@ export function calculateAvdSaverFunding(
     const ownAnnual = c.appliesContractCeiling ? Math.min(requestedAnnual, ceilingAnnual) : requestedAnnual
     return { contract: c, requestedAnnual, ownAnnual }
   })
-  const pooledOwnAnnual = accepted
-    .filter(a => a.contract.subsidised)
-    .reduce((sum, a) => sum + a.ownAnnual, 0)
+  const funded = personEligibility ? accepted.filter(a => a.contract.subsidised) : []
+  const recipients = selectAllowanceRecipients(funded, rules)
+  const pooledOwnAnnual = funded.reduce((sum, a) => sum + a.ownAnnual, 0)
+  const recipientOwnAnnual = [...recipients].reduce((sum, a) => sum + a.ownAnnual, 0)
 
   // The personal entitlement. Allowances and the § 10a base saturate at
   // 1 800 EUR own contribution, far below the per-contract ceiling, so passing
   // the pooled amount through the single-contract helper is exact.
-  const person = calculateAvdFunding(
-    rules,
-    salaryResult,
-    { eligibility: personEligibility, monthlyOwnContribution: Math.min(pooledOwnAnnual, ceilingAnnual) / 12 },
-    {
-      contributionYear: options.contributionYear,
-      isFirstContributionYear: options.isFirstContributionYear,
-      profile: options.profile,
-      filingStatus: options.filingStatus,
-    },
-  )
+  const person = personEligibility && funded.length > 0
+    ? calculateAvdFunding(
+        rules,
+        salaryResult,
+        { eligibility: personEligibility, monthlyOwnContribution: Math.min(pooledOwnAnnual, ceilingAnnual) / 12 },
+        {
+          contributionYear: options.contributionYear,
+          isFirstContributionYear: options.isFirstContributionYear,
+          profile: options.profile,
+          filingStatus: options.filingStatus,
+          allowanceOwnContributionAnnual: recipientOwnAnnual,
+          indirectAllowanceBaseAnnual: options.indirectAllowanceBaseAnnual,
+        },
+      )
+    : zeroAvdFunding()
 
-  return Object.fromEntries(accepted.map(({ contract, requestedAnnual, ownAnnual }) => {
-    const share = contract.subsidised && pooledOwnAnnual > 0 ? ownAnnual / pooledOwnAnnual : 0
-    const totalAllowanceAnnual = person.totalAllowanceAnnual * share
-    const guenstigerpruefungBenefitAnnual = person.guenstigerpruefungBenefitAnnual * share
+  return Object.fromEntries(accepted.map((entry) => {
+    const { contract, requestedAnnual, ownAnnual } = entry
+    const deductionShare = funded.includes(entry) && pooledOwnAnnual > 0 ? ownAnnual / pooledOwnAnnual : 0
+    const allowanceShare = recipients.has(entry) && recipientOwnAnnual > 0 ? ownAnnual / recipientOwnAnnual : 0
+    const totalAllowanceAnnual = person.totalAllowanceAnnual * allowanceShare
+    const guenstigerpruefungBenefitAnnual = person.guenstigerpruefungBenefitAnnual * deductionShare
     const result: AltersvorsorgedepotFundingResult = {
       monthlyOwnContribution: ownAnnual / 12,
       annualOwnContribution: ownAnnual,
-      basicAllowanceAnnual: person.basicAllowanceAnnual * share,
-      childAllowanceAnnual: person.childAllowanceAnnual * share,
-      careerStarterBonusAnnual: person.careerStarterBonusAnnual * share,
-      indirectSpouseAllowanceAnnual: person.indirectSpouseAllowanceAnnual * share,
+      basicAllowanceAnnual: person.basicAllowanceAnnual * allowanceShare,
+      childAllowanceAnnual: person.childAllowanceAnnual * allowanceShare,
+      careerStarterBonusAnnual: person.careerStarterBonusAnnual * allowanceShare,
+      indirectSpouseAllowanceAnnual: person.indirectSpouseAllowanceAnnual * allowanceShare,
       totalAllowanceAnnual,
       totalContractContributionAnnual: ownAnnual + totalAllowanceAnnual,
       cappedAtContractMax: contract.appliesContractCeiling && requestedAnnual > ceilingAnnual,
-      specialExpenseBaseAnnual: person.specialExpenseBaseAnnual * share,
+      specialExpenseBaseAnnual: person.specialExpenseBaseAnnual * deductionShare,
       guenstigerpruefungBenefitAnnual,
       monthlyNetCost: Math.max(0, ownAnnual / 12 - guenstigerpruefungBenefitAnnual / 12),
     }
@@ -226,20 +261,60 @@ export function riesterResultFromNewLawFunding(
   }
 }
 
+/** First calendar year in which each saver is in the new regime. */
+export type ReformSwitchYears = Partial<Record<Owner, number>>
+
 /**
- * Savers who have left the old Riester regime: they concluded an AV-Depot
- * (any status but `offered` — a paid-up or surrendered contract was still
- * concluded, and there is no way back) or elected the new subsidy for an
- * existing contract (§ 52 Abs. 50a EStG i.d.F. Altersvorsorgereformgesetz).
+ * A saver whose contracts are all mittelbar (indirectly) eligible. Their
+ * claim derives from the directly eligible spouse.
  */
-export function reformRegimeOwners(
+function isIndirectOnlySaver(
+  owner: Owner,
+  contracts: readonly { ownedBy?: Owner; eligibility: { directlyEligible: boolean; indirectSpouseEligible?: boolean } }[],
+): boolean {
+  const owned = contracts.filter(c => ownerOf(c) === owner)
+  return owned.length > 0 &&
+    !owned.some(c => c.eligibility.directlyEligible) &&
+    owned.some(c => c.eligibility.indirectSpouseEligible === true)
+}
+
+/**
+ * The first contribution year in the new regime per saver (§ 52 Abs. 50a
+ * EStG i.d.F. Altersvorsorgereformgesetz). A saver switches in the year they
+ * conclude an AV-Depot (any status but `offered` — a paid-up or surrendered
+ * contract was still concluded, and there is no way back), or from the
+ * product start when they elect the new subsidy for an existing contract.
+ * An indirectly eligible spouse follows the directly eligible spouse's switch
+ * (§ 52 Abs. 50a Satz 8 EStG n.F.). Savers without a trigger are absent.
+ */
+export function reformSwitchYears(
   avd: readonly AltersvorsorgedepotInstance[],
   riester: readonly RiesterInstance[],
-): Owner[] {
-  return [...new Set([
-    ...avd.filter(a => a.status !== 'offered').map(ownerOf),
-    ...riester.filter(r => r.status !== 'offered' && r.reformRegimeElected === true).map(ownerOf),
-  ])]
+  rules: GermanRules,
+): ReformSwitchYears {
+  const productStart = rules.altersvorsorgedepot.productStartYear
+  const own: ReformSwitchYears = {}
+  const note = (owner: Owner, year: number) => {
+    own[owner] = Math.min(own[owner] ?? Infinity, year)
+  }
+  for (const a of avd) {
+    if (a.status !== 'offered') note(ownerOf(a), Math.max(productStart, a.contractStartYear))
+  }
+  for (const r of riester) {
+    if (r.status !== 'offered' && r.reformRegimeElected === true) note(ownerOf(r), productStart)
+  }
+  const held = [
+    ...avd.filter(a => a.status !== 'offered' && a.status !== 'surrendered'),
+    ...riester.filter(r => r.status !== 'offered' && r.status !== 'surrendered'),
+  ]
+  const result: ReformSwitchYears = { ...own }
+  for (const owner of ['self', 'partner'] as const) {
+    const spouseYear = own[otherOwner(owner)]
+    if (spouseYear !== undefined && isIndirectOnlySaver(owner, held)) {
+      result[owner] = Math.min(own[owner] ?? Infinity, spouseYear)
+    }
+  }
+  return result
 }
 
 export interface NewLawPoolInput {
@@ -248,8 +323,8 @@ export interface NewLawPoolInput {
   /** The household's held AV-Depots (active and paid-up). */
   heldAvd: readonly AltersvorsorgedepotInstance[]
   activeRiester: readonly RiesterInstance[]
-  /** Owners in the new regime, see `reformRegimeOwners`. */
-  switchedOwners: readonly Owner[]
+  /** Per-saver switch years, see `reformSwitchYears`. */
+  switchYears: ReformSwitchYears
   careerStarterRecipientId: string | undefined
   salaryFor: (owner: Owner) => SalaryResult
   /** Projection year indices to evaluate (0 = `rules.year`). */
@@ -257,11 +332,16 @@ export interface NewLawPoolInput {
 }
 
 export interface NewLawPool {
+  owner: Owner
   avdIds: string[]
   riesterIds: string[]
-  /** One result map per entry of `yearIndices`. */
+  /**
+   * One result map per entry of `yearIndices`. Active AV-Depots always have a
+   * row (zero before their conclusion year). Switched Riester contracts have a
+   * row only from the saver's switch year; before it they keep the old law.
+   */
   years: Record<string, AltersvorsorgedepotFundingResult>[]
-  /** Subsidised own contribution of the saver per entry of `yearIndices`. */
+  /** Funded own contribution of the saver per entry of `yearIndices`. */
   pooledOwnAnnual: number[]
 }
 
@@ -272,45 +352,74 @@ export interface NewLawPool {
  */
 export function buildNewLawPools(input: NewLawPoolInput): NewLawPool[] {
   const { rules, profile } = input
-  const firstYearIndex = avdFirstContributionYearIndex(rules)
-  return input.switchedOwners.flatMap((owner) => {
-    // Held new contracts take the subsidised slots in conclusion order; a
-    // paid-up contract keeps its slot but contributes nothing.
-    const ranked = rankNewContractsByConclusion(input.heldAvd.filter(a => ownerOf(a) === owner), rules)
-      .filter(({ contract }) => contract.status === 'active')
-    const switchedRiester = input.activeRiester
-      .filter(r => ownerOf(r) === owner && r.fundingEligible !== false)
-    const personEligibility = newLawPersonEligibility(ranked, switchedRiester, input.careerStarterRecipientId)
-    if (!personEligibility) return []
-    const contracts: AvdPoolContract[] = [
-      ...ranked.map(({ contract, subsidised }) => ({
-        instanceId: contract.instanceId,
-        requestedMonthlyOwnContribution: contract.monthlyOwnContribution,
-        appliesContractCeiling: true,
-        subsidised,
-      })),
-      ...switchedRiester.map(contract => ({
-        instanceId: contract.instanceId,
-        requestedMonthlyOwnContribution: contract.monthlyOwnContribution,
-        appliesContractCeiling: false,
-        subsidised: true,
-      })),
-    ]
+  const productStart = rules.altersvorsorgedepot.productStartYear
+  const firstYearOf = (contract: AltersvorsorgedepotInstance) =>
+    Math.max(productStart, contract.contractStartYear)
+  const poolContracts = (owner: Owner) => ({
+    // Held new contracts take the funded slots in conclusion order; a paid-up
+    // contract keeps its slot but contributes nothing.
+    ranked: rankNewContractsByConclusion(input.heldAvd.filter(a => ownerOf(a) === owner), rules)
+      .filter(({ contract }) => contract.status === 'active'),
+    switchedRiester: input.activeRiester.filter(r => ownerOf(r) === owner && r.fundingEligible !== false),
+  })
+  const indirectOnly = (owner: Owner) => {
+    const { ranked, switchedRiester } = poolContracts(owner)
+    return isIndirectOnlySaver(owner, [...ranked.map(r => r.contract), ...switchedRiester])
+  }
+  // A mittelbar spouse's Grundzulage is computed on the direct spouse's funded
+  // contributions, so direct pools are evaluated first.
+  const owners = (['self', 'partner'] as const)
+    .filter(owner => input.switchYears[owner] !== undefined)
+    .sort((a, b) => Number(indirectOnly(a)) - Number(indirectOnly(b)))
+  const pools: NewLawPool[] = []
+  for (const owner of owners) {
+    const switchYear = input.switchYears[owner]!
+    const { ranked, switchedRiester } = poolContracts(owner)
     const salary = input.salaryFor(owner)
-    const years = input.yearIndices.map(yearIndex =>
-      calculateAvdSaverFunding(rules, salary, personEligibility, contracts, {
+    const spousePool = indirectOnly(owner) ? pools.find(p => p.owner === otherOwner(owner)) : undefined
+    const pooledOwnAnnual: number[] = []
+    const years = input.yearIndices.map((yearIndex, i) => {
+      const year = rules.year + yearIndex
+      const members = ranked.filter(({ contract }) => year >= firstYearOf(contract))
+      const riesterMembers = year >= switchYear ? switchedRiester : []
+      const personEligibility = newLawPersonEligibility(members, riesterMembers, input.careerStarterRecipientId)
+      const recipient = members.find(({ contract }) => contract.instanceId === input.careerStarterRecipientId)
+      const contracts: AvdPoolContract[] = [
+        ...members.map(({ contract, subsidised }) => ({
+          instanceId: contract.instanceId,
+          requestedMonthlyOwnContribution: contract.monthlyOwnContribution,
+          appliesContractCeiling: true,
+          subsidised,
+        })),
+        ...riesterMembers.map(contract => ({
+          instanceId: contract.instanceId,
+          requestedMonthlyOwnContribution: contract.monthlyOwnContribution,
+          appliesContractCeiling: false,
+          subsidised: true,
+        })),
+      ]
+      const spouseBase = spousePool?.pooledOwnAnnual[i]
+      const rows = calculateAvdSaverFunding(rules, salary, personEligibility, contracts, {
         profile,
-        contributionYear: rules.year + yearIndex,
-        isFirstContributionYear:
-          yearIndex === firstYearIndex && !personEligibility.careerStarterBonusUsed,
-      }),
-    )
-    return [{
+        contributionYear: year,
+        isFirstContributionYear: recipient !== undefined &&
+          personEligibility?.careerStarterBonusUsed === false && year === firstYearOf(recipient.contract),
+        indirectAllowanceBaseAnnual: spouseBase !== undefined && spouseBase > 0 ? spouseBase : undefined,
+      })
+      pooledOwnAnnual.push(personEligibility
+        ? contracts.reduce((sum, c) => sum + (c.subsidised ? rows[c.instanceId].annualOwnContribution : 0), 0)
+        : 0)
+      // Contracts not yet concluded carry no cash flow in this year.
+      for (const { contract } of ranked) rows[contract.instanceId] ??= zeroAvdFunding()
+      return rows
+    })
+    pools.push({
+      owner,
       avdIds: ranked.map(({ contract }) => contract.instanceId),
       riesterIds: switchedRiester.map(r => r.instanceId),
       years,
-      pooledOwnAnnual: years.map(year => contracts.reduce(
-        (sum, c) => sum + (c.subsidised ? year[c.instanceId].annualOwnContribution : 0), 0)),
-    }]
-  })
+      pooledOwnAnnual,
+    })
+  }
+  return pools
 }

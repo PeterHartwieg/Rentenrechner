@@ -20,7 +20,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as portfolioFundingModule from '../../engine/portfolioFunding'
 import * as avdFundingModule from '../../engine/altersvorsorgedepot'
-import { evaluateRiesterTopUp } from '../../engine/portfolioRiesterTopUp'
+import { evaluateRiesterTopUp, riesterTopUpYearIndex } from '../../engine/portfolioRiesterTopUp'
 import { defaultAssumptions } from '../../data/defaultScenario'
 import { calculateRiesterFunding } from '../../engine/riester'
 import { de2026Rules } from '../../rules/de2026'
@@ -68,27 +68,42 @@ describe('makeRiesterTopUpCandidate — visible candidate behavior', () => {
     const budget = avdMonthly > 0 ? 100 : 50
     const context = buildGeneratorContext(ws, budget)
     if (avdMonthly === 10) {
-      // Review round 3: headroom skips unused AVD rows, while bonus reselection
-      // and the resulting Riester amounts remain identical to budget sizing.
+      // Review round 3: the current-year headroom path skips the new-law pools
+      // before the saver's switch year, while bonus reselection and the
+      // resulting Riester amounts remain identical to budget sizing.
       const fundingContext = context.portfolioFunding.riesterFundingContext!
       const spy = vi.spyOn(avdFundingModule, 'calculateAvdFunding')
       try {
-        const full = evaluateRiesterTopUp(fundingContext, de2026Rules, a.riester[0].instanceId, 100)
+        // In the 2027 switch year the pools fund the Riester row as well.
+        const inSwitchYear = { yearIndex: 2027 - de2026Rules.year }
+        const full = evaluateRiesterTopUp(fundingContext, de2026Rules, a.riester[0].instanceId, 100, inSwitchYear)
         const fullCalls = spy.mock.calls.length
         spy.mockClear()
         const headroom = evaluateRiesterTopUp(fundingContext, de2026Rules, a.riester[0].instanceId, 100,
-          { includeAvdFunding: false })
+          { ...inSwitchYear, includeAvdFunding: false })
         expect(headroom.riester).toEqual(full.riester)
         expect(headroom.avd).toEqual({})
-        expect(fullCalls - spy.mock.calls.length).toBe(fundingContext.activeAvd.length)
+        expect(spy.mock.calls.length).toBe(fullCalls)
+        // 2026 precedes every switch year: headroom builds no pool at all.
+        spy.mockClear()
+        const current = evaluateRiesterTopUp(fundingContext, de2026Rules, a.riester[0].instanceId, 100)
+        const currentCalls = spy.mock.calls.length
+        spy.mockClear()
+        expect(evaluateRiesterTopUp(fundingContext, de2026Rules, a.riester[0].instanceId, 100,
+          { includeAvdFunding: false }).riester).toEqual(current.riester)
+        expect(spy.mock.calls.length).toBe(currentCalls)
       } finally { spy.mockRestore() }
     }
     const draft = makeRiesterTopUpCandidate(context)!
     expect(draft).not.toBeNull()
     a.riester[0].monthlyOwnContribution += draft.grossMonthlyEUR
     const after = portfolioFundingModule.buildPortfolioFunding(ws, de2026Rules)
-    const cost = (f: typeof after) => [...Object.values(f.riesterByInstanceId),
-      ...Object.values(f.altersvorsorgedepotByInstanceId)].reduce((total, row) => total + row.monthlyNetCost, 0)
+    // Measure within the contribution year the candidate was sized in.
+    const yearIndex = riesterTopUpYearIndex(context.portfolioFunding.riesterFundingContext!, de2026Rules,
+      a.riester[0].instanceId, context.yearsToRetirement)
+    const cost = (f: typeof after) => [...Object.values(f.riesterYearlyByInstanceId),
+      ...Object.values(f.altersvorsorgedepotYearlyByInstanceId)]
+      .reduce((total, schedule) => total + schedule[yearIndex].monthlyNetCost, 0)
     const actual = cost(after) - cost(context.portfolioFunding)
     if (avdMonthly === 10) {
       expect(context.portfolioFunding.altersvorsorgedepotByInstanceId['competing-avd'].careerStarterBonusAnnual).toBeGreaterThan(0)
@@ -97,6 +112,34 @@ describe('makeRiesterTopUpCandidate — visible candidate behavior', () => {
     expect(actual).toBeCloseTo(draft.netCashOutEUR, 8)
     expect(actual).toBeLessThanOrEqual(budget + 1e-8)
     expect(after.riesterByInstanceId[a.riester[0].instanceId].careerStarterBonusAnnual).toBeGreaterThan(0)
+  })
+
+  it('sizes the top-up of a switched saver within one contribution year (Sol-r1-2)', () => {
+    const ws = buildBerndWorkspace()
+    Object.assign(ws.baseline.profile, { age: 35, retirementAge: 67, grossSalaryYear: 75_000, taxClass: 1, childBirthYears: [] })
+    const a = ws.baseline.assumptions
+    a.bav = []; a.etf = []; a.insurance = []; a.basisrente = []
+    injectRiesterInstance(ws, { monthlyOwnContribution: 30, ownedBy: 'self',
+      eligibility: { ...defaultAssumptions.riester.eligibility, directlyEligible: true,
+        indirectSpouseEligible: false, careerStarterBonusUsed: true } })
+    a.altersvorsorgedepot = [{ ...structuredClone(defaultAssumptions.altersvorsorgedepot),
+      instanceId: 'avd-60', status: 'active', label: 'AVD', contractStartYear: 2027, evidenceMap: {},
+      monthlyOwnContribution: 60, eligibility: { ...defaultAssumptions.altersvorsorgedepot.eligibility,
+        directlyEligible: true, careerStarterBonusUsed: true } }]
+    const budget = 33
+    const context = buildGeneratorContext(ws, budget)
+    const draft = makeRiesterTopUpCandidate(context)!
+    expect(draft).not.toBeNull()
+    a.riester[0].monthlyOwnContribution += draft.grossMonthlyEUR
+    const after = portfolioFundingModule.buildPortfolioFunding(ws, de2026Rules)
+    const costIn = (f: typeof after, yearIndex: number) => [...Object.values(f.riesterYearlyByInstanceId),
+      ...Object.values(f.altersvorsorgedepotYearlyByInstanceId)]
+      .reduce((total, schedule) => total + schedule[yearIndex].monthlyNetCost, 0)
+    // Was a 50.30 EUR top-up labelled 33 EUR net that cost 39.12 EUR in 2027.
+    const Y2027 = 2027 - de2026Rules.year
+    const actual2027 = costIn(after, Y2027) - costIn(context.portfolioFunding, Y2027)
+    expect(actual2027).toBeCloseTo(draft.netCashOutEUR, 8)
+    expect(actual2027).toBeLessThanOrEqual(budget + 1e-8)
   })
 
   it('sizes against salary after the accepted simultaneous Basisrente deduction', () => {

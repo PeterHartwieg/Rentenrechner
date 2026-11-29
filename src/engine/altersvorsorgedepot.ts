@@ -102,6 +102,12 @@ export function computeAvdAllowances(
   eligibility: AltersvorsorgedepotAssumptions['eligibility'],
   rules: GermanRules,
   isFirstContributionYear = false,
+  /**
+   * Calculation basis of an indirectly eligible spouse's Grundzulage: the
+   * directly eligible spouse's funded own contributions. Defaults to the
+   * saver's own contribution when the direct spouse's base is unknown.
+   */
+  indirectAllowanceBaseAnnual = ownContributionAnnual,
 ): {
   basicAllowanceAnnual: number
   childAllowanceAnnual: number
@@ -131,11 +137,13 @@ export function computeAvdAllowances(
       ? avd.careerStarterBonus
       : 0
 
-  // Indirect spouse gets a separate capped basic allowance (does NOT get child allowance).
+  // Indirect spouse gets a separate capped basic allowance (does NOT get child
+  // allowance). The spouse's own minimum payment gates it; the amount follows
+  // the directly eligible spouse's funded contributions.
   const indirectSpouse =
     eligibility.indirectSpouseEligible &&
     ownContributionAnnual >= avd.minimumOwnContributionAnnual
-      ? Math.min(computeBasicAllowance(ownContributionAnnual, rules), avd.indirectSpouseBasicAllowanceMax)
+      ? Math.min(computeBasicAllowance(indirectAllowanceBaseAnnual, rules), avd.indirectSpouseBasicAllowanceMax)
       : 0
 
   const total = basic + child + careerStarter + indirectSpouse
@@ -209,6 +217,14 @@ export interface AvdFundingOptions {
   isFirstContributionYear?: boolean
   profile?: PersonalProfile
   filingStatus?: 'single' | 'married'
+  /**
+   * Own contributions that earn the Zulage, when only some of the saver's
+   * contracts are Zulage recipients (§ 87 Abs. 1 EStG). Defaults to the
+   * accepted own contribution. The § 10a base still uses all contributions.
+   */
+  allowanceOwnContributionAnnual?: number
+  /** See `computeAvdAllowances`. */
+  indirectAllowanceBaseAnnual?: number
 }
 
 /**
@@ -286,7 +302,13 @@ export function calculateAvdFunding(
     careerStarterBonusAnnual,
     indirectSpouseAllowanceAnnual,
     totalAllowanceAnnual,
-  } = computeAvdAllowances(annualOwnContribution, effectiveEligibility, rules, isFirstContributionYear)
+  } = computeAvdAllowances(
+    Math.min(options.allowanceOwnContributionAnnual ?? annualOwnContribution, annualOwnContribution),
+    effectiveEligibility,
+    rules,
+    isFirstContributionYear,
+    options.indirectAllowanceBaseAnnual,
+  )
 
   // -------------------------------------------------------------------------
   // 2. Contract inflow = accepted own contribution + allowances. The AltZertG

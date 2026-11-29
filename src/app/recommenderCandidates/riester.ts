@@ -16,7 +16,7 @@
  */
 
 import { riesterHouseholdInputIssues } from '../../engine/riesterHousehold'
-import { evaluateRiesterTopUp } from '../../engine/portfolioRiesterTopUp'
+import { evaluateRiesterTopUp, riesterTopUpYearIndex } from '../../engine/portfolioRiesterTopUp'
 import {
   type CandidateDraft,
   type GeneratorContext,
@@ -32,14 +32,20 @@ export function makeRiesterTopUpCandidate(g: GeneratorContext): CandidateDraft |
   if (riesterHouseholdInputIssues(g.workspace.baseline).length > 0) return null
   const remainingMonthly = g.portfolioFunding.headroom.riester.remainingAnnual / 12
   if (remainingMonthly <= 0) return null
-  const sum = (f: typeof g.portfolioFunding.riesterByInstanceId, field: 'monthlyNetCost' | 'totalAllowanceAnnual') =>
-    Object.values(f).reduce((total, row) => total + row[field], 0)
   const context = g.portfolioFunding.riesterFundingContext
   if (!context) return null
-  const fundingAt = (additionalMonthly: number) => evaluateRiesterTopUp(context, g.rules, target.instanceId, additionalMonthly)
-  const netCost = (funding: ReturnType<typeof fundingAt>) => sum(funding.riester, 'monthlyNetCost') +
-    Object.values(funding.avd).reduce((total, row) => total + row.monthlyNetCost, 0)
-  const baselineCost = netCost(fundingAt(0))
+  // Baseline and top-up are compared within one contribution year of the
+  // shared funding schedule, never 2026 Riester rows against 2027 AVD rows.
+  const yearIndex = riesterTopUpYearIndex(context, g.rules, target.instanceId, g.yearsToRetirement)
+  const fundingAt = (additionalMonthly: number) =>
+    evaluateRiesterTopUp(context, g.rules, target.instanceId, additionalMonthly, { yearIndex })
+  type Funding = ReturnType<typeof fundingAt>
+  const sum = (funding: Funding, field: 'monthlyNetCost' | 'totalAllowanceAnnual') =>
+    [...Object.values(funding.riester), ...Object.values(funding.avd)]
+      .reduce((total, row) => total + row[field], 0)
+  const netCost = (funding: Funding) => sum(funding, 'monthlyNetCost')
+  const baseline = fundingAt(0)
+  const baselineCost = netCost(baseline)
   let lo = 0
   let hi = remainingMonthly
   for (let i = 0; i < 35; i++) {
@@ -55,7 +61,7 @@ export function makeRiesterTopUpCandidate(g: GeneratorContext): CandidateDraft |
   const funding = fundingAt(own)
   const netCash = netCost(funding) - baselineCost
   const cappedToRemaining = remainingMonthly - own < 0.01
-  const totalMonthly = own + (sum(funding.riester, 'totalAllowanceAnnual') - sum(g.portfolioFunding.riesterByInstanceId, 'totalAllowanceAnnual')) / 12
+  const totalMonthly = own + (sum(funding, 'totalAllowanceAnnual') - sum(baseline, 'totalAllowanceAnnual')) / 12
   const fees = (target.fees?.wrapperAssetFee ?? 0) + (target.fees?.fundAssetFee ?? 0)
   const annualReturn = candidateAnnualReturn(g.basis, target)
   const netReturn = Math.max(-0.5, annualReturn - fees)
