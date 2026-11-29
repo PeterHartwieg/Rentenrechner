@@ -137,15 +137,16 @@ export function calculateMonthlyRetirementPayout(input: {
   let householdKvPvIncreaseMonthly: number | null = null
   if (profile.publicHealthInsurance && kvPvChannel !== 'none') {
     if (kvPvChannel === 'bav_versorgungsbezug') {
-      // Same pension-type routing for the cash charge and the deduction: GRV
-      // in the statutory channel; Versorgungswerk / Beamtenpension as §229
+      // One contributory source set for the cash charge and the deduction:
+      // GRV in the statutory channel; Versorgungswerk / Beamtenpension as §229
       // Versorgungsbezüge (aggregate §226 Abs. 2 Freigrenze, Freibetrag for
       // the bAV only). Freiwillig: other income is its own §240 SGB V source.
-      // KVdR: other income only stacks BBG headroom for the bAV's cash line;
-      // it owes no contribution, so the deduction uses totals without it.
+      // KVdR: other income owes no contribution and takes no BBG headroom.
+      // The cash charge is the bAV line of the with-payout calculation; the
+      // deduction is the household increase (real displacement at the BBG).
       const sourceInput = { healthStatus, grvBaselineMonthly, otherMonthlyIncome, pensionBaselineType }
       const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear,
-        retirementKvPvSources({ ...sourceInput, addedBavMonthly: grossMonthlyPayout, kvdrOtherConsumesHeadroom: true }))
+        retirementKvPvSources({ ...sourceInput, addedBavMonthly: grossMonthlyPayout }))
       bavKvMonthly = kvPv.bavKvMonthly
       bavPvMonthly = kvPv.bavPvMonthly
       kvPvMonthly = bavKvMonthly + bavPvMonthly
@@ -376,14 +377,14 @@ export function householdRetirementKvPvDeductibleAnnual(input: {
 
 /**
  * Monthly increase in the household's contributions caused by adding a bAV
- * base, from totals that include only contributory income (no KVdR headroom
- * stacking), so BBG displacement is real displacement.
+ * base, from totals over contributory income only (the same source set as the
+ * bAV cash charge), so BBG displacement is real displacement.
  */
 export function kvPvTotalsIncreaseMonthly(
   profile: PersonalProfile,
   rules: GermanRules,
   retirementYear: number,
-  sourceInput: Omit<Parameters<typeof retirementKvPvSources>[0], 'addedBavMonthly' | 'kvdrOtherConsumesHeadroom'>,
+  sourceInput: Omit<Parameters<typeof retirementKvPvSources>[0], 'addedBavMonthly'>,
   addedBavMonthly: number,
 ): number {
   const withBav = calculateProfileRetirementKvPv(profile, rules, retirementYear,
@@ -398,13 +399,10 @@ export function kvPvTotalsIncreaseMonthly(
  * EStG deduction, so both classify the baseline pension identically:
  * GRV → statutory channel; Versorgungswerk / Beamtenpension → §229
  * Versorgungsbezüge (full rate; they count toward the aggregate §226 Abs. 2
- * Freigrenze, while the Freibetrag is reserved for the bAV). Freiwillig versicherte owe §240 contributions on other income
- * and on `addedFreiwilligOtherMonthly`.
- *
- * `kvdrOtherConsumesHeadroom` reproduces the cash convention for KVdR members:
- * other income only stacks BBG headroom. It also adds a GRV-rate charge on
- * that income to the totals, so callers using it take only differences of
- * totals (or a product's own line) — never the absolute total as a deduction.
+ * Freigrenze, while the Freibetrag is reserved for the bAV). Freiwillig
+ * versicherte owe §240 contributions on other income and on
+ * `addedFreiwilligOtherMonthly`. KVdR members owe no contribution on other
+ * income, so it neither enters the totals nor takes BBG headroom.
  */
 export function retirementKvPvSources(input: {
   healthStatus: RetirementHealthStatus
@@ -413,7 +411,6 @@ export function retirementKvPvSources(input: {
   pensionBaselineType?: PensionBaselineType
   addedBavMonthly?: number
   addedFreiwilligOtherMonthly?: number
-  kvdrOtherConsumesHeadroom?: boolean
 }): RetirementKvPvSourceContext {
   const {
     healthStatus,
@@ -422,7 +419,6 @@ export function retirementKvPvSources(input: {
     pensionBaselineType = 'grv',
     addedBavMonthly = 0,
     addedFreiwilligOtherMonthly = 0,
-    kvdrOtherConsumesHeadroom = false,
   } = input
   const pension = pensionBaselineType === 'none' ? 0 : Math.max(0, grvBaselineMonthly)
   const other = Math.max(0, otherMonthlyIncome)
@@ -431,8 +427,7 @@ export function retirementKvPvSources(input: {
   return {
     bavMonthlyVersorgungsbezuege: Math.max(0, addedBavMonthly),
     otherMonthlyVersorgungsbezuege: isGrv ? 0 : pension,
-    monthlyStatutoryPension:
-      (isGrv ? pension : 0) + (!isFreiwillig && kvdrOtherConsumesHeadroom ? other : 0),
+    monthlyStatutoryPension: isGrv ? pension : 0,
     freiwilligOtherMonthlyIncome: isFreiwillig
       ? other + Math.max(0, addedFreiwilligOtherMonthly)
       : 0,

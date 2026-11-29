@@ -138,10 +138,10 @@ export function bavLumpSumBreakdown(
   const spreadingMonths = legalConstants.bav.versorgungsbezugSpreadingMonths
   const monthlyBase = lumpSum / spreadingMonths
 
-  // KV/PV first, with the same pension-type routing for the cash charge and
-  // the deduction. The bAV's cash charge is its own line in the with-payout
-  // calculation (KVdR other income only stacks BBG headroom there); the
-  // deduction is the increase in contributory household totals.
+  // KV/PV first, from one contributory source set for the cash charge and
+  // the deduction (KVdR other income owes nothing and takes no BBG headroom).
+  // The bAV's cash charge is its own line in the with-payout calculation; the
+  // deduction is the increase in household totals.
   const monthlyOtherIncome = otherAnnualIncome / 12
   const healthStatus = healthStatusFromKvdrFlag(profile, kvdrMember)
   let kvPvTotal = 0
@@ -154,7 +154,7 @@ export function bavLumpSumBreakdown(
       pensionBaselineType,
     }
     const kvPv = calculateProfileRetirementKvPv(profile, rules, retirementYear,
-      retirementKvPvSources({ ...sourceInput, addedBavMonthly: monthlyBase, kvdrOtherConsumesHeadroom: true }))
+      retirementKvPvSources({ ...sourceInput, addedBavMonthly: monthlyBase }))
     kvPvTotal = (kvPv.bavKvMonthly + kvPv.bavPvMonthly) * spreadingMonths
     householdIncreaseMonthly = kvPvTotalsIncreaseMonthly(profile, rules, retirementYear, sourceInput, monthlyBase)
   }

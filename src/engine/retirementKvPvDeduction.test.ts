@@ -465,8 +465,26 @@ describe('#486 review round 3: KVdR other income, §226 Abs. 2 Satz 2 Freibetrag
     expect(r.marginalTaxAnnual).toBe(expected)
   })
 
-  it('reviewer case: GRV 3 000, bAV 1 000, other 3 000 → deduction rises by the full bAV KV/PV', () => {
+  it('reviewer case: GRV 3 000, bAV 1 000, other 3 000 → cash charge equals the deduction increase', () => {
     expect(household(3000, 3000, 1000) - household(3000, 3000)).toBeCloseTo(2188.72, 2)
+    // KVdR-exempt other income takes no BBG headroom: GRV + bAV stay below the
+    // ceiling, so the bAV is charged its full KV/PV — the amount deducted.
+    const r = calculateMonthlyRetirementPayout({
+      rules, retirementYear: 2026, grvBaselineMonthly: 3000, otherMonthlyIncome: 3000,
+      grossMonthlyPayout: 1000, taxChannel: 'other', kvPvChannel: 'bav_versorgungsbezug',
+      profile: retiree2026, healthStatus: 'kvdr',
+    })
+    expect(r.kvPvMonthly * 12).toBeCloseTo(household(3000, 3000, 1000) - household(3000, 3000), 8)
+    expect(r.kvPvMonthly).toBeCloseTo(
+      calculateMonthlyRetirementPayout({
+        rules, retirementYear: 2026, grvBaselineMonthly: 3000, otherMonthlyIncome: 0,
+        grossMonthlyPayout: 1000, taxChannel: 'other', kvPvChannel: 'bav_versorgungsbezug',
+        profile: retiree2026, healthStatus: 'kvdr',
+      }).kvPvMonthly,
+      10,
+    )
+    const lump = bavLumpSumBreakdown(120_000, retiree2026, rules, 3000 * 12, true, 2026, 'voll_versorgungsbezug', 3000)
+    expect(lump.kvPv / 10).toBeCloseTo(household(3000, 3000, 1000) - household(3000, 3000), 6)
   })
 
   it('bAV lump sum: KVdR other income does not shrink the payout-year deduction', () => {
