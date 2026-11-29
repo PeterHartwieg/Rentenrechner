@@ -289,9 +289,14 @@ export function simulatePortfolio(
         if (!simulateSource) {
           // Surrendered / offered sources are not projected forward: they hold
           // today's value plus settled inflows, less earlier settled outflows.
+          // Inflows are the net injections from the shared capital policy
+          // (after haircut and surrender tax), not the gross the upstream
+          // source gave up — otherwise a pass-through creates capital.
           let capital = source.currentValueEUR ?? 0
+          for (const injection of capitalPolicyFor(source, settled)?.capitalInjections ?? []) {
+            if (injection.year <= contractYear) capital += injection.amount
+          }
           for (const [event, amount] of settled) {
-            if (event.targetInstanceId === sourceId && contractYearOf(event) <= contractYear) capital += amount
             if (event.sourceInstanceId === sourceId && contractYearOf(event) < contractYear) capital -= amount
           }
           return Math.max(0, capital)

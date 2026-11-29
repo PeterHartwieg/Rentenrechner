@@ -1807,6 +1807,70 @@ describe('PortfolioAdapter — TransferEvents (issue 15)', () => {
       expect(result.capitalAtRetirement).toBeGreaterThan(0)
     }
   })
+
+  it('a surrendered pass-through contract forwards at most the net proceeds it received', () => {
+    // Sol-r1-1: A (10 000) → surrendered B (no opening balance) with a 20 %
+    // haircut credits B 8 000. B's onward 10 000 transfer to the ETF must
+    // settle at 8 000, not at A's gross, or the transfer creates capital.
+    const workspace = rich()
+    const inbound = {
+      type: 'surrender_reinvest' as const,
+      year: de2026Rules.year,
+      sourceInstanceId: 'versicherung-a',
+      targetInstanceId: 'versicherung-b',
+      amountEUR: 10_000,
+      surrenderHaircutPct: 0.2,
+    }
+    const onward = {
+      type: 'surrender_reinvest' as const,
+      year: de2026Rules.year,
+      sourceInstanceId: 'versicherung-b',
+      targetInstanceId: 'etf-onward',
+      amountEUR: 10_000,
+      surrenderHaircutPct: 0,
+    }
+    const base = workspace.baseline.assumptions.insurance[0]
+    const pavA: InsuranceInstance = {
+      ...base,
+      instanceId: 'versicherung-a',
+      contractStartYear: 2002,
+      oldContractTaxFreeEligible: true,
+      currentValueEUR: 10_000,
+      surrenderHaircutPct: 0.2,
+      transferEvents: [inbound],
+    }
+    const pavB: InsuranceInstance = {
+      ...base,
+      instanceId: 'versicherung-b',
+      status: 'surrendered',
+      contractStartYear: 2002,
+      oldContractTaxFreeEligible: true,
+      currentValueEUR: 0,
+      surrenderHaircutPct: 0,
+      transferEvents: [inbound, onward],
+    }
+    const etfTarget: EtfInstance = {
+      ...workspace.baseline.assumptions.etf[0],
+      instanceId: 'etf-onward',
+      transferEvents: [onward],
+    }
+    const ws: Workspace = {
+      ...workspace,
+      baseline: {
+        ...workspace.baseline,
+        assumptions: {
+          ...workspace.baseline.assumptions,
+          insurance: [pavA, pavB],
+          etf: [etfTarget],
+        },
+      },
+    }
+    const { perInstance } = simulatePortfolio(ws, de2026Rules)
+    for (const result of perInstance['etf-onward']) {
+      const settlement = result.transferSettlements?.find((s) => s.sourceInstanceId === 'versicherung-b')
+      expect(settlement?.settledEUR).toBeCloseTo(8_000, 6)
+    }
+  })
 })
 
 // ---------------------------------------------------------------------------
