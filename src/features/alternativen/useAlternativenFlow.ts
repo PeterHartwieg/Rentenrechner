@@ -35,7 +35,7 @@ import type { ProductId } from '../../engine/productRegistry'
 import { de2026Rules } from '../../rules/de2026'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { generateContractDecisions } from '../../app/contractDecisions'
-import { selectPlanSummary, type PlanSummary } from '../../app/planSummary'
+import { rebasePlanSummary, selectPlanSummary, type PlanSummary } from '../../app/planSummary'
 import type {
   UsePortfolioStateApi,
   WhatIfApplyFailure,
@@ -263,26 +263,12 @@ function allowedDecisionsFor(
  * For a comparison that is wrong: both sides must use the *baseline's*
  * deflator (state contract §4), or a what-if that touched nothing about
  * inflation could still move the "in heutigen Euro" figure. `planSummary.ts`
- * takes no external deflator today, so the override happens here — nominal
- * figures are untouched, only the real ones are recomputed.
+ * takes no external deflator today, so the override happens here via
+ * `rebasePlanSummary`: contract payouts keep their nominal value, the
+ * statutory pension keeps its value in today's euros.
  */
 export function withDeflator(summary: PlanSummary, deflator: number): PlanSummary {
-  return {
-    ...summary,
-    deflator,
-    netMonthlyTotalReal: summary.netMonthlyTotalNominal * deflator,
-    rows: summary.rows.map((row) => ({
-      ...row,
-      netMonthlyReal: row.netMonthlyNominal * deflator,
-    })),
-    gap: summary.gap
-      ? {
-          targetMonthly: summary.gap.targetMonthly,
-          gapNominal: summary.gap.targetMonthly / deflator - summary.netMonthlyTotalNominal,
-          gapReal: summary.gap.targetMonthly - summary.netMonthlyTotalNominal * deflator,
-        }
-      : undefined,
-  }
+  return rebasePlanSummary(summary, deflator)
 }
 
 /** A workspace whose baseline *is* the given scenario. Nothing is mutated. */

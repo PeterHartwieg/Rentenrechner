@@ -203,6 +203,8 @@ export const defaultAssumptions: ScenarioAssumptions = {
     includeGrvReduction: false,
     annualSalaryGrowthRate: 0,
     rentenwertGrowthRate: 0,
+    // Real growth above inflation (#495); the pension stays in today's euros.
+    rentenwertGrowthBasis: 'real' as const,
     versorgungswerkMonthlyContribution: 0,
     versorgungswerkEmployerMonthly: 0,
     // KVdR is the default for the typical employee profile. Drives KV/PV for AVD,

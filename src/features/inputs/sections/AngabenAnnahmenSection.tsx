@@ -80,7 +80,10 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
     title,
     mode,
   } = props
-  const inflationEnabled = assumptions.inflationRate > 0
+  // Any non-zero rate is active: a loaded negative (deflation) assumption is
+  // within the validated range and changes the results, so it must show.
+  const inflationEnabled = assumptions.inflationRate !== 0
+  const inflationMinPct = Math.min(0, assumptions.inflationRate * 100)
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
@@ -203,7 +206,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
             <NumberField
               label="Inflationsrate p.a."
               value={Number((assumptions.inflationRate * 100).toFixed(1))}
-              min={0}
+              min={inflationMinPct}
               max={8}
               step={0.1}
               decimals={1}
@@ -211,10 +214,10 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
               onChange={(value) =>
                 setAssumptions((a) => ({
                   ...a,
-                  // Clamp to the UI bounds (0..8 %) so out-of-range typed
-                  // values can't push inflationRate above the schema's
-                  // 0..0.2 (20 %) range and trip validateState on next load.
-                  inflationRate: clampNumber(Number(value), 0, 8) / 100,
+                  // Clamp to the UI bounds (0..8 %, or down to a loaded
+                  // negative rate) so typed values stay inside the schema's
+                  // −0.1..0.2 range and never trip validateState on next load.
+                  inflationRate: clampNumber(Number(value), inflationMinPct, 8) / 100,
                 }))
               }
             />

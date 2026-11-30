@@ -1,3 +1,5 @@
+import { householdMonthlyReal, realDeflator } from '../../app/planSummary'
+import { splitHouseholdMonthly } from '../../engine/moneyBasis'
 import { describe, expect, it } from 'vitest'
 import { defaultWorkspace } from '../../storage'
 import { addInstanceToWorkspace } from '../inventory/inventoryHelpers'
@@ -139,13 +141,20 @@ describe('sensitivityIfRetirementAge', () => {
 })
 
 describe('sensitivityIfInflation', () => {
-  it('does not change nominal monthly when only inflation changes', () => {
-    // Inflation only flows into accumulation `realBalance`, not nominal
-    // `netMonthlyPayout`. Headline delta on nominal monthly should be
-    // approximately 0 (allow a small floating-point margin).
+  it('reports the change in today\'s euros: contracts lose purchasing power, the statutory pension does not (#495)', () => {
     const { ws, baselineCombined, basisId } = buildBaseline()
+    const p = ws.baseline.profile
+    const years = p.retirementAge - p.age
+    const d0 = realDeflator(ws.baseline.assumptions.inflationRate, years)
+    const d3 = realDeflator(0.03, years)
     const result = sensitivityIfInflation(ws, baselineCombined, de2026Rules, basisId, 0.03)
-    expect(Math.abs(result.headlineDelta)).toBeLessThan(1)
+    // Inflation leaves the engine's nominal figures untouched, so only the
+    // nominal contract part is re-deflated; the statutory part stays put.
+    const contracts = splitHouseholdMonthly(baselineCombined).retirementYearMonthly
+    expect(contracts).toBeGreaterThan(0)
+    expect(result.headlineDelta).toBeCloseTo(contracts * (d3 - d0), 6)
+    expect(result.headlineDelta).toBeLessThan(-1)
+    expect(result.perturbedProjectedMonthly).toBeCloseTo(householdMonthlyReal(baselineCombined, d3), 6)
   })
 
   it('reports "unchanged" when target matches the baseline rate', () => {

@@ -35,6 +35,7 @@ import type {
 import type { EvidenceState } from '../../domain/instances'
 import type { Workspace } from '../../domain/workspace'
 import type { CombinedResult } from '../../engine/portfolioCombine'
+import { householdAtRetirementNominal, realDeflator } from '../../engine/moneyBasis'
 import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { getProductMeta } from '../../app/productPresentation'
 import { resolveEffectiveScenarioId } from '../../app/simulationSelectors'
@@ -588,6 +589,10 @@ function CombinePrintReport({
     orderedScenarioIds.find((id) => id === 'basis') ?? orderedScenarioIds[0] ?? 'basis'
   const basisCombined: CombinedResult | undefined = combinedByScenarioId[basisScenarioId]
 
+  // #495: one deflator for every household figure in this report; the
+  // statutory pension and PKV cost are in today's euros, contracts nominal.
+  const planDeflator = realDeflator(inflationRate, profile.retirementAge - profile.age)
+
   // Mein Plan § 1 Zusammensetzung — composition rows for the basis scenario.
   // Always emitted (statutory row is always rendered) when a workspace is in
   // scope; degraded test fixtures without a workspace fall back to an empty
@@ -596,6 +601,7 @@ function CombinePrintReport({
     ? buildPrintZusammenRows({
         workspace,
         combinedForScenario: basisCombined,
+        deflator: planDeflator,
       })
     : []
 
@@ -695,7 +701,7 @@ function CombinePrintReport({
               </table>
             </td>
             <td className="pr-col-right">
-              <div className="pr-section-title">Gesetzliche Rente</div>
+              <div className="pr-section-title">Gesetzliche Rente (in heutigen Euro)</div>
               {/* Issue #395: when the household total is blocked, the statutory
                   projection is an approximation over inputs the user has not
                   supplied. It is suppressed here for the same reason the total
@@ -755,7 +761,10 @@ function CombinePrintReport({
 
       <section className="pr-section">
         <div className="pr-section-title">Kombiniertes Renteneinkommen je Szenario</div>
-        <p className="pr-note pr-table-note">Rentenbeträge zum Rentenbeginn (nominal).</p>
+        <p className="pr-note pr-table-note">
+          Rentenbeträge zum Rentenbeginn (nominal). Gesetzliche Rente und private KV/PV sind mit der
+          Inflationsannahme von heutigen Euro auf den Rentenbeginn hochgerechnet.
+        </p>
         <table className="pr-table">
           <thead>
             <tr>
@@ -767,8 +776,10 @@ function CombinePrintReport({
           </thead>
           <tbody>
             {orderedScenarioIds.map((id) => {
-              const c = combinedByScenarioId[id]
-              if (!c) return null
+              const raw = combinedByScenarioId[id]
+              if (!raw) return null
+              // #495: same nominal basis as the CSV and the Mein Plan nominal view.
+              const c = householdAtRetirementNominal(raw, planDeflator)
               return (
                 <tr key={id} className={id === 'basis' ? 'pr-basis' : ''}>
                   <td>{scenarioLabels[id] ?? id}</td>
@@ -796,7 +807,7 @@ function CombinePrintReport({
         <p className="pr-note pr-table-note">
           Aggregierte Steuer- und Sozialversicherungsabgaben über alle Verträge nach §32a EStG
           und §240 SGB V (KV/PV). Fettgedruckte Zeile = Basisszenario.
-          {!profile.publicHealthInsurance && ' Die gesetzliche Rente in dieser Tabelle ist vor privater KV/PV ausgewiesen. Die private KV/PV wird einmal vom Gesamtbetrag abgezogen; heutige Beiträge werden ohne künftige Erhöhungen fortgeschrieben.'}
+          {!profile.publicHealthInsurance && ' Die gesetzliche Rente in dieser Tabelle ist vor privater KV/PV ausgewiesen. Die private KV/PV wird einmal vom Gesamtbetrag abgezogen; heutige Beiträge werden in heutigen Euro fortgeschrieben, ohne Steigerung über die Inflation.'}
         </p>
       </section>
 
@@ -1324,8 +1335,8 @@ function ZusammensetzungSection({
         </tbody>
       </table>
       <p className="pr-note pr-table-note">
-        Werte im Basisszenario. Anteil basiert auf der aggregierten Netto-Rente
-        nach Steuer und KV/PV.
+        Werte im Basisszenario, zum Rentenbeginn (nominal). Anteil basiert auf der
+        aggregierten Netto-Rente nach Steuer und KV/PV.
       </p>
 
       {sensitivityRows && sensitivityRows.length > 0 && (
@@ -1379,8 +1390,8 @@ function SensitivitaetSubTable({
         </tbody>
       </table>
       <p className="pr-note pr-table-note">
-        Einzelne Was-wäre-wenn-Perturbationen im Basisszenario, gerundet auf
-        ganze Euro. Werte unter 1 €/Monat werden als ±0 angezeigt.
+        Einzelne Was-wäre-wenn-Perturbationen im Basisszenario, Änderung der Netto-Rente
+        in heutigen Euro, gerundet auf ganze Euro. Werte unter 1 €/Monat werden als ±0 angezeigt.
       </p>
     </>
   )

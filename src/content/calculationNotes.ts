@@ -65,7 +65,7 @@ export const CALCULATION_NOTES: readonly CalculationNote[] = [
   {
     category: 'Gesetzliche Rente',
     status: 'vereinfacht',
-    note: 'GRV-Schätzung: Entgeltpunkte × Rentenwert oder manueller Renteninformation-Wert; optionales Gehaltswachstum und Rentenwert-Indexierung konfigurierbar. Steuerpipeline (§22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil) und KV/PV (§249a SGB V KVdR-Halbierung) vollständig modelliert. Vereinfachung: nur KVdR-Modus; BBG/Durchschnittsentgelt zum aktuellen Jahr fixiert.',
+    note: 'GRV-Schätzung: Entgeltpunkte × Rentenwert oder manueller Renteninformation-Wert; optionales Gehaltswachstum und reales Rentenwert-Wachstum über der Inflation konfigurierbar. Die Rente wird in heutigen Euro ausgewiesen und im Gesamtbetrag nicht noch einmal um die Inflation bereinigt; Vertragsauszahlungen werden nominal gerechnet und einmal deflationiert. Steuerpipeline (§22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil) und KV/PV (§249a SGB V KVdR-Halbierung) vollständig modelliert. Vereinfachung: nur KVdR-Modus; BBG/Durchschnittsentgelt und Steuertarif zum aktuellen Jahr fixiert, auch für nominale Vertragsauszahlungen.',
   },
   {
     category: 'Basisrente (Rürup)',

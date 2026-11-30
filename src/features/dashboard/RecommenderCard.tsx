@@ -31,6 +31,7 @@ import { renderAtom } from '../../content/recommendationCopy'
 import { productIdFromInstanceId } from '../../utils/scenarioSchema'
 import { getProductMeta, type ProductId } from '../../engine/productRegistry'
 import { candidateFigures, selectedScenario } from './RecommenderCard.figures'
+import { householdMonthlyReal, realDeflator } from '../../app/planSummary'
 import { CandidateFigureRows, CandidateReturnNote, FiguresBasisNote } from './RecommenderCard.figureRows'
 
 const FLEX_LABEL: Record<RecommendedCandidate['flexibilityScore'], string> = {
@@ -135,10 +136,17 @@ export function RecommenderCard({
     return rankRecommendedCandidates(candidates, ranking)
   }, [candidates, ranking])
 
-  const baselineNominal = baselineCombined.monthlyNetIncome
+  // Same money basis as the candidates' real figures (Mein Plan total).
+  const baselineReal = householdMonthlyReal(
+    baselineCombined,
+    realDeflator(
+      workspace.baseline.assumptions.inflationRate,
+      workspace.baseline.profile.retirementAge - workspace.baseline.profile.age,
+    ),
+  )
   const rankingMax = useMemo(() => {
-    return Math.max(0, ...sorted.map((cand) => rankingValue(cand, ranking, baselineNominal)))
-  }, [sorted, ranking, baselineNominal])
+    return Math.max(0, ...sorted.map((cand) => rankingValue(cand, ranking, baselineReal)))
+  }, [sorted, ranking, baselineReal])
 
   const figuresContext = useMemo(
     () => ({ workspace, baselineCombined, rules: de2026Rules, selectedScenarioId }),
@@ -233,7 +241,7 @@ export function RecommenderCard({
 
           <ol className="recommender-list">
             {sorted.map((cand) => {
-              const scorePct = relativeRankingPct(cand, ranking, rankingMax, baselineNominal)
+              const scorePct = relativeRankingPct(cand, ranking, rankingMax, baselineReal)
               const figures = candidateFigures(cand, figuresContext)
               // Per-product color (PRODUCT_REGISTRY single source of truth);
               // Sober D ink as the neutral fallback if the registry lookup
@@ -411,13 +419,13 @@ function detectProductId(inst: { instanceId: string }): ProductId {
 function rankingValue(
   cand: RecommendedCandidate,
   criterion: RecommenderRankingCriterion,
-  baselineNominal: number,
+  baselineReal: number,
 ): number {
-  if (criterion === 'median_net_pension') return Math.max(0, cand.medianNettoRente - baselineNominal)
+  if (criterion === 'median_net_pension') return Math.max(0, cand.medianNettoRenteReal - baselineReal)
   // Issue #67: meter normalisation tracks the net-capital metric to keep the
   // visual ranking consistent with the displayed figure.
   if (criterion === 'capital_at_retirement') return cand.netCapitalAtRetirement
-  if (criterion === 'safety') return Math.max(0, cand.safetyNettoRenteP10 - baselineNominal)
+  if (criterion === 'safety') return Math.max(0, cand.safetyNettoRenteP10Real - baselineReal)
   if (criterion === 'flexibility') return FLEX_RANK[cand.flexibilityScore]
   return cand.effort.score
 }
@@ -426,10 +434,10 @@ function relativeRankingPct(
   cand: RecommendedCandidate,
   criterion: RecommenderRankingCriterion,
   rankingMax: number,
-  baselineNominal: number,
+  baselineReal: number,
 ): number {
   if (rankingMax <= 0) return 0
-  const raw = rankingValue(cand, criterion, baselineNominal)
+  const raw = rankingValue(cand, criterion, baselineReal)
   const pct = Math.max(0, Math.min(100, (raw / rankingMax) * 100))
   return Math.round(pct)
 }

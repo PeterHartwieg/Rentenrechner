@@ -8,6 +8,7 @@ import type {
 } from '../domain'
 import { projectAccumulation, type AccumulationPolicy } from './accumulation'
 import { computeRIY } from './fees'
+import { realDeflator } from './moneyBasis'
 
 export const zeroFeeModel: FeeModel = {
   wrapperAssetFee: 0,
@@ -138,14 +139,14 @@ function applyCapitalGuarantee(
     rows[rows.length - 1] = {
       ...lastRow,
       balance: guaranteeFloor,
-      realBalance: guaranteeFloor / Math.pow(1 + inflationRate, lastRow.year),
+      realBalance: guaranteeFloor * realDeflator(inflationRate, lastRow.year),
     }
   }
 
   return {
     ...projection,
     capital: guaranteeFloor,
-    realCapital: guaranteeFloor / Math.pow(1 + inflationRate, projection.rows.length),
+    realCapital: guaranteeFloor * realDeflator(inflationRate, projection.rows.length),
     rows,
   }
 }

@@ -2,7 +2,7 @@ import type { GermanRules } from '../domain'
 import type { Workspace } from '../domain/workspace'
 import { buildContributionWhatIf } from './whatIfPreview'
 import { runCombineSimulation } from './useCombineSimulation'
-import { realDeflator, selectPlanSummary } from './planSummary'
+import { householdMonthlyReal, realDeflator, selectPlanSummary } from './planSummary'
 
 export interface TargetContribution {
   monthlyContribution: number
@@ -29,10 +29,13 @@ export function solveTargetContribution(
   const incomeAt = (monthly: number): number => {
     const alternative = buildContributionWhatIf(workspace, instanceId, { kind: 'contribution', monthly })
     if (!alternative) return NaN
-    return runCombineSimulation({ ...workspace, baseline: alternative }, rules)
-      .combinedByScenarioId[scenarioId].monthlyNetIncome * deflator
+    return householdMonthlyReal(
+      runCombineSimulation({ ...workspace, baseline: alternative }, rules).combinedByScenarioId[scenarioId],
+      deflator,
+    )
   }
-  const currentIncome = baseline.combinedByScenarioId[scenarioId].monthlyNetIncome * deflator
+  // Same money basis as the Mein Plan total: today's euros, GRV not deflated.
+  const currentIncome = householdMonthlyReal(baseline.combinedByScenarioId[scenarioId], deflator)
   if (currentIncome >= targetMonthlyReal) return { monthlyContribution: current, additionalMonthly: 0, achievedMonthlyReal: currentIncome }
   // Search whole euros at the input boundary; engine projections remain full precision.
   let low = Math.ceil(current)

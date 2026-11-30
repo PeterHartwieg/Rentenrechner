@@ -92,6 +92,23 @@ function validateMonteCarlo(input: MonteCarloAssumptions): boolean {
   )
 }
 
+/**
+ * Range of a `statutoryPension.rentenwertGrowthRate` as typed (GRVInputs) and
+ * as stored before #495, when the rate was nominal.
+ */
+export const RENTENWERT_GROWTH_INPUT_MIN = -0.05
+export const RENTENWERT_GROWTH_INPUT_MAX = 0.1
+const INFLATION_SCHEMA_MIN = -0.1
+const INFLATION_SCHEMA_MAX = 0.2
+/**
+ * Accepted stored range (real growth above inflation). Wider than the input
+ * range so a legacy nominal rate keeps its exact real equivalent
+ * `(1 + g) / (1 + i) − 1` after the load migration (#495) — clamping it would
+ * silently change the saved projection.
+ */
+export const RENTENWERT_GROWTH_RATE_MIN = (1 + RENTENWERT_GROWTH_INPUT_MIN) / (1 + INFLATION_SCHEMA_MAX) - 1
+export const RENTENWERT_GROWTH_RATE_MAX = (1 + RENTENWERT_GROWTH_INPUT_MAX) / (1 + INFLATION_SCHEMA_MIN) - 1
+
 /** Upper bound for a manually entered monthly gross statutory pension (EUR). */
 export const MAX_MANUAL_MONTHLY_GROSS = 100_000
 
@@ -107,7 +124,8 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
   if (!inRange(sp.currentEntgeltpunkte, 0, 200)) return false
   if (typeof sp.includeGrvReduction !== 'boolean') return false
   if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.1, 0.2)) return false
-  if (!inRange(sp.rentenwertGrowthRate ?? 0, -0.05, 0.1)) return false
+  if (!inRange(sp.rentenwertGrowthRate ?? 0, RENTENWERT_GROWTH_RATE_MIN, RENTENWERT_GROWTH_RATE_MAX)) return false
+  if (sp.rentenwertGrowthBasis !== undefined && sp.rentenwertGrowthBasis !== 'real') return false
   if (!inRange(sp.versorgungswerkMonthlyContribution ?? 0, 0, 10_000)) return false
   if (!inRange(sp.versorgungswerkEmployerMonthly ?? 0, 0, 10_000)) return false
   if (sp.retirementHealthStatus !== undefined && !VALID_RETIREMENT_HEALTH_STATUSES.includes(sp.retirementHealthStatus)) return false

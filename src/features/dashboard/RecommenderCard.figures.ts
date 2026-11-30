@@ -4,11 +4,13 @@
  *
  * One place turns a `RecommendedCandidate` into the numbers a user sees, so
  * the card and the confirmation cannot drift apart. Every monetary figure is
- * deflated with the plan's own `realDeflator` and labelled by scope:
+ * in today's euros on the Mein Plan money basis (`householdMonthlyReal`:
+ * statutory pension already in today's euros, contract payouts deflated once
+ * with the plan's `realDeflator`) and labelled by scope:
  *
  *  - `wholePlanReal`: total household net income with the candidate applied.
- *    `medianNettoRente` is the exact full simulation of the saved plan (nominal
- *    at retirement), so this is the same figure the saved alternative shows.
+ *    `medianNettoRenteReal` is the exact full simulation of the saved plan, so
+ *    this is the same figure the saved alternative shows.
  *  - `additionalReal`: what the extra budget buys on top of the baseline.
  *  - `extraCapitalReal`: additional net capital from the change, not the
  *    whole-plan capital.
@@ -25,6 +27,7 @@ import type { CombinedResult } from '../../engine/portfolioCombine'
 import type { RecommendedCandidate } from '../../app/recommender'
 import {
   durationOfInstance,
+  householdMonthlyReal,
   realDeflator,
   type DurationDescriptor,
 } from '../../app/planSummary'
@@ -156,9 +159,8 @@ export function candidateFigures(cand: RecommendedCandidate, ctx: FiguresContext
   const wsa = ctx.workspace.baseline.assumptions
   const profile = ctx.workspace.baseline.profile
   const deflator = realDeflator(wsa.inflationRate, profile.retirementAge - profile.age)
-  const baselineNominal = ctx.baselineCombined.monthlyNetIncome
-  const wholePlanReal = cand.medianNettoRente * deflator
-  const baselineReal = baselineNominal * deflator
+  const wholePlanReal = cand.medianNettoRenteReal
+  const baselineReal = householdMonthlyReal(ctx.baselineCombined, deflator)
   const targetMonthly = (profile.desiredNetMonthlyPension ?? 0) > 0
     ? (profile.desiredNetMonthlyPension as number)
     : null
@@ -175,7 +177,7 @@ export function candidateFigures(cand: RecommendedCandidate, ctx: FiguresContext
     extraBudgetGross: cand.grossMonthlyEUR,
     extraCapitalReal: cand.netCapitalAtRetirement * deflator,
     payoutOnly: cand.payoutOnly,
-    safetyReal: cand.safetyNettoRenteP10 * deflator,
+    safetyReal: cand.safetyNettoRenteP10Real,
     safetyPaths: cand.riskScoreMcPaths,
     targetMonthly,
     remainingGapReal: targetMonthly === null ? null : targetMonthly - wholePlanReal,

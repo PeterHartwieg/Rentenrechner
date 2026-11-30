@@ -233,7 +233,7 @@ export function selectResultReadiness(
       reasons.push({
         code: 'pkv-retirement-premium-assumed',
         severity: 'assumption',
-        label: 'PKV und Pflegeversicherung im Ruhestand: mindestens ein Beitrag ist angenommen. Heutige Beiträge werden ohne künftige Erhöhungen fortgeschrieben.',
+        label: 'PKV und Pflegeversicherung im Ruhestand: mindestens ein Beitrag ist angenommen. Heutige Beiträge werden in heutigen Euro fortgeschrieben, ohne Steigerung über die Inflation.',
         target: { route: ROUTES.eingaben, anchor: 'profile-pkvMonthlyPremium' },
       })
     }

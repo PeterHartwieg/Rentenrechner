@@ -107,7 +107,7 @@ describe('MeinPlanPage — Sober D combine-mode surface', () => {
       }))
       const { getByRole } = render(<MeinPlanPage {...props} />)
       const note = getByRole('region', { name: 'Wie belastbar ist diese Zahl?' })
-      expect(note.textContent).toMatch(/Größte getestete Änderung \(nominal\): −400\s*€ \/ Mon./)
+      expect(note.textContent).toMatch(/Größte getestete Änderung \(in heutigen Euro\): −400\s*€ \/ Mon./)
       expect(note.textContent).toContain('Rendite')
       spies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1))
     } finally {
@@ -155,7 +155,7 @@ describe('MeinPlanPage — Sober D combine-mode surface', () => {
     if (!confirmed) expect(text).toContain('keine ausdrückliche Bestätigung')
   })
 
-  it('keeps purchasing-power uncertainty visible when inflation is the only tested nominal no-op', () => {
+  it('shows the inflation variant as a purchasing-power change in today\'s euros (#495)', () => {
     const ws = buildCombineWorkspace()
     ws.baseline.profile.retirementAge = 70
     ws.baseline.assumptions.etf.forEach((instance) => { instance.status = 'paid_up' })
@@ -168,8 +168,10 @@ describe('MeinPlanPage — Sober D combine-mode surface', () => {
     />)
     const note = getByRole('region', { name: 'Wie belastbar ist diese Zahl?' })
     expect(container.querySelectorAll('.mein-plan-sens-row')).toHaveLength(2)
-    expect(note.textContent).toContain('nominale monatliche Netto-Rente jeweils um weniger als 1 €')
-    expect(note.textContent).toContain('Inflation kann die Kaufkraft auch bei unveränderter nominaler Auszahlung mindern')
+    // Inflation leaves nominal payouts unchanged but lowers them in today's
+    // euros, so this variant is no longer a ±0 no-op.
+    expect(note.textContent).toMatch(/Größte getestete Änderung \(in heutigen Euro\): −\d+\s*€ \/ Mon\. bei „Inflation 3/)
+    expect(note.textContent).toContain('Alle Änderungen sind in heutigen Euro gerechnet')
   })
 
   it('labels the actual clamped retirement age consistently in summary and row', () => {
@@ -859,6 +861,21 @@ describe('offers on the plan (audit F04)', () => {
     expect(onReviewOffer).toHaveBeenCalledWith(offer.instanceId)
     fireEvent.click(screen.getByRole('button', { name: 'Angebot bearbeiten: Audit Brokerangebot' }))
     expect(navigate).toHaveBeenCalledWith(ROUTES.vertragBearbeiten(offer.instanceId))
+  })
+
+  it('labels the sensitivity differences in today\'s euros in the default view (#495)', () => {
+    const workspace = buildCombineWorkspace()
+    workspace.baseline.assumptions.inflationRate = 0.02
+    const props = buildProps(workspace)
+    const summary = selectPlanSummary(workspace, runCombineSimulation(workspace, de2026Rules), props.selectedScenarioId, { rules: de2026Rules })
+    const { container } = render(<MeinPlanPage {...props} summary={summary} readiness={summary.readiness} planNotStarted={false} />)
+    const intro = container.querySelector('.mein-plan-sens-intro')
+    expect(intro).not.toBeNull()
+    expect(intro!.textContent).toContain('Differenz zum aktuellen Szenario in heutigen Euro')
+    expect(intro!.textContent).not.toContain('nominal')
+    // Direction-neutral: at a current rate above 3 % the variant is a gain.
+    expect(intro!.textContent).toContain('wie sich die Kaufkraft deiner Rente ändert')
+    expect(intro!.textContent).not.toContain('verloren')
   })
 
   it('renders the assumption line from the selected scenario and the workspace horizon', () => {

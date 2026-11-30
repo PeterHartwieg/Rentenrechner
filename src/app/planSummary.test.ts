@@ -3,7 +3,10 @@
  *
  * Semantics pinned here:
  *   - the total is the engine's aggregate, never a re-sum of product headlines;
- *   - one deflator drives the total, every row and the Wunschrente target;
+ *   - one money basis drives the total, every row and the Wunschrente target:
+ *     the statutory pension is already in today's euros (today's Rentenwert)
+ *     and is never deflated; contract payouts are nominal and deflated once
+ *     (#495);
  *   - payout duration comes from the real payout mode, including the shared
  *     drawdown horizon and its `sharedWith` list;
  *   - the gap is emitted only against an explicit target and a showable total.
@@ -15,7 +18,13 @@ import { de2026Rules } from '../rules/de2026'
 import { migrateV1ToV2 } from '../storage'
 import type { Workspace } from '../domain/workspace'
 import { runCombineSimulation } from './useCombineSimulation'
-import { durationOfInstance, realDeflator, selectPlanSummary } from './planSummary'
+import {
+  durationOfInstance,
+  householdMonthlyReal,
+  realDeflator,
+  rebasePlanSummary,
+  selectPlanSummary,
+} from './planSummary'
 import type { AnyWorkspaceInstance } from './resultReadiness'
 
 function makeWorkspace(): Workspace {
@@ -45,10 +54,18 @@ describe('realDeflator', () => {
     expect(realDeflator(0.02, 10)).toBeCloseTo(1.02 ** -10, 12)
   })
 
-  it('is 1 at retirement and never inflates', () => {
+  it('is 1 at retirement and for a user past retirement age', () => {
     expect(realDeflator(0.02, 0)).toBe(1)
-    expect(realDeflator(-0.05, 10)).toBe(1)
     expect(realDeflator(0.02, -3)).toBe(1)
+  })
+
+  it('covers the validated inflation range like the product real balances', () => {
+    // Same function as `accumulation.realBalance`: deflation is honoured
+    // within the validated range, values outside it are clamped.
+    expect(realDeflator(-0.05, 10)).toBeCloseTo(0.95 ** -10, 12)
+    expect(realDeflator(-0.5, 10)).toBeCloseTo(0.9 ** -10, 12)
+    expect(realDeflator(0.5, 10)).toBeCloseTo(1.2 ** -10, 12)
+    expect(realDeflator(Number.NaN, 10)).toBe(1)
   })
 })
 
@@ -154,6 +171,26 @@ describe('selectPlanSummary', () => {
     expect(rowSum).toBeCloseTo(summary.netMonthlyTotalNominal, 2)
   })
 
+  it('with inflation off, nominal and real coincide and the total is the engine aggregate', () => {
+    const ws = makeWorkspace()
+    ws.baseline.assumptions.inflationRate = 0
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const summary = selectPlanSummary(ws, bundle, 'basis')
+    const combined = bundle.combinedByScenarioId.basis
+    expect(summary.deflator).toBe(1)
+    expect(summary.netMonthlyTotalReal).toBe(summary.netMonthlyTotalNominal)
+    expect(summary.netMonthlyTotalNominal).toBeCloseTo(combined.monthlyNetIncome, 9)
+    // The split names which part is in today's euros, so the UI can label it.
+    expect(summary.householdSplit?.todayMonthly).toBeCloseTo(
+      combined.statutoryPensionMonthlyNet - combined.pkvRetirementMonthlyCost,
+      9,
+    )
+    expect(summary.rows.find((r) => r.key === 'statutory')?.amountBasis).toBe('today')
+    for (const row of summary.rows.filter((r) => r.key !== 'statutory')) {
+      expect(row.amountBasis).toBe('retirement-year')
+    }
+  })
+
   it('applies one deflator consistently to the total and every row', () => {
     const ws = makeWorkspace()
     const bundle = runCombineSimulation(ws, de2026Rules)
@@ -163,14 +200,11 @@ describe('selectPlanSummary', () => {
       ws.baseline.profile.retirementAge - ws.baseline.profile.age,
     )
     expect(summary.deflator).toBeCloseTo(expected, 12)
-    expect(summary.netMonthlyTotalReal).toBeCloseTo(
-      summary.netMonthlyTotalNominal * summary.deflator,
-      9,
-    )
     for (const row of summary.rows) {
       expect(row.netMonthlyReal).toBeCloseTo(row.netMonthlyNominal * summary.deflator, 9)
     }
   })
+
 
   it('labels the shared drawdown horizon with the other affected contracts', () => {
     const ws = makeWorkspace()
@@ -336,5 +370,98 @@ describe('plan monthly saving cost', () => {
     const cost = selectPlanSummary(ws, bundle, 'basis').monthlyNetSavingCost
     expect(cost).toBeCloseTo(270 + bundle.portfolioFunding.headroom!.bav.monthlyNetCost, 8)
     expect(cost).toBeLessThan(270 + a.bav[0].monthlyGrossConversion)
+  })
+})
+
+describe('selectPlanSummary — money basis with inflation on (#495)', () => {
+  function inflatedWorkspace(): Workspace {
+    const ws = makeWorkspace()
+    ws.baseline.assumptions.inflationRate = 0.02
+    return ws
+  }
+
+  it('does not deflate the statutory pension twice', () => {
+    const ws = inflatedWorkspace()
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const summary = selectPlanSummary(ws, bundle, 'basis')
+    const combined = bundle.combinedByScenarioId.basis
+    const years = ws.baseline.profile.retirementAge - ws.baseline.profile.age
+    expect(years).toBeGreaterThan(0)
+    expect(summary.deflator).toBeLessThan(1)
+
+    // The engine values the pension at today's Rentenwert (growth default 0),
+    // so its figure is already in today's euros.
+    expect(ws.baseline.assumptions.statutoryPension.rentenwertGrowthRate ?? 0).toBe(0)
+    const grv = bundle.statutoryPension
+    expect(grv.grossMonthlyPension).toBeCloseTo(
+      grv.projectedEntgeltpunkte * de2026Rules.socialSecurity.aktuellerRentenwert
+        * (grv.grvClaim?.zugangsfaktor ?? 1),
+      6,
+    )
+
+    const statutory = summary.rows.find((r) => r.key === 'statutory')!
+    expect(statutory.netMonthlyReal).toBeCloseTo(combined.statutoryPensionMonthlyNet, 9)
+    expect(statutory.netMonthlyReal).not.toBeCloseTo(
+      combined.statutoryPensionMonthlyNet * summary.deflator,
+      0,
+    )
+    // The nominal view re-inflates it once.
+    expect(statutory.netMonthlyNominal).toBeCloseTo(
+      combined.statutoryPensionMonthlyNet / summary.deflator,
+      9,
+    )
+  })
+
+  it('deflates contract payouts once and builds the total from the same parts', () => {
+    const ws = inflatedWorkspace()
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const summary = selectPlanSummary(ws, bundle, 'basis')
+    const combined = bundle.combinedByScenarioId.basis
+    const contracts = summary.rows.filter((r) => r.key !== 'statutory')
+    expect(contracts.length).toBeGreaterThan(0)
+    for (const row of contracts) {
+      expect(row.netMonthlyNominal).toBeCloseTo(combined.byInstance[row.instanceId!].monthlyNet, 9)
+      expect(row.netMonthlyReal).toBeCloseTo(row.netMonthlyNominal * summary.deflator, 9)
+    }
+    // Rows reconcile with the total on both bases.
+    const realSum = summary.rows.reduce((s, r) => s + r.netMonthlyReal, 0)
+    const nominalSum = summary.rows.reduce((s, r) => s + r.netMonthlyNominal, 0)
+    expect(realSum - combined.pkvRetirementMonthlyCost).toBeCloseTo(summary.netMonthlyTotalReal, 2)
+    expect(nominalSum - combined.pkvRetirementMonthlyCost / summary.deflator)
+      .toBeCloseTo(summary.netMonthlyTotalNominal, 2)
+    // One helper for every plan-level figure (recommender, target solver).
+    expect(householdMonthlyReal(combined, summary.deflator)).toBeCloseTo(summary.netMonthlyTotalReal, 9)
+    // Not the old mixed figure: engine aggregate × deflator.
+    expect(summary.netMonthlyTotalReal).toBeGreaterThan(combined.monthlyNetIncome * summary.deflator + 1)
+  })
+
+  it('compares the Wunschrente on the same basis as the total', () => {
+    const ws = inflatedWorkspace()
+    ws.baseline.profile.desiredNetMonthlyPension = 4000
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const summary = selectPlanSummary(ws, bundle, 'basis')
+    expect(summary.gap).toBeDefined()
+    const gap = summary.gap!
+    expect(gap.gapReal).toBeCloseTo(4000 - summary.netMonthlyTotalReal, 9)
+    expect(gap.gapNominal).toBeCloseTo(4000 / summary.deflator - summary.netMonthlyTotalNominal, 9)
+    // Same gap, two units: converting one into the other is a single deflation.
+    expect(gap.gapNominal * summary.deflator).toBeCloseTo(gap.gapReal, 6)
+  })
+
+  it('re-bases a summary without moving the statutory pension in today\'s euros', () => {
+    const ws = inflatedWorkspace()
+    const summary = selectPlanSummary(ws, runCombineSimulation(ws, de2026Rules), 'basis')
+    const rebased = rebasePlanSummary(summary, summary.deflator)
+    expect(rebased.netMonthlyTotalReal).toBeCloseTo(summary.netMonthlyTotalReal, 9)
+    expect(rebased.netMonthlyTotalNominal).toBeCloseTo(summary.netMonthlyTotalNominal, 9)
+
+    const other = rebasePlanSummary(summary, 0.5)
+    const statutory = (s: typeof summary) => s.rows.find((r) => r.key === 'statutory')!
+    expect(statutory(other).netMonthlyReal).toBeCloseTo(statutory(summary).netMonthlyReal, 9)
+    expect(statutory(other).netMonthlyNominal).toBeCloseTo(statutory(summary).netMonthlyReal / 0.5, 9)
+    const contract = summary.rows.find((r) => r.key !== 'statutory')!
+    const contractOther = other.rows.find((r) => r.key === contract.key)!
+    expect(contractOther.netMonthlyNominal).toBeCloseTo(contract.netMonthlyNominal, 9)
+    expect(contractOther.netMonthlyReal).toBeCloseTo(contract.netMonthlyNominal * 0.5, 9)
   })
 })

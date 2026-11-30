@@ -12,7 +12,12 @@ import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
 import { grvClaimHint } from './grvClaimHint';
-import { MAX_MANUAL_MONTHLY_GROSS } from '../../utils/scenarioSchema';
+import {
+  MAX_MANUAL_MONTHLY_GROSS,
+  RENTENWERT_GROWTH_INPUT_MAX,
+  RENTENWERT_GROWTH_INPUT_MIN,
+} from '../../utils/scenarioSchema';
+import { clampNumber } from '../../ui/formatting';
 import { legalConstants } from '../../rules/legalConstants';
 
 type Props = {
@@ -88,8 +93,8 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
   const erweitertParts: string[] = []
   if (salaryGrowth !== 0) erweitertParts.push(`Gehalt +${(salaryGrowth * 100).toFixed(1)} %/Jahr`)
   else erweitertParts.push('kein Gehaltswachstum')
-  if (rentenwertGrowth !== 0) erweitertParts.push(`Rentenwert +${(rentenwertGrowth * 100).toFixed(1)} %/Jahr`)
-  else erweitertParts.push('kein Rentenwert-Wachstum')
+  if (rentenwertGrowth !== 0) erweitertParts.push(`Rentenwert +${(rentenwertGrowth * 100).toFixed(1)} %/Jahr über Inflation`)
+  else erweitertParts.push('Rentenwert hält Kaufkraft')
   if (baselineType === 'grv' && sp.includeGrvReduction) erweitertParts.push('bAV-Minderung')
   erweitertParts.push(
     healthStatus === 'kvdr'
@@ -315,25 +320,31 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               <NumberField
                 label={
                   baselineType === 'beamtenpension'
-                    ? 'Pensionswert-Wachstum p.a.'
-                    : 'Rentenwert-Wachstum p.a.'
+                    ? 'Pensionswert-Wachstum über Inflation p.a.'
+                    : 'Rentenwert-Wachstum über Inflation p.a.'
                 }
                 feedbackTargetId="inputs.grv.rentenwertGrowth"
                 value={(sp.rentenwertGrowthRate ?? 0) * 100}
-                min={-5}
-                max={10}
+                min={RENTENWERT_GROWTH_INPUT_MIN * 100}
+                max={RENTENWERT_GROWTH_INPUT_MAX * 100}
                 step={0.5}
                 suffix="% p.a."
                 onChange={(value) =>
                   onAssumptionsChange((current) =>
-                    patchSp(current, { rentenwertGrowthRate: Number(value) / 100 }),
+                    // Clamp typed values to the field's −5…10 % range. The schema
+                    // accepts a wider stored range only so migrated legacy rates
+                    // keep their exact real equivalent (#495).
+                    patchSp(current, {
+                      rentenwertGrowthRate:
+                        clampNumber(Number(value), RENTENWERT_GROWTH_INPUT_MIN * 100, RENTENWERT_GROWTH_INPUT_MAX * 100) / 100,
+                    }),
                   )
                 }
               />
               <p className="field-hint">
                 {baselineType === 'beamtenpension'
-                  ? 'Jährliche Steigerung der Pension bis Rentenbeginn (Besoldungserhöhungen). Historisch ca. 2 % p.a.'
-                  : 'Jährliches Wachstum des Rentenwerts bis Rentenbeginn. Historisch ca. 2–3 % p.a. (nominell).'}
+                  ? 'Reale Steigerung der Pension über der Inflation bis Pensionsbeginn. 0 % = die Pension behält ihre heutige Kaufkraft; der Wert bleibt in heutigen Euro.'
+                  : 'Reales Wachstum des Rentenwerts über der Inflation bis Rentenbeginn. 0 % = die Rente behält ihre heutige Kaufkraft, wie in der Renteninformation; der Wert bleibt in heutigen Euro. Beispiel: 2,8 % Rentenanpassung bei 2 % Inflation sind etwa 0,8 % real.'}
                 {(isManual || baselineType === 'beamtenpension') && (
                   <> Wird auf den Auskunftswert angewendet.</>
                 )}

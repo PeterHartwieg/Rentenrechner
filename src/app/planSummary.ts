@@ -13,9 +13,13 @@
  *     `CombinedResult.byInstance` plus the separate scalar
  *     `statutoryPensionMonthlyNet`. Per-instance `netMonthlyPayout` ignores
  *     progressive §32a EStG aggregation and KV/PV BBG apportionment.
- *  2. **One deflator.** The total, every row and the Wunschrente target use the
- *     same `realDeflator`, so the numbers on screen stay comparable. Both sides
- *     of an alternative comparison must use the *baseline's* deflator.
+ *  2. **One money basis.** The total, every row and the Wunschrente target use
+ *     the same `realDeflator`, so the numbers on screen stay comparable. Both
+ *     sides of an alternative comparison must use the *baseline's* deflator.
+ *     The statutory pension and the PKV retirement cost are already in today's
+ *     euros (today's Rentenwert, today's premiums) and are never deflated;
+ *     only contract payouts, which are nominal at retirement, are. Going the
+ *     other way, the nominal view inflates the statutory part once.
  *
  * Payout duration is read from the real payout mode of each contract — never a
  * blanket "lebenslang" and never a hardcoded end age. `retirementEndAge` is a
@@ -28,6 +32,16 @@ import type { Workspace } from '../domain/workspace'
 import type { CombinedResult } from '../engine/portfolioCombine'
 import type { ProductId } from '../engine/productRegistry'
 import { getProductMeta } from '../engine/productManifest'
+import {
+  amountAtRetirementNominal,
+  amountInTodaysEuros,
+  householdMonthlyAtRetirementNominal,
+  householdMonthlyInTodaysEuros,
+  realDeflator,
+  splitHouseholdMonthly,
+  type AmountBasis,
+  type HouseholdMonthlySplit,
+} from '../engine/moneyBasis'
 import { de2026Rules } from '../rules/de2026'
 import { resolveInputStatus } from '../features/results/provenanceHelpers'
 import {
@@ -107,21 +121,13 @@ export function durationOfInstance(
 }
 
 // ---------------------------------------------------------------------------
-// Deflator
+// Money basis
 // ---------------------------------------------------------------------------
 
-/**
- * Multiply a nominal figure by this to get "heutige Euro".
- *
- * Negative inflation assumptions are floored at 0 so the deflator never
- * *inflates* the headline; `yearsUntilRetirement` is floored at 0 so a user
- * already past their retirement age sees the nominal figure.
- */
-export function realDeflator(inflationRate: number, yearsUntilRetirement: number): number {
-  const rate = Math.max(0, Number.isFinite(inflationRate) ? inflationRate : 0)
-  const years = Math.max(0, Number.isFinite(yearsUntilRetirement) ? yearsUntilRetirement : 0)
-  return (1 + rate) ** -years
-}
+// The deflator and the unit split live in `engine/moneyBasis.ts` so product
+// real balances and household totals share one function. Re-exported here for
+// the plan-level callers.
+export { realDeflator } from '../engine/moneyBasis'
 
 // ---------------------------------------------------------------------------
 // Summary
@@ -133,8 +139,18 @@ export interface PlanSourceRow {
   instanceId?: string
   productId?: ProductId
   label: string
+  /** Net per month in euros of the retirement year. */
   netMonthlyNominal: number
+  /** Net per month in today's euros. */
   netMonthlyReal: number
+  /**
+   * Unit of the engine figure behind this row: `'today'` for the statutory
+   * pension (today's Rentenwert), `'retirement-year'` for contracts. Lets a
+   * comparison re-base the row onto another deflator. Always set by
+   * `selectPlanSummary`; optional only so hand-written literals stay valid
+   * (missing = `'retirement-year'`).
+   */
+  amountBasis?: AmountBasis
   /** Worst input status across the row's inputs. */
   status: InputStatus
   duration: DurationDescriptor
@@ -160,9 +176,16 @@ export interface PlanSummary {
   /** Current monthly net saving cost after modeled funding effects; not a sum of gross contributions. */
   monthlyNetSavingCost?: number | null
   pkvRetirementMonthlyCost: number
+  /** Household net per month in euros of the retirement year. */
   netMonthlyTotalNominal: number
+  /** Household net per month in today's euros. */
   netMonthlyTotalReal: number
-  /** Multiply nominal by this to get "heutige Euro". */
+  /**
+   * The household net split by unit (`CombinedResult.monthlyNetIncome` =
+   * `todayMonthly + retirementYearMonthly`). Always set by `selectPlanSummary`.
+   */
+  householdSplit?: HouseholdMonthlySplit
+  /** Multiply a contract's nominal payout by this to get "heutige Euro". */
   deflator: number
   yearsUntilRetirement: number
   rows: PlanSourceRow[]
@@ -297,15 +320,20 @@ export function selectPlanSummary(
   const yearsUntilRetirement = Math.max(0, profile.retirementAge - profile.age)
   const deflator = realDeflator(wsa.inflationRate, yearsUntilRetirement)
 
-  const netMonthlyTotalNominal = combined?.monthlyNetIncome ?? 0
+  const householdSplit = combined
+    ? splitHouseholdMonthly(combined)
+    : { todayMonthly: 0, retirementYearMonthly: 0 }
+  const netMonthlyTotalNominal = householdMonthlyAtRetirementNominal(householdSplit, deflator)
+  const netMonthlyTotalReal = householdMonthlyInTodaysEuros(householdSplit, deflator)
   const scenarioStatus = (key: string): InputStatus =>
     resolveInputStatus(wsa.inputStatus, undefined, key)
 
   const rows: PlanSourceRow[] = []
 
-  // Statutory pension — a separate scalar, never a `byInstance` row.
+  // Statutory pension — a separate scalar, never a `byInstance` row. The engine
+  // values it at today's Rentenwert, so it is already in today's euros.
   const baselineType = wsa.statutoryPension.pensionBaselineType ?? 'grv'
-  const statutoryNominal = combined?.statutoryPensionMonthlyNet ?? 0
+  const statutoryToday = combined?.statutoryPensionMonthlyNet ?? 0
   const statutoryStatus: InputStatus =
     baselineType === 'none'
       ? 'entered'
@@ -318,8 +346,9 @@ export function selectPlanSummary(
   rows.push({
     key: 'statutory',
     label: statutoryRowLabel(baselineType),
-    netMonthlyNominal: statutoryNominal,
-    netMonthlyReal: statutoryNominal * deflator,
+    netMonthlyNominal: amountAtRetirementNominal(statutoryToday, 'today', deflator),
+    netMonthlyReal: amountInTodaysEuros(statutoryToday, 'today', deflator),
+    amountBasis: 'today',
     status: statutoryStatus,
     duration: { kind: 'lifelong' },
     target: ROUTES.eingaben,
@@ -383,7 +412,8 @@ export function selectPlanSummary(
       productId,
       label,
       netMonthlyNominal: nominal,
-      netMonthlyReal: nominal * deflator,
+      netMonthlyReal: amountInTodaysEuros(nominal, 'retirement-year', deflator),
+      amountBasis: 'retirement-year',
       status: rowStatus,
       duration,
       target: ROUTES.vertragBearbeiten(instance.instanceId),
@@ -402,15 +432,16 @@ export function selectPlanSummary(
   // Rentenlücke dashboard).
   //
   // `desiredNetMonthlyPension` is a wish stated in today's money, so the two
-  // gaps compare like with like: the real gap against the deflated total, and
-  // the nominal gap against the target re-inflated to the retirement year.
+  // gaps compare like with like: the real gap against the total in today's
+  // euros, and the nominal gap against the target re-inflated to the
+  // retirement year.
   const targetMonthly = profile.desiredNetMonthlyPension ?? 0
   const gap =
     targetMonthly > 0 && readiness.canShowHouseholdTotal
       ? {
           targetMonthly,
           gapNominal: targetMonthly / deflator - netMonthlyTotalNominal,
-          gapReal: targetMonthly - netMonthlyTotalNominal * deflator,
+          gapReal: targetMonthly - netMonthlyTotalReal,
         }
       : undefined
 
@@ -418,11 +449,71 @@ export function selectPlanSummary(
     monthlyNetSavingCost: readiness.canShowHouseholdTotal ? monthlySavingCost(workspace, bundle) : null,
     pkvRetirementMonthlyCost: combined?.pkvRetirementMonthlyCost ?? 0,
     netMonthlyTotalNominal,
-    netMonthlyTotalReal: netMonthlyTotalNominal * deflator,
+    netMonthlyTotalReal,
+    householdSplit,
     deflator,
     yearsUntilRetirement,
     rows,
     gap,
     readiness,
   }
+}
+
+/**
+ * Household net per month in today's euros for one `CombinedResult`.
+ *
+ * The one conversion every plan-level figure uses (Mein Plan total, the
+ * recommender's Wunschrente floor, the target solver, the recommender card):
+ * the statutory pension and PKV cost stay as they are, contract payouts are
+ * deflated once.
+ */
+export function householdMonthlyReal(
+  combined: Pick<CombinedResult, 'monthlyNetIncome' | 'statutoryPensionMonthlyNet' | 'pkvRetirementMonthlyCost'>,
+  deflator: number,
+): number {
+  return householdMonthlyInTodaysEuros(splitHouseholdMonthly(combined), deflator)
+}
+
+/**
+ * Re-base a summary onto another deflator (the baseline's, for a comparison).
+ *
+ * Figures already in today's euros keep their real value; nominal contract
+ * payouts keep their nominal value. Summaries without `householdSplit` /
+ * `amountBasis` (hand-written fixtures) are treated as all-nominal.
+ */
+export function rebasePlanSummary(summary: PlanSummary, deflator: number): PlanSummary {
+  const split = summary.householdSplit ?? {
+    todayMonthly: 0,
+    retirementYearMonthly: summary.netMonthlyTotalNominal,
+  }
+  const netMonthlyTotalNominal = householdMonthlyAtRetirementNominal(split, deflator)
+  const netMonthlyTotalReal = householdMonthlyInTodaysEuros(split, deflator)
+  return {
+    ...summary,
+    deflator,
+    netMonthlyTotalNominal,
+    netMonthlyTotalReal,
+    rows: summary.rows.map((row) => {
+      const basis = row.amountBasis ?? 'retirement-year'
+      const amount = basis === 'today' ? row.netMonthlyReal : row.netMonthlyNominal
+      return {
+        ...row,
+        netMonthlyNominal: amountAtRetirementNominal(amount, basis, deflator),
+        netMonthlyReal: amountInTodaysEuros(amount, basis, deflator),
+      }
+    }),
+    gap: summary.gap
+      ? {
+          targetMonthly: summary.gap.targetMonthly,
+          gapNominal: summary.gap.targetMonthly / deflator - netMonthlyTotalNominal,
+          gapReal: summary.gap.targetMonthly - netMonthlyTotalReal,
+        }
+      : undefined,
+  }
+}
+
+/** The plan's deflator: baseline inflation over the years until retirement. */
+export function planDeflator(workspace: Workspace): number {
+  const profile = workspace.baseline.profile
+  return realDeflator(workspace.baseline.assumptions.inflationRate, profile.retirementAge - profile.age)
 }

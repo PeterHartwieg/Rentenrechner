@@ -6,6 +6,7 @@ import {
 } from '../engine/exportProjection'
 import type { WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type { CombinedResult } from '../engine/portfolioCombine'
+import { householdAtRetirementNominal, realDeflator } from '../engine/moneyBasis'
 import { formatExportProvenance } from '../features/results/provenanceHelpers'
 
 // Re-export so existing call-sites (`useDerivedViews.ts`, `combineCsvWiring.ts`)
@@ -264,12 +265,19 @@ export function buildCombinePortfolioCsv(opts: CombinePortfolioCsvOptions): stri
   // rather than exporting a number that would read as reliable.
   lines.push('Kombiniertes Renteneinkommen')
   lines.push(csvRow('Szenario', 'Netto-Einkommen mtl. (EUR nominal)', opts.profile?.publicHealthInsurance === false ? 'Gesetzl. Rente vor privater KV/PV mtl. (EUR nominal)' : 'Gesetzl. Rente netto mtl. (EUR nominal)', 'Private KV/PV abzgl. Zuschuss §106 SGB VI mtl. (EUR nominal)'))
+  // #495: the statutory pension and PKV cost are in today's euros; restate
+  // them (and the total) in euros of the retirement year so the "nominal"
+  // columns match the Mein Plan nominal view.
+  const deflator = opts.profile
+    ? realDeflator(opts.inflationRate ?? 0, opts.profile.retirementAge - opts.profile.age)
+    : 1
   for (const [scenarioId, combined] of Object.entries(combinedByScenarioId)) {
+    const nominal = householdAtRetirementNominal(combined, deflator)
     lines.push(csvRow(
       scenarioLabels[scenarioId] ?? scenarioId,
-      blocked ? '' : n(combined.monthlyNetIncome),
-      blocked ? '' : n(combined.statutoryPensionMonthlyNet),
-      blocked ? '' : n(combined.pkvRetirementMonthlyCost),
+      blocked ? '' : n(nominal.monthlyNetIncome),
+      blocked ? '' : n(nominal.statutoryPensionMonthlyNet),
+      blocked ? '' : n(nominal.pkvRetirementMonthlyCost),
     ))
   }
 

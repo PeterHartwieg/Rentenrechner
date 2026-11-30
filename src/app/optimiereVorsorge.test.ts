@@ -43,6 +43,8 @@ import {
   auditPortfolio,
 } from './optimiereVorsorge'
 import { runCombineSimulation } from './useCombineSimulation'
+import { planDeflator } from './planSummary'
+import { householdAtRetirementNominal } from '../engine/moneyBasis'
 
 // ---------------------------------------------------------------------------
 // Workspace fixtures (B2)
@@ -303,6 +305,28 @@ describe('simulateContractDecision — bAV beitragsfrei (1.5% RIY)', () => {
     // Accept: either clearly negative OR within a very small range (the engine
     // models a 28-year-old with 39 years to go; paid-up dramatically reduces accumulation).
     expect(result.deltaMonthlyNetEUR!).toBeLessThan(0)
+  })
+})
+
+describe('simulateContractDecision — money basis (#495)', () => {
+  it('measures the delta in euros of the retirement year at 2 % inflation', () => {
+    const ws = makeBavWorkspace()
+    ws.baseline.assumptions.inflationRate = 0.02
+    const bavInstanceId = ws.baseline.assumptions.bav[0].instanceId
+    const decision = beitragsfreiWhatIf(ws, bavInstanceId)
+    const scenarioId = basisScenarioIdFor(ws)
+    const baselineCombined = runCombineSimulation(ws, de2026Rules).combinedByScenarioId[scenarioId]
+    const appliedCombined = runCombineSimulation(applyContractDecision(ws, decision), de2026Rules)
+      .combinedByScenarioId[scenarioId]
+    const deflator = planDeflator(ws)
+    expect(deflator).toBeLessThan(0.99)
+    // Paying the bAV off changes the statutory pension (Entgeltumwandlung no
+    // longer reduces it), which is in today's euros and is restated once.
+    const expected =
+      householdAtRetirementNominal(appliedCombined, deflator).monthlyNetIncome
+      - householdAtRetirementNominal(baselineCombined, deflator).monthlyNetIncome
+    const result = simulateContractDecision(ws, decision, de2026Rules, baselineCombined, scenarioId)
+    expect(result.deltaMonthlyNetEUR!).toBeCloseTo(expected, 6)
   })
 })
 

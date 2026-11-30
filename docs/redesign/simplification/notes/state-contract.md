@@ -341,6 +341,10 @@ export function selectPlanSummary(
 - One `realDeflator` for the total, every row, and the target. It replaces the ad-hoc computation at
   `MeinPlanPage.tsx:142`; `inflationStress.ts` keeps its own slider-driven deflator and is out of scope.
   Both sides of an alternative comparison use the **baseline's** deflator so the two numbers stay comparable.
+  *Amended by #495:* the statutory pension (today's Rentenwert) and the PKV retirement cost (today's
+  premiums) are already in today's euros and are not deflated; only contract payouts are. The nominal
+  view re-inflates the statutory part once. The function lives in `engine/moneyBasis.ts` and also
+  drives product real balances.
 - Duration derivation (product → descriptor), all read from real fields:
 
 | Source | Rule |

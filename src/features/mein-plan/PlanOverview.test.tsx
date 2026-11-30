@@ -21,10 +21,13 @@ const assumption: ReadinessReason = {
 }
 const summary: PlanSummary = {
   pkvRetirementMonthlyCost: 0,
+  // Statutory pension is in today's euros (#495): 1440 today, re-inflated to
+  // 2000 at retirement; only the ETF row (500 nominal) is deflated.
   netMonthlyTotalNominal: 2500, netMonthlyTotalReal: 1800, deflator: 0.72, yearsUntilRetirement: 25,
+  householdSplit: { todayMonthly: 1440, retirementYearMonthly: 500 },
   rows: [
-    { key: 'statutory', label: 'Gesetzliche Rente', netMonthlyNominal: 2000, netMonthlyReal: 1440, status: 'document', duration: { kind: 'lifelong' }, contributionMonthly: null, contributionStatus: null, contributionLabel: '', provenanceLabel: 'lt. Renteninformation' },
-    { key: 'etf-1', instanceId: 'etf-1', label: 'Mein Depot', netMonthlyNominal: 500, netMonthlyReal: 360, status: 'assumed', duration: { kind: 'drawdown-shared-horizon', endAge: 92, sharedWith: [] }, contributionMonthly: 250, contributionStatus: 'entered', contributionLabel: 'Sparrate', provenanceLabel: 'Angenommen' },
+    { key: 'statutory', label: 'Gesetzliche Rente', netMonthlyNominal: 2000, netMonthlyReal: 1440, amountBasis: 'today', status: 'document', duration: { kind: 'lifelong' }, contributionMonthly: null, contributionStatus: null, contributionLabel: '', provenanceLabel: 'lt. Renteninformation' },
+    { key: 'etf-1', instanceId: 'etf-1', label: 'Mein Depot', netMonthlyNominal: 500, netMonthlyReal: 360, amountBasis: 'retirement-year', status: 'assumed', duration: { kind: 'drawdown-shared-horizon', endAge: 92, sharedWith: [] }, contributionMonthly: 250, contributionStatus: 'entered', contributionLabel: 'Sparrate', provenanceLabel: 'Angenommen' },
   ],
   readiness: { status: 'estimated', reasons: [assumption], blocking: [], assumptions: [assumption], canShowHouseholdTotal: true },
 }
@@ -184,10 +187,12 @@ describe('PlanOverview', () => {
     expect(screen.getByText('Zum Rentenbeginn (nominal)')).toBeVisible()
   })
 
-  it.each(['real', 'nominal'] as const)('labels zero inflation as nominal and hides the toggle for %s', (moneyBasis) => {
+  it.each(['real', 'nominal'] as const)('labels zero inflation as one shared basis and hides the toggle for %s', (moneyBasis) => {
     const p = props({ moneyBasis })
     render(<PlanOverview {...p} assumptions={{ ...p.assumptions, inflationRate: 0 }} />)
-    expect(screen.getByText('Ohne Inflationsannahme (nominal)')).toBeVisible()
+    // Inflation 0 %: nominal contract payouts and the statutory pension in
+    // today's euros coincide, and the caption says so (#495).
+    expect(screen.getByText('Inflation 0 %: Beträge zum Rentenbeginn = heutige Euro')).toBeVisible()
     expect(screen.queryByText('In heutigen Euro')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Beträge anzeigen' })).not.toBeInTheDocument()
   })
@@ -277,12 +282,16 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     expect(line).toHaveTextContent('Inflation 2 %')
     expect(line).toHaveTextContent('Entnahme bis 90')
     expect(line).toHaveTextContent('Einkommen 0 % p. a.')
-    expect(line).toHaveTextContent('Rentenwert 0 % p. a.')
+    expect(line).toHaveTextContent('Rentenwert 0 % p. a. über Inflation')
     const bridge = screen.getByTestId('plan-statutory-bridge')
+    // The statutory pension is valued at today's Rentenwert: gross and net are
+    // today's euros; the nominal figure is the one re-inflated (#495).
+    const statutory = p.summary!.rows.find((row) => row.key === 'statutory')!
     expect(bridge).toHaveTextContent(`${money(2400)} brutto`)
-    expect(bridge).toHaveTextContent(`${money(2000)} netto`)
-    expect(bridge).toHaveTextContent(`${money(1440)} in heutigen Euro`)
-    expect(bridge).toHaveTextContent('Renteninformation nennt Bruttobeträge')
+    expect(bridge).toHaveTextContent(`${money(statutory.netMonthlyReal)} netto nach Steuern und Kranken-/Pflegeversicherung, in heutigen Euro`)
+    expect(bridge).toHaveTextContent(`etwa ${money(statutory.netMonthlyNominal)} in Euro des Rentenbeginns (nominal)`)
+    expect(bridge).toHaveTextContent('heutigen Rentenwert')
+    expect(screen.getByTestId('plan-money-basis-note')).toHaveTextContent('Gesamtbetrag und Wunschrente nutzen dieselbe Basis')
     const details = screen.getByText('Angaben & Annahmen prüfen').closest('details')
     expect(details).not.toHaveAttribute('open')
     fireEvent.click(within(line).getByRole('button', { name: 'Alle Annahmen' }))
