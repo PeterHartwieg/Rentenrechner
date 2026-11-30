@@ -93,6 +93,32 @@ export interface StatutoryPensionAssumptions {
   pensionEntryMethod?: PensionEntryMethod
 }
 
+/**
+ * GRV claiming-age facts for the selected Rentenbeginn (§§ 35, 36, 77, 235,
+ * 236, 236b SGB VI). Computed by `engine/grvZugangsfaktor.ts`.
+ */
+export interface GrvClaimInfo {
+  /** Birth year assumed from `rulesYear − age`. */
+  birthYear: number
+  /** Regelaltersgrenze in months of age. */
+  regelaltersgrenzeMonths: number
+  /** Earliest age (years) at which an Altersrente can be claimed (langjährig Versicherte). */
+  earliestClaimAgeYears: number
+  /** Unreduced age for besonders langjährig Versicherte (45 Jahre), in months — informational only. */
+  besondersLangjaehrigAgeMonths: number
+  /** False when the selected Rentenbeginn is before the earliest legal claiming age. */
+  claimable: boolean
+  /** Months before the Regelaltersgrenze (Abschlag months); 0 when not early. */
+  monthsEarly: number
+  /** Months after the Regelaltersgrenze (Zuschlag months); 0 when not late. */
+  monthsLate: number
+  /**
+   * §77 Abs. 2 Zugangsfaktor. 0 when not claimable — the calculator then
+   * includes no GRV pension at all for the selected Rentenbeginn.
+   */
+  zugangsfaktor: number
+}
+
 export interface StatutoryPensionResult {
   /** Gross monthly GRV pension (before income tax and KV/PV). */
   grossMonthlyPension: number
@@ -106,6 +132,9 @@ export interface StatutoryPensionResult {
   kvPvMonthly: number
   /** Total projected Entgeltpunkte at retirement (earned + remaining years at current salary). */
   projectedEntgeltpunkte: number
-  /** Monthly GRV reduction applied due to bAV salary conversion (0 when includeGrvReduction = false). */
+  /** Monthly GRV reduction applied due to bAV salary conversion (0 when includeGrvReduction = false).
+   *  Already scaled by the Zugangsfaktor. */
   grvReductionApplied: number
+  /** GRV claiming facts + §77 Zugangsfaktor; present only for pensionBaselineType 'grv'. */
+  grvClaim?: GrvClaimInfo
 }

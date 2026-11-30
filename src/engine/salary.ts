@@ -13,6 +13,7 @@ import {
   childBirthYearsUnder25InYear,
 } from './childEligibility'
 import { legalConstants } from '../rules/legalConstants'
+import { grvClaimInfo } from './grvZugangsfaktor'
 
 function contributionBase(annualGross: number, cap: number): number {
   return Math.min(Math.max(0, annualGross), cap)
@@ -420,10 +421,19 @@ export function calculateBavFunding(
   const lostPensionableBase =
     Math.min(profile.grossSalaryYear, rvBbg) -
     Math.min(profile.grossSalaryYear - effectiveSvFreeConversion, rvBbg)
+  // §77 SGB VI: the Zugangsfaktor applies to all Entgeltpunkte, so the lost
+  // EP shrink by the same Abschlag/Zuschlag as the GRV pension itself (0 when
+  // the Rentenbeginn is before the earliest legal claiming age → no GRV).
+  const { zugangsfaktor } = grvClaimInfo({
+    rulesYear: rules.year,
+    age: profile.age,
+    retirementAge: profile.retirementAge,
+  })
   const estimatedMonthlyGrvReduction =
     yearsToRetirement *
     (lostPensionableBase / rules.socialSecurity.durchschnittsentgelt) *
-    rules.socialSecurity.aktuellerRentenwert
+    rules.socialSecurity.aktuellerRentenwert *
+    zugangsfaktor
 
   return {
     monthlyGrossConversion: bav.monthlyGrossConversion,

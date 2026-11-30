@@ -267,6 +267,58 @@ export const legalConstants = {
      */
     beitragsabschlagMaxFurtherChildren: 4,
   },
+  grvAltersrente: {
+    /**
+     * §77 Abs. 2 Satz 1 Nr. 2 a SGB VI: the Zugangsfaktor is 0.003 lower than
+     * 1.0 for each calendar month an Altersrente is claimed early.
+     * Source: https://www.gesetze-im-internet.de/sgb_6/__77.html
+     */
+    zugangsfaktorAbschlagPerMonth: 0.003,
+    /**
+     * §77 Abs. 2 Satz 1 Nr. 2 b SGB VI: the Zugangsfaktor is 0.005 higher than
+     * 1.0 for each calendar month the Altersrente is not claimed after the
+     * Regelaltersgrenze.
+     */
+    zugangsfaktorZuschlagPerMonth: 0.005,
+    /**
+     * §36 / §236 SGB VI: Altersrente für langjährig Versicherte (35 Jahre
+     * Wartezeit) — earliest regular claiming age, with Abschlag, for every
+     * cohort the calculator can still model (born 1949 or later).
+     * Sources: https://www.gesetze-im-internet.de/sgb_6/__36.html,
+     * https://www.gesetze-im-internet.de/sgb_6/__236.html
+     */
+    earliestClaimAgeYears: 63,
+    /** §35 Satz 2 SGB VI: Regelaltersgrenze for cohorts born 1964 or later (67 years). */
+    regelaltersgrenzeMonths: 67 * 12,
+    /** §235 Abs. 2 Satz 1 SGB VI: Regelaltersgrenze for cohorts born before 1947 (65 years). */
+    regelaltersgrenzePre1947Months: 65 * 12,
+    /**
+     * §235 Abs. 2 Satz 2 SGB VI: Anhebung der Regelaltersgrenze — months
+     * added to 65 years, by birth year (1947–1963).
+     * Source: https://www.gesetze-im-internet.de/sgb_6/__235.html
+     */
+    regelaltersgrenzeAnhebungMonthsByBirthYear: {
+      1947: 1, 1948: 2, 1949: 3, 1950: 4, 1951: 5, 1952: 6, 1953: 7, 1954: 8,
+      1955: 9, 1956: 10, 1957: 11, 1958: 12, 1959: 14, 1960: 16, 1961: 18,
+      1962: 20, 1963: 22,
+    } as Readonly<Record<number, number>>,
+    /**
+     * §38 SGB VI: Altersrente für besonders langjährig Versicherte (45 Jahre
+     * Wartezeit) — unreduced from 65 for cohorts born 1964 or later.
+     * Source: https://www.gesetze-im-internet.de/sgb_6/__38.html
+     */
+    besondersLangjaehrigMonths: 65 * 12,
+    /** §236b Abs. 2 Satz 1 SGB VI: 63 years for cohorts born before 1953. */
+    besondersLangjaehrigPre1953Months: 63 * 12,
+    /**
+     * §236b Abs. 2 Satz 2 SGB VI: months added to 63 years, by birth year
+     * (1953–1963). Source: https://www.gesetze-im-internet.de/sgb_6/__236b.html
+     */
+    besondersLangjaehrigAnhebungMonthsByBirthYear: {
+      1953: 2, 1954: 4, 1955: 6, 1956: 8, 1957: 10, 1958: 12, 1959: 14,
+      1960: 16, 1961: 18, 1962: 20, 1963: 22,
+    } as Readonly<Record<number, number>>,
+  },
   childEligibility: {
     /**
      * Under-25 window: children count toward child-related relief only

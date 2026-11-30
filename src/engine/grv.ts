@@ -47,6 +47,7 @@ import type {
 import { legalConstants } from '../rules/legalConstants'
 import { careEmployeeRateForChildren } from './salary'
 import { calculateRetirementKvPv, calculateRetirementTax } from './retirementTax'
+import { grvClaimInfo } from './grvZugangsfaktor'
 
 /**
  * Projects the employee-side GRV contribution per year from the user's current
@@ -188,10 +189,23 @@ export function projectStatutoryPension(
     }
   }
 
+  // §77 SGB VI Zugangsfaktor (GRV only; Versorgungswerk and Beamtenversorgung
+  // follow their own statutes). EP-based and manual figures are both treated
+  // as the unreduced Regelaltersrente (the Renteninformation projects the
+  // pension at the Regelaltersgrenze), so the factor is applied exactly once
+  // here. Below the earliest legal claiming age the factor is 0 → no GRV.
+  const grvClaim =
+    pensionBaselineType === 'grv'
+      ? grvClaimInfo({ rulesYear: rules.year, age: profile.age, retirementAge: profile.retirementAge })
+      : undefined
+  if (grvClaim) grossMonthlyPension *= grvClaim.zugangsfaktor
+
   // GRV reduction from bAV applies only to GRV, not VW or Beamtenpension.
+  // `grvReductionMonthly` (BavFundingResult.estimatedMonthlyGrvReduction) is
+  // already scaled by the same Zugangsfaktor in `calculateBavFunding`.
   const grvReductionApplied =
     pensionBaselineType === 'grv' && includeGrvReduction
-      ? Math.max(0, grvReductionMonthly)
+      ? Math.min(Math.max(0, grvReductionMonthly), grossMonthlyPension)
       : 0
   grossMonthlyPension = Math.max(0, grossMonthlyPension - grvReductionApplied)
 
@@ -308,5 +322,6 @@ export function projectStatutoryPension(
     kvPvMonthly,
     projectedEntgeltpunkte,
     grvReductionApplied,
+    ...(grvClaim ? { grvClaim } : {}),
   }
 }
