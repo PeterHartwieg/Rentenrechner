@@ -70,6 +70,8 @@ export interface GrvCardFieldsInput {
   grossMonthlyPension?: number
   /** §77 SGB VI Zugangsfaktor applied to the gross pension; omit when not applied. */
   zugangsfaktor?: number
+  /** True when the manual amount already contains the Zugangsfaktor. */
+  zugangsfaktorInAmount?: boolean
   /** Profile retirement age (drives the projection label + Besteuerungsanteil year). */
   retirementAge: number
   /** Profile current age (drives the Besteuerungsanteil year). */
@@ -112,7 +114,9 @@ export function buildGrvCardFields(
             value:
               input.zugangsfaktor === 0
                 ? 'keine Altersrente vor dem frühesten Rentenalter'
-                : input.zugangsfaktor === 1
+                : input.zugangsfaktorInAmount
+                  ? 'im eingegebenen Betrag enthalten'
+                  : input.zugangsfaktor === 1
                   ? '1,000 (kein Abschlag)'
                   : `${formatNumber(input.zugangsfaktor, 3)} (${input.zugangsfaktor < 1 ? '−' : '+'}${formatPercent(Math.abs(input.zugangsfaktor - 1), 1)})`,
           },

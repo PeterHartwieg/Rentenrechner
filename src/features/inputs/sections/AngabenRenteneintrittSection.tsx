@@ -2,8 +2,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { PersonalProfile, ScenarioAssumptions } from '../../../domain'
 import { NumberField } from '../../../ui/NumberField'
 import { clampNumber } from '../../../ui/formatting'
-import { activeRules } from '../../../rules'
-import { grvClaimInfo } from '../../../engine/grvZugangsfaktor'
+import { grvClaimInfoForProfile } from '../../../engine/grvZugangsfaktor'
 import { grvClaimHint } from '../grvClaimHint'
 
 /**
@@ -61,11 +60,7 @@ export function AngabenRenteneintrittSection({
   const claimHint =
     (assumptions.statutoryPension.pensionBaselineType ?? 'grv') === 'grv'
       ? grvClaimHint(
-          grvClaimInfo({
-            rulesYear: activeRules.year,
-            age: profile.age,
-            retirementAge: profile.retirementAge,
-          }),
+          grvClaimInfoForProfile(profile),
           profile.retirementAge,
         )
       : undefined
@@ -97,7 +92,7 @@ export function AngabenRenteneintrittSection({
                 // Clamp so validateState's `retirementAge >= age` invariant
                 // (scenarioSchema.ts:32) is never violated — otherwise the
                 // next-load reader silently falls back to defaults.
-                retirementAge: clampNumber(Number(value), Math.max(55, p.age + 1), 75),
+                retirementAge: clampNumber(Math.round(Number(value)), Math.max(55, p.age + 1), 75),
               }))
             }
           />

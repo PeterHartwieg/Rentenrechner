@@ -49,7 +49,11 @@ export function validateProfile(input: unknown): PersonalProfile | null {
   if (p.desiredNetMonthlyPension !== undefined) {
     if (!inRange(p.desiredNetMonthlyPension, 0, 100_000)) return null
   }
-  return p
+  // #494: ages are whole years. The age inputs display whole years and the
+  // §77 SGB VI Zugangsfaktor counts whole months, so a stored decimal age is
+  // normalized here instead of silently shifting the birth cohort.
+  if (Number.isInteger(p.age) && Number.isInteger(p.retirementAge)) return p
+  return { ...p, age: Math.round(p.age), retirementAge: Math.round(p.retirementAge) }
 }
 
 export function validateReturnScenarios(input: unknown): ReturnScenario[] | null {
@@ -87,6 +91,11 @@ function validateMonteCarlo(input: MonteCarloAssumptions): boolean {
 function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
   if (sp.pensionBaselineType !== undefined && !VALID_PENSION_BASELINE_TYPES.includes(sp.pensionBaselineType)) return false
   if (sp.manualMonthlyGross !== null && !inRange(sp.manualMonthlyGross, 0, 100_000)) return false
+  if (
+    sp.manualMonthlyGrossBasis !== undefined &&
+    sp.manualMonthlyGrossBasis !== 'regelaltersrente' &&
+    sp.manualMonthlyGrossBasis !== 'rentenbeginn'
+  ) return false
   if (!inRange(sp.currentEntgeltpunkte, 0, 200)) return false
   if (typeof sp.includeGrvReduction !== 'boolean') return false
   if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.1, 0.2)) return false
@@ -519,14 +528,16 @@ export function validateScenario(input: unknown): Scenario | null {
   if (typeof s.label !== 'string') return null
   if (typeof s.createdAt !== 'string') return null
   if (!['baseline', 'manual', 'recommender'].includes(s.origin)) return null
-  if (!validateProfile(s.profile)) return null
-  if (s.partner !== undefined && !validateProfile(s.partner)) return null
+  const profile = validateProfile(s.profile)
+  if (!profile) return null
+  const partner = s.partner === undefined ? undefined : validateProfile(s.partner)
+  if (partner === null) return null
   if (s.riesterJointAssessment !== undefined && typeof s.riesterJointAssessment !== 'boolean') return null
   const assumptions = validateWorkspaceAssumptions(s.assumptions)
   if (assumptions === null) return null
   // Validate retirementEndAge > retirementAge cross-invariant
-  if (assumptions.retirementEndAge <= s.profile.retirementAge) return null
-  return { ...s, assumptions }
+  if (assumptions.retirementEndAge <= profile.retirementAge) return null
+  return { ...s, profile, ...(partner !== undefined ? { partner } : {}), assumptions }
 }
 
 /**

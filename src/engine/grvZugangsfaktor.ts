@@ -8,18 +8,23 @@
  * NOT applied — callers surface `besondersLangjaehrigAgeMonths` as a hint
  * instead. Schwerbehinderung and Vertrauensschutz routes are not modeled.
  *
- * Calendar precision: the calculator works in whole years. The birth year is
- * `rulesYear − age`, and the pension starts exactly at `retirementAge` years.
- * Months early/late are measured against the cohort's Regelaltersgrenze in
- * months, so a 1963 cohort (RAG 66 + 10) claiming at 67 gets 2 months Zuschlag.
+ * Calendar precision: the calculator works in whole years. Ages are rounded to
+ * whole years (the age inputs show whole years, and §77 counts whole calendar
+ * months). The profile age describes the person today, so the birth year is
+ * `calendarYear − age` — the calendar year, not the compiled rules year, which
+ * can lag behind around January 1 (`rules/currentYear.ts`). The pension starts
+ * exactly at `retirementAge` years. Months early/late are measured against the
+ * cohort's Regelaltersgrenze in months, so a 1963 cohort (RAG 66 + 10)
+ * claiming at 67 gets 2 months Zuschlag.
  *
  * The Zugangsfaktor applies to the whole Entgeltpunkte stock (§77 Abs. 1), so
  * the same factor scales the bAV-related GRV reduction — apply it once, to
  * the unadjusted EP × Rentenwert amounts.
  */
 
-import type { GrvClaimInfo } from '../domain'
+import type { GrvClaimInfo, PersonalProfile } from '../domain'
 import { legalConstants } from '../rules/legalConstants'
+import { getCurrentYear } from '../rules/currentYear'
 
 const c = legalConstants.grvAltersrente
 
@@ -61,15 +66,18 @@ export function besondersLangjaehrigAgeMonths(birthYear: number): number {
 }
 
 export function grvClaimInfo(input: {
-  rulesYear: number
+  /** Calendar year the profile `age` refers to (today's year in the app). */
+  ageReferenceYear: number
   age: number
   retirementAge: number
 }): GrvClaimInfo {
-  const birthYear = input.rulesYear - input.age
+  const age = Math.round(input.age)
+  const retirementAge = Math.round(input.retirementAge)
+  const birthYear = input.ageReferenceYear - age
   const ragMonths = regelaltersgrenzeMonths(birthYear)
   const earliest = c.earliestClaimAgeYears
-  const claimMonths = input.retirementAge * 12
-  const claimable = input.retirementAge >= earliest
+  const claimMonths = retirementAge * 12
+  const claimable = retirementAge >= earliest
   const monthsEarly = Math.max(0, ragMonths - claimMonths)
   const monthsLate = Math.max(0, claimMonths - ragMonths)
   const zugangsfaktor = claimable
@@ -85,4 +93,20 @@ export function grvClaimInfo(input: {
     monthsLate,
     zugangsfaktor,
   }
+}
+
+/**
+ * Claim facts for a profile whose `age` describes the person today. The one
+ * entry point for the GRV projection, the bAV GRV reduction and the UI hints,
+ * so all three agree on the birth cohort.
+ */
+export function grvClaimInfoForProfile(
+  profile: Pick<PersonalProfile, 'age' | 'retirementAge'>,
+  now: Date = new Date(),
+): GrvClaimInfo {
+  return grvClaimInfo({
+    ageReferenceYear: getCurrentYear(now).calendarYear,
+    age: profile.age,
+    retirementAge: profile.retirementAge,
+  })
 }

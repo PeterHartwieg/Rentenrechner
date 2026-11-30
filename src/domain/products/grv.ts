@@ -91,7 +91,18 @@ export interface StatutoryPensionAssumptions {
    * projection. Optional and additive; absent means "not recorded".
    */
   pensionEntryMethod?: PensionEntryMethod
+  /**
+   * What `manualMonthlyGross` (GRV) stands for. 'regelaltersrente' (default):
+   * the Regelaltersrente from the Renteninformation — the engine applies the
+   * §77 SGB VI Zugangsfaktor for the selected Rentenbeginn. 'rentenbeginn':
+   * an amount already adjusted for that Rentenbeginn (Rentenauskunft or
+   * Rentenbescheid) — no second adjustment. The earliest claiming age applies
+   * to both.
+   */
+  manualMonthlyGrossBasis?: ManualMonthlyGrossBasis
 }
+
+export type ManualMonthlyGrossBasis = 'regelaltersrente' | 'rentenbeginn'
 
 /**
  * GRV claiming-age facts for the selected Rentenbeginn (§§ 35, 36, 77, 235,
@@ -117,6 +128,11 @@ export interface GrvClaimInfo {
    * includes no GRV pension at all for the selected Rentenbeginn.
    */
   zugangsfaktor: number
+  /**
+   * True when the manual amount already contains the Zugangsfaktor
+   * (`manualMonthlyGrossBasis: 'rentenbeginn'`), so it was not applied again.
+   */
+  zugangsfaktorInManualAmount?: boolean
 }
 
 export interface StatutoryPensionResult {

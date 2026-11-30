@@ -288,6 +288,13 @@ export const legalConstants = {
      * https://www.gesetze-im-internet.de/sgb_6/__236.html
      */
     earliestClaimAgeYears: 63,
+    /**
+     * §36 Satz 1 Nr. 2 / §236 SGB VI: Wartezeit (anrechenbare Versicherungszeiten)
+     * for the early Altersrente für langjährig Versicherte.
+     */
+    wartezeitLangjaehrigYears: 35,
+    /** §38 Nr. 2 / §236b SGB VI: Wartezeit for besonders langjährig Versicherte. */
+    wartezeitBesondersLangjaehrigYears: 45,
     /** §35 Satz 2 SGB VI: Regelaltersgrenze for cohorts born 1964 or later (67 years). */
     regelaltersgrenzeMonths: 67 * 12,
     /** §235 Abs. 2 Satz 1 SGB VI: Regelaltersgrenze for cohorts born before 1947 (65 years). */

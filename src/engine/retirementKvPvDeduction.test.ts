@@ -51,6 +51,8 @@ const grvManual = (
   ...defaultAssumptions.statutoryPension,
   pensionBaselineType: 'grv',
   manualMonthlyGross: monthly,
+  // A 2026 retiree's Rentenbescheid: the amount already contains the Zugangsfaktor.
+  manualMonthlyGrossBasis: 'rentenbeginn',
   includeGrvReduction: false,
   rentenwertGrowthRate: 0,
   retirementHealthStatus,

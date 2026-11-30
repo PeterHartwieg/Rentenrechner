@@ -1,5 +1,9 @@
 import type { GrvClaimInfo } from '../../domain'
 import { formatNumber, formatPercent } from '../../utils/format'
+import { legalConstants } from '../../rules/legalConstants'
+
+const { wartezeitLangjaehrigYears: WARTEZEIT_EARLY, wartezeitBesondersLangjaehrigYears: WARTEZEIT_UNREDUCED } =
+  legalConstants.grvAltersrente
 
 /** "66 Jahre und 10 Monate" / "67 Jahre". */
 export function formatAgeMonths(months: number): string {
@@ -21,13 +25,15 @@ export interface GrvClaimHint {
  * selected age would qualify for it, so it is never applied silently.
  */
 export function grvClaimHint(claim: GrvClaimInfo, retirementAge: number): GrvClaimHint {
+  retirementAge = Math.round(retirementAge)
   const rag = formatAgeMonths(claim.regelaltersgrenzeMonths)
   if (!claim.claimable) {
     return {
       warning: true,
       text:
         `Rentenbeginn mit ${retirementAge}: Eine gesetzliche Altersrente gibt es frühestens mit ` +
-        `${claim.earliestClaimAgeYears}. Die gesetzliche Rente ist deshalb nicht eingerechnet.`,
+        `${claim.earliestClaimAgeYears} (mit ${WARTEZEIT_EARLY} Jahren Wartezeit). Die gesetzliche Rente ist ` +
+        'deshalb nicht eingerechnet.',
     }
   }
   const factor = formatNumber(claim.zugangsfaktor, 3)
@@ -35,14 +41,17 @@ export function grvClaimHint(claim: GrvClaimInfo, retirementAge: number): GrvCla
     const abschlag = formatPercent(1 - claim.zugangsfaktor, 1)
     const route45 =
       retirementAge * 12 >= claim.besondersLangjaehrigAgeMonths
-        ? ` Mit 45 Beitragsjahren wäre die Rente ab ${formatAgeMonths(claim.besondersLangjaehrigAgeMonths)} ` +
-          'abschlagsfrei (§38 SGB VI). Das ist hier nicht eingerechnet.'
+        ? ` Mit ${WARTEZEIT_UNREDUCED} Jahren Wartezeit (anrechenbare Versicherungszeiten) wäre die Rente ab ` +
+          `${formatAgeMonths(claim.besondersLangjaehrigAgeMonths)} abschlagsfrei (§38 SGB VI). ` +
+          'Das ist hier nicht eingerechnet.'
         : ''
     return {
       warning: true,
       text:
         `Rentenbeginn ${claim.monthsEarly} Monate vor der Regelaltersgrenze (${rag}): ` +
-        `${abschlag} Abschlag, Zugangsfaktor ${factor} (§77 SGB VI).${route45}`,
+        `${abschlag} Abschlag, Zugangsfaktor ${factor} (§77 SGB VI). Eine vorzeitige Altersrente ` +
+        `setzt ${WARTEZEIT_EARLY} Jahre Wartezeit (anrechenbare Versicherungszeiten) voraus (§36 SGB VI); mit weniger ` +
+        `Jahren gibt es die Rente erst ab der Regelaltersgrenze.${route45}`,
     }
   }
   if (claim.monthsLate > 0) {

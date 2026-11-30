@@ -3,7 +3,7 @@ import { grvClaimInfo } from '../../engine/grvZugangsfaktor'
 import { formatAgeMonths, grvClaimHint } from './grvClaimHint'
 
 const hint = (age: number, retirementAge: number) =>
-  grvClaimHint(grvClaimInfo({ rulesYear: 2026, age, retirementAge }), retirementAge)
+  grvClaimHint(grvClaimInfo({ ageReferenceYear: 2026, age, retirementAge }), retirementAge)
 
 describe('grvClaimHint', () => {
   it('formats ages in years and months', () => {
@@ -15,7 +15,7 @@ describe('grvClaimHint', () => {
   it('below 63: warns that no GRV is included', () => {
     const h = hint(40, 60)
     expect(h.warning).toBe(true)
-    expect(h.text).toContain('frühestens mit 63')
+    expect(h.text).toContain('frühestens mit 63 (mit 35 Jahren Wartezeit)')
   })
 
   it('at 63: 14.4 % Abschlag, no 45-year hint (that route starts at 65)', () => {
@@ -24,13 +24,15 @@ describe('grvClaimHint', () => {
     expect(h.text).toContain('48 Monate vor der Regelaltersgrenze (67 Jahre)')
     expect(h.text).toContain('14,4')
     expect(h.text).toContain('0,856')
-    expect(h.text).not.toContain('45 Beitragsjahren')
+    expect(h.text).not.toContain('45 Jahren Wartezeit')
+    // Sol-r1-2: the early-claim estimate states its 35-year Wartezeit assumption.
+    expect(h.text).toContain('35 Jahre Wartezeit')
   })
 
   it('at 65: mentions the unreduced 45-year route without applying it', () => {
     const h = hint(40, 65)
     expect(h.text).toContain('7,2')
-    expect(h.text).toContain('45 Beitragsjahren')
+    expect(h.text).toContain('45 Jahren Wartezeit')
     expect(h.text).toContain('nicht eingerechnet')
   })
 

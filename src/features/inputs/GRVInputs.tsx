@@ -2,6 +2,7 @@ import '../../ui/forms.css'
 import type React from 'react'
 import type {
   GrvClaimInfo,
+  ManualMonthlyGrossBasis,
   PensionBaselineType,
   ScenarioAssumptions,
   StatutoryPensionAssumptions,
@@ -176,10 +177,29 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               }
             />
             {baselineType === 'grv' && (
-              <p className="field-hint">
-                Betrag der Regelaltersrente aus der Renteninformation eintragen. Abschlag oder
-                Zuschlag für den gewählten Rentenbeginn wird hier berechnet.
-              </p>
+              <>
+                <label className="field">
+                  <span>Betrag bezieht sich auf</span>
+                  <select
+                    value={sp.manualMonthlyGrossBasis ?? 'regelaltersrente'}
+                    onChange={(event) =>
+                      onAssumptionsChange((current) =>
+                        patchSp(current, {
+                          manualMonthlyGrossBasis: event.target.value as ManualMonthlyGrossBasis,
+                        }),
+                      )
+                    }
+                  >
+                    <option value="regelaltersrente">Regelaltersrente (Renteninformation)</option>
+                    <option value="rentenbeginn">Gewählten Rentenbeginn (Rentenauskunft / Rentenbescheid)</option>
+                  </select>
+                </label>
+                <p className="field-hint">
+                  {(sp.manualMonthlyGrossBasis ?? 'regelaltersrente') === 'regelaltersrente'
+                    ? 'Abschlag oder Zuschlag für den gewählten Rentenbeginn wird hier berechnet.'
+                    : 'Der Betrag enthält Abschlag oder Zuschlag bereits und wird nicht noch einmal angepasst.'}
+                </p>
+              </>
             )}
             </>
           )}

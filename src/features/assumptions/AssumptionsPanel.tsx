@@ -100,14 +100,15 @@ export function AssumptionsPanel({
             <dl>
               <div><dt>Vorläufiges Durchschnittsentgelt 2026</dt><dd>{formatCurrency(rules.socialSecurity.durchschnittsentgelt, 0)} · SGB VI Anlage 1</dd></div>
               <div><dt>Aktueller Rentenwert West</dt><dd>{formatCurrency(rules.socialSecurity.aktuellerRentenwert, 2)} pro Entgeltpunkt (ab 1.7.{rules.year})</dd></div>
-              <div><dt>Zugangsfaktor</dt><dd>1,0 bei Rentenbeginn zur Regelaltersgrenze ({formatNumber(GRV.regelaltersgrenzeMonths / 12, 0)} Jahre für jüngere Jahrgänge); −{formatPercent(GRV.zugangsfaktorAbschlagPerMonth, 1)} je Monat früher (frühestens mit {GRV.earliestClaimAgeYears}), +{formatPercent(GRV.zugangsfaktorZuschlagPerMonth, 1)} je Monat später · <a href="https://www.gesetze-im-internet.de/sgb_6/__77.html" target="_blank" rel="noreferrer">SGB VI §77</a></dd></div>
+              <div><dt>Zugangsfaktor</dt><dd>1,0 bei Rentenbeginn zur Regelaltersgrenze ({formatNumber(GRV.regelaltersgrenzeMonths / 12, 0)} Jahre für jüngere Jahrgänge); −{formatPercent(GRV.zugangsfaktorAbschlagPerMonth, 1)} je Monat früher (frühestens mit {GRV.earliestClaimAgeYears}, setzt {GRV.wartezeitLangjaehrigYears} Jahre Wartezeit voraus), +{formatPercent(GRV.zugangsfaktorZuschlagPerMonth, 1)} je Monat später · <a href="https://www.gesetze-im-internet.de/sgb_6/__77.html" target="_blank" rel="noreferrer">SGB VI §77</a></dd></div>
               <div><dt>Rentenbeginn vor {GRV.earliestClaimAgeYears}</dt><dd>keine gesetzliche Altersrente im Ergebnis · <a href="https://www.gesetze-im-internet.de/sgb_6/__236.html" target="_blank" rel="noreferrer">SGB VI §236</a></dd></div>
               <div><dt>Rentenartfaktor</dt><dd>1,0 (Altersrente) · <a href="https://www.gesetze-im-internet.de/sgb_6/__67.html" target="_blank" rel="noreferrer">SGB VI §67</a></dd></div>
             </dl>
             <p className="assumptions-note">
               Diese Schätzwerte dienen nur zur Abschätzung der gesetzlichen Rente und ihrer Minderung durch bAV-Umwandlung.
               Die tatsächliche Rente hängt von der vollständigen Erwerbsbiografie ab. Nicht berücksichtigt: die
-              abschlagsfreie Rente nach 45 Beitragsjahren, Schwerbehinderung und Vertrauensschutz-Regeln.
+              abschlagsfreie Rente nach {GRV.wartezeitBesondersLangjaehrigYears} Jahren Wartezeit, Schwerbehinderung und
+              Vertrauensschutz-Regeln. Ob die Wartezeit für eine vorzeitige Rente erfüllt ist, prüft der Rechner nicht.
             </p>
           </div>
       </div>

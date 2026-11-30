@@ -50,7 +50,7 @@ import type {
 import { legalConstants } from '../rules/legalConstants'
 import { careEmployeeRateForChildren } from './salary'
 import { calculateRetirementKvPv, calculateRetirementTax } from './retirementTax'
-import { grvClaimInfo } from './grvZugangsfaktor'
+import { grvClaimInfoForProfile } from './grvZugangsfaktor'
 
 /**
  * Projects the employee-side GRV contribution per year from the user's current
@@ -125,6 +125,7 @@ export function projectStatutoryPension(
   const {
     pensionBaselineType = 'grv',
     manualMonthlyGross,
+    manualMonthlyGrossBasis = 'regelaltersrente',
     currentEntgeltpunkte,
     includeGrvReduction,
     annualSalaryGrowthRate = 0,
@@ -193,20 +194,25 @@ export function projectStatutoryPension(
   }
 
   // §77 SGB VI Zugangsfaktor (GRV only; Versorgungswerk and Beamtenversorgung
-  // follow their own statutes). EP-based and manual figures are both treated
-  // as the unreduced Regelaltersrente (the Renteninformation projects the
-  // pension at the Regelaltersgrenze), so the factor is applied exactly once
-  // here. Below the earliest legal claiming age the factor is 0 → no GRV.
-  //
-  // Exception: a manual amount entered when the Rentenbeginn has already been
-  // reached (no years left) is the Rentenbescheid figure, which already
-  // contains the Zugangsfaktor — it is taken as is, never adjusted twice.
-  const manualStatementAlreadyAdjusted = manualMonthlyGross !== null && remainingYears === 0
+  // follow their own statutes). EP-based figures and manual figures with the
+  // default basis are the unreduced Regelaltersrente (the Renteninformation
+  // projects the pension at the Regelaltersgrenze), so the factor is applied
+  // exactly once here. A manual amount with basis 'rentenbeginn' (Rentenauskunft
+  // or Rentenbescheid for the selected Rentenbeginn) already contains the
+  // factor and is never adjusted twice. The earliest legal claiming age is
+  // enforced for every basis: before it there is no GRV at all.
+  const amountAlreadyAdjusted =
+    manualMonthlyGross !== null && manualMonthlyGrossBasis === 'rentenbeginn'
   const grvClaim =
-    pensionBaselineType === 'grv' && !manualStatementAlreadyAdjusted
-      ? grvClaimInfo({ rulesYear: rules.year, age: profile.age, retirementAge: profile.retirementAge })
+    pensionBaselineType === 'grv'
+      ? {
+          ...grvClaimInfoForProfile(profile),
+          ...(amountAlreadyAdjusted ? { zugangsfaktorInManualAmount: true } : {}),
+        }
       : undefined
-  if (grvClaim) grossMonthlyPension *= grvClaim.zugangsfaktor
+  if (grvClaim) {
+    grossMonthlyPension *= !grvClaim.claimable ? 0 : amountAlreadyAdjusted ? 1 : grvClaim.zugangsfaktor
+  }
 
   // GRV reduction from bAV applies only to GRV, not VW or Beamtenpension.
   // `grvReductionMonthly` (BavFundingResult.estimatedMonthlyGrvReduction) is

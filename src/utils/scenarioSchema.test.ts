@@ -1055,3 +1055,34 @@ describe('validateTransferEvent — both source and target must exist', () => {
     },
   )
 })
+
+describe('#494 GRV claim inputs', () => {
+  it('normalizes decimal ages to whole years (Sol-r1-4)', () => {
+    const p = validateProfile({ ...defaultProfile, age: 63.5, retirementAge: 65.4 })
+    expect(p?.age).toBe(64)
+    expect(p?.retirementAge).toBe(65)
+    // Whole-year profiles pass through unchanged.
+    const same = { ...defaultProfile }
+    expect(validateProfile(same)).toBe(same)
+  })
+
+  it('normalizes decimal ages inside a v2 workspace baseline (Sol-r1-4)', () => {
+    const ws = migrateV1ToV2(
+      { ...defaultProfile, age: 40.4, retirementAge: 62.6 } as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    const validated = validateWorkspace(ws)
+    expect(validated?.baseline.profile.age).toBe(40)
+    expect(validated?.baseline.profile.retirementAge).toBe(63)
+  })
+
+  it('accepts the manual-amount basis enum and rejects other values (Sol-r1-1)', () => {
+    const withBasis = (basis: unknown) => ({
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600, manualMonthlyGrossBasis: basis },
+    })
+    expect(validateAssumptions(withBasis('rentenbeginn'))).not.toBeNull()
+    expect(validateAssumptions(withBasis('regelaltersrente'))).not.toBeNull()
+    expect(validateAssumptions(withBasis('bescheid'))).toBeNull()
+  })
+})

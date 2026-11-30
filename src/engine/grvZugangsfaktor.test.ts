@@ -7,7 +7,7 @@
  *   https://www.gesetze-im-internet.de/sgb_6/__236.html (langjährig Versicherte from 63)
  *   https://www.gesetze-im-internet.de/sgb_6/__236b.html (45 Jahre, transition to 65)
  */
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { runCombineSimulation } from '../app/useCombineSimulation'
 import { migrateV1ToV2 } from '../storage'
@@ -21,6 +21,13 @@ import {
   regelaltersgrenzeMonths,
 } from './grvZugangsfaktor'
 import { calculateBavFunding } from './salary'
+
+// The profile age describes the person today: pin "today" so birth cohorts are stable.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-06-30T12:00:00'))
+})
+afterAll(() => vi.useRealTimers())
 
 const RULES = { ...de2026Rules, socialSecurity: { ...de2026Rules.socialSecurity, aktuellerRentenwert: 42.52 } }
 
@@ -78,7 +85,7 @@ describe('Regelaltersgrenze and besonders-langjährig age by cohort', () => {
 
 describe('grvClaimInfo', () => {
   it('1964+ cohort at 63: 48 months early → factor 0.856', () => {
-    const c = grvClaimInfo({ rulesYear: 2026, age: 40, retirementAge: 63 })
+    const c = grvClaimInfo({ ageReferenceYear: 2026, age: 40, retirementAge: 63 })
     expect(c.birthYear).toBe(1986)
     expect(c.claimable).toBe(true)
     expect(c.monthsEarly).toBe(48)
@@ -87,31 +94,67 @@ describe('grvClaimInfo', () => {
   })
 
   it('1964+ cohort at 67: factor 1.0', () => {
-    const c = grvClaimInfo({ rulesYear: 2026, age: 40, retirementAge: 67 })
+    const c = grvClaimInfo({ ageReferenceYear: 2026, age: 40, retirementAge: 67 })
     expect(c.monthsEarly).toBe(0)
     expect(c.monthsLate).toBe(0)
     expect(c.zugangsfaktor).toBe(1)
   })
 
   it('1964+ cohort at 70: 36 months late → factor 1.18', () => {
-    const c = grvClaimInfo({ rulesYear: 2026, age: 40, retirementAge: 70 })
+    const c = grvClaimInfo({ ageReferenceYear: 2026, age: 40, retirementAge: 70 })
     expect(c.monthsLate).toBe(36)
     expect(c.zugangsfaktor).toBeCloseTo(1.18, 12)
   })
 
   it('below 63: not claimable, factor 0', () => {
     for (const retirementAge of [55, 60, 62]) {
-      const c = grvClaimInfo({ rulesYear: 2026, age: 40, retirementAge })
+      const c = grvClaimInfo({ ageReferenceYear: 2026, age: 40, retirementAge })
       expect(c.claimable).toBe(false)
       expect(c.zugangsfaktor).toBe(0)
     }
   })
 
   it('transition cohort: born 1961 (RAG 66 + 6) gets Abschlag at 66, Zuschlag at 67', () => {
-    expect(grvClaimInfo({ rulesYear: 2026, age: 65, retirementAge: 66 }).zugangsfaktor).toBeCloseTo(1 - 6 * 0.003, 12)
-    expect(grvClaimInfo({ rulesYear: 2026, age: 65, retirementAge: 67 }).zugangsfaktor).toBeCloseTo(1 + 6 * 0.005, 12)
+    expect(grvClaimInfo({ ageReferenceYear: 2026, age: 65, retirementAge: 66 }).zugangsfaktor).toBeCloseTo(1 - 6 * 0.003, 12)
+    expect(grvClaimInfo({ ageReferenceYear: 2026, age: 65, retirementAge: 67 }).zugangsfaktor).toBeCloseTo(1 + 6 * 0.005, 12)
     // Claim at 63 for the 1961 cohort: 42 months early.
-    expect(grvClaimInfo({ rulesYear: 2026, age: 65, retirementAge: 63 }).monthsEarly).toBe(42)
+    expect(grvClaimInfo({ ageReferenceYear: 2026, age: 65, retirementAge: 63 }).monthsEarly).toBe(42)
+  })
+})
+
+describe('birth cohort follows the calendar year the age refers to (Sol-r1-3)', () => {
+  it('January after the rules year: a 1964 cohort aged 63 claiming at 67 keeps factor 1.0', () => {
+    vi.setSystemTime(new Date('2027-01-15T12:00:00'))
+    try {
+      // RULES is still the 2026 rule set; the age 63 describes the person in 2027.
+      const p = profile({ age: 63, retirementAge: 67, grossSalaryYear: 60_000 })
+      const r = project(p, sp())
+      expect(r.grvClaim?.birthYear).toBe(1964)
+      expect(r.grvClaim?.zugangsfaktor).toBe(1)
+      const bav = { ...defaultAssumptions.bav, monthlyGrossConversion: 200 }
+      const reduction = calculateBavFunding(p, RULES, bav).estimatedMonthlyGrvReduction
+      const raw =
+        4 *
+        (calculateBavFunding({ ...p, retirementAge: 64 }, RULES, bav).estimatedMonthlyGrvReduction /
+          (1 - 36 * 0.003))
+      expect(reduction).toBeCloseTo(raw, 8)
+    } finally {
+      vi.setSystemTime(new Date('2026-06-30T12:00:00'))
+    }
+  })
+})
+
+describe('decimal ages use whole years (Sol-r1-4)', () => {
+  it('age 63.5 is treated as 64 → born 1962 (transition table), not missed', () => {
+    const c = grvClaimInfo({ ageReferenceYear: 2026, age: 63.5, retirementAge: 65 })
+    expect(c.birthYear).toBe(1962)
+    expect(c.zugangsfaktor).toBeCloseTo(1 - 20 * 0.003, 12)
+  })
+
+  it('a claim age of 63.1 counts 48 whole months of Abschlag, like the displayed 63', () => {
+    const c = grvClaimInfo({ ageReferenceYear: 2026, age: 40, retirementAge: 63.1 })
+    expect(c.monthsEarly).toBe(48)
+    expect(c.zugangsfaktor).toBeCloseTo(0.856, 12)
   })
 })
 
@@ -151,10 +194,32 @@ describe('projectStatutoryPension applies the Zugangsfaktor (audit reproductions
     expect(r.grossMonthlyPension).toBeCloseTo(2000 * 0.856, 8)
   })
 
-  it('a manual figure at Rentenbeginn (Rentenbescheid) is not adjusted again', () => {
-    const r = project(profile({ age: 63, retirementAge: 63 }), sp({ manualMonthlyGross: 2000 }))
-    expect(r.grossMonthlyPension).toBe(2000)
-    expect(r.grvClaim).toBeUndefined()
+  it('a pre-claim statement already adjusted for the Rentenbeginn is not reduced again (Sol-r1-1)', () => {
+    // 62-year-old born 1964 with a Rentenauskunft for a claim at 63: €1,600 already contains the Abschlag.
+    const r = project(
+      profile({ age: 62, retirementAge: 63 }),
+      sp({ manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'rentenbeginn' }),
+    )
+    expect(r.grossMonthlyPension).toBe(1600)
+    expect(r.grvClaim?.zugangsfaktor).toBeCloseTo(0.856, 12)
+    expect(r.grvClaim?.zugangsfaktorInManualAmount).toBe(true)
+  })
+
+  it('the default manual basis is the Regelaltersrente, even when age equals Rentenbeginn', () => {
+    // 67 in 2026 → born 1959 (RAG 66 + 2): 10 months Zuschlag on a Regelaltersrente figure.
+    const r = project(profile({ age: 67, retirementAge: 67 }), sp({ manualMonthlyGross: 2000 }))
+    expect(r.grossMonthlyPension).toBeCloseTo(2000 * 1.05, 8)
+  })
+
+  it('the earliest claiming age applies to every manual basis (Sol-r1-1)', () => {
+    for (const manualMonthlyGrossBasis of ['regelaltersrente', 'rentenbeginn'] as const) {
+      const r = project(
+        profile({ age: 62, retirementAge: 62 }),
+        sp({ manualMonthlyGross: 2000, manualMonthlyGrossBasis }),
+      )
+      expect(r.grvClaim?.claimable).toBe(false)
+      expect(r.grossMonthlyPension).toBe(0)
+    }
   })
 
   it('Versorgungswerk follows its own statute: no §77 factor', () => {
