@@ -14,6 +14,7 @@ import {
 } from './childEligibility'
 import { legalConstants } from '../rules/legalConstants'
 import { grvClaimInfoForProfile } from './grvZugangsfaktor'
+import { projectLostEntgeltpunkte } from './entgeltpunkte'
 
 function contributionBase(annualGross: number, cap: number): number {
   return Math.min(Math.max(0, annualGross), cap)
@@ -327,6 +328,10 @@ export function calculateBavFunding(
   // Combine mode: share of conversion eligible for the statutory subsidy.
   // Both the candidate and its employer-SV-savings cap use this share.
   statutorySavingsShare = 1,
+  // Salary growth above average wages (`StatutoryPensionAssumptions.annualSalaryGrowthRate`).
+  // Only the GRV-reduction estimate uses it: it follows the same salary path as
+  // the EP projection, so a salary that outgrows the BBG stops losing EP.
+  relativeSalaryGrowthRate = 0,
 ): BavFundingResult {
   const annualGrossConversion = bav.monthlyGrossConversion * 12
   const taxFreeLimit = rules.socialSecurity.pensionCapYear * rules.bav.taxFreePctOfPensionCap
@@ -412,22 +417,23 @@ export function calculateBavFunding(
   // #5: each year of conversion reduces pensionable earnings → fewer Entgeltpunkte → lower GRV.
   // Only the SV-free portion of the employee conversion reduces the pensionable base.
   // Salary already above RV BBG has no reduction (already capped); salary crossing BBG → partial loss.
-  // Formula:
-  //   lostPensionableBase = min(grossBefore, RV_BBG) - min(grossBefore - svFreeConversion, RV_BBG)
-  // where svFreeConversion = effectiveSvFreeConversion (employee portion that is actually SV-free).
-  // Monthly pension loss = (lostPensionableBase / Durchschnittsentgelt) × yearsToRetirement × Rentenwert
+  // Per year t (wage-indexed salary path shared with the EP projection, #496):
+  //   lostEP_t = (min(S_t, RV_BBG) - min(S_t - svFreeConversion, RV_BBG)) / Durchschnittsentgelt
+  // Monthly pension loss = Σ lostEP_t × Rentenwert × Zugangsfaktor.
   const yearsToRetirement = Math.max(0, profile.retirementAge - profile.age)
-  const rvBbg = rules.socialSecurity.pensionCapYear
-  const lostPensionableBase =
-    Math.min(profile.grossSalaryYear, rvBbg) -
-    Math.min(profile.grossSalaryYear - effectiveSvFreeConversion, rvBbg)
+  const lostEntgeltpunkte = projectLostEntgeltpunkte(
+    profile.grossSalaryYear,
+    relativeSalaryGrowthRate,
+    yearsToRetirement,
+    effectiveSvFreeConversion,
+    rules,
+  )
   // §77 SGB VI: the Zugangsfaktor applies to all Entgeltpunkte, so the lost
   // EP shrink by the same Abschlag/Zuschlag as the GRV pension itself (0 when
   // the Rentenbeginn is before the earliest legal claiming age → no GRV).
   const { zugangsfaktor } = grvClaimInfoForProfile(profile)
   const estimatedMonthlyGrvReduction =
-    yearsToRetirement *
-    (lostPensionableBase / rules.socialSecurity.durchschnittsentgelt) *
+    lostEntgeltpunkte *
     rules.socialSecurity.aktuellerRentenwert *
     zugangsfaktor
 

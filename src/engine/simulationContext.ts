@@ -259,7 +259,13 @@ export function buildContext(
   overrides?: BuildContextOverrides,
 ): SimulationContext {
   const bavFunding = overrides?.bavFundingOverride
-    ?? calculateBavFunding(profile, rules, assumptions.bav)
+    ?? calculateBavFunding(
+      profile,
+      rules,
+      assumptions.bav,
+      1,
+      assumptions.statutoryPension.annualSalaryGrowthRate ?? 0,
+    )
   const salaryForOtherFunding =
     overrides?.salaryForOtherFundingOverride ?? bavFunding.salaryWithBav
   const payoutYear = rules.year + (profile.retirementAge - profile.age)

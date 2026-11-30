@@ -15,6 +15,8 @@ import { sanitizeInputStatusMap, sanitizePensionEntryMethod } from './domain/inp
 import { safeSetItem } from './utils/safeStorage'
 import { singletonViewOfWorkspace } from './engine/portfolioProjection'
 import { STORAGE_KEY_V1, STORAGE_KEY_V2 } from './storageKeys'
+import { averageWageGrowthRate } from './engine/entgeltpunkte'
+import { de2026Rules, de2027Rules } from './rules'
 
 // ---------------------------------------------------------------------------
 // Storage keys
@@ -118,6 +120,7 @@ function mergeDeep<T>(saved: unknown, defaults: T): T {
  */
 function applyPreMergeMigrations(rawAssumptions: Record<string, unknown>): void {
   migrateRentenwertGrowthBasis(rawAssumptions)
+  migrateSalaryGrowthBasis(rawAssumptions)
 
   // #55: migrate annualAssetFee → wrapperAssetFee + fundAssetFee
   const migrateFeesFields = (productData: Record<string, unknown> | undefined) => {
@@ -175,11 +178,38 @@ function migrateRentenwertGrowthBasis(rawAssumptions: Record<string, unknown>): 
   rawAssumptions.statutoryPension = migrated
 }
 
-/** Apply `migrateRentenwertGrowthBasis` to every scenario of a raw v2 workspace. */
+/**
+ * #496: `annualSalaryGrowthRate` used to be nominal salary growth, measured
+ * against a frozen Durchschnittsentgelt, so wage growth counted as extra
+ * Entgeltpunkte. It is now growth above average wages. A plan saved before
+ * that change has no `salaryGrowthBasis` marker: convert its rate once with the
+ * average wage growth of the official 2026 → 2027 Durchschnittsentgelt
+ * (`(1 + g) / (1 + w) − 1`, w ≈ 2.9 %), then mark it. A rate of 0 stays 0: it
+ * has always projected today's Entgeltpunkte every year. Idempotent once marked.
+ */
+function migrateSalaryGrowthBasis(rawAssumptions: Record<string, unknown>): void {
+  const sp = rawAssumptions.statutoryPension
+  if (!isPlainRecord(sp) || sp.salaryGrowthBasis !== undefined) return
+  // Copy: callers may hand in a shallow copy that still shares this object.
+  const migrated: Record<string, unknown> = { ...sp, salaryGrowthBasis: 'aboveAverageWage' }
+  const nominal = sp.annualSalaryGrowthRate
+  if (typeof nominal === 'number' && Number.isFinite(nominal) && nominal !== 0) {
+    migrated.annualSalaryGrowthRate = (1 + nominal) / (1 + LEGACY_SALARY_GROWTH_WAGE_GROWTH) - 1
+  }
+  rawAssumptions.statutoryPension = migrated
+}
+
+/** Average wage growth used to convert legacy nominal salary growth (#496). */
+const LEGACY_SALARY_GROWTH_WAGE_GROWTH = averageWageGrowthRate(de2026Rules, de2027Rules)
+
+/** Apply the #495 and #496 growth-basis migrations to every scenario of a raw v2 workspace. */
 function migrateWorkspaceRentenwertGrowthBasis(rawWorkspace: Record<string, unknown>): void {
   const migrateScenario = (scenario: unknown): void => {
     if (!isPlainRecord(scenario)) return
-    if (isPlainRecord(scenario.assumptions)) migrateRentenwertGrowthBasis(scenario.assumptions)
+    if (isPlainRecord(scenario.assumptions)) {
+      migrateRentenwertGrowthBasis(scenario.assumptions)
+      migrateSalaryGrowthBasis(scenario.assumptions)
+    }
     migrateScenario(scenario.derivedFromBaselineSnapshot)
   }
   migrateScenario(rawWorkspace.baseline)

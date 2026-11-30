@@ -174,7 +174,7 @@ export function PlanOverview(props: PlanOverviewProps) {
           <span>Inflation {formatPercent(assumptions.inflationRate, 1)}</span>
           <span>Rente ab {assumptions.retirementAge}</span>
           {assumptions.retirementEndAge !== undefined && <span>Entnahme bis {assumptions.retirementEndAge}</span>}
-          <span>Einkommen {formatPercent(assumptions.salaryGrowthRate ?? 0, 1)} p. a.</span>
+          <span>Einkommen {formatPercent(assumptions.salaryGrowthRate ?? 0, 1)} p. a. über Durchschnittslohn</span>
           <span>Rentenwert {formatPercent(assumptions.pensionValueGrowthRate ?? 0, 1)} p. a. über Inflation</span>
           <button type="button" className="plan-overview__link" onClick={openAssumptions}>Alle Annahmen</button>
         </p>}
@@ -257,7 +257,7 @@ export function PlanOverview(props: PlanOverviewProps) {
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
           <p>Inflation: {formatPercent(assumptions.inflationRate)} pro Jahr</p>
           {assumptions.returnRate !== undefined && <p>Rendite: {formatPercent(assumptions.returnRate)} pro Jahr{assumptions.returnScenarioLabel ? ` (Szenario „${assumptions.returnScenarioLabel}“)` : ''}{ownReturnNote}</p>}
-          <p>Einkommen bis zur Rente: {formatPercent(assumptions.salaryGrowthRate ?? 0)} pro Jahr · Rentenwert: {formatPercent(assumptions.pensionValueGrowthRate ?? 0)} pro Jahr über der Inflation{(assumptions.salaryGrowthRate ?? 0) === 0 && (assumptions.pensionValueGrowthRate ?? 0) === 0 ? ' (beides ohne Wachstum angesetzt)' : ''}</p>
+          <p>Einkommen bis zur Rente: {formatPercent(assumptions.salaryGrowthRate ?? 0)} pro Jahr über dem Durchschnittslohn · Rentenwert: {formatPercent(assumptions.pensionValueGrowthRate ?? 0)} pro Jahr über der Inflation{(assumptions.salaryGrowthRate ?? 0) === 0 && (assumptions.pensionValueGrowthRate ?? 0) === 0 ? ' (beides ohne Wachstum angesetzt)' : ''}</p>
           {assumptions.retirementEndAge !== undefined && <p>Entnahme aus Depots und Kapitalverzehr geplant bis Alter {assumptions.retirementEndAge}.</p>}
           <p data-testid="plan-money-basis-note">{PLAN_MONEY_BASIS_NOTE}</p>
           {canShow && statutoryRow && assumptions.statutoryGrossMonthly !== undefined && assumptions.statutoryGrossMonthly > 0 && summary && <p className="plan-overview__muted" data-testid="plan-statutory-bridge">

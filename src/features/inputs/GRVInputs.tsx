@@ -91,8 +91,10 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
   const rentenwertGrowth = sp.rentenwertGrowthRate ?? 0
   const healthStatus = sp.retirementHealthStatus ?? 'kvdr'
   const erweitertParts: string[] = []
-  if (salaryGrowth !== 0) erweitertParts.push(`Gehalt +${(salaryGrowth * 100).toFixed(1)} %/Jahr`)
-  else erweitertParts.push('kein Gehaltswachstum')
+  if (salaryGrowth !== 0) {
+    const sign = salaryGrowth > 0 ? '+' : '−'
+    erweitertParts.push(`Gehalt ${sign}${Math.abs(salaryGrowth * 100).toFixed(1)} %/Jahr ggü. Durchschnittslohn`)
+  } else erweitertParts.push('Gehalt wächst wie der Durchschnittslohn')
   if (rentenwertGrowth !== 0) erweitertParts.push(`Rentenwert +${(rentenwertGrowth * 100).toFixed(1)} %/Jahr über Inflation`)
   else erweitertParts.push('Rentenwert hält Kaufkraft')
   if (baselineType === 'grv' && sp.includeGrvReduction) erweitertParts.push('bAV-Minderung')
@@ -301,20 +303,31 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
             </summary>
             <div className="erweitert-content">
               {isEp && baselineType !== 'beamtenpension' && (
-                <NumberField
-                  label="Gehaltswachstum p.a."
-                  feedbackTargetId="inputs.grv.salaryGrowth"
-                  value={(sp.annualSalaryGrowthRate ?? 0) * 100}
-                  min={-10}
-                  max={20}
-                  step={0.5}
-                  suffix="% p.a."
-                  onChange={(value) =>
-                    onAssumptionsChange((current) =>
-                      patchSp(current, { annualSalaryGrowthRate: Number(value) / 100 }),
-                    )
-                  }
-                />
+                <>
+                  <NumberField
+                    label="Gehaltswachstum über Durchschnittslohn p.a."
+                    feedbackTargetId="inputs.grv.salaryGrowth"
+                    value={(sp.annualSalaryGrowthRate ?? 0) * 100}
+                    min={-10}
+                    max={20}
+                    step={0.5}
+                    suffix="% p.a."
+                    onChange={(value) =>
+                      onAssumptionsChange((current) =>
+                        patchSp(current, {
+                          annualSalaryGrowthRate: Number(value) / 100,
+                          salaryGrowthBasis: 'aboveAverageWage',
+                        }),
+                      )
+                    }
+                  />
+                  <p className="field-hint">
+                    Wie viel schneller (oder langsamer) dein Gehalt steigt als der Durchschnittslohn.
+                    0 % = dein Gehalt hält mit den Löhnen Schritt, du erwirbst jedes Jahr so viele
+                    Entgeltpunkte wie heute. Die allgemeine Lohnentwicklung steckt im Rentenwert
+                    und zählt nicht ein zweites Mal.
+                  </p>
+                </>
               )}
 
               <NumberField

@@ -275,7 +275,7 @@ export function buildPortfolioFunding(
       contractualFixedMonthly: contractualMonthly * scale,
       statutoryMinimumSubsidyEnabled: eligibleShare > 0,
       durchfuehrungsweg: 'direktversicherung_3_63',
-    }, eligibleShare)
+    }, eligibleShare, wsa.statutoryPension.annualSalaryGrowthRate ?? 0)
   }
   function computeAggregateBavTotal(scale: number): number {
     return aggregateBav(scale).totalBavContributionAnnual
