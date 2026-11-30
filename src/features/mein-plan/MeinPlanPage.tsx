@@ -316,9 +316,8 @@ function SensitivitySection({ rows }: { rows: SensitivityRow[] }) {
       <p className="mein-plan-sens-intro">
         Wie reagiert deine berechnete Netto-Rente, wenn sich eine
         einzelne Annahme verschiebt? Jede Zeile zeigt die Differenz zum
-        aktuellen Szenario zum Rentenbeginn (nominal) — gerundet auf volle Euro.
-        Inflation kann die Kaufkraft auch bei unveränderter monatlicher
-        Auszahlung mindern.
+        aktuellen Szenario in heutigen Euro — gerundet auf volle Euro. So zeigt
+        auch die Inflations-Variante direkt, wie viel Kaufkraft verloren geht.
       </p>
 
       {rows.length > 0 ? (

@@ -10,12 +10,7 @@ import type {
   TransferEvent,
 } from './domain/instances'
 import { defaultAssumptions, defaultProfile, DEFAULT_EQUAL_INPUT_AMOUNT_EUR } from './data/defaultScenario'
-import {
-  RENTENWERT_GROWTH_RATE_MAX,
-  RENTENWERT_GROWTH_RATE_MIN,
-  validateState,
-  validateWorkspace,
-} from './utils/scenarioSchema'
+import { validateState, validateWorkspace } from './utils/scenarioSchema'
 import { sanitizeInputStatusMap, sanitizePensionEntryMethod } from './domain/inputStatus'
 import { safeSetItem } from './utils/safeStorage'
 import { singletonViewOfWorkspace } from './engine/portfolioProjection'
@@ -173,11 +168,9 @@ function migrateRentenwertGrowthBasis(rawAssumptions: Record<string, unknown>): 
     typeof nominal === 'number' && Number.isFinite(nominal) && nominal !== 0
     && typeof inflation === 'number' && Number.isFinite(inflation) && inflation !== 0
   ) {
-    const real = (1 + nominal) / (1 + inflation) - 1
-    migrated.rentenwertGrowthRate = Math.min(
-      RENTENWERT_GROWTH_RATE_MAX,
-      Math.max(RENTENWERT_GROWTH_RATE_MIN, real),
-    )
+    // Exact equivalent, no clamp: the stored range covers every valid legacy
+    // nominal rate × inflation pair (scenarioSchema RENTENWERT_GROWTH_RATE_*).
+    migrated.rentenwertGrowthRate = (1 + nominal) / (1 + inflation) - 1
   }
   rawAssumptions.statutoryPension = migrated
 }

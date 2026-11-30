@@ -92,9 +92,22 @@ function validateMonteCarlo(input: MonteCarloAssumptions): boolean {
   )
 }
 
-/** Accepted range of `statutoryPension.rentenwertGrowthRate` (real growth above inflation). */
-export const RENTENWERT_GROWTH_RATE_MIN = -0.05
-export const RENTENWERT_GROWTH_RATE_MAX = 0.1
+/**
+ * Range of a `statutoryPension.rentenwertGrowthRate` as typed (GRVInputs) and
+ * as stored before #495, when the rate was nominal.
+ */
+export const RENTENWERT_GROWTH_INPUT_MIN = -0.05
+export const RENTENWERT_GROWTH_INPUT_MAX = 0.1
+const INFLATION_SCHEMA_MIN = -0.1
+const INFLATION_SCHEMA_MAX = 0.2
+/**
+ * Accepted stored range (real growth above inflation). Wider than the input
+ * range so a legacy nominal rate keeps its exact real equivalent
+ * `(1 + g) / (1 + i) − 1` after the load migration (#495) — clamping it would
+ * silently change the saved projection.
+ */
+export const RENTENWERT_GROWTH_RATE_MIN = (1 + RENTENWERT_GROWTH_INPUT_MIN) / (1 + INFLATION_SCHEMA_MAX) - 1
+export const RENTENWERT_GROWTH_RATE_MAX = (1 + RENTENWERT_GROWTH_INPUT_MAX) / (1 + INFLATION_SCHEMA_MIN) - 1
 
 /** Upper bound for a manually entered monthly gross statutory pension (EUR). */
 export const MAX_MANUAL_MONTHLY_GROSS = 100_000

@@ -863,6 +863,18 @@ describe('offers on the plan (audit F04)', () => {
     expect(navigate).toHaveBeenCalledWith(ROUTES.vertragBearbeiten(offer.instanceId))
   })
 
+  it('labels the sensitivity differences in today\'s euros in the default view (#495)', () => {
+    const workspace = buildCombineWorkspace()
+    workspace.baseline.assumptions.inflationRate = 0.02
+    const props = buildProps(workspace)
+    const summary = selectPlanSummary(workspace, runCombineSimulation(workspace, de2026Rules), props.selectedScenarioId, { rules: de2026Rules })
+    const { container } = render(<MeinPlanPage {...props} summary={summary} readiness={summary.readiness} planNotStarted={false} />)
+    const intro = container.querySelector('.mein-plan-sens-intro')
+    expect(intro).not.toBeNull()
+    expect(intro!.textContent).toContain('Differenz zum aktuellen Szenario in heutigen Euro')
+    expect(intro!.textContent).not.toContain('nominal')
+  })
+
   it('renders the assumption line from the selected scenario and the workspace horizon', () => {
     const props = buildProps()
     const summary = selectPlanSummary(props.workspace, runCombineSimulation(props.workspace, de2026Rules), props.selectedScenarioId, { rules: de2026Rules })

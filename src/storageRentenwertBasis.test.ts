@@ -42,6 +42,24 @@ describe('legacy nominal Rentenwert growth', () => {
     expect(todayAfter).toBeCloseTo(nominalBefore * realDeflator(0.02, years), 6)
   })
 
+  it('keeps the exact real equivalent when it falls outside the input range', () => {
+    // −4 % nominal at 2 % inflation is −5.88 % real, below the −5 % input floor.
+    const state = migrateAndValidateState(defaultProfile, legacyAssumptions(-0.04, 0.02))!
+    const sp = state.assumptions.statutoryPension
+    expect(sp.rentenwertGrowthRate).toBeCloseTo(0.96 / 1.02 - 1, 12)
+    expect(sp.rentenwertGrowthRate!).toBeLessThan(-0.05)
+    const years = defaultProfile.retirementAge - defaultProfile.age
+    const year = de2026Rules.year + years
+    const nominalBefore = projectStatutoryPension(
+      defaultProfile, de2026Rules, { ...sp, rentenwertGrowthRate: -0.04 }, 0, year,
+    ).grossMonthlyPension
+    const todayAfter = projectStatutoryPension(defaultProfile, de2026Rules, sp, 0, year).grossMonthlyPension
+    expect(todayAfter).toBeCloseTo(nominalBefore * realDeflator(0.02, years), 6)
+    // Extremes of the legacy input × inflation ranges still load.
+    expect(migrateAndValidateState(defaultProfile, legacyAssumptions(-0.05, 0.2))).not.toBeNull()
+    expect(migrateAndValidateState(defaultProfile, legacyAssumptions(0.1, -0.1))).not.toBeNull()
+  })
+
   it('leaves a zero rate, zero inflation and an already marked rate alone', () => {
     expect(migrateAndValidateState(defaultProfile, legacyAssumptions(0, 0.02))!
       .assumptions.statutoryPension.rentenwertGrowthRate).toBe(0)
