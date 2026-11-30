@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
-import { buildStateJson, buildWorkspaceJson, migrateV1ToV2, parseStateFromJson } from '../storage'
+import { buildStateJson, buildWorkspaceJson, migrateV1ToV2, parseStateFromJson, parseWorkspaceJson } from '../storage'
+import type { StatutoryPensionAssumptions } from '../domain'
 import {
   validateAssumptions,
   validateProfile,
@@ -1108,29 +1109,55 @@ describe('#494 GRV claim inputs', () => {
   })
 })
 
-describe('#494 legacy manual GRV statement migration (Sol-r3-4)', () => {
-  it('persists the Rentenbescheid basis and claiming age on workspace load', () => {
-    const ws = migrateV1ToV2(
-      { ...defaultProfile, age: 63, retirementAge: 63 } as unknown as Record<string, unknown>,
-      {
-        ...defaultAssumptions,
-        statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600 },
-      } as unknown as Record<string, unknown>,
-    )
-    ws.baseline.assumptions.statutoryPension = {
-      ...ws.baseline.assumptions.statutoryPension,
+describe('#494 manual GRV statements through the production loaders (Sol-r3-4, Sol-r4-1)', () => {
+  const legacyProfile = { ...defaultProfile, age: 63, retirementAge: 63 }
+  const legacyAssumptions = {
+    ...defaultAssumptions,
+    statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600 },
+  }
+  const explicitAssumptions = {
+    ...defaultAssumptions,
+    statutoryPension: {
+      ...defaultAssumptions.statutoryPension,
       manualMonthlyGross: 1600,
-    }
-    const sp = validateWorkspace(ws)?.baseline.assumptions.statutoryPension
+      manualMonthlyGrossBasis: 'rentenbeginn' as const,
+      manualMonthlyGrossClaimAge: 63,
+    },
+  }
+  const expectStatement = (sp: StatutoryPensionAssumptions | undefined) => {
+    expect(sp?.manualMonthlyGross).toBe(1600)
     expect(sp?.manualMonthlyGrossBasis).toBe('rentenbeginn')
     expect(sp?.manualMonthlyGrossClaimAge).toBe(63)
+  }
+
+  it('compare loader keeps the amount and resolves the legacy basis', () => {
+    expectStatement(parseStateFromJson(buildStateJson(legacyProfile, legacyAssumptions))?.assumptions.statutoryPension)
+    expectStatement(parseStateFromJson(buildStateJson(legacyProfile, explicitAssumptions))?.assumptions.statutoryPension)
+  })
+
+  it('V1→V2 migration keeps the amount and resolves the legacy basis', () => {
+    for (const a of [legacyAssumptions, explicitAssumptions]) {
+      const ws = migrateV1ToV2(
+        legacyProfile as unknown as Record<string, unknown>,
+        a as unknown as Record<string, unknown>,
+      )
+      expectStatement(validateWorkspace(ws)?.baseline.assumptions.statutoryPension)
+    }
+  })
+
+  it('workspace loader keeps the amount, basis and claim age', () => {
+    for (const a of [legacyAssumptions, explicitAssumptions]) {
+      const ws = migrateV1ToV2(
+        legacyProfile as unknown as Record<string, unknown>,
+        a as unknown as Record<string, unknown>,
+      )
+      expectStatement(parseWorkspaceJson(buildWorkspaceJson(ws))?.baseline.assumptions.statutoryPension)
+    }
   })
 
   it('leaves future-Rentenbeginn manual amounts as Regelaltersrente', () => {
-    const state = validateState(
-      { ...defaultProfile, age: 40, retirementAge: 67 },
-      { ...defaultAssumptions, statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600 } },
-    )
+    const state = parseStateFromJson(buildStateJson({ ...defaultProfile, age: 40, retirementAge: 67 }, legacyAssumptions))
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBe(1600)
     expect(state?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBeUndefined()
   })
 })

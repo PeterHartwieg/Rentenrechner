@@ -321,3 +321,36 @@ it('explains fixed contract returns when the return sensitivity is flat', () => 
   expect(row.headlineDelta).toBe(0)
   expect(row.note).toBe('contract_returns_fixed')
 })
+
+describe('#494 Renteneintritt row with an age-specific GRV statement (Opus-r4-1, Sol-r4-2)', () => {
+  function statementWorkspace(retirementAge: number, claimAge: number): Workspace {
+    const ws = buildBaseWorkspace()
+    // Age 40 in 2026 → born 1986: unreduced 45-year age 65, Regelaltersgrenze 67.
+    ws.baseline.profile = { ...ws.baseline.profile, age: 40, retirementAge }
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      pensionBaselineType: 'grv',
+      manualMonthlyGross: 1600,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: claimAge,
+    }
+    return ws
+  }
+
+  it('a statement for 65 yields no delta and a dedicated note instead of losing the whole GRV', () => {
+    const ws = statementWorkspace(65, 65)
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    expect(bundle.statutoryPension.grossMonthlyPension).toBe(1600)
+    const result = sensitivityIfRetirementAge(ws, bundle.combinedByScenarioId.basis, de2026Rules, 'basis', 70)
+    expect(result.note).toBe('grv_statement_age_specific')
+    expect(result.headlineDelta).toBe(0)
+  })
+
+  it('a convertible statement (for 63) still reports a real delta', () => {
+    const ws = statementWorkspace(63, 63)
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const result = sensitivityIfRetirementAge(ws, bundle.combinedByScenarioId.basis, de2026Rules, 'basis', 70)
+    expect(result.note).toBeUndefined()
+    expect(result.headlineDelta).toBeGreaterThan(0)
+  })
+})

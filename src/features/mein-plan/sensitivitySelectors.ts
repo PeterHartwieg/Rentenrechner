@@ -92,6 +92,10 @@ import { runCombineSimulation } from '../../app/useCombineSimulation'
  *   explanation.
  * - `'contract_returns_fixed'`: active or paid-up contracts have an absolute
  *   expected return; changing scenarios leaves those rates unchanged.
+ * - `'grv_statement_age_specific'`: the statutory pension is a Rentenauskunft /
+ *   Rentenbescheid for one claiming age whose included Zugangsfaktor is
+ *   ambiguous at the perturbed age (#494), so the engine cannot convert it.
+ *   No delta is reported (the row renders "—" instead of a number).
  * - `'unchanged'`: the perturbation produced no observable change (e.g. the
  *   scenario id requested already matches the baseline, or the retirement age
  *   target equals the current age without any clamping). The row still
@@ -103,6 +107,7 @@ export type SensitivityNote =
   | 'retirement_age_clamped'
   | 'unchanged'
   | 'contract_returns_fixed'
+  | 'grv_statement_age_specific'
 
 export interface SensitivityRowResult {
   /** EUR/Monat. perturbed.monthlyNetIncome − baseline.monthlyNetIncome. */
@@ -327,7 +332,16 @@ export function sensitivityIfRetirementAge(
     }
   }
 
-  const perturbed = runAndPickScenario(next, rules, scenarioId)
+  const bundle = runCombineSimulation(next, rules)
+  if (bundle.statutoryPension.grvClaim?.manualStatementNeedsUpdate) {
+    return {
+      headlineDelta: 0,
+      perInstanceDelta: {},
+      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      note: 'grv_statement_age_specific',
+    }
+  }
+  const perturbed = bundle.combinedByScenarioId[scenarioId] ?? null
   if (!perturbed) {
     return {
       headlineDelta: 0,
