@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "af18c075d272fc1a888cf11d8134883aee36b8d2",
-  "baseShaCapturedAt": "2026-11-29T17:26:37.718Z",
+  "baseSha": "18c5fd6555d987ca672dc84b867565631980822f",
+  "baseShaCapturedAt": "2026-11-30T20:34:16.044Z",
   "engineSources": {
-    "digestSha": "5892875cf18cdf04",
+    "digestSha": "fd4afd839f01f21d",
     "dirty": false,
     "paths": []
   },
@@ -12,9 +12,9 @@
       "ruleSetId": "de2026",
       "ruleYear": 2026,
       "revision": 4,
-      "contentFingerprint": "22b8c65383ab2784"
+      "contentFingerprint": "c7108b7ae912be2d"
     },
-    "snapshotSha": "4e449fac5f45e49e",
+    "snapshotSha": "36ce247442d7a46a",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -575,6 +575,47 @@
           "beitragsabschlagPerFurtherChild": 0.0025,
           "beitragsabschlagMaxFurtherChildren": 4
         },
+        "grvAltersrente": {
+          "zugangsfaktorAbschlagPerMonth": 0.003,
+          "zugangsfaktorZuschlagPerMonth": 0.005,
+          "earliestClaimAgeYears": 63,
+          "regelaltersgrenzeMonths": 804,
+          "regelaltersgrenzePre1947Months": 780,
+          "regelaltersgrenzeAnhebungMonthsByBirthYear": {
+            "1947": 1,
+            "1948": 2,
+            "1949": 3,
+            "1950": 4,
+            "1951": 5,
+            "1952": 6,
+            "1953": 7,
+            "1954": 8,
+            "1955": 9,
+            "1956": 10,
+            "1957": 11,
+            "1958": 12,
+            "1959": 14,
+            "1960": 16,
+            "1961": 18,
+            "1962": 20,
+            "1963": 22
+          },
+          "besondersLangjaehrigMonths": 780,
+          "besondersLangjaehrigPre1953Months": 756,
+          "besondersLangjaehrigAnhebungMonthsByBirthYear": {
+            "1953": 2,
+            "1954": 4,
+            "1955": 6,
+            "1956": 8,
+            "1957": 10,
+            "1958": 12,
+            "1959": 14,
+            "1960": 16,
+            "1961": 18,
+            "1962": 20,
+            "1963": 22
+          }
+        },
         "childEligibility": {
           "under25WindowYears": 25
         }
@@ -827,5 +868,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#486 review: household KV/PV deduction computed independently per side (BBG), signed tax deltas, pension-type routing, payout-year lump-sum KV/PV deduction (§10 Abs. 1 Nr. 3, §11 Abs. 2, §34 Abs. 1 Satz 3 EStG)\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 4ec8b3166cc35f56. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#494: GRV now applies the §77 SGB VI Zugangsfaktor and no GRV before 63; the Rentenbeginn-60 vintage case correctly drops the bAV GRV reduction to 0, and legalConstants gained the grvAltersrente cohort tables\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: b73aa92a5c4e2f38. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
