@@ -9,6 +9,7 @@ import type {
 } from '../domain'
 import type { Workspace, WhatIfScenario, WorkspaceAssumptionsV2, Scenario } from '../domain/workspace'
 import type { InstanceCommon } from '../domain/instances'
+import type { InputStatusMap } from '../domain/inputStatus'
 import { inRange, isFiniteNumber, isInt } from '../domain/validation/primitives'
 import {
   sanitizeInputStatusMap,
@@ -118,22 +119,51 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
  * pension block. A malformed `pensionEntryMethod` degrades to `undefined`
  * instead of discarding the user's whole scenario (transfer-event precedent).
  */
+/**
+ * #494: recover from a manual GRV amount the loader cannot trust — out of
+ * range, or a Rentenbeginn-specific statement whose stored claiming age is
+ * invalid (without it the engine would treat the statement as covering any
+ * selected age). The whole manual override is discarded instead of
+ * rejecting the saved plan: amount, basis and claim age go, a
+ * document / projected-gross entry method goes, and the input status marks
+ * the Entgeltpunkte fallback as an estimate, so no surface labels it
+ * "lt. Renteninformation". An invalid claim age on a Regelaltersrente amount
+ * is irrelevant to the result and is simply dropped.
+ */
+function sanitizeManualPension(
+  sp: StatutoryPensionAssumptions,
+  inputStatus: InputStatusMap | undefined,
+): { statutoryPension: StatutoryPensionAssumptions; inputStatus: InputStatusMap | undefined } {
+  const claimAgeInvalid =
+    sp.manualMonthlyGrossClaimAge !== undefined && !inRange(sp.manualMonthlyGrossClaimAge, 0, 120)
+  const discard =
+    sp.manualMonthlyGross !== null &&
+    (!inRange(sp.manualMonthlyGross, 0, MAX_MANUAL_MONTHLY_GROSS) ||
+      (claimAgeInvalid && sp.manualMonthlyGrossBasis === 'rentenbeginn'))
+  if (!discard && !claimAgeInvalid) return { statutoryPension: sp, inputStatus }
+  const { manualMonthlyGrossBasis, manualMonthlyGrossClaimAge: _c, ...rest } = sp
+  void _c
+  if (!discard) {
+    return {
+      statutoryPension: {
+        ...rest,
+        ...(manualMonthlyGrossBasis !== undefined ? { manualMonthlyGrossBasis } : {}),
+      },
+      inputStatus,
+    }
+  }
+  const next: StatutoryPensionAssumptions = { ...rest, manualMonthlyGross: null }
+  const kind = sp.pensionEntryMethod?.kind
+  if (kind === 'document' || kind === 'projected-gross') delete next.pensionEntryMethod
+  const status: InputStatusMap = { ...(inputStatus ?? {}) }
+  delete status['statutoryPension.manualMonthlyGross']
+  status['statutoryPension.currentEntgeltpunkte'] = 'assumed'
+  return { statutoryPension: next, inputStatus: status }
+}
+
 function sanitizeStatutoryPension(
   sp: StatutoryPensionAssumptions,
 ): StatutoryPensionAssumptions {
-  // #494: an out-of-range manual amount (or claim age) degrades to "no manual
-  // amount" — the EP estimate — instead of rejecting the whole saved plan.
-  if (sp.manualMonthlyGross !== null && !inRange(sp.manualMonthlyGross, 0, MAX_MANUAL_MONTHLY_GROSS)) {
-    const { manualMonthlyGrossBasis: _b, manualMonthlyGrossClaimAge: _c, ...rest } = sp
-    void _b
-    void _c
-    return sanitizeStatutoryPension({ ...rest, manualMonthlyGross: null })
-  }
-  if (sp.manualMonthlyGrossClaimAge !== undefined && !inRange(sp.manualMonthlyGrossClaimAge, 0, 120)) {
-    const { manualMonthlyGrossClaimAge: _c, ...rest } = sp
-    void _c
-    return sanitizeStatutoryPension(rest)
-  }
   const entryMethod = sanitizePensionEntryMethod(sp.pensionEntryMethod)
   if (entryMethod === undefined && sp.pensionEntryMethod === undefined) return sp
   const next = { ...sp }
@@ -162,8 +192,12 @@ export function validateAssumptions(input: unknown): ScenarioAssumptions | null 
   }
   if (!validateContributionInput(a.contributionInput)) return null
   // Additive metadata: sanitise, never reject (state contract §2.4).
-  const inputStatus = sanitizeInputStatusMap(a.inputStatus, { restrictToReservedKeys: true })
-  const statutoryPension = sanitizeStatutoryPension(a.statutoryPension)
+  const manual = sanitizeManualPension(
+    a.statutoryPension,
+    sanitizeInputStatusMap(a.inputStatus, { restrictToReservedKeys: true }),
+  )
+  const inputStatus = manual.inputStatus
+  const statutoryPension = sanitizeStatutoryPension(manual.statutoryPension)
   const sanitized: ScenarioAssumptions = { ...a, statutoryPension }
   if (inputStatus === undefined) delete sanitized.inputStatus
   else sanitized.inputStatus = inputStatus
@@ -548,12 +582,14 @@ export function validateWorkspaceAssumptions(input: unknown): WorkspaceAssumptio
     })
   }
 
-  const workspaceInputStatus = sanitizeInputStatusMap(a.inputStatus, {
-    restrictToReservedKeys: true,
-  })
+  const manualPension = sanitizeManualPension(
+    a.statutoryPension,
+    sanitizeInputStatusMap(a.inputStatus, { restrictToReservedKeys: true }),
+  )
+  const workspaceInputStatus = manualPension.inputStatus
   const sanitizedWorkspaceAssumptions: WorkspaceAssumptionsV2 = {
     ...a,
-    statutoryPension: sanitizeStatutoryPension(a.statutoryPension),
+    statutoryPension: sanitizeStatutoryPension(manualPension.statutoryPension),
     bav: sanitizeInstances(bav),
     etf: sanitizeInstances(etf),
     insurance: sanitizeInstances(insurance),
