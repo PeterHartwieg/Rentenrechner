@@ -91,15 +91,18 @@ function validateMonteCarlo(input: MonteCarloAssumptions): boolean {
   )
 }
 
+/** Upper bound for a manually entered monthly gross statutory pension (EUR). */
+export const MAX_MANUAL_MONTHLY_GROSS = 100_000
+
 function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
   if (sp.pensionBaselineType !== undefined && !VALID_PENSION_BASELINE_TYPES.includes(sp.pensionBaselineType)) return false
-  if (sp.manualMonthlyGross !== null && !inRange(sp.manualMonthlyGross, 0, 100_000)) return false
+  // manualMonthlyGross / basis / claim age are sanitised, not rejected
+  // (sanitizeStatutoryPension): one bad pension figure must not discard the plan.
   if (
     sp.manualMonthlyGrossBasis !== undefined &&
     sp.manualMonthlyGrossBasis !== 'regelaltersrente' &&
     sp.manualMonthlyGrossBasis !== 'rentenbeginn'
   ) return false
-  if (sp.manualMonthlyGrossClaimAge !== undefined && !inRange(sp.manualMonthlyGrossClaimAge, 0, 120)) return false
   if (!inRange(sp.currentEntgeltpunkte, 0, 200)) return false
   if (typeof sp.includeGrvReduction !== 'boolean') return false
   if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.1, 0.2)) return false
@@ -118,6 +121,19 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
 function sanitizeStatutoryPension(
   sp: StatutoryPensionAssumptions,
 ): StatutoryPensionAssumptions {
+  // #494: an out-of-range manual amount (or claim age) degrades to "no manual
+  // amount" — the EP estimate — instead of rejecting the whole saved plan.
+  if (sp.manualMonthlyGross !== null && !inRange(sp.manualMonthlyGross, 0, MAX_MANUAL_MONTHLY_GROSS)) {
+    const { manualMonthlyGrossBasis: _b, manualMonthlyGrossClaimAge: _c, ...rest } = sp
+    void _b
+    void _c
+    return sanitizeStatutoryPension({ ...rest, manualMonthlyGross: null })
+  }
+  if (sp.manualMonthlyGrossClaimAge !== undefined && !inRange(sp.manualMonthlyGrossClaimAge, 0, 120)) {
+    const { manualMonthlyGrossClaimAge: _c, ...rest } = sp
+    void _c
+    return sanitizeStatutoryPension(rest)
+  }
   const entryMethod = sanitizePensionEntryMethod(sp.pensionEntryMethod)
   if (entryMethod === undefined && sp.pensionEntryMethod === undefined) return sp
   const next = { ...sp }

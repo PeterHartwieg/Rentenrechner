@@ -12,6 +12,7 @@ import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
 import { grvClaimHint } from './grvClaimHint';
+import { MAX_MANUAL_MONTHLY_GROSS } from '../../utils/scenarioSchema';
 import { legalConstants } from '../../rules/legalConstants';
 
 type Props = {
@@ -169,12 +170,14 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               feedbackTargetId="inputs.grv.manualMonthlyGross"
               value={sp.manualMonthlyGross ?? 0}
               min={0}
+              max={MAX_MANUAL_MONTHLY_GROSS}
               step={10}
               suffix="EUR mtl."
               onChange={(value) =>
                 onAssumptionsChange((current) =>
                   patchSp(current, {
-                    manualMonthlyGross: Math.max(0, Number(value)),
+                    // Same bound as the loader (scenarioSchema), so a saved value always reloads.
+                    manualMonthlyGross: Math.min(MAX_MANUAL_MONTHLY_GROSS, Math.max(0, Number(value))),
                     // A claim-specific amount is entered for the Rentenbeginn selected now.
                     ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn' &&
                     retirementAge !== undefined

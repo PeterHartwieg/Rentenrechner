@@ -3,6 +3,7 @@ import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { buildStateJson, buildWorkspaceJson, migrateV1ToV2, parseStateFromJson, parseWorkspaceJson } from '../storage'
 import type { StatutoryPensionAssumptions } from '../domain'
 import {
+  MAX_MANUAL_MONTHLY_GROSS,
   validateAssumptions,
   validateProfile,
   validateReturnScenarios,
@@ -1159,5 +1160,47 @@ describe('#494 manual GRV statements through the production loaders (Sol-r3-4, S
     const state = parseStateFromJson(buildStateJson({ ...defaultProfile, age: 40, retirementAge: 67 }, legacyAssumptions))
     expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBe(1600)
     expect(state?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBeUndefined()
+  })
+})
+
+describe('#494 out-of-range manual GRV amount (Sol-r5-1)', () => {
+  it('drops only the pension amount and keeps saved contracts on workspace reload', () => {
+    const ws = migrateV1ToV2(
+      defaultProfile as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    const etf = ws.baseline.assumptions.etf[0]
+    expect(etf).toBeDefined()
+    ws.baseline.assumptions.etf = [{ ...etf, label: 'Mein Depot' }]
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      manualMonthlyGross: 160_000,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 63,
+    }
+    const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))
+    expect(reloaded).not.toBeNull()
+    expect(reloaded?.baseline.assumptions.etf.map((e) => e.label)).toEqual(['Mein Depot'])
+    const sp = reloaded?.baseline.assumptions.statutoryPension
+    expect(sp?.manualMonthlyGross).toBeNull()
+    expect(sp?.manualMonthlyGrossBasis).toBeUndefined()
+    expect(sp?.manualMonthlyGrossClaimAge).toBeUndefined()
+  })
+
+  it('compare loader keeps the plan and drops the out-of-range amount', () => {
+    const state = parseStateFromJson(buildStateJson(defaultProfile, {
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 160_000 },
+    }))
+    expect(state).not.toBeNull()
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+  })
+
+  it('keeps an in-range amount at the bound', () => {
+    const state = parseStateFromJson(buildStateJson(defaultProfile, {
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: MAX_MANUAL_MONTHLY_GROSS },
+    }))
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBe(MAX_MANUAL_MONTHLY_GROSS)
   })
 })

@@ -502,3 +502,44 @@ describe('usePrintSensitivityRows', () => {
     expect(callArgs?.workspace).not.toBe(ws1)
   })
 })
+
+describe('#494 PDF sensitivity follows plan readiness (Sol-r5-2)', () => {
+  it('omits the table when the household total is blocked by an unconvertible GRV statement', async () => {
+    const { computePrintSensitivityRows } = await import('./usePrintSensitivityRows')
+    const { runCombineSimulation } = await import('./useCombineSimulation')
+    const { selectResultReadiness } = await import('./resultReadiness')
+    const ws = makeWorkspace()
+    // Age 40 in 2026 → born 1986: a statement for 65 cannot be converted to 67.
+    ws.baseline.profile = { ...ws.baseline.profile, age: 40, retirementAge: 67 }
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      pensionBaselineType: 'grv',
+      manualMonthlyGross: 1600,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 65,
+    }
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    const readiness = selectResultReadiness(ws, bundle)
+    expect(readiness.canShowHouseholdTotal).toBe(false)
+
+    const blocked = computePrintSensitivityRows({
+      isCombineMode: true,
+      workspace: ws,
+      combinedByScenarioId: bundle.combinedByScenarioId,
+      rules: de2026Rules,
+      canShowHouseholdTotal: readiness.canShowHouseholdTotal,
+    })
+    expect(blocked).toBeUndefined()
+    expect(buildPrintSensitivityRowsSpy).not.toHaveBeenCalled()
+
+    // An available baseline still builds the rows.
+    computePrintSensitivityRows({
+      isCombineMode: true,
+      workspace: ws,
+      combinedByScenarioId: bundle.combinedByScenarioId,
+      rules: de2026Rules,
+      canShowHouseholdTotal: true,
+    })
+    expect(buildPrintSensitivityRowsSpy).toHaveBeenCalledTimes(1)
+  })
+})
