@@ -68,6 +68,12 @@ export interface GrvCardFieldsInput {
   projectedEntgeltpunkte?: number
   /** Projected gross monthly pension; omit when no simulation result is available. */
   grossMonthlyPension?: number
+  /** §77 SGB VI Zugangsfaktor applied to the gross pension; omit when not applied. */
+  zugangsfaktor?: number
+  /** True when the manual amount already contains the Zugangsfaktor. */
+  zugangsfaktorInAmount?: boolean
+  /** True when the statement must be re-entered for the selected Rentenbeginn. */
+  statementNeedsUpdate?: boolean
   /** Profile retirement age (drives the projection label + Besteuerungsanteil year). */
   retirementAge: number
   /** Profile current age (drives the Besteuerungsanteil year). */
@@ -103,6 +109,23 @@ export function buildGrvCardFields(
       key: 'Heutiger Rentenwert (West)',
       value: formatCurrency(rentenwert, 2),
     },
+    ...(input.zugangsfaktor !== undefined
+      ? [
+          {
+            key: 'Zugangsfaktor',
+            value:
+              input.statementNeedsUpdate
+                ? 'Betrag für diesen Rentenbeginn fehlt'
+                : input.zugangsfaktor === 0
+                ? 'keine Altersrente vor dem frühesten Rentenalter'
+                : input.zugangsfaktorInAmount
+                  ? 'im eingegebenen Betrag enthalten'
+                  : input.zugangsfaktor === 1
+                  ? '1,000 (kein Abschlag)'
+                  : `${formatNumber(input.zugangsfaktor, 3)} (${input.zugangsfaktor < 1 ? '−' : '+'}${formatPercent(Math.abs(input.zugangsfaktor - 1), 1)})`,
+          },
+        ]
+      : []),
     {
       key: 'Brutto-Rente, geschätzt',
       value:

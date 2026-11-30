@@ -52,6 +52,12 @@ export interface PrintSensitivityInputs {
   readonly workspace: Workspace
   readonly combinedByScenarioId: Record<string, CombinedResult>
   readonly rules: GermanRules
+  /**
+   * Plan readiness verdict. When the household total is blocked, the
+   * sensitivity deltas would be computed against an incomplete baseline, so
+   * the PDF omits the table like Mein Plan does. Omitted → treated as `true`.
+   */
+  readonly canShowHouseholdTotal?: boolean
 }
 
 /**
@@ -62,8 +68,9 @@ export interface PrintSensitivityInputs {
 export function computePrintSensitivityRows(
   inputs: PrintSensitivityInputs,
 ): PrintSensitivityRow[] | undefined {
-  const { isCombineMode, workspace, combinedByScenarioId, rules } = inputs
+  const { isCombineMode, workspace, combinedByScenarioId, rules, canShowHouseholdTotal = true } = inputs
   if (!isCombineMode) return undefined
+  if (!canShowHouseholdTotal) return undefined
   const scenarios = workspace.baseline.assumptions.returnScenarios
   const basisScenarioId =
     scenarios.find((s) => s.id === 'basis')?.id ?? scenarios[0]?.id ?? 'basis'

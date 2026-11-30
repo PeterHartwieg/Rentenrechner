@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import type { Scenario } from '../../domain/workspace'
 import { de2026Rules } from '../../rules/de2026'
 import { estimateEpFromYears } from './inventoryHelpers'
+import { migrateV1ToV2 } from '../../storage'
+import { validateWorkspace } from '../../utils/scenarioSchema'
 import {
   activePensionFields,
   applyOnboardingToScenario,
@@ -13,6 +15,7 @@ import {
   entered,
   estimateFromPensionDraft,
   fieldValue,
+  isValid,
   markFieldUnknown,
   pensionDraftFromScenario,
   pensionMethodsForSystem,
@@ -817,4 +820,83 @@ it('replaces pension status when switching from a manual amount to points (#420)
   expect(next.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('entered')
   expect(next.assumptions.inputStatus?.['profile.age']).toBe('entered')
   expect(scenario.assumptions.inputStatus['statutoryPension.manualMonthlyGross']).toBe('document')
+})
+
+describe('#494 GRV claim inputs from onboarding', () => {
+  it('a Renteninformation figure resets a claim-specific basis (Sol-r2-3)', () => {
+    const scenario = baseScenario()
+    scenario.assumptions.statutoryPension = {
+      ...scenario.assumptions.statutoryPension,
+      manualMonthlyGross: 1_600,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 63,
+    }
+    let { profile, pension } = draftsOf(scenario)
+    profile = setDraftFieldValue(profile, 'age', 40)
+    profile = setDraftFieldValue(profile, 'retirementAge', 67)
+    profile = setDraftFieldValue(profile, 'grossSalaryYear', 58_000)
+    pension = { ...pension, method: 'document' as const }
+    pension = setDraftFieldValue(pension, 'monthlyGrossEUR', 1_820, 'document')
+    const sp = applyOnboardingToScenario(scenario, profile, pension).assumptions.statutoryPension
+    expect(sp.manualMonthlyGross).toBe(1_820)
+    expect(sp.manualMonthlyGrossBasis).toBe('regelaltersrente')
+    expect(sp.manualMonthlyGrossClaimAge).toBeUndefined()
+  })
+
+  it('stores whole-year ages (Sol-r2-1)', () => {
+    const scenario = baseScenario()
+    let { profile, pension } = draftsOf(scenario)
+    profile = setDraftFieldValue(profile, 'age', 40.4)
+    profile = setDraftFieldValue(profile, 'retirementAge', 66.8)
+    profile = setDraftFieldValue(profile, 'grossSalaryYear', 58_000)
+    pension = { ...pension, method: 'document' as const }
+    pension = setDraftFieldValue(pension, 'monthlyGrossEUR', 1_820, 'document')
+    const next = applyOnboardingToScenario(scenario, profile, pension)
+    // Floored, exactly like scenarioSchema.validateProfile on load.
+    expect(next.profile.age).toBe(40)
+    expect(next.profile.retirementAge).toBe(66)
+  })
+
+  it('an edited Rentenbeginn that would reach the payout end is rejected, and a saved edit reloads (Sol-r3-1)', () => {
+    const scenario = baseScenario()
+    scenario.assumptions = { ...scenario.assumptions, retirementEndAge: 67 }
+    scenario.profile = { ...scenario.profile, age: 40, retirementAge: 66 }
+    const { profile: p0, pension } = draftsOf(scenario)
+    let profile = setDraftFieldValue(p0, 'grossSalaryYear', 58_000)
+
+    // 67 would equal the payout end: the wizard blocks the commit.
+    const blocked = setDraftFieldValue(profile, 'retirementAge', 67)
+    expect(validateProfileDraft(blocked, { retirementEndAge: 67 }).retirementAge).toMatch(/vor dem Ende der Auszahlung/)
+
+    // 66.8 is stored as 66 (same normalization as on load) and the workspace reloads.
+    profile = setDraftFieldValue(profile, 'retirementAge', 66.8)
+    expect(isValid(validateProfileDraft(profile, { retirementEndAge: 67 }))).toBe(true)
+    const next = applyOnboardingToScenario(scenario, profile, pension)
+    expect(next.profile.retirementAge).toBe(66)
+    const ws = { ...migrateV1ToV2(
+      next.profile as unknown as Record<string, unknown>,
+      next.assumptions as unknown as Record<string, unknown>,
+    ) }
+    ws.baseline = { ...ws.baseline, profile: next.profile, assumptions: next.assumptions }
+    const reloaded = validateWorkspace(JSON.parse(JSON.stringify(ws)))
+    expect(reloaded).not.toBeNull()
+    expect(reloaded?.baseline.profile.retirementAge).toBe(66)
+  })
+
+  it('an unchanged Rentenbescheid keeps its basis when only the profile is edited (Sol-r3-2)', () => {
+    const scenario = baseScenario()
+    scenario.profile = { ...scenario.profile, age: 62, retirementAge: 67 }
+    scenario.assumptions.statutoryPension = {
+      ...scenario.assumptions.statutoryPension,
+      manualMonthlyGross: 1_600,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 63,
+    }
+    const { profile: p0, pension } = draftsOf(scenario)
+    const profile = setDraftFieldValue(p0, 'grossSalaryYear', 70_000)
+    const sp = applyOnboardingToScenario(scenario, profile, pension).assumptions.statutoryPension
+    expect(sp.manualMonthlyGross).toBe(1_600)
+    expect(sp.manualMonthlyGrossBasis).toBe('rentenbeginn')
+    expect(sp.manualMonthlyGrossClaimAge).toBe(63)
+  })
 })

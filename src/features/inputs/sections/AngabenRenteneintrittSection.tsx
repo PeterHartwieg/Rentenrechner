@@ -2,6 +2,8 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { PersonalProfile, ScenarioAssumptions } from '../../../domain'
 import { NumberField } from '../../../ui/NumberField'
 import { clampNumber } from '../../../ui/formatting'
+import { grvClaimInfoForProfile } from '../../../engine/grvZugangsfaktor'
+import { grvClaimHint } from '../grvClaimHint'
 
 /**
  * `§ 3 Renteneintritt` for `/eingaben`. Extracted from `AngabenPage.tsx` so
@@ -53,6 +55,15 @@ export function AngabenRenteneintrittSection({
   id,
   title,
 }: Props) {
+  // §77 SGB VI: tell the user what the selected Rentenbeginn does to the
+  // statutory pension (Abschlag, Zuschlag, or no GRV before the earliest age).
+  const claimHint =
+    (assumptions.statutoryPension.pensionBaselineType ?? 'grv') === 'grv'
+      ? grvClaimHint(
+          grvClaimInfoForProfile(profile),
+          profile.retirementAge,
+        )
+      : undefined
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
@@ -81,7 +92,7 @@ export function AngabenRenteneintrittSection({
                 // Clamp so validateState's `retirementAge >= age` invariant
                 // (scenarioSchema.ts:32) is never violated — otherwise the
                 // next-load reader silently falls back to defaults.
-                retirementAge: clampNumber(Number(value), Math.max(55, p.age + 1), 75),
+                retirementAge: clampNumber(Math.floor(Number(value)), Math.max(55, p.age + 1), 75),
               }))
             }
           />
@@ -90,6 +101,13 @@ export function AngabenRenteneintrittSection({
               Ab diesem Alter beginnt die Auszahlung in unserem Modell.
             </span>
           </span>
+          {claimHint && (
+            <span className="angaben-field-meta">
+              <span className="angaben-field-hint" data-testid="angaben-grv-claim-hint">
+                Gesetzliche Rente: {claimHint.text}
+              </span>
+            </span>
+          )}
         </div>
 
         <div className="angaben-field">

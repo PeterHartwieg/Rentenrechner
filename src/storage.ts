@@ -90,6 +90,13 @@ function mergeDeep<T>(saved: unknown, defaults: T): T {
       continue
     }
     const defaultVal = defaultsObj[key]
+    if (defaultVal === null && typeof savedVal !== 'object') {
+      // Nullable field (default null, e.g. statutoryPension.manualMonthlyGross):
+      // keep the saved primitive. Validation after the merge range-checks it.
+      // Before #494 a saved manual GRV amount was silently reset to null here.
+      result[key] = savedVal
+      continue
+    }
     if (defaultVal !== null && typeof defaultVal === 'object' && !Array.isArray(defaultVal)) {
       result[key] = mergeDeep(savedVal, defaultVal)
     } else if (typeof savedVal === typeof defaultVal) {

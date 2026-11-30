@@ -9,6 +9,7 @@ import type {
 } from '../domain'
 import type { Workspace, WhatIfScenario, WorkspaceAssumptionsV2, Scenario } from '../domain/workspace'
 import type { InstanceCommon } from '../domain/instances'
+import type { InputStatusMap } from '../domain/inputStatus'
 import { inRange, isFiniteNumber, isInt } from '../domain/validation/primitives'
 import {
   sanitizeInputStatusMap,
@@ -49,7 +50,14 @@ export function validateProfile(input: unknown): PersonalProfile | null {
   if (p.desiredNetMonthlyPension !== undefined) {
     if (!inRange(p.desiredNetMonthlyPension, 0, 100_000)) return null
   }
-  return p
+  // #494: ages are whole years. The age inputs display whole years and the
+  // §77 SGB VI Zugangsfaktor counts whole months, so a stored decimal age is
+  // normalized here instead of silently shifting the birth cohort. Floor (not
+  // round) so every invariant that held before still holds: retirementAge
+  // stays ≥ age and below retirementEndAge, so a valid saved profile or
+  // workspace never falls back to defaults because of the normalization.
+  if (Number.isInteger(p.age) && Number.isInteger(p.retirementAge)) return p
+  return { ...p, age: Math.floor(p.age), retirementAge: Math.floor(p.retirementAge) }
 }
 
 export function validateReturnScenarios(input: unknown): ReturnScenario[] | null {
@@ -84,9 +92,18 @@ function validateMonteCarlo(input: MonteCarloAssumptions): boolean {
   )
 }
 
+/** Upper bound for a manually entered monthly gross statutory pension (EUR). */
+export const MAX_MANUAL_MONTHLY_GROSS = 100_000
+
 function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
   if (sp.pensionBaselineType !== undefined && !VALID_PENSION_BASELINE_TYPES.includes(sp.pensionBaselineType)) return false
-  if (sp.manualMonthlyGross !== null && !inRange(sp.manualMonthlyGross, 0, 100_000)) return false
+  // manualMonthlyGross / basis / claim age are sanitised, not rejected
+  // (sanitizeStatutoryPension): one bad pension figure must not discard the plan.
+  if (
+    sp.manualMonthlyGrossBasis !== undefined &&
+    sp.manualMonthlyGrossBasis !== 'regelaltersrente' &&
+    sp.manualMonthlyGrossBasis !== 'rentenbeginn'
+  ) return false
   if (!inRange(sp.currentEntgeltpunkte, 0, 200)) return false
   if (typeof sp.includeGrvReduction !== 'boolean') return false
   if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.1, 0.2)) return false
@@ -102,6 +119,55 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
  * pension block. A malformed `pensionEntryMethod` degrades to `undefined`
  * instead of discarding the user's whole scenario (transfer-event precedent).
  */
+/**
+ * #494: recover from a manual GRV amount the loader cannot trust — out of
+ * range, or a Rentenbeginn-specific statement without a valid stored claiming
+ * age (missing, null — mergeDeep drops nulls — or malformed). Every writer
+ * records the age with that basis (GRVInputs, resolveLegacyManualStatement),
+ * and without it the engine would treat the statement as covering any
+ * selected age. The whole manual override is discarded instead of
+ * rejecting the saved plan: amount, basis and claim age go, a
+ * document / projected-gross entry method goes, and the input status marks
+ * the Entgeltpunkte fallback as an estimate, so no surface labels it
+ * "lt. Renteninformation" — unless the user explicitly answered the
+ * Entgeltpunkte as unknown, which stays so (it blocks the household total).
+ * An invalid claim age on a Regelaltersrente amount is irrelevant to the
+ * result and is simply dropped.
+ */
+function sanitizeManualPension(
+  sp: StatutoryPensionAssumptions,
+  inputStatus: InputStatusMap | undefined,
+): { statutoryPension: StatutoryPensionAssumptions; inputStatus: InputStatusMap | undefined } {
+  const claimAgeInvalid =
+    sp.manualMonthlyGrossClaimAge !== undefined && !inRange(sp.manualMonthlyGrossClaimAge, 0, 120)
+  const discard =
+    sp.manualMonthlyGross !== null &&
+    (!inRange(sp.manualMonthlyGross, 0, MAX_MANUAL_MONTHLY_GROSS) ||
+      (sp.manualMonthlyGrossBasis === 'rentenbeginn' &&
+        (sp.manualMonthlyGrossClaimAge === undefined || claimAgeInvalid)))
+  if (!discard && !claimAgeInvalid) return { statutoryPension: sp, inputStatus }
+  const { manualMonthlyGrossBasis, manualMonthlyGrossClaimAge: _c, ...rest } = sp
+  void _c
+  if (!discard) {
+    return {
+      statutoryPension: {
+        ...rest,
+        ...(manualMonthlyGrossBasis !== undefined ? { manualMonthlyGrossBasis } : {}),
+      },
+      inputStatus,
+    }
+  }
+  const next: StatutoryPensionAssumptions = { ...rest, manualMonthlyGross: null }
+  const kind = sp.pensionEntryMethod?.kind
+  if (kind === 'document' || kind === 'projected-gross') delete next.pensionEntryMethod
+  const status: InputStatusMap = { ...(inputStatus ?? {}) }
+  delete status['statutoryPension.manualMonthlyGross']
+  if (status['statutoryPension.currentEntgeltpunkte'] !== 'unknown') {
+    status['statutoryPension.currentEntgeltpunkte'] = 'assumed'
+  }
+  return { statutoryPension: next, inputStatus: status }
+}
+
 function sanitizeStatutoryPension(
   sp: StatutoryPensionAssumptions,
 ): StatutoryPensionAssumptions {
@@ -133,8 +199,12 @@ export function validateAssumptions(input: unknown): ScenarioAssumptions | null 
   }
   if (!validateContributionInput(a.contributionInput)) return null
   // Additive metadata: sanitise, never reject (state contract §2.4).
-  const inputStatus = sanitizeInputStatusMap(a.inputStatus, { restrictToReservedKeys: true })
-  const statutoryPension = sanitizeStatutoryPension(a.statutoryPension)
+  const manual = sanitizeManualPension(
+    a.statutoryPension,
+    sanitizeInputStatusMap(a.inputStatus, { restrictToReservedKeys: true }),
+  )
+  const inputStatus = manual.inputStatus
+  const statutoryPension = sanitizeStatutoryPension(manual.statutoryPension)
   const sanitized: ScenarioAssumptions = { ...a, statutoryPension }
   if (inputStatus === undefined) delete sanitized.inputStatus
   else sanitized.inputStatus = inputStatus
@@ -158,6 +228,34 @@ function validateContributionInput(input: unknown): boolean {
   return false
 }
 
+/**
+ * #494: before the manual-amount basis existed, a manual GRV amount at an
+ * already reached Rentenbeginn was taken as the Rentenbescheid (no
+ * Zugangsfaktor). Persist that reading once, with the claiming age it
+ * covers, so a later age edit or sensitivity perturbation converts the
+ * statement instead of silently reclassifying it as a Regelaltersrente.
+ */
+export function resolveLegacyManualStatement<A extends { statutoryPension: StatutoryPensionAssumptions }>(
+  profile: PersonalProfile,
+  assumptions: A,
+): A {
+  const sp = assumptions.statutoryPension
+  if (
+    sp.manualMonthlyGross === null ||
+    sp.manualMonthlyGrossBasis !== undefined ||
+    (sp.pensionBaselineType ?? 'grv') !== 'grv' ||
+    profile.retirementAge > profile.age
+  ) return assumptions
+  return {
+    ...assumptions,
+    statutoryPension: {
+      ...sp,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: profile.retirementAge,
+    },
+  }
+}
+
 export function validateState(
   profileInput: unknown,
   assumptionsInput: unknown,
@@ -168,7 +266,7 @@ export function validateState(
   if (!assumptions) return null
   // Cross-object invariant: retirementEndAge > retirementAge.
   if (assumptions.retirementEndAge <= profile.retirementAge) return null
-  return { profile, assumptions }
+  return { profile, assumptions: resolveLegacyManualStatement(profile, assumptions) }
 }
 
 // ---------------------------------------------------------------------------
@@ -491,12 +589,14 @@ export function validateWorkspaceAssumptions(input: unknown): WorkspaceAssumptio
     })
   }
 
-  const workspaceInputStatus = sanitizeInputStatusMap(a.inputStatus, {
-    restrictToReservedKeys: true,
-  })
+  const manualPension = sanitizeManualPension(
+    a.statutoryPension,
+    sanitizeInputStatusMap(a.inputStatus, { restrictToReservedKeys: true }),
+  )
+  const workspaceInputStatus = manualPension.inputStatus
   const sanitizedWorkspaceAssumptions: WorkspaceAssumptionsV2 = {
     ...a,
-    statutoryPension: sanitizeStatutoryPension(a.statutoryPension),
+    statutoryPension: sanitizeStatutoryPension(manualPension.statutoryPension),
     bav: sanitizeInstances(bav),
     etf: sanitizeInstances(etf),
     insurance: sanitizeInstances(insurance),
@@ -519,14 +619,21 @@ export function validateScenario(input: unknown): Scenario | null {
   if (typeof s.label !== 'string') return null
   if (typeof s.createdAt !== 'string') return null
   if (!['baseline', 'manual', 'recommender'].includes(s.origin)) return null
-  if (!validateProfile(s.profile)) return null
-  if (s.partner !== undefined && !validateProfile(s.partner)) return null
+  const profile = validateProfile(s.profile)
+  if (!profile) return null
+  const partner = s.partner === undefined ? undefined : validateProfile(s.partner)
+  if (partner === null) return null
   if (s.riesterJointAssessment !== undefined && typeof s.riesterJointAssessment !== 'boolean') return null
   const assumptions = validateWorkspaceAssumptions(s.assumptions)
   if (assumptions === null) return null
   // Validate retirementEndAge > retirementAge cross-invariant
-  if (assumptions.retirementEndAge <= s.profile.retirementAge) return null
-  return { ...s, assumptions }
+  if (assumptions.retirementEndAge <= profile.retirementAge) return null
+  return {
+    ...s,
+    profile,
+    ...(partner !== undefined ? { partner } : {}),
+    assumptions: resolveLegacyManualStatement(profile, assumptions),
+  }
 }
 
 /**

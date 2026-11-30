@@ -800,7 +800,10 @@ export const statutoryPensionGoldenCases = [
     id: 'drv-current-page-standard-rente-45-ep',
     sourceId: 'drv-rentenschaetzer-current-2026',
     rulesAktuellerRentenwert: 40.79,
-    age: 67,
+    // Born 1964 (2026 − 62): Regelaltersgrenze exactly 67, so the DRV
+    // Regelaltersrente figure needs Zugangsfaktor 1.0 (§77 SGB VI). With no
+    // salary and no Rentenwert growth the 45 EP stay fixed until 67.
+    age: 62,
     retirementAge: 67,
     grossSalaryYear: 0,
     currentEntgeltpunkte: 45,

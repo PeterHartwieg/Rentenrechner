@@ -1280,7 +1280,8 @@ function SensitivityRowView({ row }: { row: SensitivityRow }) {
   // a row into red or green for cosmetic reasons.
   const sign: 'pos' | 'neg' | 'neutral' =
     Math.abs(delta) < 1 ? 'neutral' : delta > 0 ? 'pos' : 'neg'
-  const formatted = formatDelta(delta)
+  // No number when the perturbation cannot be computed (#494): "—", not ±0.
+  const formatted = note === 'grv_statement_age_specific' ? '—' : formatDelta(delta)
   const noteText = formatNote(note)
   return (
     <li className="mein-plan-sens-row" data-row-id={row.id}>
@@ -1292,7 +1293,7 @@ function SensitivityRowView({ row }: { row: SensitivityRow }) {
       </span>
       <span
         className={`mein-plan-sens-delta mein-plan-sens-delta--${sign}`}
-        aria-label={`${formatted} pro Monat`}
+        aria-label={formatted === '—' ? 'nicht berechenbar' : `${formatted} pro Monat`}
       >
         {formatted}
       </span>
@@ -1330,6 +1331,8 @@ function formatNote(note: SensitivityRowResult['note']): string | null {
       return 'Renteneintritt auf das Modell-Endalter − 1 begrenzt.'
     case 'contract_returns_fixed':
       return 'Vertragsspezifische Renditen bleiben in allen Szenarien unverändert; nur Verträge ohne eigene Rendite folgen dem Szenariowert.'
+    case 'grv_statement_age_specific':
+      return 'Dein Rentenbetrag gilt nur für den aktuellen Rentenbeginn und lässt sich nicht eindeutig umrechnen — für dieses Alter bräuchte es eine eigene Rentenauskunft.'
     case 'unchanged':
       // 'unchanged' has no extra copy; the ±0 €/Mon. delta chip is
       // self-explanatory adjacent to the condition text.

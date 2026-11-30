@@ -379,6 +379,8 @@ export interface OnboardingValidationOptions {
    * rejected with `REQUIRE_ENTERED_MESSAGE`. Defaults to `false`.
    */
   requireEntered?: boolean
+  /** The plan's payout end age: the stored Rentenbeginn must stay below it. */
+  retirementEndAge?: number
 }
 
 /** Error text for a core field the user has not answered yet (onboarding mode). */
@@ -424,8 +426,16 @@ export function validateProfileDraft(
     errors.retirementAge = 'Bitte gib an, mit welchem Alter du in Rente gehen möchtest.'
   } else if (outOfRange(retirementAge, 0, MAX_RETIREMENT_AGE)) {
     errors.retirementAge = `Der Rentenbeginn darf höchstens bei ${MAX_RETIREMENT_AGE} Jahren liegen.`
-  } else if (age !== null && retirementAge <= age) {
+  } else if (age !== null && Math.floor(retirementAge) <= Math.floor(age)) {
+    // Compared as stored (floored whole years, see applyOnboardingToScenario).
     errors.retirementAge = 'Der Rentenbeginn muss nach deinem heutigen Alter liegen.'
+  } else if (
+    options.retirementEndAge !== undefined &&
+    Math.floor(retirementAge) >= options.retirementEndAge
+  ) {
+    // The saved plan must keep retirementEndAge > retirementAge, or it would
+    // not reload (scenarioSchema validateState / validateScenario).
+    errors.retirementAge = `Der Rentenbeginn muss vor dem Ende der Auszahlung (${options.retirementEndAge} Jahre) liegen.`
   }
 
   const salary = fieldValue(draft.grossSalaryYear)
@@ -987,12 +997,12 @@ export function applyOnboardingToScenario(
 
   const profile: PersonalProfile = {
     ...prev,
-    age: applyField(profileDraft.age, prev.age, KEY_AGE, status),
-    retirementAge: applyField(
-      profileDraft.retirementAge,
-      prev.retirementAge,
-      KEY_RETIREMENT_AGE,
-      status,
+    // #494: ages are whole years (the §77 SGB VI Zugangsfaktor counts whole
+    // months), floored exactly like `scenarioSchema.validateProfile` on load,
+    // so the stored profile matches what the engine and a reload see.
+    age: Math.floor(applyField(profileDraft.age, prev.age, KEY_AGE, status)),
+    retirementAge: Math.floor(
+      applyField(profileDraft.retirementAge, prev.retirementAge, KEY_RETIREMENT_AGE, status),
     ),
     grossSalaryYear: applyField(
       profileDraft.grossSalaryYear,
@@ -1107,6 +1117,15 @@ function applyPensionDraft(
         status[KEY_EP] = 'unknown'
         status[KEY_MANUAL_GROSS] = 'unknown'
         return { statutoryPension: next, inputStatus: status }
+      }
+      // An amount carried through unchanged (e.g. only the profile step was
+      // edited) keeps its basis and statement age. A new amount from this
+      // step is a Renteninformation / projected figure, i.e. the
+      // Regelaltersrente: drop a basis or claiming age from an earlier
+      // claim-specific entry.
+      if (gross !== prev.manualMonthlyGross) {
+        next.manualMonthlyGrossBasis = 'regelaltersrente'
+        delete next.manualMonthlyGrossClaimAge
       }
       next.manualMonthlyGross = gross
       next.pensionEntryMethod = { kind: draft.method, monthlyGrossEUR: gross }

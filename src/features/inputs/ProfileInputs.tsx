@@ -32,7 +32,7 @@ export function ProfileInputs({ profile, onProfileChange, pkv257SubsidyMonthly, 
           onCommit={(value) =>
             onProfileChange((current) => ({
               ...current,
-              age: clampNumber(Number(value), 18, current.retirementAge - 1),
+              age: clampNumber(Math.floor(Number(value)), 18, current.retirementAge - 1),
             }))
           }
         />
@@ -46,7 +46,7 @@ export function ProfileInputs({ profile, onProfileChange, pkv257SubsidyMonthly, 
           onCommit={(value) =>
             onProfileChange((current) => ({
               ...current,
-              retirementAge: clampNumber(Number(value), Math.max(55, current.age + 1), 75),
+              retirementAge: clampNumber(Math.floor(Number(value)), Math.max(55, current.age + 1), 75),
             }))
           }
         />

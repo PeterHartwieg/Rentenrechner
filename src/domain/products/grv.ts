@@ -91,6 +91,65 @@ export interface StatutoryPensionAssumptions {
    * projection. Optional and additive; absent means "not recorded".
    */
   pensionEntryMethod?: PensionEntryMethod
+  /**
+   * What `manualMonthlyGross` (GRV) stands for. 'regelaltersrente' (default):
+   * the Regelaltersrente from the Renteninformation — the engine applies the
+   * §77 SGB VI Zugangsfaktor for the selected Rentenbeginn. 'rentenbeginn':
+   * an amount already adjusted for that Rentenbeginn (Rentenauskunft or
+   * Rentenbescheid) — no second adjustment. The earliest claiming age applies
+   * to both. Absent: Regelaltersrente. Legacy saves whose Rentenbeginn was
+   * already reached are migrated on load to 'rentenbeginn' with that claiming
+   * age (`scenarioSchema.resolveLegacyManualStatement`), so the inference
+   * never flips when the age is edited or perturbed later.
+   */
+  manualMonthlyGrossBasis?: ManualMonthlyGrossBasis
+  /**
+   * Basis 'rentenbeginn' only: the claiming age (whole years) the statement
+   * covers. When the selected Rentenbeginn differs, the engine converts the
+   * amount via the §77 factors of both ages (the factor scales the whole EP
+   * stock) when the statement's factor is unambiguous; otherwise the estimate
+   * is unavailable. Absent → the statement covers the selected Rentenbeginn.
+   */
+  manualMonthlyGrossClaimAge?: number
+}
+
+export type ManualMonthlyGrossBasis = 'regelaltersrente' | 'rentenbeginn'
+
+/**
+ * GRV claiming-age facts for the selected Rentenbeginn (§§ 35, 36, 77, 235,
+ * 236, 236b SGB VI). Computed by `engine/grvZugangsfaktor.ts`.
+ */
+export interface GrvClaimInfo {
+  /** Birth year assumed from `rulesYear − age`. */
+  birthYear: number
+  /** Regelaltersgrenze in months of age. */
+  regelaltersgrenzeMonths: number
+  /** Earliest age (years) at which an Altersrente can be claimed (langjährig Versicherte). */
+  earliestClaimAgeYears: number
+  /** Unreduced age for besonders langjährig Versicherte (45 Jahre), in months — informational only. */
+  besondersLangjaehrigAgeMonths: number
+  /** False when the selected Rentenbeginn is before the earliest legal claiming age. */
+  claimable: boolean
+  /** Months before the Regelaltersgrenze (Abschlag months); 0 when not early. */
+  monthsEarly: number
+  /** Months after the Regelaltersgrenze (Zuschlag months); 0 when not late. */
+  monthsLate: number
+  /**
+   * §77 Abs. 2 Zugangsfaktor. 0 when not claimable — the calculator then
+   * includes no GRV pension at all for the selected Rentenbeginn.
+   */
+  zugangsfaktor: number
+  /**
+   * True when the manual amount already contains the Zugangsfaktor for the
+   * selected Rentenbeginn, so it was not applied again.
+   */
+  zugangsfaktorInManualAmount?: boolean
+  /**
+   * True when a Rentenbeginn-specific statement covers another claiming age
+   * whose included factor is ambiguous (possible 45-year route): no GRV is
+   * included until the user enters an amount for the selected Rentenbeginn.
+   */
+  manualStatementNeedsUpdate?: boolean
 }
 
 export interface StatutoryPensionResult {
@@ -106,6 +165,9 @@ export interface StatutoryPensionResult {
   kvPvMonthly: number
   /** Total projected Entgeltpunkte at retirement (earned + remaining years at current salary). */
   projectedEntgeltpunkte: number
-  /** Monthly GRV reduction applied due to bAV salary conversion (0 when includeGrvReduction = false). */
+  /** Monthly GRV reduction applied due to bAV salary conversion (0 when includeGrvReduction = false).
+   *  Already scaled by the Zugangsfaktor. */
   grvReductionApplied: number
+  /** GRV claiming facts + §77 Zugangsfaktor; present only for pensionBaselineType 'grv'. */
+  grvClaim?: GrvClaimInfo
 }

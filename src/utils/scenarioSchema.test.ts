@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
-import { buildStateJson, buildWorkspaceJson, migrateV1ToV2, parseStateFromJson } from '../storage'
+import { buildStateJson, buildWorkspaceJson, migrateV1ToV2, parseStateFromJson, parseWorkspaceJson } from '../storage'
+import type { StatutoryPensionAssumptions } from '../domain'
+import { runCombineSimulation } from '../app/useCombineSimulation'
+import { selectPlanSummary } from '../app/planSummary'
+import { selectResultReadiness } from '../app/resultReadiness'
+import { de2026Rules } from '../rules/de2026'
 import {
+  MAX_MANUAL_MONTHLY_GROSS,
   validateAssumptions,
   validateProfile,
   validateReturnScenarios,
@@ -1054,4 +1060,298 @@ describe('validateTransferEvent — both source and target must exist', () => {
       expect(validated![slot][0].transferEvents).toEqual([])
     },
   )
+})
+
+describe('#494 GRV claim inputs', () => {
+  it('normalizes decimal ages to whole years (Sol-r1-4)', () => {
+    const p = validateProfile({ ...defaultProfile, age: 63.5, retirementAge: 65.4 })
+    expect(p?.age).toBe(63)
+    expect(p?.retirementAge).toBe(65)
+    // Whole-year profiles pass through unchanged.
+    const same = { ...defaultProfile }
+    expect(validateProfile(same)).toBe(same)
+  })
+
+  it('compare-state reload keeps a valid payout horizon (Sol-r2-1)', () => {
+    // Valid before normalization: 66.8 < retirementEndAge 67.
+    const state = validateState(
+      { ...defaultProfile, age: 66.2, retirementAge: 66.8 },
+      { ...defaultAssumptions, retirementEndAge: 67 },
+    )
+    expect(state).not.toBeNull()
+    expect(state?.profile.age).toBe(66)
+    expect(state?.profile.retirementAge).toBe(66)
+  })
+
+  it('workspace reload keeps a valid payout horizon in baseline and what-ifs (Sol-r2-1)', () => {
+    const ws = migrateV1ToV2(
+      { ...defaultProfile, age: 40.4, retirementAge: 66.8 } as unknown as Record<string, unknown>,
+      { ...defaultAssumptions, retirementEndAge: 67 } as unknown as Record<string, unknown>,
+    )
+    const whatIf = {
+      ...ws.baseline,
+      id: 'wi-1',
+      origin: 'manual' as const,
+      derivedFromBaselineId: ws.baseline.id,
+      derivedFromBaselineSnapshot: ws.baseline,
+    }
+    const validated = validateWorkspace({ ...ws, whatIfs: [whatIf] })
+    expect(validated).not.toBeNull()
+    expect(validated?.baseline.profile.age).toBe(40)
+    expect(validated?.baseline.profile.retirementAge).toBe(66)
+    expect(validated?.whatIfs[0].profile.retirementAge).toBe(66)
+    expect(validated?.whatIfs[0].derivedFromBaselineSnapshot.profile.retirementAge).toBe(66)
+  })
+
+  it('accepts the manual-amount basis enum and rejects other values (Sol-r1-1)', () => {
+    const withBasis = (basis: unknown) => ({
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600, manualMonthlyGrossBasis: basis },
+    })
+    expect(validateAssumptions(withBasis('rentenbeginn'))).not.toBeNull()
+    expect(validateAssumptions(withBasis('regelaltersrente'))).not.toBeNull()
+    expect(validateAssumptions(withBasis('bescheid'))).toBeNull()
+  })
+})
+
+describe('#494 manual GRV statements through the production loaders (Sol-r3-4, Sol-r4-1)', () => {
+  const legacyProfile = { ...defaultProfile, age: 63, retirementAge: 63 }
+  const legacyAssumptions = {
+    ...defaultAssumptions,
+    statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600 },
+  }
+  const explicitAssumptions = {
+    ...defaultAssumptions,
+    statutoryPension: {
+      ...defaultAssumptions.statutoryPension,
+      manualMonthlyGross: 1600,
+      manualMonthlyGrossBasis: 'rentenbeginn' as const,
+      manualMonthlyGrossClaimAge: 63,
+    },
+  }
+  const expectStatement = (sp: StatutoryPensionAssumptions | undefined) => {
+    expect(sp?.manualMonthlyGross).toBe(1600)
+    expect(sp?.manualMonthlyGrossBasis).toBe('rentenbeginn')
+    expect(sp?.manualMonthlyGrossClaimAge).toBe(63)
+  }
+
+  it('compare loader keeps the amount and resolves the legacy basis', () => {
+    expectStatement(parseStateFromJson(buildStateJson(legacyProfile, legacyAssumptions))?.assumptions.statutoryPension)
+    expectStatement(parseStateFromJson(buildStateJson(legacyProfile, explicitAssumptions))?.assumptions.statutoryPension)
+  })
+
+  it('V1→V2 migration keeps the amount and resolves the legacy basis', () => {
+    for (const a of [legacyAssumptions, explicitAssumptions]) {
+      const ws = migrateV1ToV2(
+        legacyProfile as unknown as Record<string, unknown>,
+        a as unknown as Record<string, unknown>,
+      )
+      expectStatement(validateWorkspace(ws)?.baseline.assumptions.statutoryPension)
+    }
+  })
+
+  it('workspace loader keeps the amount, basis and claim age', () => {
+    for (const a of [legacyAssumptions, explicitAssumptions]) {
+      const ws = migrateV1ToV2(
+        legacyProfile as unknown as Record<string, unknown>,
+        a as unknown as Record<string, unknown>,
+      )
+      expectStatement(parseWorkspaceJson(buildWorkspaceJson(ws))?.baseline.assumptions.statutoryPension)
+    }
+  })
+
+  it('leaves future-Rentenbeginn manual amounts as Regelaltersrente', () => {
+    const state = parseStateFromJson(buildStateJson({ ...defaultProfile, age: 40, retirementAge: 67 }, legacyAssumptions))
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBe(1600)
+    expect(state?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBeUndefined()
+  })
+})
+
+describe('#494 out-of-range manual GRV amount (Sol-r5-1)', () => {
+  it('drops only the pension amount and keeps saved contracts on workspace reload', () => {
+    const ws = migrateV1ToV2(
+      defaultProfile as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    const etf = ws.baseline.assumptions.etf[0]
+    expect(etf).toBeDefined()
+    ws.baseline.assumptions.etf = [{ ...etf, label: 'Mein Depot' }]
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      manualMonthlyGross: 160_000,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 63,
+    }
+    const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))
+    expect(reloaded).not.toBeNull()
+    expect(reloaded?.baseline.assumptions.etf.map((e) => e.label)).toEqual(['Mein Depot'])
+    const sp = reloaded?.baseline.assumptions.statutoryPension
+    expect(sp?.manualMonthlyGross).toBeNull()
+    expect(sp?.manualMonthlyGrossBasis).toBeUndefined()
+    expect(sp?.manualMonthlyGrossClaimAge).toBeUndefined()
+  })
+
+  it('compare loader keeps the plan and drops the out-of-range amount', () => {
+    const state = parseStateFromJson(buildStateJson(defaultProfile, {
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 160_000 },
+    }))
+    expect(state).not.toBeNull()
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+  })
+
+  it('keeps an in-range amount at the bound', () => {
+    const state = parseStateFromJson(buildStateJson(defaultProfile, {
+      ...defaultAssumptions,
+      statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: MAX_MANUAL_MONTHLY_GROSS },
+    }))
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBe(MAX_MANUAL_MONTHLY_GROSS)
+  })
+})
+
+describe('#494 recovering an untrusted manual GRV amount (Sol-r6-1, Sol-r6-2)', () => {
+  function workspaceWith(sp: Partial<StatutoryPensionAssumptions>, inputStatus: Record<string, string>) {
+    const ws = migrateV1ToV2(
+      { ...defaultProfile, age: 40, retirementAge: 67 } as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    ws.baseline.assumptions.statutoryPension = { ...ws.baseline.assumptions.statutoryPension, ...sp }
+    ws.baseline.assumptions.inputStatus = {
+      ...ws.baseline.assumptions.inputStatus,
+      ...inputStatus,
+    } as Workspace['baseline']['assumptions']['inputStatus']
+    return ws
+  }
+
+  it('an invalid stored claim age discards the claim-specific statement, not just the age (Sol-r6-1)', () => {
+    const ws = workspaceWith(
+      {
+        manualMonthlyGross: 1600,
+        manualMonthlyGrossBasis: 'rentenbeginn',
+        manualMonthlyGrossClaimAge: '65' as unknown as number,
+      },
+      {},
+    )
+    const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))
+    expect(reloaded).not.toBeNull()
+    const sp = reloaded!.baseline.assumptions.statutoryPension
+    expect(sp.manualMonthlyGross).toBeNull()
+    expect(sp.manualMonthlyGrossBasis).toBeUndefined()
+    expect(sp.manualMonthlyGrossClaimAge).toBeUndefined()
+    // The engine no longer counts the €1,600 as covering 67.
+    const bundle = runCombineSimulation(reloaded!, de2026Rules)
+    expect(bundle.statutoryPension.grossMonthlyPension).not.toBe(1600)
+  })
+
+  it('an invalid claim age on a Regelaltersrente amount only drops the age', () => {
+    const ws = workspaceWith(
+      { manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'regelaltersrente', manualMonthlyGrossClaimAge: -3 },
+      {},
+    )
+    const sp = parseWorkspaceJson(buildWorkspaceJson(ws))!.baseline.assumptions.statutoryPension
+    expect(sp.manualMonthlyGross).toBe(1600)
+    expect(sp.manualMonthlyGrossBasis).toBe('regelaltersrente')
+    expect(sp.manualMonthlyGrossClaimAge).toBeUndefined()
+  })
+
+  it('the Entgeltpunkte fallback is labelled an estimate, not "lt. Renteninformation" (Sol-r6-2)', () => {
+    const ws = workspaceWith(
+      { manualMonthlyGross: 160_000, pensionEntryMethod: { kind: 'document', monthlyGrossEUR: 160_000 } },
+      { 'statutoryPension.manualMonthlyGross': 'document' },
+    )
+    const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))!
+    const a = reloaded.baseline.assumptions
+    expect(a.statutoryPension.manualMonthlyGross).toBeNull()
+    expect(a.statutoryPension.pensionEntryMethod).toBeUndefined()
+    expect(a.inputStatus?.['statutoryPension.manualMonthlyGross']).toBeUndefined()
+    expect(a.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('assumed')
+    const summary = selectPlanSummary(reloaded, runCombineSimulation(reloaded, de2026Rules), 'basis')
+    const statutory = summary.rows.find((r) => r.key === 'statutory')
+    expect(statutory?.provenanceLabel).not.toBe('lt. Renteninformation')
+    expect(statutory?.status).toBe('assumed')
+  })
+
+  it('compare loader recovers the same way', () => {
+    const state = parseStateFromJson(buildStateJson(defaultProfile, {
+      ...defaultAssumptions,
+      statutoryPension: {
+        ...defaultAssumptions.statutoryPension,
+        manualMonthlyGross: 160_000,
+        pensionEntryMethod: { kind: 'projected-gross', monthlyGrossEUR: 160_000 },
+      },
+      inputStatus: { 'statutoryPension.manualMonthlyGross': 'entered' },
+    }))
+    expect(state).not.toBeNull()
+    expect(state?.assumptions.statutoryPension.pensionEntryMethod).toBeUndefined()
+    expect(state?.assumptions.inputStatus?.['statutoryPension.manualMonthlyGross']).toBeUndefined()
+    expect(state?.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('assumed')
+  })
+})
+
+describe('#494 claim-age and Entgeltpunkte status on recovery (Sol-r7-1, Sol-r7-2)', () => {
+  const profile67 = { ...defaultProfile, age: 40, retirementAge: 67 }
+  const statementWithClaimAge = (claimAge: unknown) => ({
+    ...defaultAssumptions,
+    statutoryPension: {
+      ...defaultAssumptions.statutoryPension,
+      manualMonthlyGross: 1600,
+      manualMonthlyGrossBasis: 'rentenbeginn' as const,
+      manualMonthlyGrossClaimAge: claimAge as number,
+    },
+  })
+
+  it('a stored null claim age discards the statement in the compare loader (Sol-r7-1)', () => {
+    const state = parseStateFromJson(buildStateJson(profile67, statementWithClaimAge(null)))
+    expect(state).not.toBeNull()
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+    expect(state?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBeUndefined()
+  })
+
+  it('a stored null claim age discards the statement in the workspace loader and does not count €1,600 at 67 (Sol-r7-1)', () => {
+    for (const claimAge of [null, undefined]) {
+      const ws = migrateV1ToV2(
+        profile67 as unknown as Record<string, unknown>,
+        statementWithClaimAge(claimAge) as unknown as Record<string, unknown>,
+      )
+      ws.baseline.assumptions.statutoryPension = {
+        ...ws.baseline.assumptions.statutoryPension,
+        manualMonthlyGross: 1600,
+        manualMonthlyGrossBasis: 'rentenbeginn',
+        manualMonthlyGrossClaimAge: claimAge as unknown as number,
+      }
+      const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))
+      expect(reloaded).not.toBeNull()
+      expect(reloaded!.baseline.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+      const bundle = runCombineSimulation(reloaded!, de2026Rules)
+      expect(bundle.statutoryPension.grossMonthlyPension).not.toBe(1600)
+    }
+    // A valid stored claim age is kept.
+    const okWs = migrateV1ToV2(
+      profile67 as unknown as Record<string, unknown>,
+      statementWithClaimAge(65) as unknown as Record<string, unknown>,
+    )
+    const ok = parseWorkspaceJson(buildWorkspaceJson(okWs))!.baseline.assumptions.statutoryPension
+    expect(ok.manualMonthlyGross).toBe(1600)
+    expect(ok.manualMonthlyGrossClaimAge).toBe(65)
+  })
+
+  it('keeps an explicit unknown Entgeltpunkte answer, so the household total stays blocked (Sol-r7-2)', () => {
+    const ws = migrateV1ToV2(
+      profile67 as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      manualMonthlyGross: 160_000,
+    }
+    ws.baseline.assumptions.inputStatus = {
+      ...ws.baseline.assumptions.inputStatus,
+      'statutoryPension.currentEntgeltpunkte': 'unknown',
+    }
+    const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))!
+    expect(reloaded.baseline.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+    expect(reloaded.baseline.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+    const readiness = selectResultReadiness(reloaded, runCombineSimulation(reloaded, de2026Rules))
+    expect(readiness.canShowHouseholdTotal).toBe(false)
+  })
 })

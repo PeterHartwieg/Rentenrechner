@@ -15,7 +15,9 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
     <OnboardingNumberField key={key} label={label} field={profile[key]} error={errors[key]} showErrors={showErrors}
       hideAssumed={mode === 'onboarding'} placeholder={key === 'age' ? 'z. B. 35' : key === 'grossSalaryYear' ? 'z. B. 60000' : undefined}
       step={key === 'pkvMonthlyPremium' || key === 'pPVMonthlyPremium' ? 0.01 : 1}
-      onValue={(value) => setProfileValue(key, value)} onUnknown={() => setFieldUnknown('profile', key)} />
+      onValue={(value) =>
+        // #494: ages are whole years, floored like on load (scenarioSchema.validateProfile).
+        setProfileValue(key, key === 'age' || key === 'retirementAge' ? Math.floor(value) : value)} onUnknown={() => setFieldUnknown('profile', key)} />
   )
   return (
     <div className="onboarding-step" data-testid="onboarding-profile-step">

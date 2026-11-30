@@ -38,6 +38,7 @@ export type ReadinessStatus = 'available' | 'estimated' | 'incomplete' | 'error'
 export type ReadinessCode =
   | 'riester-household-incomplete'
   | 'statutory-pension-unknown'
+  | 'statutory-pension-statement-age'
   | 'pension-entry-skipped'
   | 'instance-capital-unknown'
   | 'instance-tax-basis-unknown'
@@ -269,6 +270,18 @@ export function selectResultReadiness(
         })
       }
     }
+  }
+
+  // #494: a Rentenauskunft / Rentenbescheid entered for another claiming age
+  // whose included Zugangsfaktor is ambiguous (possible 45-year route) cannot
+  // be converted. The engine counts no GRV then — never show that as a total.
+  if (simulation?.statutoryPension.grvClaim?.manualStatementNeedsUpdate) {
+    reasons.push({
+      code: 'statutory-pension-statement-age',
+      severity: 'blocking',
+      label: 'Dein Rentenbetrag gilt für einen anderen Rentenbeginn. Bitte trage den Betrag für den gewählten Rentenbeginn ein.',
+      target: { route: ROUTES.eingabenProdukte },
+    })
   }
 
   // 4. Per-contract blockers + assumptions.

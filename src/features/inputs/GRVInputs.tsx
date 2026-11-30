@@ -1,6 +1,8 @@
 import '../../ui/forms.css'
 import type React from 'react'
 import type {
+  GrvClaimInfo,
+  ManualMonthlyGrossBasis,
   PensionBaselineType,
   ScenarioAssumptions,
   StatutoryPensionAssumptions,
@@ -9,6 +11,9 @@ import { NumberField } from '../../ui/NumberField';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
+import { grvClaimHint } from './grvClaimHint';
+import { MAX_MANUAL_MONTHLY_GROSS } from '../../utils/scenarioSchema';
+import { legalConstants } from '../../rules/legalConstants';
 
 type Props = {
   assumptions: ScenarioAssumptions;
@@ -21,7 +26,15 @@ type Props = {
     kvPvMonthly: number;
     pkvRetirementMonthlyCost: number;
     grvReductionApplied: number;
+    /** §77 SGB VI claim facts for the selected Rentenbeginn (GRV only). */
+    grvClaim?: GrvClaimInfo;
   };
+  /**
+   * Selected Rentenbeginn (profile.retirementAge). Required: a Rentenbeginn-
+   * specific statement must record the claiming age it covers, or the loader
+   * discards it (scenarioSchema.sanitizeManualPension).
+   */
+  retirementAge: number;
 };
 
 const BASELINE_LABELS: Record<PensionBaselineType, string> = {
@@ -48,7 +61,7 @@ function patchSp(
   }
 }
 
-export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult }: Props) {
+export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge }: Props) {
   const sp = assumptions.statutoryPension
   const baselineType: PensionBaselineType = sp.pensionBaselineType ?? 'grv'
   const isManual = sp.manualMonthlyGross !== null
@@ -86,6 +99,9 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
         : 'PKV',
   )
   const erweitertSummary = erweitertParts.join(' · ')
+  const claim = baselineType === 'grv' ? statutoryPensionResult.grvClaim : undefined
+  const claimHint =
+    claim ? grvClaimHint(claim, retirementAge) : undefined
 
   return (
     <>
@@ -148,6 +164,7 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
           )}
 
           {(isManual || baselineType === 'beamtenpension') && (
+            <>
             <NumberField
               label={
                 baselineType === 'beamtenpension'
@@ -157,14 +174,69 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               feedbackTargetId="inputs.grv.manualMonthlyGross"
               value={sp.manualMonthlyGross ?? 0}
               min={0}
+              max={MAX_MANUAL_MONTHLY_GROSS}
               step={10}
               suffix="EUR mtl."
               onChange={(value) =>
                 onAssumptionsChange((current) =>
-                  patchSp(current, { manualMonthlyGross: Math.max(0, Number(value)) }),
+                  patchSp(current, {
+                    // Same bound as the loader (scenarioSchema), so a saved value always reloads.
+                    manualMonthlyGross: Math.min(MAX_MANUAL_MONTHLY_GROSS, Math.max(0, Number(value))),
+                    // A claim-specific amount is entered for the Rentenbeginn selected now.
+                    ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn'
+                      ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
+                      : {}),
+                  }),
                 )
               }
             />
+            {baselineType === 'grv' && (
+              <>
+                <label className="field">
+                  <span>Betrag bezieht sich auf</span>
+                  <select
+                    value={sp.manualMonthlyGrossBasis === 'rentenbeginn' ? 'rentenbeginn' : 'regelaltersrente'}
+                    onChange={(event) =>
+                      onAssumptionsChange((current) => {
+                        const basis = event.target.value as ManualMonthlyGrossBasis
+                        const next = patchSp(current, {
+                          manualMonthlyGrossBasis: basis,
+                          ...(basis === 'rentenbeginn'
+                            ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
+                            : {}),
+                        })
+                        if (basis === 'regelaltersrente') {
+                          delete next.statutoryPension.manualMonthlyGrossClaimAge
+                        }
+                        return next
+                      })
+                    }
+                  >
+                    <option value="regelaltersrente">Regelaltersrente (Renteninformation)</option>
+                    <option value="rentenbeginn">Gewählten Rentenbeginn (Rentenauskunft / Rentenbescheid)</option>
+                  </select>
+                </label>
+                {statutoryPensionResult.grvClaim?.manualStatementNeedsUpdate && (
+                  <p className="field-warning" data-testid="grv-statement-needs-update">
+                    Der Betrag gilt für einen Rentenbeginn mit {sp.manualMonthlyGrossClaimAge}. Ob er
+                    einen Abschlag enthält, ist nicht eindeutig (abschlagsfrei nach {legalConstants.grvAltersrente.wartezeitBesondersLangjaehrigYears} Jahren Wartezeit
+                    möglich). Bitte den Betrag für den gewählten Rentenbeginn eintragen — bis dahin ist
+                    die gesetzliche Rente nicht eingerechnet.
+                  </p>
+                )}
+                <p className="field-hint">
+                  {sp.manualMonthlyGrossBasis !== 'rentenbeginn'
+                    ? 'Abschlag oder Zuschlag für den gewählten Rentenbeginn wird hier berechnet.'
+                    : statutoryPensionResult.grvClaim?.manualStatementNeedsUpdate
+                      ? 'Betrag für den gewählten Rentenbeginn eintragen.'
+                      : sp.manualMonthlyGrossClaimAge !== undefined &&
+                        sp.manualMonthlyGrossClaimAge !== Math.floor(retirementAge)
+                      ? `Der Betrag gilt für einen Rentenbeginn mit ${sp.manualMonthlyGrossClaimAge}. Für ${Math.floor(retirementAge)} wird er mit dem Zugangsfaktor beider Alter umgerechnet (§77 SGB VI).`
+                      : 'Der Betrag enthält Abschlag oder Zuschlag bereits und wird nicht noch einmal angepasst.'}
+                </p>
+              </>
+            )}
+            </>
           )}
 
           {isEp && baselineType !== 'beamtenpension' && (
@@ -192,6 +264,12 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                 {' '}· Bruttorente: ~{formatCurrency(statutoryPensionResult.grossMonthlyPension, 0)}/Monat
               </p>
             </>
+          )}
+
+          {claimHint && (
+            <p className={claimHint.warning ? 'field-warning' : 'field-hint'} data-testid="grv-claim-hint">
+              {claimHint.text}
+            </p>
           )}
 
           <p className="field-hint">

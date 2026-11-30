@@ -8,6 +8,9 @@
  *   Tax: §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil cohort table.
  *   KV/PV: §249a SGB V half-rate for KVdR members.
  *   bAV GRV reduction applied when includeGrvReduction = true.
+ *   §77 SGB VI Zugangsfaktor applied for the selected Rentenbeginn (Abschlag
+ *   0.3 %/month before, Zuschlag 0.5 %/month after the Regelaltersgrenze; no
+ *   GRV before the earliest legal claiming age) — see `grvZugangsfaktor.ts`.
  *
  * 'versorgungswerk':
  *   Berufsständisches Versorgungswerk (lawyers, doctors, engineers, etc.).
@@ -47,6 +50,7 @@ import type {
 import { legalConstants } from '../rules/legalConstants'
 import { careEmployeeRateForChildren } from './salary'
 import { calculateRetirementKvPv, calculateRetirementTax } from './retirementTax'
+import { grvClaimInfoForProfile } from './grvZugangsfaktor'
 
 /**
  * Projects the employee-side GRV contribution per year from the user's current
@@ -121,6 +125,8 @@ export function projectStatutoryPension(
   const {
     pensionBaselineType = 'grv',
     manualMonthlyGross,
+    manualMonthlyGrossBasis,
+    manualMonthlyGrossClaimAge,
     currentEntgeltpunkte,
     includeGrvReduction,
     annualSalaryGrowthRate = 0,
@@ -188,10 +194,59 @@ export function projectStatutoryPension(
     }
   }
 
+  // §77 SGB VI Zugangsfaktor (GRV only; Versorgungswerk and Beamtenversorgung
+  // follow their own statutes). EP-based figures and manual figures with basis
+  // 'regelaltersrente' (or no basis) are the unreduced Regelaltersrente (the
+  // Renteninformation projects the pension at the Regelaltersgrenze), so the
+  // factor is applied exactly once here.
+  //
+  // A manual amount with basis 'rentenbeginn' (Rentenauskunft or
+  // Rentenbescheid) already contains the factor for the claiming age it
+  // covers and is never adjusted twice. At another Rentenbeginn it is
+  // converted with both factors (§77 scales the whole EP stock) — but only
+  // when the factor inside the statement is unambiguous: before the
+  // besonders-langjährig age only the 35-year route exists, and from the
+  // Regelaltersgrenze on the factor is the same for every route. Between the
+  // two the statement may be an unreduced 45-year pension (§38 / §236b), so
+  // it cannot be converted: the estimate is unavailable until the user enters
+  // an amount for the new Rentenbeginn.
+  //
+  // The earliest legal claiming age is enforced for every basis: before it
+  // there is no GRV at all.
+  let grvClaim: StatutoryPensionResult['grvClaim']
+  if (pensionBaselineType === 'grv') {
+    const claim = grvClaimInfoForProfile(profile)
+    let factor = claim.zugangsfaktor
+    let extra: Partial<NonNullable<StatutoryPensionResult['grvClaim']>> = {}
+    if (manualMonthlyGross !== null && manualMonthlyGrossBasis === 'rentenbeginn') {
+      const selectedAge = Math.floor(profile.retirementAge)
+      const statementAge = Math.floor(manualMonthlyGrossClaimAge ?? selectedAge)
+      const statement = grvClaimInfoForProfile({ age: profile.age, retirementAge: statementAge })
+      const statementMonths = statementAge * 12
+      const statementFactorKnown =
+        statement.claimable &&
+        (statementMonths < statement.besondersLangjaehrigAgeMonths ||
+          statementMonths >= statement.regelaltersgrenzeMonths)
+      if (statementAge === selectedAge) {
+        factor = 1
+        extra = { zugangsfaktorInManualAmount: true }
+      } else if (statementFactorKnown) {
+        factor = claim.zugangsfaktor / statement.zugangsfaktor
+      } else {
+        factor = 0
+        extra = { manualStatementNeedsUpdate: true }
+      }
+    }
+    grvClaim = { ...claim, ...extra }
+    grossMonthlyPension *= claim.claimable ? factor : 0
+  }
+
   // GRV reduction from bAV applies only to GRV, not VW or Beamtenpension.
+  // `grvReductionMonthly` (BavFundingResult.estimatedMonthlyGrvReduction) is
+  // already scaled by the same Zugangsfaktor in `calculateBavFunding`.
   const grvReductionApplied =
     pensionBaselineType === 'grv' && includeGrvReduction
-      ? Math.max(0, grvReductionMonthly)
+      ? Math.min(Math.max(0, grvReductionMonthly), grossMonthlyPension)
       : 0
   grossMonthlyPension = Math.max(0, grossMonthlyPension - grvReductionApplied)
 
@@ -308,5 +363,6 @@ export function projectStatutoryPension(
     kvPvMonthly,
     projectedEntgeltpunkte,
     grvReductionApplied,
+    ...(grvClaim ? { grvClaim } : {}),
   }
 }

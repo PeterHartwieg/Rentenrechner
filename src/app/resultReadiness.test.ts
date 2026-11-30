@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { de2026Rules } from '../rules/de2026'
-import { migrateV1ToV2 } from '../storage'
+import { defaultWorkspace, migrateV1ToV2 } from '../storage'
 import type { EtfInstance } from '../domain/instances'
 import type { Workspace } from '../domain/workspace'
 import { runCombineSimulation, type CombineSimulationBundle } from './useCombineSimulation'
@@ -328,5 +328,27 @@ describe('selectResultReadiness — transfer shortfall (audit C1)', () => {
     ]
     const readiness = selectResultReadiness(ws, bundleFor(ws))
     expect(readiness.reasons.some((r) => r.code === 'transfer-shortfall')).toBe(false)
+  })
+})
+
+describe('#494 age-specific GRV statement (Sol-r4-2)', () => {
+  it('blocks the household total when the statement cannot be converted to the selected Rentenbeginn', () => {
+    const ws: Workspace = JSON.parse(JSON.stringify(defaultWorkspace))
+    ws.baseline.profile = { ...ws.baseline.profile, age: 40, retirementAge: 67 }
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      pensionBaselineType: 'grv',
+      manualMonthlyGross: 1600,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 65,
+    }
+    const readiness = selectResultReadiness(ws, runCombineSimulation(ws, de2026Rules))
+    expect(readiness.canShowHouseholdTotal).toBe(false)
+    expect(readiness.blocking.map((r) => r.code)).toContain('statutory-pension-statement-age')
+
+    // At the statement's own claiming age the total is shown.
+    ws.baseline.profile = { ...ws.baseline.profile, retirementAge: 65 }
+    const ok = selectResultReadiness(ws, runCombineSimulation(ws, de2026Rules))
+    expect(ok.blocking.map((r) => r.code)).not.toContain('statutory-pension-statement-age')
   })
 })

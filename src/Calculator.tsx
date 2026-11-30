@@ -350,11 +350,22 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // computes + caches on first print, and subsequent workspace edits do not
   // trigger a recompute. PrintReport's `sensitivityRows && length > 0`
   // guard handles the empty / undefined branch gracefully.
+  const readiness = useMemo(
+    () =>
+      selectResultReadiness(
+        planWorkspace,
+        combineSimulation,
+        combineSimulation.error,
+      ),
+    [planWorkspace, combineSimulation],
+  )
   const printSensitivityRows = usePrintSensitivityRows({
     isCombineMode,
     workspace: portfolioState.workspace,
     combinedByScenarioId: combineSimulation.combinedByScenarioId,
     rules: de2026Rules,
+    // A blocked household total has no valid baseline to perturb (#494).
+    canShowHouseholdTotal: readiness.canShowHouseholdTotal,
   })
   const views = useDerivedViews(profile, assumptions, result, {
     showRealValues: ui.showRealValues,
@@ -464,15 +475,6 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // export options is what *arms* the suppression delivered in Phase 1 — until
   // this call site existed, exports behaved exactly as before.
   // ---------------------------------------------------------------------------
-  const readiness = useMemo(
-    () =>
-      selectResultReadiness(
-        planWorkspace,
-        combineSimulation,
-        combineSimulation.error,
-      ),
-    [planWorkspace, combineSimulation],
-  )
   const planSummary = useMemo(
     () =>
       selectPlanSummary(planWorkspace, combineSimulation, combineBasisScenarioId, {
