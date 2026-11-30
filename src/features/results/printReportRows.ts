@@ -1134,7 +1134,9 @@ function formatSensitivityDisplay(result: SensitivityRowResult): {
   const sign: 'pos' | 'neg' | 'neutral' =
     Math.abs(delta) < 1 ? 'neutral' : delta > 0 ? 'pos' : 'neg'
   const deltaText =
-    Math.abs(delta) < 1
+    result.note === 'grv_statement_age_specific'
+      ? '—' // #494: not computable, never a number
+      : Math.abs(delta) < 1
       ? '±0 €/Mon.'
       : `${delta > 0 ? '+' : '−'}${formatCurrency(Math.abs(delta), 0)} / Mon.`
   return {
@@ -1160,6 +1162,8 @@ function formatSensitivityNote(note: SensitivityNote | undefined): string | null
       return 'Renteneintritt auf das Modell-Endalter − 1 begrenzt.'
     case 'contract_returns_fixed':
       return 'Vertragsspezifische Renditen bleiben in allen Szenarien unverändert; nur Verträge ohne eigene Rendite folgen dem Szenariowert.'
+    case 'grv_statement_age_specific':
+      return 'Dein Rentenbetrag gilt nur für den aktuellen Rentenbeginn und lässt sich nicht eindeutig umrechnen — für dieses Alter bräuchte es eine eigene Rentenauskunft.'
     case 'unchanged':
       return null
     default: {
