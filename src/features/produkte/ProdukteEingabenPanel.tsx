@@ -274,6 +274,7 @@ function ComparePanel({
             currentEntgeltpunkte: assumptions.statutoryPension.currentEntgeltpunkte,
             projectedEntgeltpunkte: simulation.statutoryPension.projectedEntgeltpunkte,
             grossMonthlyPension: simulation.statutoryPension.grossMonthlyPension,
+            zugangsfaktor: simulation.statutoryPension.grvClaim?.zugangsfaktor,
             retirementAge: profile.retirementAge,
             age: profile.age,
           })}
@@ -290,6 +291,7 @@ function ComparePanel({
               assumptions={assumptions}
               onAssumptionsChange={onAssumptionsChange}
               statutoryPensionResult={simulation.statutoryPension}
+              retirementAge={profile.retirementAge}
             />
           </div>
         )}
@@ -552,6 +554,7 @@ function CombinePanel({
                 currentEntgeltpunkte: assumptions.statutoryPension.currentEntgeltpunkte,
                 projectedEntgeltpunkte: statutoryPensionResult?.projectedEntgeltpunkte,
                 grossMonthlyPension: statutoryPensionResult?.grossMonthlyPension,
+                zugangsfaktor: statutoryPensionResult?.grvClaim?.zugangsfaktor,
                 retirementAge: baseline.profile.retirementAge,
                 age: baseline.profile.age,
               })}
@@ -631,6 +634,7 @@ function CombinePanel({
                 })
               }}
               statutoryPensionResult={statutoryPensionResult}
+              retirementAge={baseline.profile.retirementAge}
             />
           </div>
         )}

@@ -1,6 +1,7 @@
 import '../../ui/forms.css'
 import type React from 'react'
 import type {
+  GrvClaimInfo,
   PensionBaselineType,
   ScenarioAssumptions,
   StatutoryPensionAssumptions,
@@ -9,6 +10,7 @@ import { NumberField } from '../../ui/NumberField';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
+import { grvClaimHint } from './grvClaimHint';
 
 type Props = {
   assumptions: ScenarioAssumptions;
@@ -21,7 +23,11 @@ type Props = {
     kvPvMonthly: number;
     pkvRetirementMonthlyCost: number;
     grvReductionApplied: number;
+    /** §77 SGB VI claim facts for the selected Rentenbeginn (GRV only). */
+    grvClaim?: GrvClaimInfo;
   };
+  /** Selected Rentenbeginn (profile.retirementAge); needed for the Zugangsfaktor hint. */
+  retirementAge?: number;
 };
 
 const BASELINE_LABELS: Record<PensionBaselineType, string> = {
@@ -48,7 +54,7 @@ function patchSp(
   }
 }
 
-export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult }: Props) {
+export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge }: Props) {
   const sp = assumptions.statutoryPension
   const baselineType: PensionBaselineType = sp.pensionBaselineType ?? 'grv'
   const isManual = sp.manualMonthlyGross !== null
@@ -86,6 +92,9 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
         : 'PKV',
   )
   const erweitertSummary = erweitertParts.join(' · ')
+  const claim = baselineType === 'grv' ? statutoryPensionResult.grvClaim : undefined
+  const claimHint =
+    claim && retirementAge !== undefined ? grvClaimHint(claim, retirementAge) : undefined
 
   return (
     <>
@@ -148,6 +157,7 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
           )}
 
           {(isManual || baselineType === 'beamtenpension') && (
+            <>
             <NumberField
               label={
                 baselineType === 'beamtenpension'
@@ -165,6 +175,13 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                 )
               }
             />
+            {baselineType === 'grv' && (
+              <p className="field-hint">
+                Betrag der Regelaltersrente aus der Renteninformation eintragen. Abschlag oder
+                Zuschlag für den gewählten Rentenbeginn wird hier berechnet.
+              </p>
+            )}
+            </>
           )}
 
           {isEp && baselineType !== 'beamtenpension' && (
@@ -192,6 +209,12 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                 {' '}· Bruttorente: ~{formatCurrency(statutoryPensionResult.grossMonthlyPension, 0)}/Monat
               </p>
             </>
+          )}
+
+          {claimHint && (
+            <p className={claimHint.warning ? 'field-warning' : 'field-hint'} data-testid="grv-claim-hint">
+              {claimHint.text}
+            </p>
           )}
 
           <p className="field-hint">

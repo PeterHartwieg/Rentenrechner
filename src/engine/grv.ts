@@ -8,6 +8,9 @@
  *   Tax: §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil cohort table.
  *   KV/PV: §249a SGB V half-rate for KVdR members.
  *   bAV GRV reduction applied when includeGrvReduction = true.
+ *   §77 SGB VI Zugangsfaktor applied for the selected Rentenbeginn (Abschlag
+ *   0.3 %/month before, Zuschlag 0.5 %/month after the Regelaltersgrenze; no
+ *   GRV before the earliest legal claiming age) — see `grvZugangsfaktor.ts`.
  *
  * 'versorgungswerk':
  *   Berufsständisches Versorgungswerk (lawyers, doctors, engineers, etc.).
@@ -194,8 +197,13 @@ export function projectStatutoryPension(
   // as the unreduced Regelaltersrente (the Renteninformation projects the
   // pension at the Regelaltersgrenze), so the factor is applied exactly once
   // here. Below the earliest legal claiming age the factor is 0 → no GRV.
+  //
+  // Exception: a manual amount entered when the Rentenbeginn has already been
+  // reached (no years left) is the Rentenbescheid figure, which already
+  // contains the Zugangsfaktor — it is taken as is, never adjusted twice.
+  const manualStatementAlreadyAdjusted = manualMonthlyGross !== null && remainingYears === 0
   const grvClaim =
-    pensionBaselineType === 'grv'
+    pensionBaselineType === 'grv' && !manualStatementAlreadyAdjusted
       ? grvClaimInfo({ rulesYear: rules.year, age: profile.age, retirementAge: profile.retirementAge })
       : undefined
   if (grvClaim) grossMonthlyPension *= grvClaim.zugangsfaktor
