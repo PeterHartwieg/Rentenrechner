@@ -873,6 +873,9 @@ describe('offers on the plan (audit F04)', () => {
     expect(intro).not.toBeNull()
     expect(intro!.textContent).toContain('Differenz zum aktuellen Szenario in heutigen Euro')
     expect(intro!.textContent).not.toContain('nominal')
+    // Direction-neutral: at a current rate above 3 % the variant is a gain.
+    expect(intro!.textContent).toContain('wie sich die Kaufkraft deiner Rente ändert')
+    expect(intro!.textContent).not.toContain('verloren')
   })
 
   it('renders the assumption line from the selected scenario and the workspace horizon', () => {

@@ -316,8 +316,8 @@ function SensitivitySection({ rows }: { rows: SensitivityRow[] }) {
       <p className="mein-plan-sens-intro">
         Wie reagiert deine berechnete Netto-Rente, wenn sich eine
         einzelne Annahme verschiebt? Jede Zeile zeigt die Differenz zum
-        aktuellen Szenario in heutigen Euro — gerundet auf volle Euro. So zeigt
-        auch die Inflations-Variante direkt, wie viel Kaufkraft verloren geht.
+        aktuellen Szenario in heutigen Euro — gerundet auf volle Euro. Die
+        Inflations-Variante zeigt so, wie sich die Kaufkraft deiner Rente ändert.
       </p>
 
       {rows.length > 0 ? (
@@ -560,8 +560,8 @@ function LegacyMeinPlanPage({
                 ) : (
                   <>Für eine Zusammenfassung liegt noch keine auswertbare Variante vor.</>
                 )}
-                {' '}Alle Änderungen sind in heutigen Euro gerechnet; so zeigt auch die
-                Inflations-Variante, wie viel Kaufkraft verloren geht. Jede Variante ändert eine Annahme einzeln. Daraus folgt keine
+                {' '}Alle Änderungen sind in heutigen Euro gerechnet; die
+                Inflations-Variante zeigt so die Änderung der Kaufkraft. Jede Variante ändert eine Annahme einzeln. Daraus folgt keine
                 Wahrscheinlichkeit und keine Ober- oder Untergrenze für deine Rente.
               </p>
               <div className="mein-plan-context-links">

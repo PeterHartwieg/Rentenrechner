@@ -12,7 +12,12 @@ import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
 import { grvClaimHint } from './grvClaimHint';
-import { MAX_MANUAL_MONTHLY_GROSS } from '../../utils/scenarioSchema';
+import {
+  MAX_MANUAL_MONTHLY_GROSS,
+  RENTENWERT_GROWTH_INPUT_MAX,
+  RENTENWERT_GROWTH_INPUT_MIN,
+} from '../../utils/scenarioSchema';
+import { clampNumber } from '../../ui/formatting';
 import { legalConstants } from '../../rules/legalConstants';
 
 type Props = {
@@ -320,13 +325,19 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                 }
                 feedbackTargetId="inputs.grv.rentenwertGrowth"
                 value={(sp.rentenwertGrowthRate ?? 0) * 100}
-                min={-5}
-                max={10}
+                min={RENTENWERT_GROWTH_INPUT_MIN * 100}
+                max={RENTENWERT_GROWTH_INPUT_MAX * 100}
                 step={0.5}
                 suffix="% p.a."
                 onChange={(value) =>
                   onAssumptionsChange((current) =>
-                    patchSp(current, { rentenwertGrowthRate: Number(value) / 100 }),
+                    // Clamp typed values to the field's −5…10 % range. The schema
+                    // accepts a wider stored range only so migrated legacy rates
+                    // keep their exact real equivalent (#495).
+                    patchSp(current, {
+                      rentenwertGrowthRate:
+                        clampNumber(Number(value), RENTENWERT_GROWTH_INPUT_MIN * 100, RENTENWERT_GROWTH_INPUT_MAX * 100) / 100,
+                    }),
                   )
                 }
               />
