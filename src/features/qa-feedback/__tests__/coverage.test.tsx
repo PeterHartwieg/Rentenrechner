@@ -850,6 +850,7 @@ describe('Issue 16: GRVInputs — leaf-level QA targets present', () => {
           assumptions={defaultAssumptions}
           onAssumptionsChange={vi.fn()}
           statutoryPensionResult={GRV_RESULT}
+          retirementAge={67}
         />
       </QaFeedbackProvider>,
     )
@@ -867,6 +868,7 @@ describe('Issue 16: GRVInputs — leaf-level QA targets present', () => {
           assumptions={defaultAssumptions}
           onAssumptionsChange={vi.fn()}
           statutoryPensionResult={GRV_RESULT}
+          retirementAge={67}
         />
       </QaFeedbackProvider>,
     )

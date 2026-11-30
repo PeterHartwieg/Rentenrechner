@@ -121,14 +121,18 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
  */
 /**
  * #494: recover from a manual GRV amount the loader cannot trust — out of
- * range, or a Rentenbeginn-specific statement whose stored claiming age is
- * invalid (without it the engine would treat the statement as covering any
- * selected age). The whole manual override is discarded instead of
+ * range, or a Rentenbeginn-specific statement without a valid stored claiming
+ * age (missing, null — mergeDeep drops nulls — or malformed). Every writer
+ * records the age with that basis (GRVInputs, resolveLegacyManualStatement),
+ * and without it the engine would treat the statement as covering any
+ * selected age. The whole manual override is discarded instead of
  * rejecting the saved plan: amount, basis and claim age go, a
  * document / projected-gross entry method goes, and the input status marks
  * the Entgeltpunkte fallback as an estimate, so no surface labels it
- * "lt. Renteninformation". An invalid claim age on a Regelaltersrente amount
- * is irrelevant to the result and is simply dropped.
+ * "lt. Renteninformation" — unless the user explicitly answered the
+ * Entgeltpunkte as unknown, which stays so (it blocks the household total).
+ * An invalid claim age on a Regelaltersrente amount is irrelevant to the
+ * result and is simply dropped.
  */
 function sanitizeManualPension(
   sp: StatutoryPensionAssumptions,
@@ -139,7 +143,8 @@ function sanitizeManualPension(
   const discard =
     sp.manualMonthlyGross !== null &&
     (!inRange(sp.manualMonthlyGross, 0, MAX_MANUAL_MONTHLY_GROSS) ||
-      (claimAgeInvalid && sp.manualMonthlyGrossBasis === 'rentenbeginn'))
+      (sp.manualMonthlyGrossBasis === 'rentenbeginn' &&
+        (sp.manualMonthlyGrossClaimAge === undefined || claimAgeInvalid)))
   if (!discard && !claimAgeInvalid) return { statutoryPension: sp, inputStatus }
   const { manualMonthlyGrossBasis, manualMonthlyGrossClaimAge: _c, ...rest } = sp
   void _c
@@ -157,7 +162,9 @@ function sanitizeManualPension(
   if (kind === 'document' || kind === 'projected-gross') delete next.pensionEntryMethod
   const status: InputStatusMap = { ...(inputStatus ?? {}) }
   delete status['statutoryPension.manualMonthlyGross']
-  status['statutoryPension.currentEntgeltpunkte'] = 'assumed'
+  if (status['statutoryPension.currentEntgeltpunkte'] !== 'unknown') {
+    status['statutoryPension.currentEntgeltpunkte'] = 'assumed'
+  }
   return { statutoryPension: next, inputStatus: status }
 }
 

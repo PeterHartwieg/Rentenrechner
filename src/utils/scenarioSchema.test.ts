@@ -4,6 +4,7 @@ import { buildStateJson, buildWorkspaceJson, migrateV1ToV2, parseStateFromJson, 
 import type { StatutoryPensionAssumptions } from '../domain'
 import { runCombineSimulation } from '../app/useCombineSimulation'
 import { selectPlanSummary } from '../app/planSummary'
+import { selectResultReadiness } from '../app/resultReadiness'
 import { de2026Rules } from '../rules/de2026'
 import {
   MAX_MANUAL_MONTHLY_GROSS,
@@ -1284,5 +1285,73 @@ describe('#494 recovering an untrusted manual GRV amount (Sol-r6-1, Sol-r6-2)', 
     expect(state?.assumptions.statutoryPension.pensionEntryMethod).toBeUndefined()
     expect(state?.assumptions.inputStatus?.['statutoryPension.manualMonthlyGross']).toBeUndefined()
     expect(state?.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('assumed')
+  })
+})
+
+describe('#494 claim-age and Entgeltpunkte status on recovery (Sol-r7-1, Sol-r7-2)', () => {
+  const profile67 = { ...defaultProfile, age: 40, retirementAge: 67 }
+  const statementWithClaimAge = (claimAge: unknown) => ({
+    ...defaultAssumptions,
+    statutoryPension: {
+      ...defaultAssumptions.statutoryPension,
+      manualMonthlyGross: 1600,
+      manualMonthlyGrossBasis: 'rentenbeginn' as const,
+      manualMonthlyGrossClaimAge: claimAge as number,
+    },
+  })
+
+  it('a stored null claim age discards the statement in the compare loader (Sol-r7-1)', () => {
+    const state = parseStateFromJson(buildStateJson(profile67, statementWithClaimAge(null)))
+    expect(state).not.toBeNull()
+    expect(state?.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+    expect(state?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBeUndefined()
+  })
+
+  it('a stored null claim age discards the statement in the workspace loader and does not count €1,600 at 67 (Sol-r7-1)', () => {
+    for (const claimAge of [null, undefined]) {
+      const ws = migrateV1ToV2(
+        profile67 as unknown as Record<string, unknown>,
+        statementWithClaimAge(claimAge) as unknown as Record<string, unknown>,
+      )
+      ws.baseline.assumptions.statutoryPension = {
+        ...ws.baseline.assumptions.statutoryPension,
+        manualMonthlyGross: 1600,
+        manualMonthlyGrossBasis: 'rentenbeginn',
+        manualMonthlyGrossClaimAge: claimAge as unknown as number,
+      }
+      const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))
+      expect(reloaded).not.toBeNull()
+      expect(reloaded!.baseline.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+      const bundle = runCombineSimulation(reloaded!, de2026Rules)
+      expect(bundle.statutoryPension.grossMonthlyPension).not.toBe(1600)
+    }
+    // A valid stored claim age is kept.
+    const okWs = migrateV1ToV2(
+      profile67 as unknown as Record<string, unknown>,
+      statementWithClaimAge(65) as unknown as Record<string, unknown>,
+    )
+    const ok = parseWorkspaceJson(buildWorkspaceJson(okWs))!.baseline.assumptions.statutoryPension
+    expect(ok.manualMonthlyGross).toBe(1600)
+    expect(ok.manualMonthlyGrossClaimAge).toBe(65)
+  })
+
+  it('keeps an explicit unknown Entgeltpunkte answer, so the household total stays blocked (Sol-r7-2)', () => {
+    const ws = migrateV1ToV2(
+      profile67 as unknown as Record<string, unknown>,
+      defaultAssumptions as unknown as Record<string, unknown>,
+    )
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      manualMonthlyGross: 160_000,
+    }
+    ws.baseline.assumptions.inputStatus = {
+      ...ws.baseline.assumptions.inputStatus,
+      'statutoryPension.currentEntgeltpunkte': 'unknown',
+    }
+    const reloaded = parseWorkspaceJson(buildWorkspaceJson(ws))!
+    expect(reloaded.baseline.assumptions.statutoryPension.manualMonthlyGross).toBeNull()
+    expect(reloaded.baseline.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+    const readiness = selectResultReadiness(reloaded, runCombineSimulation(reloaded, de2026Rules))
+    expect(readiness.canShowHouseholdTotal).toBe(false)
   })
 })

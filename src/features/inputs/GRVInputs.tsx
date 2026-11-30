@@ -29,8 +29,12 @@ type Props = {
     /** §77 SGB VI claim facts for the selected Rentenbeginn (GRV only). */
     grvClaim?: GrvClaimInfo;
   };
-  /** Selected Rentenbeginn (profile.retirementAge); needed for the Zugangsfaktor hint. */
-  retirementAge?: number;
+  /**
+   * Selected Rentenbeginn (profile.retirementAge). Required: a Rentenbeginn-
+   * specific statement must record the claiming age it covers, or the loader
+   * discards it (scenarioSchema.sanitizeManualPension).
+   */
+  retirementAge: number;
 };
 
 const BASELINE_LABELS: Record<PensionBaselineType, string> = {
@@ -97,7 +101,7 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
   const erweitertSummary = erweitertParts.join(' · ')
   const claim = baselineType === 'grv' ? statutoryPensionResult.grvClaim : undefined
   const claimHint =
-    claim && retirementAge !== undefined ? grvClaimHint(claim, retirementAge) : undefined
+    claim ? grvClaimHint(claim, retirementAge) : undefined
 
   return (
     <>
@@ -179,8 +183,7 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                     // Same bound as the loader (scenarioSchema), so a saved value always reloads.
                     manualMonthlyGross: Math.min(MAX_MANUAL_MONTHLY_GROSS, Math.max(0, Number(value))),
                     // A claim-specific amount is entered for the Rentenbeginn selected now.
-                    ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn' &&
-                    retirementAge !== undefined
+                    ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn'
                       ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
                       : {}),
                   }),
@@ -198,7 +201,7 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                         const basis = event.target.value as ManualMonthlyGrossBasis
                         const next = patchSp(current, {
                           manualMonthlyGrossBasis: basis,
-                          ...(basis === 'rentenbeginn' && retirementAge !== undefined
+                          ...(basis === 'rentenbeginn'
                             ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
                             : {}),
                         })
@@ -227,7 +230,6 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                     : statutoryPensionResult.grvClaim?.manualStatementNeedsUpdate
                       ? 'Betrag für den gewählten Rentenbeginn eintragen.'
                       : sp.manualMonthlyGrossClaimAge !== undefined &&
-                        retirementAge !== undefined &&
                         sp.manualMonthlyGrossClaimAge !== Math.floor(retirementAge)
                       ? `Der Betrag gilt für einen Rentenbeginn mit ${sp.manualMonthlyGrossClaimAge}. Für ${Math.floor(retirementAge)} wird er mit dem Zugangsfaktor beider Alter umgerechnet (§77 SGB VI).`
                       : 'Der Betrag enthält Abschlag oder Zuschlag bereits und wird nicht noch einmal angepasst.'}
