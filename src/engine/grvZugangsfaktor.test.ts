@@ -21,6 +21,7 @@ import {
   regelaltersgrenzeMonths,
 } from './grvZugangsfaktor'
 import { calculateBavFunding } from './salary'
+import { validateState } from '../utils/scenarioSchema'
 
 // The profile age describes the person today: pin "today" so birth cohorts are stable.
 beforeAll(() => {
@@ -215,7 +216,13 @@ describe('projectStatutoryPension applies the Zugangsfaktor (audit reproductions
   })
 
   it('a legacy amount without basis at an already reached Rentenbeginn is the Rentenbescheid (Sol-r2-2)', () => {
-    const r = project(profile({ age: 63, retirementAge: 63 }), sp({ manualMonthlyGross: 1600 }))
+    const loaded = validateState(
+      profile({ age: 63, retirementAge: 63 }),
+      { ...defaultAssumptions, statutoryPension: sp({ manualMonthlyGross: 1600 }) },
+    )
+    expect(loaded?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBe('rentenbeginn')
+    expect(loaded?.assumptions.statutoryPension.manualMonthlyGrossClaimAge).toBe(63)
+    const r = project(loaded!.profile, loaded!.assumptions.statutoryPension)
     expect(r.grossMonthlyPension).toBe(1600)
     expect(r.grvClaim?.zugangsfaktorInManualAmount).toBe(true)
     // Eligibility stays independent of the basis.
@@ -224,6 +231,39 @@ describe('projectStatutoryPension applies the Zugangsfaktor (audit reproductions
     // Before the Rentenbeginn a basis-less amount is the Regelaltersrente.
     const future = project(profile({ retirementAge: 63 }), sp({ manualMonthlyGross: 1600 }))
     expect(future.grossMonthlyPension).toBeCloseTo(1600 * 0.856, 8)
+  })
+
+  it('a migrated legacy Rentenbescheid keeps its age-63 base when the Rentenbeginn moves to 70 (Sol-r3-4)', () => {
+    const loaded = validateState(
+      profile({ age: 63, retirementAge: 63 }),
+      { ...defaultAssumptions, statutoryPension: sp({ manualMonthlyGross: 1600 }) },
+    )!
+    // An age edit or a sensitivity row changes only the profile.
+    const r = project({ ...loaded.profile, retirementAge: 70 }, loaded.assumptions.statutoryPension)
+    // Born 1963 (RAG 66 + 10): 46 months early at 63, 38 months late at 70.
+    expect(r.grossMonthlyPension).toBeCloseTo((1600 / (1 - 46 * 0.003)) * (1 + 38 * 0.005), 8)
+  })
+
+  it('a statement in the possible 45-year range is not converted (Sol-r3-3)', () => {
+    // Born 1964: a statement for 65 may be an unreduced besonders-langjährig pension.
+    const r = project(
+      profile({ age: 62, retirementAge: 67 }),
+      sp({ manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'rentenbeginn', manualMonthlyGrossClaimAge: 65 }),
+    )
+    expect(r.grossMonthlyPension).toBe(0)
+    expect(r.grvClaim?.manualStatementNeedsUpdate).toBe(true)
+    // At its own claiming age it is used as is.
+    const same = project(
+      profile({ age: 62, retirementAge: 65 }),
+      sp({ manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'rentenbeginn', manualMonthlyGrossClaimAge: 65 }),
+    )
+    expect(same.grossMonthlyPension).toBe(1600)
+    // From the Regelaltersgrenze on the factor is the same for every route: converted.
+    const fromRag = project(
+      profile({ age: 62, retirementAge: 70 }),
+      sp({ manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'rentenbeginn', manualMonthlyGrossClaimAge: 67 }),
+    )
+    expect(fromRag.grossMonthlyPension).toBeCloseTo(1600 * 1.18, 8)
   })
 
   it('a statement for 63 is converted, not reused, when the Rentenbeginn moves to 70 (Sol-r2-3)', () => {

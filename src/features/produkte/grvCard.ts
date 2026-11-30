@@ -72,6 +72,8 @@ export interface GrvCardFieldsInput {
   zugangsfaktor?: number
   /** True when the manual amount already contains the Zugangsfaktor. */
   zugangsfaktorInAmount?: boolean
+  /** True when the statement must be re-entered for the selected Rentenbeginn. */
+  statementNeedsUpdate?: boolean
   /** Profile retirement age (drives the projection label + Besteuerungsanteil year). */
   retirementAge: number
   /** Profile current age (drives the Besteuerungsanteil year). */
@@ -112,7 +114,9 @@ export function buildGrvCardFields(
           {
             key: 'Zugangsfaktor',
             value:
-              input.zugangsfaktor === 0
+              input.statementNeedsUpdate
+                ? 'Betrag für diesen Rentenbeginn fehlt'
+                : input.zugangsfaktor === 0
                 ? 'keine Altersrente vor dem frühesten Rentenalter'
                 : input.zugangsfaktorInAmount
                   ? 'im eingegebenen Betrag enthalten'

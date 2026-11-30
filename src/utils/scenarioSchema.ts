@@ -171,6 +171,34 @@ function validateContributionInput(input: unknown): boolean {
   return false
 }
 
+/**
+ * #494: before the manual-amount basis existed, a manual GRV amount at an
+ * already reached Rentenbeginn was taken as the Rentenbescheid (no
+ * Zugangsfaktor). Persist that reading once, with the claiming age it
+ * covers, so a later age edit or sensitivity perturbation converts the
+ * statement instead of silently reclassifying it as a Regelaltersrente.
+ */
+export function resolveLegacyManualStatement<A extends { statutoryPension: StatutoryPensionAssumptions }>(
+  profile: PersonalProfile,
+  assumptions: A,
+): A {
+  const sp = assumptions.statutoryPension
+  if (
+    sp.manualMonthlyGross === null ||
+    sp.manualMonthlyGrossBasis !== undefined ||
+    (sp.pensionBaselineType ?? 'grv') !== 'grv' ||
+    profile.retirementAge > profile.age
+  ) return assumptions
+  return {
+    ...assumptions,
+    statutoryPension: {
+      ...sp,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: profile.retirementAge,
+    },
+  }
+}
+
 export function validateState(
   profileInput: unknown,
   assumptionsInput: unknown,
@@ -181,7 +209,7 @@ export function validateState(
   if (!assumptions) return null
   // Cross-object invariant: retirementEndAge > retirementAge.
   if (assumptions.retirementEndAge <= profile.retirementAge) return null
-  return { profile, assumptions }
+  return { profile, assumptions: resolveLegacyManualStatement(profile, assumptions) }
 }
 
 // ---------------------------------------------------------------------------
@@ -541,7 +569,12 @@ export function validateScenario(input: unknown): Scenario | null {
   if (assumptions === null) return null
   // Validate retirementEndAge > retirementAge cross-invariant
   if (assumptions.retirementEndAge <= profile.retirementAge) return null
-  return { ...s, profile, ...(partner !== undefined ? { partner } : {}), assumptions }
+  return {
+    ...s,
+    profile,
+    ...(partner !== undefined ? { partner } : {}),
+    assumptions: resolveLegacyManualStatement(profile, assumptions),
+  }
 }
 
 /**

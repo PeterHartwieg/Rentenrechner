@@ -12,6 +12,7 @@ import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
 import { grvClaimHint } from './grvClaimHint';
+import { legalConstants } from '../../rules/legalConstants';
 
 type Props = {
   assumptions: ScenarioAssumptions;
@@ -209,10 +210,20 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                     <option value="rentenbeginn">Gewählten Rentenbeginn (Rentenauskunft / Rentenbescheid)</option>
                   </select>
                 </label>
+                {statutoryPensionResult.grvClaim?.manualStatementNeedsUpdate && (
+                  <p className="field-warning" data-testid="grv-statement-needs-update">
+                    Der Betrag gilt für einen Rentenbeginn mit {sp.manualMonthlyGrossClaimAge}. Ob er
+                    einen Abschlag enthält, ist nicht eindeutig (abschlagsfrei nach {legalConstants.grvAltersrente.wartezeitBesondersLangjaehrigYears} Jahren Wartezeit
+                    möglich). Bitte den Betrag für den gewählten Rentenbeginn eintragen — bis dahin ist
+                    die gesetzliche Rente nicht eingerechnet.
+                  </p>
+                )}
                 <p className="field-hint">
                   {sp.manualMonthlyGrossBasis !== 'rentenbeginn'
                     ? 'Abschlag oder Zuschlag für den gewählten Rentenbeginn wird hier berechnet.'
-                    : sp.manualMonthlyGrossClaimAge !== undefined &&
+                    : statutoryPensionResult.grvClaim?.manualStatementNeedsUpdate
+                      ? 'Betrag für den gewählten Rentenbeginn eintragen.'
+                      : sp.manualMonthlyGrossClaimAge !== undefined &&
                         retirementAge !== undefined &&
                         sp.manualMonthlyGrossClaimAge !== Math.floor(retirementAge)
                       ? `Der Betrag gilt für einen Rentenbeginn mit ${sp.manualMonthlyGrossClaimAge}. Für ${Math.floor(retirementAge)} wird er mit dem Zugangsfaktor beider Alter umgerechnet (§77 SGB VI).`

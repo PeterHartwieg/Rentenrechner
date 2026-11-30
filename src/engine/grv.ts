@@ -196,44 +196,48 @@ export function projectStatutoryPension(
 
   // §77 SGB VI Zugangsfaktor (GRV only; Versorgungswerk and Beamtenversorgung
   // follow their own statutes). EP-based figures and manual figures with basis
-  // 'regelaltersrente' are the unreduced Regelaltersrente (the
+  // 'regelaltersrente' (or no basis) are the unreduced Regelaltersrente (the
   // Renteninformation projects the pension at the Regelaltersgrenze), so the
   // factor is applied exactly once here.
   //
   // A manual amount with basis 'rentenbeginn' (Rentenauskunft or
   // Rentenbescheid) already contains the factor for the claiming age it
-  // covers. It is never adjusted twice; if the selected Rentenbeginn differs
-  // from that age, it is converted with both factors (§77 scales the whole EP
-  // stock). A legacy manual amount without a basis at an already reached
-  // Rentenbeginn is such a Rentenbescheid, as before #494.
+  // covers and is never adjusted twice. At another Rentenbeginn it is
+  // converted with both factors (§77 scales the whole EP stock) — but only
+  // when the factor inside the statement is unambiguous: before the
+  // besonders-langjährig age only the 35-year route exists, and from the
+  // Regelaltersgrenze on the factor is the same for every route. Between the
+  // two the statement may be an unreduced 45-year pension (§38 / §236b), so
+  // it cannot be converted: the estimate is unavailable until the user enters
+  // an amount for the new Rentenbeginn.
   //
   // The earliest legal claiming age is enforced for every basis: before it
   // there is no GRV at all.
   let grvClaim: StatutoryPensionResult['grvClaim']
   if (pensionBaselineType === 'grv') {
     const claim = grvClaimInfoForProfile(profile)
-    const isManual = manualMonthlyGross !== null
-    const statementForClaim =
-      isManual &&
-      (manualMonthlyGrossBasis === 'rentenbeginn' ||
-        (manualMonthlyGrossBasis === undefined && remainingYears === 0))
     let factor = claim.zugangsfaktor
-    let inAmount = false
-    if (claim.claimable && statementForClaim) {
-      const statementAge = Math.floor(manualMonthlyGrossClaimAge ?? profile.retirementAge)
-      const statementFactor = grvClaimInfoForProfile({
-        age: profile.age,
-        retirementAge: statementAge,
-      }).zugangsfaktor
-      if (statementAge === Math.floor(profile.retirementAge) || statementFactor <= 0) {
-        // Covers the selected Rentenbeginn (or names no valid claiming age).
+    let extra: Partial<NonNullable<StatutoryPensionResult['grvClaim']>> = {}
+    if (manualMonthlyGross !== null && manualMonthlyGrossBasis === 'rentenbeginn') {
+      const selectedAge = Math.floor(profile.retirementAge)
+      const statementAge = Math.floor(manualMonthlyGrossClaimAge ?? selectedAge)
+      const statement = grvClaimInfoForProfile({ age: profile.age, retirementAge: statementAge })
+      const statementMonths = statementAge * 12
+      const statementFactorKnown =
+        statement.claimable &&
+        (statementMonths < statement.besondersLangjaehrigAgeMonths ||
+          statementMonths >= statement.regelaltersgrenzeMonths)
+      if (statementAge === selectedAge) {
         factor = 1
-        inAmount = true
+        extra = { zugangsfaktorInManualAmount: true }
+      } else if (statementFactorKnown) {
+        factor = claim.zugangsfaktor / statement.zugangsfaktor
       } else {
-        factor = claim.zugangsfaktor / statementFactor
+        factor = 0
+        extra = { manualStatementNeedsUpdate: true }
       }
     }
-    grvClaim = inAmount ? { ...claim, zugangsfaktorInManualAmount: true } : claim
+    grvClaim = { ...claim, ...extra }
     grossMonthlyPension *= claim.claimable ? factor : 0
   }
 

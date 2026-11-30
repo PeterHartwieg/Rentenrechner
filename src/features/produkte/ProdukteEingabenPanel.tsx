@@ -276,6 +276,7 @@ function ComparePanel({
             grossMonthlyPension: simulation.statutoryPension.grossMonthlyPension,
             zugangsfaktor: simulation.statutoryPension.grvClaim?.zugangsfaktor,
             zugangsfaktorInAmount: simulation.statutoryPension.grvClaim?.zugangsfaktorInManualAmount,
+            statementNeedsUpdate: simulation.statutoryPension.grvClaim?.manualStatementNeedsUpdate,
             retirementAge: profile.retirementAge,
             age: profile.age,
           })}
@@ -557,6 +558,7 @@ function CombinePanel({
                 grossMonthlyPension: statutoryPensionResult?.grossMonthlyPension,
                 zugangsfaktor: statutoryPensionResult?.grvClaim?.zugangsfaktor,
                 zugangsfaktorInAmount: statutoryPensionResult?.grvClaim?.zugangsfaktorInManualAmount,
+                statementNeedsUpdate: statutoryPensionResult?.grvClaim?.manualStatementNeedsUpdate,
                 retirementAge: baseline.profile.retirementAge,
                 age: baseline.profile.age,
               })}

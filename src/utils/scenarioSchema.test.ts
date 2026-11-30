@@ -1107,3 +1107,30 @@ describe('#494 GRV claim inputs', () => {
     expect(validateAssumptions(withBasis('bescheid'))).toBeNull()
   })
 })
+
+describe('#494 legacy manual GRV statement migration (Sol-r3-4)', () => {
+  it('persists the Rentenbescheid basis and claiming age on workspace load', () => {
+    const ws = migrateV1ToV2(
+      { ...defaultProfile, age: 63, retirementAge: 63 } as unknown as Record<string, unknown>,
+      {
+        ...defaultAssumptions,
+        statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600 },
+      } as unknown as Record<string, unknown>,
+    )
+    ws.baseline.assumptions.statutoryPension = {
+      ...ws.baseline.assumptions.statutoryPension,
+      manualMonthlyGross: 1600,
+    }
+    const sp = validateWorkspace(ws)?.baseline.assumptions.statutoryPension
+    expect(sp?.manualMonthlyGrossBasis).toBe('rentenbeginn')
+    expect(sp?.manualMonthlyGrossClaimAge).toBe(63)
+  })
+
+  it('leaves future-Rentenbeginn manual amounts as Regelaltersrente', () => {
+    const state = validateState(
+      { ...defaultProfile, age: 40, retirementAge: 67 },
+      { ...defaultAssumptions, statutoryPension: { ...defaultAssumptions.statutoryPension, manualMonthlyGross: 1600 } },
+    )
+    expect(state?.assumptions.statutoryPension.manualMonthlyGrossBasis).toBeUndefined()
+  })
+})

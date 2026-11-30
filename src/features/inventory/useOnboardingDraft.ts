@@ -169,12 +169,13 @@ export function useOnboardingDraft({
     [],
   ) as UseOnboardingDraftApi['setFieldUnknown']
 
+  const retirementEndAge = scenario.assumptions.retirementEndAge
   const errors = useMemo<OnboardingDraftErrors>(
     () => ({
-      profile: validateProfileDraft(profile, { requireEntered }),
+      profile: validateProfileDraft(profile, { requireEntered, retirementEndAge }),
       pension: validatePensionDraft(pension, profile, { requireEntered }),
     }),
-    [profile, pension, requireEntered],
+    [profile, pension, requireEntered, retirementEndAge],
   )
 
   const isComplete = isValid(errors.profile) && isValid(errors.pension)
@@ -185,7 +186,14 @@ export function useOnboardingDraft({
   )
 
   const commit = useCallback((): Scenario | null => {
-    if (!isValid(validateProfileDraft(profile, { requireEntered }))) return null
+    if (
+      !isValid(
+        validateProfileDraft(profile, {
+          requireEntered,
+          retirementEndAge: scenarioRef.current.assumptions.retirementEndAge,
+        }),
+      )
+    ) return null
     if (!isValid(validatePensionDraft(pension, profile, { requireEntered }))) return null
     return applyOnboardingToScenario(scenarioRef.current, profile, pension, rules)
   }, [profile, pension, rules, requireEntered])

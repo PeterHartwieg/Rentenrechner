@@ -16,8 +16,8 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
       hideAssumed={mode === 'onboarding'} placeholder={key === 'age' ? 'z. B. 35' : key === 'grossSalaryYear' ? 'z. B. 60000' : undefined}
       step={key === 'pkvMonthlyPremium' || key === 'pPVMonthlyPremium' ? 0.01 : 1}
       onValue={(value) =>
-        // #494: ages are whole years (the §77 Zugangsfaktor counts whole months).
-        setProfileValue(key, key === 'age' || key === 'retirementAge' ? Math.round(value) : value)} onUnknown={() => setFieldUnknown('profile', key)} />
+        // #494: ages are whole years, floored like on load (scenarioSchema.validateProfile).
+        setProfileValue(key, key === 'age' || key === 'retirementAge' ? Math.floor(value) : value)} onUnknown={() => setFieldUnknown('profile', key)} />
   )
   return (
     <div className="onboarding-step" data-testid="onboarding-profile-step">

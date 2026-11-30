@@ -97,16 +97,18 @@ export interface StatutoryPensionAssumptions {
    * §77 SGB VI Zugangsfaktor for the selected Rentenbeginn. 'rentenbeginn':
    * an amount already adjusted for that Rentenbeginn (Rentenauskunft or
    * Rentenbescheid) — no second adjustment. The earliest claiming age applies
-   * to both. Absent (legacy saves): Regelaltersrente, except when the
-   * Rentenbeginn has already been reached — then the amount is the
-   * Rentenbescheid and is taken as is, as before #494.
+   * to both. Absent: Regelaltersrente. Legacy saves whose Rentenbeginn was
+   * already reached are migrated on load to 'rentenbeginn' with that claiming
+   * age (`scenarioSchema.resolveLegacyManualStatement`), so the inference
+   * never flips when the age is edited or perturbed later.
    */
   manualMonthlyGrossBasis?: ManualMonthlyGrossBasis
   /**
    * Basis 'rentenbeginn' only: the claiming age (whole years) the statement
    * covers. When the selected Rentenbeginn differs, the engine converts the
    * amount via the §77 factors of both ages (the factor scales the whole EP
-   * stock). Absent → the statement covers the selected Rentenbeginn.
+   * stock) when the statement's factor is unambiguous; otherwise the estimate
+   * is unavailable. Absent → the statement covers the selected Rentenbeginn.
    */
   manualMonthlyGrossClaimAge?: number
 }
@@ -142,6 +144,12 @@ export interface GrvClaimInfo {
    * selected Rentenbeginn, so it was not applied again.
    */
   zugangsfaktorInManualAmount?: boolean
+  /**
+   * True when a Rentenbeginn-specific statement covers another claiming age
+   * whose included factor is ambiguous (possible 45-year route): no GRV is
+   * included until the user enters an amount for the selected Rentenbeginn.
+   */
+  manualStatementNeedsUpdate?: boolean
 }
 
 export interface StatutoryPensionResult {

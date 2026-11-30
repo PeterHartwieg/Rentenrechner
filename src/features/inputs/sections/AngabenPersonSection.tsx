@@ -94,7 +94,7 @@ export function AngabenPersonSection({
                 // Clamp so validateState's `retirementAge >= age` invariant
                 // (scenarioSchema.ts:32) is never violated — otherwise the
                 // next-load reader silently falls back to defaults.
-                age: clampNumber(Math.round(Number(value)), 18, p.retirementAge - 1),
+                age: clampNumber(Math.floor(Number(value)), 18, p.retirementAge - 1),
               }))
             }
           />
