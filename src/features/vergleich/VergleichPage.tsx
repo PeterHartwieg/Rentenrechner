@@ -61,7 +61,7 @@ export function VergleichPage({
   const moneyBasis = controlledMoneyBasis ?? localMoneyBasis
   const setMoneyBasis = onMoneyBasisChange ?? setLocalMoneyBasis
   const deflator = realDeflator(assumptions.inflationRate, profile.retirementAge - profile.age)
-  const hasInflation = deflator < 1
+  const hasInflation = deflator !== 1
   const localAllProductsResult = useMemo(
     () => (allProductsSimulation ?? buildAllProductsSimulation(profile, assumptions)),
     [allProductsSimulation, profile, assumptions],

@@ -69,7 +69,7 @@ export function VertragKpiStrip({
 
   const capitalAtRetirement = instanceResult?.capitalAtRetirement ?? 0
   const netMonthlyPayout = instanceResult?.netMonthlyPayout ?? 0
-  const hasDeflator = typeof deflator === 'number' && Number.isFinite(deflator) && deflator > 0 && deflator < 1
+  const hasDeflator = typeof deflator === 'number' && Number.isFinite(deflator) && deflator > 0 && deflator !== 1
   const hasInPlan = typeof inPlanMonthlyNet === 'number' && Number.isFinite(inPlanMonthlyNet)
 
   const tiles: ReadonlyArray<{ label: string; value: string; sublabel: string; accent: 'ink' | 'capital' | 'rente' }> = [

@@ -15,7 +15,7 @@ import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { de2026Rules } from '../rules/de2026'
 import { migrateV1ToV2 } from '../storage'
 import { solveTargetContribution } from './targetContribution'
-import { realDeflator } from './planSummary'
+import { householdMonthlyReal, realDeflator } from './planSummary'
 import { runCombineSimulation } from './useCombineSimulation'
 import {
   recommendNextEuro,
@@ -68,7 +68,12 @@ function fixtureCandidate(
   id: string,
   overrides: Partial<RecommendedCandidate>,
 ): RecommendedCandidate {
+  // Inflation 0 in these fixtures: real == engine value unless overridden.
+  const median = overrides.medianNettoRente ?? 1000
+  const safety = overrides.safetyNettoRenteP10 ?? 900
   return {
+    medianNettoRenteReal: median,
+    safetyNettoRenteP10Real: safety,
     id,
     label: id,
     productId: 'etf',
@@ -1216,6 +1221,25 @@ describe('audit: recommendation and saved scenario use the same calculation', ()
 })
 
 
+it('scores the Wunschrente floor in today\'s euros without deflating the statutory pension (#495)', () => {
+  const ws = buildBerndWorkspace()
+  ws.baseline.assumptions.inflationRate = 0.02
+  const p = ws.baseline.profile
+  const deflator = realDeflator(0.02, p.retirementAge - p.age)
+  const input = buildInput(ws, 400)
+  const first = recommendNextEuro(input)[0]
+  // Same basis as the Mein Plan total; the old figure deflated the whole sum.
+  expect(first.medianNettoRenteReal).toBeGreaterThan(first.medianNettoRente * deflator + 1)
+  expect(first.safetyNettoRenteP10Real).toBeLessThanOrEqual(first.medianNettoRenteReal + 1e-9)
+  // A target between the double-deflated and the correct figure is met.
+  ws.baseline.profile = {
+    ...p,
+    desiredNetMonthlyPension: (first.medianNettoRenteReal + first.medianNettoRente * deflator) / 2,
+  }
+  const again = recommendNextEuro(buildInput(ws, 400)).find((c) => c.id === first.id)!
+  expect(again.wunschnettoFloorMet).toBe(true)
+})
+
 it('keeps the solver-selected second ETF through recommendation and save', () => {
   const ws = buildAnnaWorkspace()
   const first = ws.baseline.assumptions.etf[0]
@@ -1223,12 +1247,12 @@ it('keeps the solver-selected second ETF through recommendation and save', () =>
   const input = buildInput(ws, 100)
   const p = ws.baseline.profile
   const deflator = realDeflator(ws.baseline.assumptions.inflationRate, p.retirementAge - p.age)
-  const solved = solveTargetContribution(ws, de2026Rules, 'etf-second', input.baselineCombined.monthlyNetIncome * deflator + 200)!
+  const solved = solveTargetContribution(ws, de2026Rules, 'etf-second', householdMonthlyReal(input.baselineCombined, deflator) + 200)!
   expect(solved).not.toBeNull()
   const candidate = recommendNextEuro({ ...input, marginalMonthlyEUR: solved.additionalMonthly,
     preferredEtfInstanceId: 'etf-second' }).find(c => c.productId === 'etf')!
   expect(candidate.targetInstanceId).toBe('etf-second')
-  expect(candidate.medianNettoRente * deflator).toBeCloseTo(solved.achievedMonthlyReal, 8)
+  expect(candidate.medianNettoRenteReal).toBeCloseTo(solved.achievedMonthlyReal, 8)
   const saved = buildWhatIfFromCandidate(ws.baseline, candidate)
   expect(saved.assumptions.etf[0]).toEqual(first)
   expect(saved.assumptions.etf[1].monthlyContribution).toBe(solved.monthlyContribution)

@@ -40,7 +40,9 @@
  *   A lightweight simulation varies only the additional contribution; the
  *   baseline's income remains fixed. safetyNettoRenteP10 is an approximation,
  *   not a full-portfolio percentile or guarantee. UI must explain that scope.
- *   Monetary engine fields remain nominal; UI uses the plan's realDeflator.
+ *   Monetary engine fields keep the engine's units (contract payouts nominal
+ *   at retirement, statutory pension in today's euros). `medianNettoRenteReal`
+ *   carries the plan's money basis (today's euros) so UI never re-derives it.
  *
  * Module structure:
  *   Per-product candidate generation lives in `recommenderCandidates/`:
@@ -69,7 +71,7 @@ import type {
 } from '../domain/instances'
 import type { CombinedResult } from '../engine/portfolioCombine'
 import { runCombineSimulation } from './useCombineSimulation'
-import { realDeflator } from './planSummary'
+import { householdMonthlyReal, realDeflator } from './planSummary'
 import { CONTRIBUTION_FIELD_BY_PRODUCT, listWorkspaceInstances } from './resultReadiness'
 import { PRODUCT_EVIDENCE_FIELDS } from '../utils/evidence'
 import { buildPortfolioFunding } from '../engine/portfolioFunding'
@@ -168,8 +170,14 @@ export interface RecommendedCandidate {
    * solver tolerance unless the candidate was clamped to a cap.
    */
   netCashOutEUR: number
-  /** Deterministic combined nominal net income with the candidate added (legacy name). */
+  /**
+   * Deterministic combined net income with the candidate added (legacy name),
+   * in engine units: contract payouts nominal at retirement plus the statutory
+   * pension in today's euros. Display and comparisons use `medianNettoRenteReal`.
+   */
   medianNettoRente: number
+  /** `medianNettoRente` in today's euros — the Mein Plan money basis. */
+  medianNettoRenteReal: number
   /** Estimated lifetime cash payouts (EUR) — net monthly × 12 × longevity assumption. */
   lifetimeCash: number
   /** Ordinal flexibility class (capital availability before retirement). */
@@ -212,6 +220,12 @@ export interface RecommendedCandidate {
    * This is the safety filter's primary metric; `riskScoreP10` remains capital.
    */
   safetyNettoRenteP10: number
+  /**
+   * `safetyNettoRenteP10` in today's euros. The P10 haircut only touches the
+   * candidate's contract payout, so it is deflated once on top of
+   * `medianNettoRenteReal`.
+   */
+  safetyNettoRenteP10Real: number
   /** Number of MC paths used to compute riskScoreP10 (for transparency / tests). */
   riskScoreMcPaths: number
   /** Trade-off labels emitted by the rules engine. */
@@ -615,7 +629,7 @@ function compareCandidates(
   criterion: RecommenderRankingCriterion,
 ): number {
   if (criterion === 'median_net_pension') {
-    return desc(a.medianNettoRente, b.medianNettoRente)
+    return desc(a.medianNettoRenteReal, b.medianNettoRenteReal)
   }
   if (criterion === 'capital_at_retirement') {
     // Issue #67: rank by NET capital at retirement, not gross. For
@@ -626,19 +640,19 @@ function compareCandidates(
   }
   if (criterion === 'safety') {
     return (
-      desc(a.safetyNettoRenteP10, b.safetyNettoRenteP10) ||
-      desc(a.medianNettoRente, b.medianNettoRente)
+      desc(a.safetyNettoRenteP10Real, b.safetyNettoRenteP10Real) ||
+      desc(a.medianNettoRenteReal, b.medianNettoRenteReal)
     )
   }
   if (criterion === 'flexibility') {
     return (
       desc(FLEX_RANK[a.flexibilityDetails.overall], FLEX_RANK[b.flexibilityDetails.overall]) ||
-      desc(a.medianNettoRente, b.medianNettoRente)
+      desc(a.medianNettoRenteReal, b.medianNettoRenteReal)
     )
   }
   return (
     desc(a.effort.score, b.effort.score) ||
-    desc(a.medianNettoRente, b.medianNettoRente)
+    desc(a.medianNettoRenteReal, b.medianNettoRenteReal)
   )
 }
 
@@ -744,7 +758,10 @@ export function recommendNextEuro(input: RecommendNextEuroInput): RecommendedCan
       ),
     )
     const lifetimeCash = median * 12 * lifetimeYears
-    const wunschnettoFloorMet = wunschnetto > 0 ? median * realDeflator(wsa.inflationRate, profile.retirementAge - profile.age) >= wunschnetto : true
+    const deflator = realDeflator(wsa.inflationRate, profile.retirementAge - profile.age)
+    // Same basis as the Mein Plan total: GRV already in today's euros.
+    const medianNettoRenteReal = householdMonthlyReal(combined, deflator)
+    const wunschnettoFloorMet = wunschnetto > 0 ? medianNettoRenteReal >= wunschnetto : true
     const atoms: Atom[] = runRules({
       workspace,
       simulationResult: { products: basisInstanceResults(input.baselinePerInstance, basis.scenarioId) },
@@ -789,6 +806,8 @@ export function recommendNextEuro(input: RecommendNextEuroInput): RecommendedCan
       d.candidateResult.capitalAtRetirement,
       riskScoreP10,
     )
+    // The haircut (median − safety) is contract payout only, so it is nominal.
+    const safetyNettoRenteP10Real = medianNettoRenteReal - (median - safetyNettoRenteP10) * deflator
     // Issue 51: context-aware flexibility. `flexCtx` is sourced from the
     // candidate's underlying instance/offer payload (Leibrente forced, capital
     // option available, surrender haircut). The per-product baseline is taken
@@ -824,6 +843,7 @@ export function recommendNextEuro(input: RecommendNextEuroInput): RecommendedCan
       grossMonthlyEUR: d.grossMonthlyEUR,
       netCashOutEUR: d.netCashOutEUR,
       medianNettoRente: median,
+      medianNettoRenteReal,
       lifetimeCash,
       flexibilityScore: flexibilityDetails.overall,
       flexibilityDetails,
@@ -834,6 +854,7 @@ export function recommendNextEuro(input: RecommendNextEuroInput): RecommendedCan
       payoutOnly,
       riskScoreP10,
       safetyNettoRenteP10,
+      safetyNettoRenteP10Real,
       riskScoreMcPaths: MC_PATHS,
       atoms,
       wunschnettoFloorMet,

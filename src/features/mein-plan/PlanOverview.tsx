@@ -3,7 +3,7 @@ import type { PlanSummary, PlanSourceRow } from '../../app/planSummary'
 import type { ReadinessReason } from '../../app/resultReadiness'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import { MoneyBasisSelector } from '../../ui/MoneyBasisSelector'
-import type { MoneyBasis } from '../../ui/moneyBasis'
+import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../../ui/moneyBasis'
 import { formatInputStatusForExport } from '../results/provenanceHelpers'
 import { ownReturnAnnotation } from '../../app/contractReturns'
 import { PlanDurationText } from './PlanDurationSummary'
@@ -54,9 +54,13 @@ export interface PlanOverviewAssumptions {
   retirementEndAge?: number
   /** Salary growth until retirement (EP-based statutory pension). */
   salaryGrowthRate?: number
-  /** Growth of the Rentenwert until retirement. */
+  /**
+   * Real growth of the Rentenwert above inflation until retirement. The
+   * statutory pension is valued at today's Rentenwert grown by this, so it is
+   * stated in today's euros.
+   */
   pensionValueGrowthRate?: number
-  /** Gross statutory pension in the retirement year, before tax and KV/PV. */
+  /** Gross statutory pension at retirement in today's euros, before tax and KV/PV. */
   statutoryGrossMonthly?: number
 }
 
@@ -100,8 +104,9 @@ export function PlanOverview(props: PlanOverviewProps) {
   const { summary, retirementAge, hasStarted, hasContracts, moneyBasis, assumptions, notification } = props
   const offers = props.offers ?? []
   const detailsRef = useRef<HTMLDetailsElement>(null)
-  const hasInflation = assumptions.inflationRate > 0
-  const canSwitchBasis = hasInflation && (summary?.deflator ?? 1) < 1
+  // Any non-zero rate (deflation included) separates the two bases.
+  const hasInflation = assumptions.inflationRate !== 0
+  const canSwitchBasis = hasInflation && (summary?.deflator ?? 1) !== 1
   const statutoryRow = summary?.rows.find((row) => row.key === 'statutory')
   const openAssumptions = () => {
     const details = detailsRef.current
@@ -152,7 +157,7 @@ export function PlanOverview(props: PlanOverviewProps) {
             <p className="plan-overview__kicker">{canShow ? 'Geschätzt aus deinen Angaben' : summary?.readiness.status === 'error' ? 'Berechnung nicht möglich' : 'Noch offen'}</p>
             {canShow && total !== null && Number.isFinite(total) && <p className="plan-overview__number">{formatCurrency(total)}</p>}
             <p>Gesamt · netto pro Monat ab {retirementAge}</p>
-            <p className="plan-overview__muted">{!hasInflation ? 'Ohne Inflationsannahme (nominal)' : moneyBasis === 'real' ? 'In heutigen Euro' : 'Zum Rentenbeginn (nominal)'}</p>
+            <p className="plan-overview__muted">{planMoneyBasisLabel(hasInflation, moneyBasis)}</p>
             <p className="plan-overview__muted">Deine erfassten Renten nach Steuern und Krankenversicherung</p>
           </div>
           {gap && <aside className="plan-overview__target">
@@ -170,7 +175,7 @@ export function PlanOverview(props: PlanOverviewProps) {
           <span>Rente ab {assumptions.retirementAge}</span>
           {assumptions.retirementEndAge !== undefined && <span>Entnahme bis {assumptions.retirementEndAge}</span>}
           <span>Einkommen {formatPercent(assumptions.salaryGrowthRate ?? 0, 1)} p. a.</span>
-          <span>Rentenwert {formatPercent(assumptions.pensionValueGrowthRate ?? 0, 1)} p. a.</span>
+          <span>Rentenwert {formatPercent(assumptions.pensionValueGrowthRate ?? 0, 1)} p. a. über Inflation</span>
           <button type="button" className="plan-overview__link" onClick={openAssumptions}>Alle Annahmen</button>
         </p>}
         {!canShow && <div>
@@ -193,8 +198,8 @@ export function PlanOverview(props: PlanOverviewProps) {
         {!canShow && summary?.readiness.status !== 'error' && <p className="plan-overview__muted">Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.</p>}
         {summary && summary.pkvRetirementMonthlyCost > 0 && <p className="plan-overview__notice">
           Private Kranken- und Pflegeversicherung, abzgl. Zuschuss § 106 SGB VI:
-          {' '}{canShow ? `−${formatCurrency(summary.pkvRetirementMonthlyCost * (moneyBasis === 'real' ? summary.deflator : 1))} / Monat` : '—'}
-          {' '}Bereits im Gesamtbetrag abgezogen. Heutige Beiträge ohne künftige Erhöhungen fortgeschrieben.
+          {' '}{canShow ? `−${formatCurrency(moneyBasis === 'real' ? summary.pkvRetirementMonthlyCost : summary.pkvRetirementMonthlyCost / summary.deflator)} / Monat` : '—'}
+          {' '}Bereits im Gesamtbetrag abgezogen. Heutige Beiträge in heutigen Euro fortgeschrieben, ohne Steigerung über die Inflation.
         </p>}
         <ul className="plan-overview__sources" aria-label="Deine Rentenquellen">
           {summary?.rows.map((row) => {
@@ -252,13 +257,14 @@ export function PlanOverview(props: PlanOverviewProps) {
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
           <p>Inflation: {formatPercent(assumptions.inflationRate)} pro Jahr</p>
           {assumptions.returnRate !== undefined && <p>Rendite: {formatPercent(assumptions.returnRate)} pro Jahr{assumptions.returnScenarioLabel ? ` (Szenario „${assumptions.returnScenarioLabel}“)` : ''}{ownReturnNote}</p>}
-          <p>Einkommen bis zur Rente: {formatPercent(assumptions.salaryGrowthRate ?? 0)} pro Jahr · Rentenwert: {formatPercent(assumptions.pensionValueGrowthRate ?? 0)} pro Jahr{(assumptions.salaryGrowthRate ?? 0) === 0 && (assumptions.pensionValueGrowthRate ?? 0) === 0 ? ' (beides ohne Wachstum angesetzt)' : ''}</p>
+          <p>Einkommen bis zur Rente: {formatPercent(assumptions.salaryGrowthRate ?? 0)} pro Jahr · Rentenwert: {formatPercent(assumptions.pensionValueGrowthRate ?? 0)} pro Jahr über der Inflation{(assumptions.salaryGrowthRate ?? 0) === 0 && (assumptions.pensionValueGrowthRate ?? 0) === 0 ? ' (beides ohne Wachstum angesetzt)' : ''}</p>
           {assumptions.retirementEndAge !== undefined && <p>Entnahme aus Depots und Kapitalverzehr geplant bis Alter {assumptions.retirementEndAge}.</p>}
+          <p data-testid="plan-money-basis-note">{PLAN_MONEY_BASIS_NOTE}</p>
           {canShow && statutoryRow && assumptions.statutoryGrossMonthly !== undefined && assumptions.statutoryGrossMonthly > 0 && summary && <p className="plan-overview__muted" data-testid="plan-statutory-bridge">
-            {statutoryRow.label} zum Rentenbeginn: {formatCurrency(assumptions.statutoryGrossMonthly)} brutto
-            {' → '}{formatCurrency(statutoryRow.netMonthlyNominal)} netto nach Steuern und Kranken-/Pflegeversicherung
-            {hasInflation && <>{' → '}{formatCurrency(statutoryRow.netMonthlyReal)} in heutigen Euro</>}.
-            {' '}Deine Renteninformation nennt Bruttobeträge in Euro des Rentenbeginns; deshalb ist der Wert oben kleiner.
+            {statutoryRow.label} ab {retirementAge}: {formatCurrency(assumptions.statutoryGrossMonthly)} brutto
+            {' → '}{formatCurrency(statutoryRow.netMonthlyReal)} netto nach Steuern und Kranken-/Pflegeversicherung, in heutigen Euro
+            {hasInflation && <>{' → '}etwa {formatCurrency(statutoryRow.netMonthlyNominal)} in Euro des Rentenbeginns (nominal)</>}.
+            {' '}Wie die Renteninformation rechnen wir mit dem heutigen Rentenwert, also in heutiger Kaufkraft.
           </p>}
           <div className="plan-overview__actions">
             <button type="button" className="plan-overview__secondary" onClick={props.onOpenMethode}>Weitere Annahmen &amp; Rechenweg</button>

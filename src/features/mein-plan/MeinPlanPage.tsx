@@ -13,7 +13,8 @@ import type { CombinedResult } from '../../engine/portfolioCombine'
 import type { InstanceCommon } from '../../domain/instances'
 import type { PensionBaselineType } from '../../domain/products/grv'
 import type { Route } from '../../app/useRoute'
-import type { PlanSourceRow, PlanSummary } from '../../app/planSummary'
+import { householdMonthlyReal, realDeflator, type PlanSourceRow, type PlanSummary } from '../../app/planSummary'
+import { householdMonthlyAtRetirementNominal, splitHouseholdMonthly } from '../../engine/moneyBasis'
 import type { ResultReadiness } from '../../app/resultReadiness'
 import { countContractsWithOwnReturn, ownReturnAnnotation } from '../../app/contractReturns'
 import { ROUTES, routeToHref } from '../../app/useRoute'
@@ -407,14 +408,19 @@ function LegacyMeinPlanPage({
   // headline figure from rendering as `NaN` in degraded test environments.
   const projectedMonthly = combinedForScenario?.monthlyNetIncome ?? sumRowsMonthly(rows)
 
-  // Real-purchasing-power conversion. We deflate the projected monthly net by
-  // the workspace's `inflationRate` over the years remaining until retirement.
-  // Years use `retirementAge − age`, clamped to >= 0 so a user already past
-  // retirement age sees the nominal figure (no compounding regression).
+  // Real-purchasing-power conversion on the plan's one money basis: contract
+  // payouts are deflated once over the years until retirement, the statutory
+  // pension is already in today's euros (today's Rentenwert) and stays as is.
   const yearsUntilRetirement = Math.max(0, profile.retirementAge - profile.age)
-  const inflationRate = Math.max(0, wsa.inflationRate)
-  const realMultiplier = (1 + inflationRate) ** -yearsUntilRetirement
-  const realMonthly = projectedMonthly * realMultiplier
+  const inflationRate = wsa.inflationRate
+  const legacyDeflator = realDeflator(inflationRate, yearsUntilRetirement)
+  const realMonthly = combinedForScenario
+    ? householdMonthlyReal(combinedForScenario, legacyDeflator)
+    : projectedMonthly
+  // Headline in euros of the retirement year: the statutory part inflated once.
+  const nominalMonthly = combinedForScenario
+    ? householdMonthlyAtRetirementNominal(splitHouseholdMonthly(combinedForScenario), legacyDeflator)
+    : projectedMonthly
 
   // `hasContractRows`: true when the workspace contains at least one active or
   // paid-up contract instance. Gates § 2 Sensitivität only — perturbations are
@@ -476,20 +482,21 @@ function LegacyMeinPlanPage({
             <div className="mein-plan-headline">
               <div className="mein-plan-headline-figure">
                 <span className="mein-plan-headline-label">Im gewählten Szenario, pro Monat</span>
-                <span className="mein-plan-headline-value">{formatCurrency(projectedMonthly, 0)}</span>
+                <span className="mein-plan-headline-value">{formatCurrency(nominalMonthly, 0)}</span>
               </div>
               <div className="mein-plan-headline-aside">
-                {yearsUntilRetirement > 0 && inflationRate > 0 ? (
+                {yearsUntilRetirement > 0 && inflationRate !== 0 ? (
                   <>
                     In <strong>heutiger Kaufkraft</strong> entspricht das ungefähr{' '}
                     <strong>{formatCurrency(realMonthly, 0)}</strong>
                     {' '}(bei {formatPercent(inflationRate, 1)} Inflation über{' '}
-                    {yearsUntilRetirement} Jahren).
+                    {yearsUntilRetirement} Jahren; die gesetzliche Rente ist schon in
+                    heutigen Euro).
                   </>
                 ) : (
                   <>
-                    Nominale Auszahlung in heutiger Kaufkraft — keine
-                    Inflations&shy;anpassung in den Annahmen.
+                    Inflation mit 0 % angesetzt: Beträge zum Rentenbeginn
+                    entsprechen heutigen Euro.
                   </>
                 )}
                 {/* Drill-in to /kapital (PR 8). Progressive enhancement: real

@@ -20,7 +20,7 @@ import { runCombineSimulation } from '../../app/useCombineSimulation'
 import { de2026Rules } from '../../rules/de2026'
 import { confidenceForResult, confidenceLanguage } from '../../app/evidence'
 import { recommendNextEuro } from '../../app/recommender'
-import { realDeflator } from '../../app/planSummary'
+import { householdMonthlyReal, realDeflator } from '../../app/planSummary'
 import { getProductMeta } from '../../engine/productRegistry'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import type { InsuranceInstance } from '../../domain/instances'
@@ -295,12 +295,15 @@ describe('RecommenderCard — audit F02: today\'s euros, scope labels, same figu
     const first = container.querySelector('.recommender-candidate')!
     const top = candidates[0]
     expect(first.textContent).toContain(top.label)
-    // Whole-plan figure: exact full simulation, deflated with the plan's deflator.
+    // Whole-plan figure: exact full simulation on the Mein Plan money basis —
+    // the statutory pension is already in today's euros, so only the contract
+    // payouts are deflated (#495). Deflating the whole sum would shrink it.
+    expect(top.medianNettoRenteReal).toBeGreaterThan(top.medianNettoRente * deflator)
     expect(rowValue(first, 'Netto-Rente gesamt (ganzer Plan)')).toBe(
-      `${formatCurrency(top.medianNettoRente * deflator)} / Mon.`,
+      `${formatCurrency(top.medianNettoRenteReal)} / Mon.`,
     )
     // Additional income: whole plan with the candidate minus the baseline.
-    const additional = (top.medianNettoRente - ctx.baselineCombined.monthlyNetIncome) * deflator
+    const additional = top.medianNettoRenteReal - householdMonthlyReal(ctx.baselineCombined, deflator)
     expect(rowValue(first, 'Zusätzliche Netto-Rente durch diese Änderung')).toBe(
       `+${formatCurrency(additional)} / Mon.`,
     )

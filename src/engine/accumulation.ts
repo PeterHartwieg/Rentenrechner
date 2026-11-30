@@ -7,6 +7,7 @@ import type {
 } from '../domain'
 import { monthlyRate } from './payoutMath'
 import { calculateCapitalGainsTax } from './tax'
+import { realDeflator } from './moneyBasis'
 
 /**
  * Pluggable accumulation behaviors. The base loop runs with monthly contributions,
@@ -292,7 +293,7 @@ export function projectAccumulation(input: AccumulationInput): AccumulationResul
         productId: input.productId,
         scenarioId: input.scenario.id,
         balance: capital,
-        realBalance: capital / Math.pow(1 + input.inflationRate, year),
+        realBalance: capital * realDeflator(input.inflationRate, year),
         yearlyUserCost: monthlyUserCost * 12,
         yearlyProductContribution: monthlyProductContribution * 12,
         yearlyEmployerContribution: monthlyEmployerContribution * 12,
@@ -314,7 +315,7 @@ export function projectAccumulation(input: AccumulationInput): AccumulationResul
 
   return {
     capital,
-    realCapital: capital / Math.pow(1 + input.inflationRate, input.months / 12),
+    realCapital: capital * realDeflator(input.inflationRate, input.months / 12),
     totalUserCost,
     totalProductContributions,
     totalEmployerContributions,
