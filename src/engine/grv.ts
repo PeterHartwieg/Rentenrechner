@@ -125,7 +125,8 @@ export function projectStatutoryPension(
   const {
     pensionBaselineType = 'grv',
     manualMonthlyGross,
-    manualMonthlyGrossBasis = 'regelaltersrente',
+    manualMonthlyGrossBasis,
+    manualMonthlyGrossClaimAge,
     currentEntgeltpunkte,
     includeGrvReduction,
     annualSalaryGrowthRate = 0,
@@ -194,24 +195,46 @@ export function projectStatutoryPension(
   }
 
   // §77 SGB VI Zugangsfaktor (GRV only; Versorgungswerk and Beamtenversorgung
-  // follow their own statutes). EP-based figures and manual figures with the
-  // default basis are the unreduced Regelaltersrente (the Renteninformation
-  // projects the pension at the Regelaltersgrenze), so the factor is applied
-  // exactly once here. A manual amount with basis 'rentenbeginn' (Rentenauskunft
-  // or Rentenbescheid for the selected Rentenbeginn) already contains the
-  // factor and is never adjusted twice. The earliest legal claiming age is
-  // enforced for every basis: before it there is no GRV at all.
-  const amountAlreadyAdjusted =
-    manualMonthlyGross !== null && manualMonthlyGrossBasis === 'rentenbeginn'
-  const grvClaim =
-    pensionBaselineType === 'grv'
-      ? {
-          ...grvClaimInfoForProfile(profile),
-          ...(amountAlreadyAdjusted ? { zugangsfaktorInManualAmount: true } : {}),
-        }
-      : undefined
-  if (grvClaim) {
-    grossMonthlyPension *= !grvClaim.claimable ? 0 : amountAlreadyAdjusted ? 1 : grvClaim.zugangsfaktor
+  // follow their own statutes). EP-based figures and manual figures with basis
+  // 'regelaltersrente' are the unreduced Regelaltersrente (the
+  // Renteninformation projects the pension at the Regelaltersgrenze), so the
+  // factor is applied exactly once here.
+  //
+  // A manual amount with basis 'rentenbeginn' (Rentenauskunft or
+  // Rentenbescheid) already contains the factor for the claiming age it
+  // covers. It is never adjusted twice; if the selected Rentenbeginn differs
+  // from that age, it is converted with both factors (§77 scales the whole EP
+  // stock). A legacy manual amount without a basis at an already reached
+  // Rentenbeginn is such a Rentenbescheid, as before #494.
+  //
+  // The earliest legal claiming age is enforced for every basis: before it
+  // there is no GRV at all.
+  let grvClaim: StatutoryPensionResult['grvClaim']
+  if (pensionBaselineType === 'grv') {
+    const claim = grvClaimInfoForProfile(profile)
+    const isManual = manualMonthlyGross !== null
+    const statementForClaim =
+      isManual &&
+      (manualMonthlyGrossBasis === 'rentenbeginn' ||
+        (manualMonthlyGrossBasis === undefined && remainingYears === 0))
+    let factor = claim.zugangsfaktor
+    let inAmount = false
+    if (claim.claimable && statementForClaim) {
+      const statementAge = Math.floor(manualMonthlyGrossClaimAge ?? profile.retirementAge)
+      const statementFactor = grvClaimInfoForProfile({
+        age: profile.age,
+        retirementAge: statementAge,
+      }).zugangsfaktor
+      if (statementAge === Math.floor(profile.retirementAge) || statementFactor <= 0) {
+        // Covers the selected Rentenbeginn (or names no valid claiming age).
+        factor = 1
+        inAmount = true
+      } else {
+        factor = claim.zugangsfaktor / statementFactor
+      }
+    }
+    grvClaim = inAmount ? { ...claim, zugangsfaktorInManualAmount: true } : claim
+    grossMonthlyPension *= claim.claimable ? factor : 0
   }
 
   // GRV reduction from bAV applies only to GRV, not VW or Beamtenpension.

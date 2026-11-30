@@ -818,3 +818,38 @@ it('replaces pension status when switching from a manual amount to points (#420)
   expect(next.assumptions.inputStatus?.['profile.age']).toBe('entered')
   expect(scenario.assumptions.inputStatus['statutoryPension.manualMonthlyGross']).toBe('document')
 })
+
+describe('#494 GRV claim inputs from onboarding', () => {
+  it('a Renteninformation figure resets a claim-specific basis (Sol-r2-3)', () => {
+    const scenario = baseScenario()
+    scenario.assumptions.statutoryPension = {
+      ...scenario.assumptions.statutoryPension,
+      manualMonthlyGross: 1_600,
+      manualMonthlyGrossBasis: 'rentenbeginn',
+      manualMonthlyGrossClaimAge: 63,
+    }
+    let { profile, pension } = draftsOf(scenario)
+    profile = setDraftFieldValue(profile, 'age', 40)
+    profile = setDraftFieldValue(profile, 'retirementAge', 67)
+    profile = setDraftFieldValue(profile, 'grossSalaryYear', 58_000)
+    pension = { ...pension, method: 'document' as const }
+    pension = setDraftFieldValue(pension, 'monthlyGrossEUR', 1_820, 'document')
+    const sp = applyOnboardingToScenario(scenario, profile, pension).assumptions.statutoryPension
+    expect(sp.manualMonthlyGross).toBe(1_820)
+    expect(sp.manualMonthlyGrossBasis).toBe('regelaltersrente')
+    expect(sp.manualMonthlyGrossClaimAge).toBeUndefined()
+  })
+
+  it('stores whole-year ages (Sol-r2-1)', () => {
+    const scenario = baseScenario()
+    let { profile, pension } = draftsOf(scenario)
+    profile = setDraftFieldValue(profile, 'age', 40.4)
+    profile = setDraftFieldValue(profile, 'retirementAge', 66.8)
+    profile = setDraftFieldValue(profile, 'grossSalaryYear', 58_000)
+    pension = { ...pension, method: 'document' as const }
+    pension = setDraftFieldValue(pension, 'monthlyGrossEUR', 1_820, 'document')
+    const next = applyOnboardingToScenario(scenario, profile, pension)
+    expect(next.profile.age).toBe(40)
+    expect(next.profile.retirementAge).toBe(67)
+  })
+})

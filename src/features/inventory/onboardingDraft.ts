@@ -987,12 +987,11 @@ export function applyOnboardingToScenario(
 
   const profile: PersonalProfile = {
     ...prev,
-    age: applyField(profileDraft.age, prev.age, KEY_AGE, status),
-    retirementAge: applyField(
-      profileDraft.retirementAge,
-      prev.retirementAge,
-      KEY_RETIREMENT_AGE,
-      status,
+    // #494: ages are whole years (the §77 SGB VI Zugangsfaktor counts whole
+    // months), so the stored profile matches what the engine and a reload see.
+    age: Math.round(applyField(profileDraft.age, prev.age, KEY_AGE, status)),
+    retirementAge: Math.round(
+      applyField(profileDraft.retirementAge, prev.retirementAge, KEY_RETIREMENT_AGE, status),
     ),
     grossSalaryYear: applyField(
       profileDraft.grossSalaryYear,
@@ -1109,6 +1108,10 @@ function applyPensionDraft(
         return { statutoryPension: next, inputStatus: status }
       }
       next.manualMonthlyGross = gross
+      // A Renteninformation / projected figure is the Regelaltersrente: drop a
+      // basis or claiming age left over from an earlier claim-specific entry.
+      next.manualMonthlyGrossBasis = 'regelaltersrente'
+      delete next.manualMonthlyGrossClaimAge
       next.pensionEntryMethod = { kind: draft.method, monthlyGrossEUR: gross }
       status[KEY_MANUAL_GROSS] =
         draft.method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)

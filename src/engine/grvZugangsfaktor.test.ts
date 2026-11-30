@@ -145,10 +145,10 @@ describe('birth cohort follows the calendar year the age refers to (Sol-r1-3)', 
 })
 
 describe('decimal ages use whole years (Sol-r1-4)', () => {
-  it('age 63.5 is treated as 64 → born 1962 (transition table), not missed', () => {
+  it('age 63.5 is treated as 63 → born 1963 (transition table), not missed', () => {
     const c = grvClaimInfo({ ageReferenceYear: 2026, age: 63.5, retirementAge: 65 })
-    expect(c.birthYear).toBe(1962)
-    expect(c.zugangsfaktor).toBeCloseTo(1 - 20 * 0.003, 12)
+    expect(c.birthYear).toBe(1963)
+    expect(c.zugangsfaktor).toBeCloseTo(1 - 22 * 0.003, 12)
   })
 
   it('a claim age of 63.1 counts 48 whole months of Abschlag, like the displayed 63', () => {
@@ -205,10 +205,40 @@ describe('projectStatutoryPension applies the Zugangsfaktor (audit reproductions
     expect(r.grvClaim?.zugangsfaktorInManualAmount).toBe(true)
   })
 
-  it('the default manual basis is the Regelaltersrente, even when age equals Rentenbeginn', () => {
+  it('an explicit Regelaltersrente basis gets the factor, even when age equals Rentenbeginn', () => {
     // 67 in 2026 → born 1959 (RAG 66 + 2): 10 months Zuschlag on a Regelaltersrente figure.
-    const r = project(profile({ age: 67, retirementAge: 67 }), sp({ manualMonthlyGross: 2000 }))
+    const r = project(
+      profile({ age: 67, retirementAge: 67 }),
+      sp({ manualMonthlyGross: 2000, manualMonthlyGrossBasis: 'regelaltersrente' }),
+    )
     expect(r.grossMonthlyPension).toBeCloseTo(2000 * 1.05, 8)
+  })
+
+  it('a legacy amount without basis at an already reached Rentenbeginn is the Rentenbescheid (Sol-r2-2)', () => {
+    const r = project(profile({ age: 63, retirementAge: 63 }), sp({ manualMonthlyGross: 1600 }))
+    expect(r.grossMonthlyPension).toBe(1600)
+    expect(r.grvClaim?.zugangsfaktorInManualAmount).toBe(true)
+    // Eligibility stays independent of the basis.
+    const below = project(profile({ age: 62, retirementAge: 62 }), sp({ manualMonthlyGross: 1600 }))
+    expect(below.grossMonthlyPension).toBe(0)
+    // Before the Rentenbeginn a basis-less amount is the Regelaltersrente.
+    const future = project(profile({ retirementAge: 63 }), sp({ manualMonthlyGross: 1600 }))
+    expect(future.grossMonthlyPension).toBeCloseTo(1600 * 0.856, 8)
+  })
+
+  it('a statement for 63 is converted, not reused, when the Rentenbeginn moves to 70 (Sol-r2-3)', () => {
+    const r = project(
+      profile({ age: 62, retirementAge: 70 }),
+      sp({ manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'rentenbeginn', manualMonthlyGrossClaimAge: 63 }),
+    )
+    expect(r.grossMonthlyPension).toBeCloseTo((1600 / 0.856) * 1.18, 8)
+    expect(r.grvClaim?.zugangsfaktorInManualAmount).toBeUndefined()
+    // Same statement at its own claiming age: taken as is.
+    const same = project(
+      profile({ age: 62, retirementAge: 63 }),
+      sp({ manualMonthlyGross: 1600, manualMonthlyGrossBasis: 'rentenbeginn', manualMonthlyGrossClaimAge: 63 }),
+    )
+    expect(same.grossMonthlyPension).toBe(1600)
   })
 
   it('the earliest claiming age applies to every manual basis (Sol-r1-1)', () => {

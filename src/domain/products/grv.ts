@@ -97,9 +97,18 @@ export interface StatutoryPensionAssumptions {
    * §77 SGB VI Zugangsfaktor for the selected Rentenbeginn. 'rentenbeginn':
    * an amount already adjusted for that Rentenbeginn (Rentenauskunft or
    * Rentenbescheid) — no second adjustment. The earliest claiming age applies
-   * to both.
+   * to both. Absent (legacy saves): Regelaltersrente, except when the
+   * Rentenbeginn has already been reached — then the amount is the
+   * Rentenbescheid and is taken as is, as before #494.
    */
   manualMonthlyGrossBasis?: ManualMonthlyGrossBasis
+  /**
+   * Basis 'rentenbeginn' only: the claiming age (whole years) the statement
+   * covers. When the selected Rentenbeginn differs, the engine converts the
+   * amount via the §77 factors of both ages (the factor scales the whole EP
+   * stock). Absent → the statement covers the selected Rentenbeginn.
+   */
+  manualMonthlyGrossClaimAge?: number
 }
 
 export type ManualMonthlyGrossBasis = 'regelaltersrente' | 'rentenbeginn'
@@ -129,8 +138,8 @@ export interface GrvClaimInfo {
    */
   zugangsfaktor: number
   /**
-   * True when the manual amount already contains the Zugangsfaktor
-   * (`manualMonthlyGrossBasis: 'rentenbeginn'`), so it was not applied again.
+   * True when the manual amount already contains the Zugangsfaktor for the
+   * selected Rentenbeginn, so it was not applied again.
    */
   zugangsfaktorInManualAmount?: boolean
 }

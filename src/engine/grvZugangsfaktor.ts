@@ -8,8 +8,8 @@
  * NOT applied — callers surface `besondersLangjaehrigAgeMonths` as a hint
  * instead. Schwerbehinderung and Vertrauensschutz routes are not modeled.
  *
- * Calendar precision: the calculator works in whole years. Ages are rounded to
- * whole years (the age inputs show whole years, and §77 counts whole calendar
+ * Calendar precision: the calculator works in whole years. Ages are floored to
+ * whole years (as on load in `scenarioSchema.validateProfile`) (the age inputs show whole years, and §77 counts whole calendar
  * months). The profile age describes the person today, so the birth year is
  * `calendarYear − age` — the calendar year, not the compiled rules year, which
  * can lag behind around January 1 (`rules/currentYear.ts`). The pension starts
@@ -71,8 +71,8 @@ export function grvClaimInfo(input: {
   age: number
   retirementAge: number
 }): GrvClaimInfo {
-  const age = Math.round(input.age)
-  const retirementAge = Math.round(input.retirementAge)
+  const age = Math.floor(input.age)
+  const retirementAge = Math.floor(input.retirementAge)
   const birthYear = input.ageReferenceYear - age
   const ragMonths = regelaltersgrenzeMonths(birthYear)
   const earliest = c.earliestClaimAgeYears

@@ -1059,21 +1059,42 @@ describe('validateTransferEvent — both source and target must exist', () => {
 describe('#494 GRV claim inputs', () => {
   it('normalizes decimal ages to whole years (Sol-r1-4)', () => {
     const p = validateProfile({ ...defaultProfile, age: 63.5, retirementAge: 65.4 })
-    expect(p?.age).toBe(64)
+    expect(p?.age).toBe(63)
     expect(p?.retirementAge).toBe(65)
     // Whole-year profiles pass through unchanged.
     const same = { ...defaultProfile }
     expect(validateProfile(same)).toBe(same)
   })
 
-  it('normalizes decimal ages inside a v2 workspace baseline (Sol-r1-4)', () => {
-    const ws = migrateV1ToV2(
-      { ...defaultProfile, age: 40.4, retirementAge: 62.6 } as unknown as Record<string, unknown>,
-      defaultAssumptions as unknown as Record<string, unknown>,
+  it('compare-state reload keeps a valid payout horizon (Sol-r2-1)', () => {
+    // Valid before normalization: 66.8 < retirementEndAge 67.
+    const state = validateState(
+      { ...defaultProfile, age: 66.2, retirementAge: 66.8 },
+      { ...defaultAssumptions, retirementEndAge: 67 },
     )
-    const validated = validateWorkspace(ws)
+    expect(state).not.toBeNull()
+    expect(state?.profile.age).toBe(66)
+    expect(state?.profile.retirementAge).toBe(66)
+  })
+
+  it('workspace reload keeps a valid payout horizon in baseline and what-ifs (Sol-r2-1)', () => {
+    const ws = migrateV1ToV2(
+      { ...defaultProfile, age: 40.4, retirementAge: 66.8 } as unknown as Record<string, unknown>,
+      { ...defaultAssumptions, retirementEndAge: 67 } as unknown as Record<string, unknown>,
+    )
+    const whatIf = {
+      ...ws.baseline,
+      id: 'wi-1',
+      origin: 'manual' as const,
+      derivedFromBaselineId: ws.baseline.id,
+      derivedFromBaselineSnapshot: ws.baseline,
+    }
+    const validated = validateWorkspace({ ...ws, whatIfs: [whatIf] })
+    expect(validated).not.toBeNull()
     expect(validated?.baseline.profile.age).toBe(40)
-    expect(validated?.baseline.profile.retirementAge).toBe(63)
+    expect(validated?.baseline.profile.retirementAge).toBe(66)
+    expect(validated?.whatIfs[0].profile.retirementAge).toBe(66)
+    expect(validated?.whatIfs[0].derivedFromBaselineSnapshot.profile.retirementAge).toBe(66)
   })
 
   it('accepts the manual-amount basis enum and rejects other values (Sol-r1-1)', () => {

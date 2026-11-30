@@ -172,7 +172,14 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               suffix="EUR mtl."
               onChange={(value) =>
                 onAssumptionsChange((current) =>
-                  patchSp(current, { manualMonthlyGross: Math.max(0, Number(value)) }),
+                  patchSp(current, {
+                    manualMonthlyGross: Math.max(0, Number(value)),
+                    // A claim-specific amount is entered for the Rentenbeginn selected now.
+                    ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn' &&
+                    retirementAge !== undefined
+                      ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
+                      : {}),
+                  }),
                 )
               }
             />
@@ -181,13 +188,21 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                 <label className="field">
                   <span>Betrag bezieht sich auf</span>
                   <select
-                    value={sp.manualMonthlyGrossBasis ?? 'regelaltersrente'}
+                    value={sp.manualMonthlyGrossBasis === 'rentenbeginn' ? 'rentenbeginn' : 'regelaltersrente'}
                     onChange={(event) =>
-                      onAssumptionsChange((current) =>
-                        patchSp(current, {
-                          manualMonthlyGrossBasis: event.target.value as ManualMonthlyGrossBasis,
-                        }),
-                      )
+                      onAssumptionsChange((current) => {
+                        const basis = event.target.value as ManualMonthlyGrossBasis
+                        const next = patchSp(current, {
+                          manualMonthlyGrossBasis: basis,
+                          ...(basis === 'rentenbeginn' && retirementAge !== undefined
+                            ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
+                            : {}),
+                        })
+                        if (basis === 'regelaltersrente') {
+                          delete next.statutoryPension.manualMonthlyGrossClaimAge
+                        }
+                        return next
+                      })
                     }
                   >
                     <option value="regelaltersrente">Regelaltersrente (Renteninformation)</option>
@@ -195,9 +210,13 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                   </select>
                 </label>
                 <p className="field-hint">
-                  {(sp.manualMonthlyGrossBasis ?? 'regelaltersrente') === 'regelaltersrente'
+                  {sp.manualMonthlyGrossBasis !== 'rentenbeginn'
                     ? 'Abschlag oder Zuschlag für den gewählten Rentenbeginn wird hier berechnet.'
-                    : 'Der Betrag enthält Abschlag oder Zuschlag bereits und wird nicht noch einmal angepasst.'}
+                    : sp.manualMonthlyGrossClaimAge !== undefined &&
+                        retirementAge !== undefined &&
+                        sp.manualMonthlyGrossClaimAge !== Math.floor(retirementAge)
+                      ? `Der Betrag gilt für einen Rentenbeginn mit ${sp.manualMonthlyGrossClaimAge}. Für ${Math.floor(retirementAge)} wird er mit dem Zugangsfaktor beider Alter umgerechnet (§77 SGB VI).`
+                      : 'Der Betrag enthält Abschlag oder Zuschlag bereits und wird nicht noch einmal angepasst.'}
                 </p>
               </>
             )}

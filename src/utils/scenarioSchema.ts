@@ -51,9 +51,12 @@ export function validateProfile(input: unknown): PersonalProfile | null {
   }
   // #494: ages are whole years. The age inputs display whole years and the
   // §77 SGB VI Zugangsfaktor counts whole months, so a stored decimal age is
-  // normalized here instead of silently shifting the birth cohort.
+  // normalized here instead of silently shifting the birth cohort. Floor (not
+  // round) so every invariant that held before still holds: retirementAge
+  // stays ≥ age and below retirementEndAge, so a valid saved profile or
+  // workspace never falls back to defaults because of the normalization.
   if (Number.isInteger(p.age) && Number.isInteger(p.retirementAge)) return p
-  return { ...p, age: Math.round(p.age), retirementAge: Math.round(p.retirementAge) }
+  return { ...p, age: Math.floor(p.age), retirementAge: Math.floor(p.retirementAge) }
 }
 
 export function validateReturnScenarios(input: unknown): ReturnScenario[] | null {
@@ -96,6 +99,7 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
     sp.manualMonthlyGrossBasis !== 'regelaltersrente' &&
     sp.manualMonthlyGrossBasis !== 'rentenbeginn'
   ) return false
+  if (sp.manualMonthlyGrossClaimAge !== undefined && !inRange(sp.manualMonthlyGrossClaimAge, 0, 120)) return false
   if (!inRange(sp.currentEntgeltpunkte, 0, 200)) return false
   if (typeof sp.includeGrvReduction !== 'boolean') return false
   if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.1, 0.2)) return false
