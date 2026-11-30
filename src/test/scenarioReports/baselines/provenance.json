@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "18c5fd6555d987ca672dc84b867565631980822f",
-  "baseShaCapturedAt": "2026-11-30T20:34:16.044Z",
+  "baseSha": "8ebedbc22cb101839a0f4152dff04c3a5aa39c2e",
+  "baseShaCapturedAt": "2026-11-30T20:53:07.319Z",
   "engineSources": {
-    "digestSha": "fd4afd839f01f21d",
+    "digestSha": "0275231cf749daac",
     "dirty": false,
     "paths": []
   },
@@ -12,9 +12,9 @@
       "ruleSetId": "de2026",
       "ruleYear": 2026,
       "revision": 4,
-      "contentFingerprint": "c7108b7ae912be2d"
+      "contentFingerprint": "8e53106c17bdd49d"
     },
-    "snapshotSha": "36ce247442d7a46a",
+    "snapshotSha": "f16c7ae424613f46",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -579,6 +579,8 @@
           "zugangsfaktorAbschlagPerMonth": 0.003,
           "zugangsfaktorZuschlagPerMonth": 0.005,
           "earliestClaimAgeYears": 63,
+          "wartezeitLangjaehrigYears": 35,
+          "wartezeitBesondersLangjaehrigYears": 45,
           "regelaltersgrenzeMonths": 804,
           "regelaltersgrenzePre1947Months": 780,
           "regelaltersgrenzeAnhebungMonthsByBirthYear": {
@@ -868,5 +870,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#494: GRV now applies the §77 SGB VI Zugangsfaktor and no GRV before 63; the Rentenbeginn-60 vintage case correctly drops the bAV GRV reduction to 0, and legalConstants gained the grvAltersrente cohort tables\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: b73aa92a5c4e2f38. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#494 review: legalConstants gained the Wartezeit years for the GRV hints; no stage values change\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: bda06f7ccffd23d3. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
