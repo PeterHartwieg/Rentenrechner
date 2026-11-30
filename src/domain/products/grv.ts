@@ -49,11 +49,16 @@ export interface StatutoryPensionAssumptions {
    */
   annualSalaryGrowthRate?: number
   /**
-   * Assumed annual growth rate of the pension value (Rentenwert / Pensionswert) until retirement
-   * (as decimal, e.g. 0.01 = 1 % p.a.).
-   * Applied in both modes. Default 0.
+   * Assumed annual *real* growth of the pension value (Rentenwert / Pensionswert) above
+   * inflation until retirement (as decimal, e.g. 0.01 = 1 % p.a.). The statutory pension
+   * is therefore stated in today's euros (#495). Applied in both modes. Default 0.
    */
   rentenwertGrowthRate?: number
+  /**
+   * Marks `rentenwertGrowthRate` as real growth above inflation. Absent on plans saved
+   * before #495, whose rate was nominal; the load path converts those once and sets it.
+   */
+  rentenwertGrowthBasis?: 'real'
   /**
    * Monthly employee contribution to a Versorgungswerk.
    * Used when pensionBaselineType = 'versorgungswerk' for the §10 Abs. 3 Schicht-1 cap calculation.

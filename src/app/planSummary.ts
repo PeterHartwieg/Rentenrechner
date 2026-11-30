@@ -511,3 +511,9 @@ export function rebasePlanSummary(summary: PlanSummary, deflator: number): PlanS
       : undefined,
   }
 }
+
+/** The plan's deflator: baseline inflation over the years until retirement. */
+export function planDeflator(workspace: Workspace): number {
+  const profile = workspace.baseline.profile
+  return realDeflator(workspace.baseline.assumptions.inflationRate, profile.retirementAge - profile.age)
+}

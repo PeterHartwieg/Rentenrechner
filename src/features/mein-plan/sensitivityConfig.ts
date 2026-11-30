@@ -53,11 +53,10 @@ export const SENSITIVITY_RETIREMENT_AGE_DELAY = 70 as const
  * stress-case that nominal headline figures will look unchanged but the real
  * purchasing-power figure on the receipt drops.
  *
- * Inflation only affects `realBalance` / display rounding, not nominal
- * `monthlyNetIncome` (the engine pipes inflation through accumulation row
- * `realBalance` but does NOT deflate `netMonthlyPayout`). The row body copy on
- * the page must therefore frame the delta against real purchasing power, not
- * nominal monthly net.
+ * Inflation does not change the engine's nominal `monthlyNetIncome`, but the
+ * sensitivity deltas are in today's euros (#495), so this row shows how much
+ * purchasing power the contract payouts lose. The statutory pension is
+ * already in today's euros and does not move.
  */
 export const SENSITIVITY_INFLATION_RATE = 0.03 as const
 

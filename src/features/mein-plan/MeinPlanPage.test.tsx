@@ -107,7 +107,7 @@ describe('MeinPlanPage — Sober D combine-mode surface', () => {
       }))
       const { getByRole } = render(<MeinPlanPage {...props} />)
       const note = getByRole('region', { name: 'Wie belastbar ist diese Zahl?' })
-      expect(note.textContent).toMatch(/Größte getestete Änderung \(nominal\): −400\s*€ \/ Mon./)
+      expect(note.textContent).toMatch(/Größte getestete Änderung \(in heutigen Euro\): −400\s*€ \/ Mon./)
       expect(note.textContent).toContain('Rendite')
       spies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1))
     } finally {
@@ -155,7 +155,7 @@ describe('MeinPlanPage — Sober D combine-mode surface', () => {
     if (!confirmed) expect(text).toContain('keine ausdrückliche Bestätigung')
   })
 
-  it('keeps purchasing-power uncertainty visible when inflation is the only tested nominal no-op', () => {
+  it('shows the inflation variant as a purchasing-power change in today\'s euros (#495)', () => {
     const ws = buildCombineWorkspace()
     ws.baseline.profile.retirementAge = 70
     ws.baseline.assumptions.etf.forEach((instance) => { instance.status = 'paid_up' })
@@ -168,8 +168,10 @@ describe('MeinPlanPage — Sober D combine-mode surface', () => {
     />)
     const note = getByRole('region', { name: 'Wie belastbar ist diese Zahl?' })
     expect(container.querySelectorAll('.mein-plan-sens-row')).toHaveLength(2)
-    expect(note.textContent).toContain('nominale monatliche Netto-Rente jeweils um weniger als 1 €')
-    expect(note.textContent).toContain('Inflation kann die Kaufkraft auch bei unveränderter nominaler Auszahlung mindern')
+    // Inflation leaves nominal payouts unchanged but lowers them in today's
+    // euros, so this variant is no longer a ±0 no-op.
+    expect(note.textContent).toMatch(/Größte getestete Änderung \(in heutigen Euro\): −\d+\s*€ \/ Mon\. bei „Inflation 3/)
+    expect(note.textContent).toContain('Alle Änderungen sind in heutigen Euro gerechnet')
   })
 
   it('labels the actual clamped retirement age consistently in summary and row', () => {

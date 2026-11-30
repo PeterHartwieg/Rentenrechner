@@ -82,3 +82,24 @@ export function householdMonthlyInTodaysEuros(split: HouseholdMonthlySplit, defl
 export function householdMonthlyAtRetirementNominal(split: HouseholdMonthlySplit, deflator: number): number {
   return split.todayMonthly / deflator + split.retirementYearMonthly
 }
+
+/**
+ * The household figures of one `CombinedResult` restated in euros of the
+ * retirement year: the statutory pension and PKV cost (today's euros) are
+ * inflated once, the total follows. Exports that label their columns
+ * "nominal" use this so they match the Mein Plan nominal view.
+ */
+export function householdAtRetirementNominal(
+  combined: {
+    monthlyNetIncome: number
+    statutoryPensionMonthlyNet: number
+    pkvRetirementMonthlyCost: number
+  },
+  deflator: number,
+): { monthlyNetIncome: number; statutoryPensionMonthlyNet: number; pkvRetirementMonthlyCost: number } {
+  return {
+    monthlyNetIncome: householdMonthlyAtRetirementNominal(splitHouseholdMonthly(combined), deflator),
+    statutoryPensionMonthlyNet: amountAtRetirementNominal(combined.statutoryPensionMonthlyNet, 'today', deflator),
+    pkvRetirementMonthlyCost: amountAtRetirementNominal(combined.pkvRetirementMonthlyCost, 'today', deflator),
+  }
+}

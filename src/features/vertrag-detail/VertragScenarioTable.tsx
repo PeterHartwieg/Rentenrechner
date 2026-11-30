@@ -21,6 +21,8 @@ import {
   type ContractDecision,
 } from '../../app/contractDecisions'
 import { createDecisionSimulationCache } from '../../app/optimiereVorsorge'
+import { planDeflator } from '../../app/planSummary'
+import { householdAtRetirementNominal } from '../../engine/moneyBasis'
 import { formatCurrency, formatPercent } from '../../utils/format'
 
 interface Props {
@@ -214,7 +216,10 @@ function buildScenarioRows({
     try {
       const computed = cache.get(workspace, decision, rules, baselineCombined, scenarioId)
       delta = computed.deltaMonthlyNetEUR
-      resulting = delta === null ? null : baselineCombined.monthlyNetIncome + delta
+      // Same basis as the delta and the caption: euros of the retirement year.
+      resulting = delta === null
+        ? null
+        : householdAtRetirementNominal(baselineCombined, planDeflator(workspace)).monthlyNetIncome + delta
       unavailableReason = computed.unavailableReason
     } catch {
       delta = null

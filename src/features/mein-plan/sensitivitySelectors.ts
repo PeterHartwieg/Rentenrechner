@@ -17,9 +17,10 @@
  * baseline**, and re-runs `runCombineSimulation`. The matching scenario's
  * combined result is then diffed against the baseline so the caller gets one
  * `SensitivityRowResult` per selector:
- *   - `headlineDelta` = perturbed.monthlyNetIncome − baseline.monthlyNetIncome
- *   - `perInstanceDelta[id]` = perturbed.byInstance[id].monthlyNet − baseline.byInstance[id].monthlyNet
- *   - `perturbedProjectedMonthly` = perturbed.monthlyNetIncome
+ *   - `headlineDelta` = household net of perturbed − baseline, both in today's
+ *     euros (`householdMonthlyReal`, each side with its own deflator; #495)
+ *   - `perInstanceDelta[id]` = the same for `byInstance[id].monthlyNet`
+ *   - `perturbedProjectedMonthly` = perturbed household net in today's euros
  *
  * The selector also reports a structured `note` when the perturbation could
  * not be applied (e.g. ETF bump when no ETF instance exists) so the UI can
@@ -61,6 +62,7 @@ import type {
 import type { CombinedResult } from '../../engine/portfolioCombine'
 import { countContractsWithOwnReturn } from '../../app/contractReturns'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
+import { householdMonthlyReal, planDeflator } from '../../app/planSummary'
 
 // ---------------------------------------------------------------------------
 // Public shape
@@ -110,11 +112,17 @@ export type SensitivityNote =
   | 'grv_statement_age_specific'
 
 export interface SensitivityRowResult {
-  /** EUR/Monat. perturbed.monthlyNetIncome − baseline.monthlyNetIncome. */
+  /**
+   * EUR/Monat in today's euros (#495): perturbed household net minus baseline
+   * household net, each converted with its own workspace's deflator
+   * (`householdMonthlyReal`), so the statutory pension is never deflated and
+   * an inflation or retirement-age change moves the figure as it moves the
+   * Mein Plan total.
+   */
   headlineDelta: number
-  /** EUR/Monat per instance, keyed by `instanceId`. */
+  /** EUR/Monat per instance in today's euros, keyed by `instanceId`. */
   perInstanceDelta: Record<string, number>
-  /** Perturbed projected monthly net retirement income (EUR/Monat). */
+  /** Perturbed projected monthly net retirement income (EUR/Monat, today's euros). */
   perturbedProjectedMonthly: number
   /**
    * Optional context flag for the caller. Absent when the perturbation
@@ -140,23 +148,34 @@ export interface SensitivityRowResult {
 function diffCombined(
   baseline: CombinedResult,
   perturbed: CombinedResult,
+  baselineWorkspace: Workspace,
+  perturbedWorkspace: Workspace,
 ): Pick<SensitivityRowResult, 'headlineDelta' | 'perInstanceDelta' | 'perturbedProjectedMonthly'> {
-  const headlineDelta = perturbed.monthlyNetIncome - baseline.monthlyNetIncome
+  const baselineDeflator = planDeflator(baselineWorkspace)
+  const perturbedDeflator = planDeflator(perturbedWorkspace)
+  const perturbedReal = householdMonthlyReal(perturbed, perturbedDeflator)
+  const headlineDelta = perturbedReal - householdMonthlyReal(baseline, baselineDeflator)
   const perInstanceDelta: Record<string, number> = {}
   const ids = new Set<string>([
     ...Object.keys(baseline.byInstance),
     ...Object.keys(perturbed.byInstance),
   ])
   for (const id of ids) {
-    const before = baseline.byInstance[id]?.monthlyNet ?? 0
-    const after = perturbed.byInstance[id]?.monthlyNet ?? 0
+    // Contract payouts are nominal at retirement: deflate each side once.
+    const before = (baseline.byInstance[id]?.monthlyNet ?? 0) * baselineDeflator
+    const after = (perturbed.byInstance[id]?.monthlyNet ?? 0) * perturbedDeflator
     perInstanceDelta[id] = after - before
   }
   return {
     headlineDelta,
     perInstanceDelta,
-    perturbedProjectedMonthly: perturbed.monthlyNetIncome,
+    perturbedProjectedMonthly: perturbedReal,
   }
+}
+
+/** The baseline household net in today's euros, for the no-op rows. */
+function baselineReal(baselineCombined: CombinedResult, workspace: Workspace): number {
+  return householdMonthlyReal(baselineCombined, planDeflator(workspace))
 }
 
 /**
@@ -269,7 +288,7 @@ export function sensitivityIfReturnScenario(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'unchanged',
     }
   }
@@ -277,13 +296,13 @@ export function sensitivityIfReturnScenario(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: perturbed.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(perturbed, workspace),
       note: 'unchanged',
     }
   }
   const hasFixedReturns = countContractsWithOwnReturn(workspace.baseline.assumptions) > 0
   return {
-    ...diffCombined(baselineCombined, perturbed),
+    ...diffCombined(baselineCombined, perturbed, workspace, workspace),
     ...(hasFixedReturns ? { note: 'contract_returns_fixed' as const } : {}),
   }
 }
@@ -327,7 +346,7 @@ export function sensitivityIfRetirementAge(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: clamped ? 'retirement_age_clamped' : 'unchanged',
     }
   }
@@ -337,7 +356,7 @@ export function sensitivityIfRetirementAge(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'grv_statement_age_specific',
     }
   }
@@ -346,11 +365,11 @@ export function sensitivityIfRetirementAge(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'unchanged',
     }
   }
-  const diff = diffCombined(baselineCombined, perturbed)
+  const diff = diffCombined(baselineCombined, perturbed, workspace, next)
   return clamped ? { ...diff, note: 'retirement_age_clamped' } : diff
 }
 
@@ -362,12 +381,11 @@ export function sensitivityIfRetirementAge(
  * What if inflation runs at `newInflationRate` (default 3 %) instead of the
  * baseline `assumptions.inflationRate`?
  *
- * Inflation drives `accumulation.realBalance` (the rows' real-value series)
- * but does NOT affect nominal `netMonthlyPayout`. The headline delta on this
- * row is therefore typically 0 for non-leibrente products. The UI body copy
- * frames this row in terms of real purchasing power, not nominal monthly
- * net. The selector still returns nominal deltas — interpretation belongs at
- * the display boundary.
+ * Inflation does not move the engine's nominal contract payouts, but it does
+ * move them in today's euros (the deflator changes). The delta is in today's
+ * euros like every other row, so this row shows the purchasing-power loss of
+ * the contract payouts; the statutory pension is already in today's euros and
+ * does not move (#495).
  *
  * Cost: O(N) on workspace instances per call.
  */
@@ -382,7 +400,7 @@ export function sensitivityIfInflation(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'unchanged',
     }
   }
@@ -393,11 +411,11 @@ export function sensitivityIfInflation(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'unchanged',
     }
   }
-  return diffCombined(baselineCombined, perturbed)
+  return diffCombined(baselineCombined, perturbed, workspace, next)
 }
 
 // ---------------------------------------------------------------------------
@@ -446,7 +464,7 @@ export function sensitivityIfEtfBump(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'no_etf_instance',
     }
   }
@@ -470,7 +488,7 @@ export function sensitivityIfEtfBump(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: allPaidUp ? 'etf_paid_up_only' : 'no_etf_instance',
     }
   }
@@ -487,9 +505,9 @@ export function sensitivityIfEtfBump(
     return {
       headlineDelta: 0,
       perInstanceDelta: {},
-      perturbedProjectedMonthly: baselineCombined.monthlyNetIncome,
+      perturbedProjectedMonthly: baselineReal(baselineCombined, workspace),
       note: 'unchanged',
     }
   }
-  return diffCombined(baselineCombined, perturbed)
+  return diffCombined(baselineCombined, perturbed, workspace, next)
 }

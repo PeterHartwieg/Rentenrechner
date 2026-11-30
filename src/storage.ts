@@ -10,7 +10,12 @@ import type {
   TransferEvent,
 } from './domain/instances'
 import { defaultAssumptions, defaultProfile, DEFAULT_EQUAL_INPUT_AMOUNT_EUR } from './data/defaultScenario'
-import { validateState, validateWorkspace } from './utils/scenarioSchema'
+import {
+  RENTENWERT_GROWTH_RATE_MAX,
+  RENTENWERT_GROWTH_RATE_MIN,
+  validateState,
+  validateWorkspace,
+} from './utils/scenarioSchema'
 import { sanitizeInputStatusMap, sanitizePensionEntryMethod } from './domain/inputStatus'
 import { safeSetItem } from './utils/safeStorage'
 import { singletonViewOfWorkspace } from './engine/portfolioProjection'
@@ -117,6 +122,8 @@ function mergeDeep<T>(saved: unknown, defaults: T): T {
  * being clobbered by the default. Idempotent for already-current shapes.
  */
 function applyPreMergeMigrations(rawAssumptions: Record<string, unknown>): void {
+  migrateRentenwertGrowthBasis(rawAssumptions)
+
   // #55: migrate annualAssetFee → wrapperAssetFee + fundAssetFee
   const migrateFeesFields = (productData: Record<string, unknown> | undefined) => {
     const fees = productData?.fees as Record<string, unknown> | undefined
@@ -145,6 +152,45 @@ function applyPreMergeMigrations(rawAssumptions: Record<string, unknown>): void 
       ? [...defaultAssumptions.returnScenarios, customRow]
       : [...defaultAssumptions.returnScenarios]
   }
+}
+
+/**
+ * #495: `rentenwertGrowthRate` used to be nominal growth; it is now real growth
+ * above inflation, so the statutory pension stays in today's euros. A plan
+ * saved before that change has no `rentenwertGrowthBasis` marker: convert its
+ * rate once with the same scenario's inflation, so the pension in today's
+ * euros keeps the value it had (`(1 + g) / (1 + i) − 1`), then mark it.
+ * Rate 0 and inflation 0 convert to themselves. Idempotent once marked.
+ */
+function migrateRentenwertGrowthBasis(rawAssumptions: Record<string, unknown>): void {
+  const sp = rawAssumptions.statutoryPension
+  if (!isPlainRecord(sp) || sp.rentenwertGrowthBasis !== undefined) return
+  // Copy: callers may hand in a shallow copy that still shares this object.
+  const migrated: Record<string, unknown> = { ...sp, rentenwertGrowthBasis: 'real' }
+  const nominal = sp.rentenwertGrowthRate
+  const inflation = rawAssumptions.inflationRate
+  if (
+    typeof nominal === 'number' && Number.isFinite(nominal) && nominal !== 0
+    && typeof inflation === 'number' && Number.isFinite(inflation) && inflation !== 0
+  ) {
+    const real = (1 + nominal) / (1 + inflation) - 1
+    migrated.rentenwertGrowthRate = Math.min(
+      RENTENWERT_GROWTH_RATE_MAX,
+      Math.max(RENTENWERT_GROWTH_RATE_MIN, real),
+    )
+  }
+  rawAssumptions.statutoryPension = migrated
+}
+
+/** Apply `migrateRentenwertGrowthBasis` to every scenario of a raw v2 workspace. */
+function migrateWorkspaceRentenwertGrowthBasis(rawWorkspace: Record<string, unknown>): void {
+  const migrateScenario = (scenario: unknown): void => {
+    if (!isPlainRecord(scenario)) return
+    if (isPlainRecord(scenario.assumptions)) migrateRentenwertGrowthBasis(scenario.assumptions)
+    migrateScenario(scenario.derivedFromBaselineSnapshot)
+  }
+  migrateScenario(rawWorkspace.baseline)
+  if (Array.isArray(rawWorkspace.whatIfs)) rawWorkspace.whatIfs.forEach(migrateScenario)
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -264,6 +310,7 @@ export const defaultWorkspace: Workspace = {
 }
 
 function mergeWorkspaceWithDefaults(rawWorkspace: Record<string, unknown>): Workspace {
+  migrateWorkspaceRentenwertGrowthBasis(rawWorkspace)
   const merged = mergeDeep(rawWorkspace, defaultWorkspace)
   const rawBaseline = rawWorkspace.baseline
   if (!isPlainRecord(rawBaseline) || !isPlainRecord(rawBaseline.assumptions)) return merged

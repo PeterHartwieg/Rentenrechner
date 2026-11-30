@@ -9,6 +9,7 @@ import type { Workspace, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { InstanceCommon, EvidenceState } from '../../domain/instances'
 import type { InputStatusMap } from '../../domain/inputStatus'
 import type { CombinedResult } from '../../engine/portfolioCombine'
+import { householdAtRetirementNominal } from '../../engine/moneyBasis'
 import {
   buildVergleichDetailCardData,
   type VergleichDetailCardData,
@@ -420,6 +421,12 @@ export interface PrintZusammenRow {
 interface BuildPrintZusammenRowsInput {
   workspace: Workspace
   combinedForScenario: CombinedResult | undefined
+  /**
+   * Plan deflator (`realDeflator`). The statutory pension and PKV cost are in
+   * today's euros and are restated at retirement with it, so every row and the
+   * share denominator are nominal at retirement (#495). Default 1.
+   */
+  deflator?: number
 }
 
 /**
@@ -447,15 +454,19 @@ interface BuildPrintZusammenRowsInput {
 export function buildPrintZusammenRows({
   workspace,
   combinedForScenario,
+  deflator = 1,
 }: BuildPrintZusammenRowsInput): PrintZusammenRow[] {
   const wsa = workspace.baseline.assumptions
   const rows: PrintZusammenRow[] = []
 
-  const headlineMonthlyNet = combinedForScenario?.monthlyNetIncome ?? 0
+  const nominal = combinedForScenario
+    ? householdAtRetirementNominal(combinedForScenario, deflator)
+    : undefined
+  const headlineMonthlyNet = nominal?.monthlyNetIncome ?? 0
   const denom = headlineMonthlyNet > 0 ? headlineMonthlyNet : 0
 
   // Statutory pension row — always rendered, even when zero.
-  const statutoryMonthly = combinedForScenario?.statutoryPensionMonthlyNet ?? 0
+  const statutoryMonthly = nominal?.statutoryPensionMonthlyNet ?? 0
   rows.push({
     key: 'statutory',
     label: pensionBaselineLabel(wsa.statutoryPension.pensionBaselineType),
@@ -464,11 +475,11 @@ export function buildPrintZusammenRows({
     monthlyNet: statutoryMonthly,
     share: denom > 0 ? statutoryMonthly / denom : 0,
   })
-  const pkvCost = combinedForScenario?.pkvRetirementMonthlyCost ?? 0
+  const pkvCost = nominal?.pkvRetirementMonthlyCost ?? 0
   if (pkvCost > 0) rows.push({
     key: 'pkv',
     label: 'Private Kranken- und Pflegeversicherung, abzgl. Zuschuss § 106 SGB VI',
-    sublabel: 'Heutige Beiträge unverändert fortgeschrieben',
+    sublabel: 'Heutige Beiträge mit der Inflation fortgeschrieben',
     contributionMonthly: null,
     monthlyNet: -pkvCost,
     share: denom > 0 ? -pkvCost / denom : 0,

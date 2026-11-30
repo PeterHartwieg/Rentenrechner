@@ -120,6 +120,20 @@ describe('AngabenAnnahmenSection — inflation toggle prefill (#408)', () => {
     expect(findInflationToggle(container).checked).toBe(false)
     expect(lastCommitted(onState).inflationRate).toBe(0)
   })
+
+  it('shows a loaded negative rate as active with its sign and lets the user clear it (#495)', () => {
+    const base = { ...defaultAssumptions, inflationRate: -0.02 }
+    const { container, onState } = renderSection(base)
+    expect(findInflationToggle(container).checked).toBe(true)
+    const field = Array.from(container.querySelectorAll('input'))
+      .find((input) => input.type !== 'checkbox' && input.closest('.angaben-field')?.textContent?.includes('Inflationsrate'))
+    expect(field).toBeDefined()
+    expect(field!.value).toMatch(/^[-−]2/)
+
+    fireEvent.click(findInflationToggle(container))
+    expect(findInflationToggle(container).checked).toBe(false)
+    expect(lastCommitted(onState).inflationRate).toBe(0)
+  })
 })
 
 

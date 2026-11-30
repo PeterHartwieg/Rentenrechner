@@ -29,13 +29,18 @@ import {
 import { selectResultReadiness } from './resultReadiness'
 import { runCombineSimulation } from './useCombineSimulation'
 import { runRules, type Atom } from './recommendations'
+import { planDeflator } from './planSummary'
+import { householdAtRetirementNominal } from '../engine/moneyBasis'
 
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
 
 export interface DecisionDelta {
-  /** Raw EUR/month change; null when either side is incomplete or invalid. */
+  /**
+   * EUR/month change of the household net in euros of the retirement year
+   * (nominal); null when either side is incomplete or invalid.
+   */
   deltaMonthlyNetEUR: number | null
   unavailableReason?: string
 }
@@ -119,7 +124,13 @@ export function simulateContractDecision(
     return { deltaMonthlyNetEUR: null, unavailableReason: 'Für dieses Szenario liegt kein Ergebnis vor.' }
   }
 
-  const delta = appliedCombined.monthlyNetIncome - baselineCombined.monthlyNetIncome
+  // #495: compare the two plans in euros of the retirement year. The engine
+  // aggregate mixes a statutory pension in today's euros (which a decision can
+  // move, e.g. via bAV Entgeltumwandlung) with nominal contract payouts.
+  const deflator = planDeflator(workspace)
+  const delta =
+    householdAtRetirementNominal(appliedCombined, deflator).monthlyNetIncome
+    - householdAtRetirementNominal(baselineCombined, deflator).monthlyNetIncome
   return Number.isFinite(delta)
     ? { deltaMonthlyNetEUR: delta }
     : { deltaMonthlyNetEUR: null, unavailableReason: 'Für dieses Szenario liegt kein gültiges Ergebnis vor.' }

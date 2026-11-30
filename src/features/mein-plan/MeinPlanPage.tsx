@@ -550,10 +550,10 @@ function LegacyMeinPlanPage({
               <p className="mein-plan-context-change">
                 {largestChange ? (
                   Math.abs(largestChange.result.headlineDelta) < 1 ? (
-                    <>Die berechneten Varianten ändern die nominale monatliche Netto-Rente jeweils um weniger als 1 €.</>
+                    <>Die berechneten Varianten ändern die monatliche Netto-Rente in heutigen Euro jeweils um weniger als 1 €.</>
                   ) : (
                     <>
-                      <strong>Größte getestete Änderung (nominal): {formatDelta(largestChange.result.headlineDelta)}</strong>
+                      <strong>Größte getestete Änderung (in heutigen Euro): {formatDelta(largestChange.result.headlineDelta)}</strong>
                       {' '}bei „{largestChange.summaryLabel}“.
                       {largestChange.result.note && <> {formatNote(largestChange.result.note)}</>}
                     </>
@@ -561,8 +561,8 @@ function LegacyMeinPlanPage({
                 ) : (
                   <>Für eine Zusammenfassung liegt noch keine auswertbare Variante vor.</>
                 )}
-                {' '}Inflation kann die Kaufkraft auch bei unveränderter nominaler
-                Auszahlung mindern. Jede Variante ändert eine Annahme einzeln. Daraus folgt keine
+                {' '}Alle Änderungen sind in heutigen Euro gerechnet; so zeigt auch die
+                Inflations-Variante, wie viel Kaufkraft verloren geht. Jede Variante ändert eine Annahme einzeln. Daraus folgt keine
                 Wahrscheinlichkeit und keine Ober- oder Untergrenze für deine Rente.
               </p>
               <div className="mein-plan-context-links">
