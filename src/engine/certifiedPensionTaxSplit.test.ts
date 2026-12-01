@@ -486,11 +486,28 @@ describe('certified AV-Depot transfer — known §22 Nr. 5 split moves with the 
     expect(out[0].amount).toBeCloseTo(10_000, 6)
     expect(out[0].unsubsidisedContributions).toBeGreaterThan(0)
 
+    // The source's unsubsidised value includes a gain on its principal.
+    expect(out[0].unsubsidisedCapital).toBeGreaterThan(out[0].unsubsidisedContributions)
+
     const split = tgt.certifiedPayoutTaxSplit!
     // No unknown-history estimate for capital the source ledger knows.
     expect(split.assumedSubsidisedTransferCapital).toBe(0)
     expect(split.unsubsidisedContributions).toBeCloseTo(out[0].unsubsidisedContributions, 6)
-    expect(split.unsubsidisedCapitalShare).toBeGreaterThan(0.5)
+    // §3 Nr. 55c: the gain would be taxable today, so the exemption moves it
+    // into the target's Satz 1 part. Only the principal stays in Satz 2. The
+    // target has no own payments, so the share holds until payout.
+    const unsubShare = out[0].unsubsidisedContributions / out[0].amount
+    expect(split.unsubsidisedCapitalShare).toBeCloseTo(unsubShare, 9)
+    const unterschiedsbetrag = firstYearUnterschiedsbetrag(
+      tgt.grossMonthlyPayout * unsubShare,
+      out[0].unsubsidisedContributions,
+      tgt.capitalAtRetirement * unsubShare,
+      tgt.annualReturn - 0.005,
+    )
+    expect(split.monthlyTaxableAnnual).toBeCloseTo(
+      tgt.grossMonthlyPayout * 12 * (1 - unsubShare) + unterschiedsbetrag * 0.5,
+      6,
+    )
     expect(split.monthlyTaxableShare).toBeLessThan(1)
 
     // Household tax base shrinks by the target's untaxed share.
@@ -498,6 +515,35 @@ describe('certified AV-Depot transfer — known §22 Nr. 5 split moves with the 
     const combined = combinePortfolio(ws, [src, tgt], ctx)
     expect(combined.byInstance[targetId].taxShareAnnual)
       .toBeLessThan(combinePortfolio(ws, [src, { ...tgt, certifiedPayoutTaxSplit: undefined }], ctx).byInstance[targetId].taxShareAnnual)
+  })
+
+  it('a later return transfer does not change the tax basis, whatever the inventory order', () => {
+    const run = (order: 'ab' | 'ba') => {
+      const ws = baseWorkspace(OWN_CEILING / 12)
+      ws.baseline.assumptions.riester = []
+      const base = ws.baseline.assumptions.altersvorsorgedepot[0]
+      const a = { ...base, instanceId: 'avd-a', monthlyOwnContribution: OWN_CEILING / 12 }
+      const b = { ...base, instanceId: 'avd-b', monthlyOwnContribution: 0 }
+      a.transferEvents = [{ type: 'certified', year: 2035, sourceInstanceId: 'avd-a', targetInstanceId: 'avd-b', amountEUR: 10_000 }]
+      b.transferEvents = [{ type: 'certified', year: 2037, sourceInstanceId: 'avd-b', targetInstanceId: 'avd-a', amountEUR: 1_000 }]
+      ws.baseline.assumptions.altersvorsorgedepot = order === 'ab' ? [a, b] : [b, a]
+      ws.baseline.assumptions.visibleProducts = ['altersvorsorgedepot']
+      const { perInstance } = simulatePortfolio(ws, rules)
+      return {
+        a: basisResult<AltersvorsorgedepotProductResult>(perInstance, 'avd-a').certifiedPayoutTaxSplit!,
+        b: basisResult<AltersvorsorgedepotProductResult>(perInstance, 'avd-b').certifiedPayoutTaxSplit!,
+      }
+    }
+    const ab = run('ab')
+    const ba = run('ba')
+    expect(ab.b.unsubsidisedContributions).toBeGreaterThan(0)
+    expect(ab.b.assumedSubsidisedTransferCapital).toBe(0)
+    expect(ab.b.unsubsidisedContributions).toBeCloseTo(ba.b.unsubsidisedContributions, 9)
+    expect(ab.b.monthlyTaxableAnnual).toBeCloseTo(ba.b.monthlyTaxableAnnual, 9)
+    expect(ab.a.unsubsidisedContributions).toBeCloseTo(ba.a.unsubsidisedContributions, 9)
+    expect(ab.a.monthlyTaxableAnnual).toBeCloseTo(ba.a.monthlyTaxableAnnual, 9)
+    // A gets back the share of B's principal that returns with the 1 000 EUR.
+    expect(ab.a.assumedSubsidisedTransferCapital).toBe(0)
   })
 })
 
@@ -576,5 +622,50 @@ describe('Riester — §22 Nr. 5 split', () => {
     const combined = combinePortfolio(ws, [avd, riester], ctx)
     const fullyTaxed = combinePortfolio(ws, [avd, { ...riester, certifiedPayoutTaxSplit: undefined }], ctx)
     expect(combined.monthlyNetIncome).toBeGreaterThan(fullyTaxed.monthlyNetIncome)
+  })
+})
+
+describe('Riester — recorded contract year drives the half rule (combine)', () => {
+  const run = (contractStartYear: number) => {
+    const ws = baseWorkspace(0, 300)
+    ws.baseline.profile = { ...ws.baseline.profile, age: 61, retirementAge: 67, childBirthYears: [] }
+    ws.baseline.assumptions.altersvorsorgedepot = []
+    const inst = ws.baseline.assumptions.riester[0]
+    ws.baseline.assumptions.riester = [{
+      ...inst,
+      contractStartYear,
+      existingCapital: 0,
+      currentValueEUR: undefined,
+      payoutMode: 'zeitrente',
+      zeitrenteYears: 20,
+      partialCapitalPct: 0.3,
+    }]
+    ws.baseline.assumptions.visibleProducts = ['riester']
+    const { perInstance } = simulatePortfolio(ws, rules)
+    return basisResult<RiesterProductResult>(perInstance, inst.instanceId)
+  }
+
+  it('a 2010 contract paying out in 2032 halves the Unterschiedsbetrag; a 2025 contract does not', () => {
+    const old = run(2010)
+    const recent = run(2025)
+    const oldSplit = old.certifiedPayoutTaxSplit!
+    const recentSplit = recent.certifiedPayoutTaxSplit!
+    // Same ledger: the contract year only moves the half rule.
+    expect(oldSplit.unsubsidisedCapitalShare).toBeCloseTo(recentSplit.unsubsidisedCapitalShare, 12)
+    expect(oldSplit.unsubsidisedContributions).toBeGreaterThan(0)
+    const s = oldSplit.unsubsidisedCapitalShare
+
+    // Zeitrente: subsidised part in full, Unterschiedsbetrag halved only for 2010.
+    const subsidisedMonthly = old.grossMonthlyPayout * 12 * (1 - s)
+    const fullMonthly = recentSplit.monthlyTaxableAnnual - subsidisedMonthly
+    expect(fullMonthly).toBeGreaterThan(0)
+    expect(oldSplit.monthlyTaxableAnnual - subsidisedMonthly).toBeCloseTo(fullMonthly * 0.5, 6)
+
+    // Teilkapital: same rule on the lump sum.
+    const lump = old.capitalAtRetirement * 0.3
+    const fullLump = recentSplit.lumpSumTaxableAmount - lump * (1 - s)
+    expect(fullLump).toBeGreaterThan(0)
+    expect(oldSplit.lumpSumTaxableAmount - lump * (1 - s)).toBeCloseTo(fullLump * 0.5, 6)
+    expect(old.afterTaxLumpSum!).toBeGreaterThanOrEqual(recent.afterTaxLumpSum!)
   })
 })

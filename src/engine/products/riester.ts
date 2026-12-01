@@ -107,11 +107,12 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
       },
     },
   )
-  // Contract conclusion for the §20 Abs. 1 Nr. 6 Satz 2 test. The singleton
-  // carries no start year, and old-law Riester contracts can no longer be
-  // concluded from 2027: an existing contract is dated to the rule year at
-  // the latest, a documented lower bound (it can only delay the half rule).
-  const contractStartYear = rules.year
+  // Contract conclusion for the §20 Abs. 1 Nr. 6 Satz 2 test. Combine mode
+  // passes the recorded inventory year. The compare-mode singleton carries
+  // none, and old-law Riester contracts can no longer be concluded from 2027:
+  // it is dated to the rule year at the latest, a documented lower bound (it
+  // can only delay the half rule).
+  const contractStartYear = ctx.certifiedContractStartYear ?? rules.year
 
   return buildProductResult({
     productId: 'riester',

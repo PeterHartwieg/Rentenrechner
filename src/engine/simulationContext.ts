@@ -79,6 +79,8 @@ export interface SimulationContext {
    * matches existing oracle goldens byte-identically.
    */
   instanceCapitalPolicy?: InstanceCapitalPolicy
+  /** See `BuildContextOverrides.certifiedContractStartYear`. */
+  certifiedContractStartYear?: number
   /**
    * Combine-mode ETF per-instance monthly user cost. When set, the ETF simulator
    * uses this instead of `bavFunding.monthlyNetCost` for both `monthlyUserCost`
@@ -228,6 +230,12 @@ export interface BuildContextOverrides {
   /** Aggregate post-bAV salary baseline for combine-mode downstream funding. */
   salaryForOtherFundingOverride?: SalaryResult
   /**
+   * Combine mode: recorded conclusion year of the active certified contract
+   * (Riester). Drives the §20 Abs. 1 Nr. 6 Satz 2 half rule of the §22 Nr. 5
+   * Satz 2 split (#498).
+   */
+  certifiedContractStartYear?: number
+  /**
    * Per-instance starting capital + transfer-event injections / withdrawals.
    * Built by `buildInstanceCapitalPolicy` in `portfolioTransfer.ts` and forwarded
    * onto `SimulationContext.instanceCapitalPolicy` for each product simulator to
@@ -348,6 +356,7 @@ export function buildContext(
     grvGrossMonthlyPension: grvProjection.grossMonthlyPension,
     retirementHealthStatus: assumptions.statutoryPension.retirementHealthStatus ?? 'kvdr',
     instanceCapitalPolicy: overrides?.instanceCapitalPolicy,
+    certifiedContractStartYear: overrides?.certifiedContractStartYear,
     etfMonthlyUserCostOverride: overrides?.etfMonthlyUserCostOverride,
     insuranceMonthlyUserCostOverride: overrides?.insuranceMonthlyUserCostOverride,
     etfSaverAllowanceOverride: overrides?.etfSaverAllowanceOverride,
