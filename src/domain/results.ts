@@ -172,9 +172,32 @@ export interface BasisrenteProductResult extends BaseProductResult {
   afterTaxLumpSum: null          // capital payout legally prohibited (§10 Abs. 1 Nr. 2 EStG)
 }
 
+/**
+ * §22 Nr. 5 EStG payout split of a certified contract with subsidised and
+ * unsubsidised contributions (issue #498). See `certifiedPensionTaxSplit.ts`.
+ */
+export interface CertifiedPayoutTaxSplit {
+  /** Share (0–1) of payout-start capital resting on unsubsidised contributions. */
+  unsubsidisedCapitalShare: number
+  /** Unsubsidised contributions in the contract at payout start (EUR, whole contract). */
+  unsubsidisedContributions: number
+  /** Ratio of the monthly payout's annual gross that enters the progressive tax base. */
+  monthlyTaxableShare: number
+  /** Annual taxable amount of the monthly payout (EUR/year). */
+  monthlyTaxableAnnual: number
+  /** Satz 2 rule applied to the unsubsidised part of the monthly payout. */
+  unsubsidisedRule: 'ertragsanteil' | 'unterschiedsbetrag'
+  /** Taxable amount of the partial-capital payout (EUR); 0 without Teilkapital. */
+  lumpSumTaxableAmount: number
+  /** Transferred capital whose split is unknown, treated as subsidised (EUR, nominal). */
+  assumedSubsidisedTransferCapital: number
+}
+
 export interface AltersvorsorgedepotProductResult extends BaseProductResult {
   productId: 'altersvorsorgedepot'
   // afterTaxLumpSum: number | null — null when partialCapitalPct === 0
+  /** §22 Nr. 5 Satz 1 / Satz 2 split used for payout tax. */
+  certifiedPayoutTaxSplit?: CertifiedPayoutTaxSplit
 }
 
 export interface RiesterProductResult extends BaseProductResult {

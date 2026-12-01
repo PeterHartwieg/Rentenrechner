@@ -13,6 +13,12 @@ import {
   computeAvdGlidepathReturn,
 } from '../altersvorsorgedepot'
 import { netCertifiedPensionPayoutFull } from '../certifiedPensionPayout'
+import {
+  avdContributionSplit,
+  buildCertifiedContributionLedger,
+  certifiedLumpSumTaxableAmount,
+  classifyCertifiedMonthlyIncome,
+} from '../certifiedPensionTaxSplit'
 import { monthlyPayoutFromCapital } from '../payoutMath'
 import { calculateLeibrenteBreakEvenAge } from '../productPayout'
 import { marketReturnAt, mergeInstanceCapitalPolicy } from '../marketReturns'
@@ -47,13 +53,16 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
   // for the UI warning and comparison-card badge.
   const avdMonthlyContribution =
     altersvorsorgedepotFunding.totalContractContributionAnnual / 12
+  const fundingCache = new Map<number, ReturnType<typeof calculateAvdFunding>>()
   const fundingForYear = (yearIndex: number) => {
     const scheduled = ctx.altersvorsorgedepotFundingSchedule?.[yearIndex]
     if (scheduled) return scheduled
+    const cached = fundingCache.get(yearIndex)
+    if (cached) return cached
 
     // Years before the product start (2026) carry no AVD cash flow; the
     // first contribution year is the product start.
-    return calculateAvdFunding(
+    const funding = calculateAvdFunding(
       rules,
       ctx.salaryForOtherFunding,
       avd,
@@ -65,6 +74,8 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
           !avd.eligibility.careerStarterBonusUsed,
       },
     )
+    fundingCache.set(yearIndex, funding)
+    return funding
   }
   const yearlySavings = Array.from({ length: yearsToRetirement }).reduce<number>(
     (sum, _, yearIndex) => {
@@ -118,6 +129,26 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
     ? [{ year: firstAvdYearIndex + 1, amount: transferInitialCapital }]
     : []
 
+  const policy = mergeInstanceCapitalPolicy(ctx, {
+    yearlyReturn,
+    initialCapital: injectTransferLater ? undefined : transferInitialCapital,
+    ...(transferInjection.length > 0 ? { capitalInjections: transferInjection } : {}),
+    yearlyContributions: (yearIndex) => {
+      const funding = fundingForYear(yearIndex)
+      return {
+        monthlyUserCost: funding.monthlyNetCost,
+        monthlyProductContribution:
+          funding.totalContractContributionAnnual / 12,
+      }
+    },
+  })
+
+  // Contract conclusion: the first year with an AVD cash flow (never before
+  // the product start). Drives the §20 Abs. 1 Nr. 6 Satz 2 twelve-year test.
+  const firstFundedYearIndex = Array.from({ length: yearsToRetirement })
+    .findIndex((_, yearIndex) => fundingForYear(yearIndex).totalContractContributionAnnual > 0)
+  const contractStartYear = rules.year + (firstFundedYearIndex >= 0 ? firstFundedYearIndex : firstAvdYearIndex)
+
   return buildProductResult({
     productId: 'altersvorsorgedepot',
     label: avd.riesterTransferCapital > 0
@@ -143,19 +174,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
               ) * guaranteePct,
           }
         : undefined,
-    policy: mergeInstanceCapitalPolicy(ctx, {
-      yearlyReturn,
-      initialCapital: injectTransferLater ? undefined : transferInitialCapital,
-      ...(transferInjection.length > 0 ? { capitalInjections: transferInjection } : {}),
-      yearlyContributions: (yearIndex) => {
-        const funding = fundingForYear(yearIndex)
-        return {
-          monthlyUserCost: funding.monthlyNetCost,
-          monthlyProductContribution:
-            funding.totalContractContributionAnnual / 12,
-        }
-      },
-    }),
+    policy,
     taxAndSvSavings: yearlySavings,
     buildPayout: ({ projection, payoutReturn }) => {
       const partialPct = Math.min(avd.partialCapitalPct, rules.altersvorsorgedepot.partialCapitalMaxPct)
@@ -177,6 +196,43 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
       const partialCapital = projection.capital * partialPct
       const otherAnnual = avd.monthlyOtherRetirementIncome * 12
 
+      // §22 Nr. 5 EStG split (#498): the part of the payout resting on own
+      // payments above the §10a ceiling (or on payments of a saver without
+      // subsidy) is not fully taxable.
+      const ledger = buildCertifiedContributionLedger({
+        rows: projection.rows,
+        unsubsidisedContributionShare: (yearIndex) => {
+          const split = avdContributionSplit(fundingForYear(yearIndex))
+          const total = split.subsidisedAnnual + split.unsubsidisedAnnual
+          return total > 0 ? split.unsubsidisedAnnual / total : 0
+        },
+        initialCapital: policy?.initialCapital,
+        capitalInjections: policy?.capitalInjections,
+        capitalWithdrawals: policy?.capitalWithdrawals,
+        costBasisInjections: policy?.costBasisInjections,
+      })
+      const unsubsidisedShare = ledger.capital > 0 ? ledger.unsubsidisedCapital / ledger.capital : 0
+      const monthlyIncome = classifyCertifiedMonthlyIncome({
+        grossMonthlyPayout,
+        unsubsidisedShare,
+        unsubsidisedContributions: ledger.unsubsidisedContributions * (1 - partialPct),
+        lifelongAnnuity: avd.payoutMode === 'lifelong_annuity',
+        retirementAge: profile.retirementAge,
+        payoutYear,
+        contractStartYear,
+        payoutYears: payoutPlanYears,
+      })
+      const lumpSumTaxableAmount = partialPct > 0
+        ? certifiedLumpSumTaxableAmount({
+            amount: Math.max(0, partialCapital),
+            unsubsidisedShare,
+            unsubsidisedContributions: ledger.unsubsidisedContributions * partialPct,
+            ageAtPayout: profile.retirementAge,
+            payoutYear,
+            contractStartYear,
+          })
+        : 0
+
       const avdPayout = netCertifiedPensionPayoutFull(
         grossMonthlyPayout,
         profile,
@@ -186,6 +242,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
         ctx.grvGrossMonthlyPension,
         ctx.retirementHealthStatus,
         ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
+        monthlyIncome.taxableAnnual,
       )
       return {
         afterTaxLumpSum: partialPct > 0
@@ -198,6 +255,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
               ctx.grvGrossMonthlyPension,
               ctx.retirementHealthStatus,
               ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
+              lumpSumTaxableAmount,
             )
           : null,
         grossMonthlyPayout,
@@ -213,6 +271,17 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
           avd.payoutMode === 'certified_payout_plan'
             ? payoutPlanEndAge
             : undefined,
+        certifiedPayoutTaxSplit: {
+          unsubsidisedCapitalShare: unsubsidisedShare,
+          unsubsidisedContributions: ledger.unsubsidisedContributions,
+          monthlyTaxableShare: grossMonthlyPayout > 0
+            ? monthlyIncome.taxableAnnual / (grossMonthlyPayout * 12)
+            : 1,
+          monthlyTaxableAnnual: monthlyIncome.taxableAnnual,
+          unsubsidisedRule: monthlyIncome.rule,
+          lumpSumTaxableAmount,
+          assumedSubsidisedTransferCapital: ledger.assumedSubsidisedTransferCapital,
+        },
       }
     },
   })
