@@ -24,6 +24,9 @@ import { grvClaimInfoForProfile } from './grvZugangsfaktor'
 import { buildPortfolioFunding } from './portfolioFunding'
 import { calculateBavFunding } from './salary'
 import { buildContext } from './simulationContext'
+import { simulate as simulateBav } from './products/bav'
+import { realDeflator } from './moneyBasis'
+import { buildVergleichDetailCardData } from '../features/vergleich-detail/vergleichDetailRows'
 
 const rules = de2026Rules
 const DE = rules.socialSecurity.durchschnittsentgelt
@@ -277,5 +280,83 @@ describe('lost EP valued at the same Rentenwert as earned EP (review Sol-r1-3)',
       (projectedEp(0) - lost) * rentenwert * zugangsfaktor,
       8,
     )
+  })
+})
+
+describe('fractional horizons prorate the last year (review Sol-r2-2)', () => {
+  const ratio2027 = de2027Rules.socialSecurity.pensionCapYear / de2027Rules.socialSecurity.durchschnittsentgelt
+
+  it('a capped salary from 65.5 to 67 earns one 2026 year and half a 2027 year', () => {
+    const p: PersonalProfile = { ...profile, age: 65.5, retirementAge: 67, grossSalaryYear: 110_000 }
+    expect(projectFutureEntgeltpunkte(110_000, 0, 1.5, rules)).toBeCloseTo(BBG / DE + 0.5 * ratio2027, 10)
+    expect(projectFutureEntgeltpunkte(110_000, 0, 1.5, rules)).toBeCloseTo(2.946, 3)
+    expect(projectStatutoryPension(p, rules, sp(0), 0, rules.year + 2).projectedEntgeltpunkte)
+      .toBeCloseTo(BBG / DE + 0.5 * ratio2027, 10)
+  })
+
+  it('prorates lost bAV points the same way', () => {
+    const cap2027 = ratio2027 * DE
+    expect(projectLostEntgeltpunkte(104_000, 0, 1.5, 2_400, rules))
+      .toBeCloseTo(0.5 * (cap2027 - 101_600) / DE, 10)
+  })
+
+  it('matches the uncapped constant-salary result for a fractional horizon', () => {
+    expect(projectFutureEntgeltpunkte(50_000, 0.01, 1.5, rules))
+      .toBeCloseTo(50_000 / DE + 0.5 * 50_500 / DE, 10)
+  })
+})
+
+describe('bAV payout subtracts the GRV loss in retirement-year euros (review Sol-r2-1)', () => {
+  const bav = { ...defaultAssumptions.bav, monthlyGrossConversion: 200, includeGrvReduction: true }
+  const growth = { ...sp(0), rentenwertGrowthRate: 0.02 }
+
+  function bavNet(inflationRate: number, includeGrvReduction: boolean, statutoryPension: StatutoryPensionAssumptions = growth) {
+    const assumptions: ScenarioAssumptions = {
+      ...defaultAssumptions,
+      inflationRate,
+      bav: { ...bav, includeGrvReduction },
+      statutoryPension,
+    }
+    const ctx = buildContext(profile, assumptions, rules)
+    const result = simulateBav(ctx, assumptions.returnScenarios[0])
+    return { ctx, net: result.netMonthlyPayout }
+  }
+
+  it('deducts the real loss re-inflated to retirement, so deflating once gives the real loss', () => {
+    const withLoss = bavNet(0.02, true)
+    const without = bavNet(0.02, false)
+    const realLoss = withLoss.ctx.bavFunding.estimatedMonthlyGrvReduction
+    expect(realLoss).toBeCloseTo(165.86, 2)
+    const nominalLoss = realLoss / realDeflator(0.02, 39)
+    // 165.86 today ≈ 359.04 in euros of 2065; deflating once gives 165.86 back.
+    expect(nominalLoss * realDeflator(0.02, 39)).toBeCloseTo(165.86, 2)
+    expect(nominalLoss).toBeGreaterThan(realLoss)
+    expect(withLoss.net).toBeCloseTo(Math.max(0, without.net - nominalLoss), 6)
+    // Without inflation both units coincide.
+    expect(bavNet(0, false).net - bavNet(0, true).net).toBeCloseTo(Math.min(realLoss, bavNet(0, false).net), 6)
+  })
+
+  it('unclamped case: the nominal deduction deflates back to the real loss', () => {
+    const flat = sp(0)
+    const withLoss = bavNet(0.02, true, flat)
+    const without = bavNet(0.02, false, flat)
+    const realLoss = withLoss.ctx.bavFunding.estimatedMonthlyGrvReduction
+    expect(realLoss).toBeCloseTo(76.62, 2)
+    expect(withLoss.net).toBeGreaterThan(0)
+    expect((without.net - withLoss.net) * realDeflator(0.02, 39)).toBeCloseTo(realLoss, 6)
+  })
+
+  it('Vergleich detail shows the same nominal deduction', () => {
+    const withLoss = bavNet(0.02, true)
+    const result = simulateBav(withLoss.ctx, withLoss.ctx.assumptions.returnScenarios[0])
+    const card = buildVergleichDetailCardData({
+      result,
+      retirementAge: 67,
+      yearsToRetirement: 39,
+      assumptions: withLoss.ctx.assumptions,
+      bavFunding: withLoss.ctx.bavFunding,
+    })!
+    const row = card.sections.flatMap((s) => s.rows).find((r) => r.label === '− GRV-Reduktion')!
+    expect(row.value).toBeCloseTo(withLoss.ctx.bavFunding.estimatedMonthlyGrvReduction / realDeflator(0.02, 39), 6)
   })
 })

@@ -12,6 +12,7 @@ import {
   computeFeeAdjustedGrossMonthlyPayout,
 } from '../productPayout'
 import { withMarketReturnPolicy } from '../marketReturns'
+import { amountAtRetirementNominal, realDeflator } from '../moneyBasis'
 
 export const metadata = {
   id: 'bav' as const,
@@ -83,7 +84,9 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
       )
       let netMonthlyPayout = bavPayout.netMonthly
       if (bav.includeGrvReduction) {
-        netMonthlyPayout = Math.max(0, netMonthlyPayout - bavFunding.estimatedMonthlyGrvReduction)
+        // The GRV loss is in today's euros (like the statutory pension); the
+        // payout is nominal at retirement, so restate the loss there first.
+        netMonthlyPayout = Math.max(0, netMonthlyPayout - bavGrvReductionAtRetirement(ctx))
       }
 
       return {
@@ -107,4 +110,19 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
       }
     },
   })
+}
+
+/**
+ * bAV GRV loss (`estimatedMonthlyGrvReduction`, today's euros) restated in
+ * nominal euros of the retirement year, the unit of the bAV payout it is
+ * subtracted from. Vergleich then deflates the whole payout once (#496).
+ */
+export function bavGrvReductionAtRetirement(
+  ctx: Pick<SimulationContext, 'bavFunding' | 'assumptions' | 'yearsToRetirement'>,
+): number {
+  return amountAtRetirementNominal(
+    ctx.bavFunding.estimatedMonthlyGrvReduction,
+    'today',
+    realDeflator(ctx.assumptions.inflationRate, ctx.yearsToRetirement),
+  )
 }

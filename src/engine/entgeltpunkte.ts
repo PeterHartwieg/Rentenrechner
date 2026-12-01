@@ -65,6 +65,11 @@ function lowestPensionCap(years: number, rules: GermanRules): number {
   return lowest
 }
 
+/** Share of projection year `t` inside a horizon of `years` (the last year may be partial). */
+function yearFraction(t: number, years: number): number {
+  return Math.min(1, years - t)
+}
+
 /** Pensionable pay of year `t` at today's wage level after `svFreeConversionAnnual` of SV-free bAV conversion. */
 export function wageIndexedPensionablePay(
   grossSalaryYear: number,
@@ -95,7 +100,7 @@ export function projectFutureEntgeltpunkte(
   }
   let ep = 0
   for (let t = 0; t < years; t++) {
-    ep += wageIndexedPensionablePay(grossSalaryYear, relativeSalaryGrowthRate, t, rules) / de
+    ep += yearFraction(t, years) * wageIndexedPensionablePay(grossSalaryYear, relativeSalaryGrowthRate, t, rules) / de
   }
   return ep
 }
@@ -123,7 +128,7 @@ export function projectLostEntgeltpunkte(
     return Math.max(0, years) * lostAt(0)
   }
   let lost = 0
-  for (let t = 0; t < years; t++) lost += lostAt(t)
+  for (let t = 0; t < years; t++) lost += yearFraction(t, years) * lostAt(t)
   return lost
 }
 
