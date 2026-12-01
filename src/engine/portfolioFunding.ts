@@ -12,8 +12,9 @@
  *   - bAV §3 Nr. 63 + §1 SvEV: two-pass proportional scaling when aggregate total
  *     bAV (employee + employer) exceeds cap; household-level post-bAV salary
  *     derived from the combined capped conversions across all active instances.
- *   - Basisrente §10 Abs. 3 (Schicht-1): proportional scaling when aggregate
- *     exceeds the remaining cap after GRV/Versorgungswerk contributions.
+ *   - Basisrente §10 Abs. 3 (Schicht-1): the deduction is scaled proportionally
+ *     when the aggregate premium exceeds the remaining cap after
+ *     GRV/Versorgungswerk contributions; the premium itself stays invested.
  *   - Riester §10a EStG: owner-specific eligible pools and considered-payment
  *     refund shares; deduction ceilings do not truncate actual contributions.
  *   - AVD (§§ 10a, 84–87 EStG n.F.): one Zulage and § 10a base per saver across
@@ -203,8 +204,8 @@ export function hasUsedCareerStarterBonus(
  *     above the tax-free cap are proportionally scaled (including fixed employer
  *     payments); employee savings and GRV loss are allocated by conversion share.
  *     Employer payments retain each contract's match and fixed payment terms.
- *   - Basisrente §10 Abs. 3: sum monthlyGrossContribution; scale; call
- *     `calculateBasisrenteFunding` with the scaled value. Compute tax relief
+ *   - Basisrente §10 Abs. 3: sum monthlyGrossContribution; keep each full
+ *     premium; scale only each contract's deductible amount. Compute tax relief
  *     once on the aggregate deduction and apportion by deductible share so
  *     splitting contracts cannot reuse the highest marginal tax brackets.
  *   - Riester §10a / §86: sum monthlyOwnContribution; scale; call
@@ -383,8 +384,9 @@ export function buildPortfolioFunding(
   )
   // The Schicht-1 cap is shared. We compute the remaining cap once at the
   // workspace level (after subtracting the GRV / VW pension-system contributions
-  // that count toward the cap), then proportionally scale Basisrente
-  // contributions if the aggregate exceeds it.
+  // that count toward the cap). §10 Abs. 3 EStG caps only the deduction: every
+  // contract still receives its full agreed premium, and the part above the
+  // remaining cap is paid from taxed income.
   const jointAssessment = workspace.baseline.partner !== undefined ||
     salaryForOtherFunding.deductionFilingStatus === 'married'
   const ownHeadroom = basisrenteDeductionHeadroom(
@@ -413,33 +415,35 @@ export function buildPortfolioFunding(
     basisrenteDeductionHeadroom(
       rules, salaryForOtherFunding, annualPensionContributionsTowardsCap, jointAssessment,
     )
-  const remainingSchicht1CapMonthly = remainingSchicht1CapAnnual / 12
   const totalBasisrenteAnnual = totalBasisrenteGrossMonthly * 12
 
-  // Scale: only when the aggregate exceeds the remaining Schicht-1 headroom.
-  // Each instance's funding helper would normally apply the same cap inside;
-  // we scale here so two instances at, say, 1500 EUR/month each don't both
-  // see the full cap headroom and double-count the deduction.
-  const basisrenteScale =
+  // Deduction share: when the aggregate premium exceeds the remaining
+  // Schicht-1 headroom, each contract deducts the same fraction of its premium
+  // so two contracts never both claim the full headroom. The premium itself
+  // is never scaled (#497).
+  const basisrenteDeductibleShare =
     totalBasisrenteAnnual > remainingSchicht1CapAnnual && totalBasisrenteAnnual > 0
-      ? remainingSchicht1CapMonthly / totalBasisrenteGrossMonthly
+      ? remainingSchicht1CapAnnual / totalBasisrenteAnnual
       : 1
+  const basisrenteDeductionConstrained = basisrenteDeductibleShare < 1
 
   const basisrenteByInstanceId: Record<string, BasisrenteFundingResult> = {}
   for (const inst of activeBasisrente) {
     const singleton = stripInstanceCommonKeys(
       inst as unknown as Record<string, unknown>,
     ) as unknown as BasisrenteAssumptions
-    const scaledSingleton: BasisrenteAssumptions = basisrenteScale === 1
-      ? singleton
-      : { ...singleton, monthlyGrossContribution: singleton.monthlyGrossContribution * basisrenteScale }
-    basisrenteByInstanceId[inst.instanceId] = calculateBasisrenteFunding(
+    const funding = calculateBasisrenteFunding(
       rules,
       salaryForBasisrenteFunding,
-      scaledSingleton,
+      singleton,
       annualPensionContributionsTowardsCap,
       jointAssessment,
     )
+    // Per-contract deduction is this contract's share of the household's
+    // accepted premium; the tax saving is re-allocated below.
+    funding.annualDeductible =
+      funding.annualGrossContribution * basisrenteDeductibleShare * rules.basisrente.deductibleFraction
+    basisrenteByInstanceId[inst.instanceId] = funding
   }
   // A progressive tariff is not additive: each contract must not independently
   // deduct from the same original zvE. Apply the combined accepted deduction
@@ -715,10 +719,9 @@ export function buildPortfolioFunding(
   )
   const salaryWithoutBav = calculateSalaryResult(profile, rules, 0)
 
-  const fundedBasisrenteProductAnnual = Object.values(basisrenteByInstanceId).reduce(
-    (sum, funding) => sum + funding.annualGrossContribution,
-    0,
-  )
+  // Premium counted toward the §10 Abs. 3 cap. The part above the remaining
+  // headroom stays invested but is not deductible, so it is not "funded" here.
+  const fundedBasisrenteProductAnnual = Math.min(totalBasisrenteAnnual, remainingSchicht1CapAnnual)
   const requestedBasisrenteProductAnnual = totalBasisrenteAnnual
 
   const riesterAllowanceAnnual = activeRiester.reduce(
@@ -803,7 +806,7 @@ export function buildPortfolioFunding(
                 schicht1CapAnnual,
             )
           : 0,
-        constrained: basisrenteScale < 1,
+        constrained: basisrenteDeductionConstrained,
         pensionSystemAnnual: annualPensionContributionsTowardsCap,
         productAnnual: fundedBasisrenteProductAnnual,
       },
