@@ -420,13 +420,11 @@ export function simulatePortfolio(
       results.set(inst.instanceId, simulators.get(inst.instanceId)!(scenario, capitalPolicyFor(inst, settled)))
     }
     const ledgerInstances = simulatedInstances.filter(isCertifiedLedgerSlot)
-    let components = new Map<string, Components>()
     let signature = ''
     for (let round = 0; round < ledgerTransfers.length; round++) {
-      const next = componentsFrom(results, settled)
-      const nextSignature = JSON.stringify([...next.entries()].sort(([a], [b]) => a.localeCompare(b)))
+      const components = componentsFrom(results, settled)
+      const nextSignature = JSON.stringify([...components.entries()].sort(([a], [b]) => a.localeCompare(b)))
       if (nextSignature === signature) break
-      components = next
       signature = nextSignature
       for (const inst of ledgerInstances) {
         results.set(inst.instanceId, simulators.get(inst.instanceId)!(
