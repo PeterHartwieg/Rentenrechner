@@ -12,9 +12,10 @@
  *       exceeds the tax-free annual cap (bisection tolerance), the headroom
  *       snapshot reconciles (funded = min(cap, requested)), and the flags /
  *       ratios are consistent.
- *   F2. Basisrente (§10 Abs. 3): accepted product contributions never exceed
+ *   F2. Basisrente (§10 Abs. 3): deductible product contributions never exceed
  *       the remaining Schicht-1 headroom after pension-system contributions;
- *       constrained flag iff scaling happened.
+ *       the full premium stays invested; constrained flag iff the deduction
+ *       was scaled.
  *   F3. Riester (§10a / §86): own contribution + allowance per household and
  *       per accumulation year never exceeds the annual cap incl. allowances.
  *   F4. AVD (AltZertG): the per-contract contribution cap holds per instance
@@ -219,15 +220,19 @@ describe('buildPortfolioFunding — generated cap invariants', () => {
         const headroom = funding.headroom.basisrente
         const cap = headroom.capAnnual
 
-        const totalProduct = Object.values(funding.basisrenteByInstanceId).reduce(
-          (s, f) => s + f.annualGrossContribution,
+        const totalDeductible = Object.values(funding.basisrenteByInstanceId).reduce(
+          (s, f) => s + f.annualDeductible,
           0,
         )
-        // Proportional pre-scaling keeps the product share inside the headroom
-        // the pension-system contributions left (tiny fp tolerance).
+        // Proportional deduction scaling keeps the deductible share inside the
+        // headroom the pension-system contributions left (tiny fp tolerance).
         expect(
-          headroom.pensionSystemAnnual + totalProduct,
+          headroom.pensionSystemAnnual + totalDeductible / de2026Rules.basisrente.deductibleFraction,
         ).toBeLessThanOrEqual(cap + 0.01)
+        // §10 Abs. 3 caps only the deduction: every premium stays invested.
+        for (const [i, monthly] of shape.basisrente.entries()) {
+          expect(funding.basisrenteByInstanceId[`basisrente-${i}`].monthlyGrossContribution).toBe(monthly)
+        }
         expect(headroom.remainingAnnual).toBeGreaterThanOrEqual(0)
         expect(headroom.usedPct).toBeLessThanOrEqual(1)
         // Scaling happened iff the product request exceeded the remaining headroom.
@@ -480,7 +485,7 @@ describe('buildPortfolioFunding — boundary matrix (deterministic)', () => {
     expect(headroom.remainingAnnual).toBeGreaterThanOrEqual(0)
   })
 
-  it('a single huge Basisrente contribution is scaled into the remaining Schicht-1 headroom', () => {
+  it('a single huge Basisrente contribution has its deduction scaled into the remaining Schicht-1 headroom', () => {
     const funding = buildPortfolioFunding(
       makeFundingWorkspace({
         bav: [],

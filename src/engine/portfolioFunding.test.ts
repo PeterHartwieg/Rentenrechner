@@ -6,7 +6,8 @@
  *   2. bAV two instances — aggregate scaling when over §3 Nr. 63 cap.
  *   3. bAV paid-up instance — zero contribution, funding entry still present.
  *   4. bAV surrendered instance — excluded from funding map.
- *   5. Basisrente two instances — aggregate scaling when over Schicht-1 cap.
+ *   5. Basisrente two instances — deduction scaled when over Schicht-1 cap;
+ *      premiums above the cap stay invested (#497).
  *   6. Basisrente paid-up instance — zero contribution funding entry.
  *   7. AVD single instance — per-contract cap, no cross-instance scaling.
  *   8. AVD paid-up instance — zero contribution, zero eligibility.
@@ -310,8 +311,10 @@ describe('buildPortfolioFunding — Basisrente', () => {
       expect(entry.annualDeductible).toBe(0)
       expect(entry.annualTaxSaving).toBe(0)
       expect(entry.monthlyTaxSaving).toBe(0)
-      expect(entry.monthlyNetCost).toBe(0)
+      // No deduction left, so the whole premium is paid from taxed income.
+      expect(entry.monthlyNetCost).toBe(entry.monthlyGrossContribution)
     }
+    expect(funding.basisrenteByInstanceId['basis-1'].monthlyGrossContribution).toBe(500)
   })
 
   it('uses the joint Schicht-1 cap and counts both partners’ GRV contributions', () => {
@@ -400,10 +403,10 @@ describe('buildPortfolioFunding — Basisrente', () => {
     }
   })
 
-  it('two active Basisrente instances: aggregate is scaled when over Schicht-1 cap', () => {
+  it('two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap', () => {
     const ws = makeBaseWorkspace()
     // remainingSchicht1Cap = schicht1CapSingle - GRV contributions.
-    // Use very large contributions to force scaling.
+    // Use very large contributions to exceed it.
     const instA: BasisrenteInstance = {
       ...ws.baseline.assumptions.basisrente[0],
       instanceId: 'basis-a',
@@ -427,13 +430,133 @@ describe('buildPortfolioFunding — Basisrente', () => {
     expect(fundA).toBeDefined()
     expect(fundB).toBeDefined()
 
-    // Scaling must have occurred: each instance should have a smaller contribution.
-    // Total of both original = 4000 EUR/month = 48 000 EUR/year, far above cap.
-    expect(fundA.annualGrossContribution).toBeLessThan(2000 * 12)
-    expect(fundB.annualGrossContribution).toBeLessThan(2000 * 12)
+    // §10 Abs. 3 caps the deduction only: both premiums stay in full.
+    expect(fundA.annualGrossContribution).toBe(2000 * 12)
+    expect(fundB.annualGrossContribution).toBe(2000 * 12)
 
-    // Contributions are proportional (50:50 input → 50:50 output).
-    expect(fundA.annualGrossContribution).toBeCloseTo(fundB.annualGrossContribution, 1)
+    // The household deduction equals the remaining headroom, split 50:50.
+    const remaining = fundA.remainingSchicht1Cap
+    expect(remaining).toBeLessThan(48_000)
+    expect(fundA.annualDeductible + fundB.annualDeductible).toBeCloseTo(
+      remaining * de2026Rules.basisrente.deductibleFraction, 8,
+    )
+    expect(fundA.annualDeductible).toBeCloseTo(fundB.annualDeductible, 8)
+    expect(funding.headroom.basisrente.constrained).toBe(true)
+    expect(funding.headroom.basisrente.remainingAnnual).toBeCloseTo(0, 8)
+  })
+
+  describe('premium above the remaining §10 Abs. 3 ceiling stays invested (#497)', () => {
+    // Codex H5 reproduction: 75 000 EUR salary, no bAV, single, 30 000 EUR/year
+    // Rürup. GRV consumes 13 950 EUR of the 30 826 EUR cap, leaving 16 876 EUR.
+    function reproWorkspace(monthlyGross: number, bavMonthly = 0): Workspace {
+      const ws = makeBaseWorkspace()
+      ws.baseline.profile = {
+        ...ws.baseline.profile, grossSalaryYear: 75_000, taxClass: 1, age: 40, retirementAge: 67,
+      }
+      ws.baseline.partner = undefined
+      if (bavMonthly > 0) ws.baseline.assumptions.bav[0].monthlyGrossConversion = bavMonthly
+      else ws.baseline.assumptions.bav = []
+      ws.baseline.assumptions.etf = []
+      ws.baseline.assumptions.insurance = []
+      ws.baseline.assumptions.altersvorsorgedepot = []
+      ws.baseline.assumptions.riester = []
+      ws.baseline.assumptions.basisrente[0].monthlyGrossContribution = monthlyGross
+      return ws
+    }
+
+    it('deducts only the remaining ceiling but invests and charges the full 30 000 EUR', () => {
+      const ws = reproWorkspace(2500)
+      const id = ws.baseline.assumptions.basisrente[0].instanceId
+      const funding = buildPortfolioFunding(ws, de2026Rules)
+      const entry = funding.basisrenteByInstanceId[id]
+
+      expect(entry.annualPensionContributionsTowardsCap).toBeCloseTo(13_950, 0)
+      expect(entry.remainingSchicht1Cap).toBeCloseTo(16_876, 0)
+      expect(entry.monthlyGrossContribution).toBe(2500)
+      expect(entry.annualGrossContribution).toBe(30_000)
+      expect(entry.annualDeductible).toBeCloseTo(entry.remainingSchicht1Cap, 8)
+
+      const salary = funding.salaryForOtherFunding
+      const taxable = salary.taxableIncomeForDeductions ?? salary.taxableIncome
+      const expectedSaving = calculateSalaryPhaseTaxDelta(
+        de2026Rules, taxable, entry.annualDeductible, 'single',
+      ).taxSavingAnnual
+      expect(entry.annualTaxSaving).toBeCloseTo(expectedSaving, 8)
+      // Household cash: full premium minus the capped tax benefit.
+      expect(entry.monthlyNetCost).toBeCloseTo(2500 - expectedSaving / 12, 8)
+      expect(funding.salaryAfterBasisrenteDeduction.taxableIncomeForDeductions).toBeCloseTo(
+        taxable - entry.annualDeductible, 8,
+      )
+
+      const headroom = funding.headroom.basisrente
+      expect(headroom.constrained).toBe(true)
+      expect(headroom.requestedAnnual).toBeCloseTo(13_950 + 30_000, 0)
+      expect(headroom.productAnnual).toBeCloseTo(entry.remainingSchicht1Cap, 8)
+      expect(headroom.remainingAnnual).toBeCloseTo(0, 8)
+
+      // Combine simulation: the contract is funded with the full premium, and
+      // the yearly household outflow carries the non-deductible balance.
+      const sim = simulatePortfolio(ws, de2026Rules)
+      const rows = sim.perInstance[id][0].rows
+      expect(rows[0].yearlyProductContribution).toBeCloseTo(30_000, 8)
+      expect(rows[0].yearlyUserCost).toBeCloseTo(30_000 - expectedSaving, 8)
+
+      // Same inputs through the compare-mode singleton helper: identical split.
+      const singleton = calculateBasisrenteFunding(
+        de2026Rules, salary, { ...defaultAssumptions.basisrente, monthlyGrossContribution: 2500 },
+      )
+      expect(singleton.annualGrossContribution).toBe(entry.annualGrossContribution)
+      expect(singleton.annualDeductible).toBeCloseTo(entry.annualDeductible, 8)
+      expect(singleton.annualTaxSaving).toBeCloseTo(entry.annualTaxSaving, 8)
+      expect(singleton.monthlyNetCost).toBeCloseTo(entry.monthlyNetCost, 8)
+    })
+
+    it('leaves a contribution entirely within the ceiling unchanged', () => {
+      const ws = reproWorkspace(1000)
+      const id = ws.baseline.assumptions.basisrente[0].instanceId
+      const funding = buildPortfolioFunding(ws, de2026Rules)
+      const entry = funding.basisrenteByInstanceId[id]
+      const singleton = calculateBasisrenteFunding(
+        de2026Rules, funding.salaryForOtherFunding,
+        { ...defaultAssumptions.basisrente, monthlyGrossContribution: 1000 },
+      )
+
+      expect(entry.annualGrossContribution).toBe(12_000)
+      expect(entry.annualDeductible).toBe(12_000)
+      expect(entry.annualTaxSaving).toBeCloseTo(singleton.annualTaxSaving, 8)
+      expect(entry.monthlyNetCost).toBeCloseTo(singleton.monthlyNetCost, 8)
+      expect(funding.headroom.basisrente.constrained).toBe(false)
+      expect(funding.headroom.basisrente.productAnnual).toBe(12_000)
+
+      const rows = simulatePortfolio(ws, de2026Rules).perInstance[id][0].rows
+      expect(rows[0].yearlyProductContribution).toBeCloseTo(12_000, 8)
+      expect(rows[0].yearlyUserCost).toBeCloseTo(12_000 - singleton.annualTaxSaving, 8)
+    })
+
+    it('uses the post-bAV pension contributions for the shared ceiling and keeps the full premium', () => {
+      const ws = reproWorkspace(2500, 300)
+      const id = ws.baseline.assumptions.basisrente[0].instanceId
+      const funding = buildPortfolioFunding(ws, de2026Rules)
+      const entry = funding.basisrenteByInstanceId[id]
+
+      // The bAV conversion changes payroll, so the cap is measured against
+      // the household post-bAV GRV contributions.
+      const salary = funding.salaryForOtherFunding
+      const { pensionEmployeeRate, pensionEmployerRate } = de2026Rules.socialSecurity
+      const pensionTowardsCap = salary.social.pension * (1 + pensionEmployerRate / pensionEmployeeRate)
+      expect(entry.annualPensionContributionsTowardsCap).toBeCloseTo(pensionTowardsCap, 8)
+      const remaining = de2026Rules.basisrente.schicht1CapSingle - pensionTowardsCap
+      expect(entry.remainingSchicht1Cap).toBeCloseTo(remaining, 8)
+      expect(remaining).toBeLessThan(30_000)
+
+      expect(entry.annualGrossContribution).toBe(30_000)
+      expect(entry.annualDeductible).toBeCloseTo(remaining, 8)
+      expect(funding.headroom.basisrente.constrained).toBe(true)
+
+      const rows = simulatePortfolio(ws, de2026Rules).perInstance[id][0].rows
+      expect(rows[0].yearlyProductContribution).toBeCloseTo(30_000, 8)
+      expect(rows[0].yearlyUserCost).toBeCloseTo(30_000 - entry.annualTaxSaving, 8)
+    })
   })
 
   it('single active Basisrente instance under cap: no scaling', () => {
