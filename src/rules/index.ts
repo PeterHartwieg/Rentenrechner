@@ -31,7 +31,10 @@
 // Displays reading `healthAndCareCapMonth` as a combined KV/PV ceiling must show the separate
 // PV ceiling (`careCapMonth`) once they differ: `KvPvLastPanel` (`monthlyKvPvBbg` prop).
 import { de2026Rules as activeRules, de2026RulesMetadata } from './de2026'
+import { de2026Rules } from './de2026'
+import { de2027Rules } from './de2027'
 import { legalRuleData } from './legalConstants'
+import type { GermanRules } from '../domain'
 import { ruleSetFingerprint, ruleSetIdentity } from './ruleMetadata'
 import type { RuleSetIdentity, RuleSetMetadata } from './ruleMetadata'
 
@@ -59,6 +62,13 @@ export type {
   RuleSetMetadata,
 } from './ruleMetadata'
 export const RULES_YEAR: number = activeRules.year
+
+/**
+ * Every compiled rule year, ascending. Only `activeRules` feeds calculations;
+ * projections may read officially announced values of later years from here
+ * (e.g. the 2027 SV-Rechengrößen for the Entgeltpunkte path, #496).
+ */
+export const COMPILED_RULE_SETS: readonly GermanRules[] = [de2026Rules, de2027Rules]
 
 /**
  * Provenance for the active rule set. Scenario runner and UI stamp this onto

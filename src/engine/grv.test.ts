@@ -13,6 +13,7 @@
 import { describe, expect, it } from 'vitest'
 import { projectGrvContributionTimeline, projectStatutoryPension } from './grv'
 import { de2026Rules } from '../rules/de2026'
+import { de2027Rules } from '../rules/de2027'
 import type { PersonalProfile, StatutoryPensionAssumptions } from '../domain'
 
 // ---------------------------------------------------------------------------
@@ -74,12 +75,15 @@ describe('projectGrvContributionTimeline', () => {
     }
   })
 
-  it('salary above BBG-RV is capped: 120,000 → contribution = cap × 0.093', () => {
+  it('salary above BBG-RV is capped: 120,000 → contribution = that year\'s cap × 0.093', () => {
     const p = profile({ grossSalaryYear: 120_000 })
     const result = projectGrvContributionTimeline(p, rules, assumptions())
-    const expected = CAP * RATE
-    for (const row of result) {
-      expect(row.employeeAnnualEUR).toBeCloseTo(expected, 5)
+    expect(result[0].employeeAnnualEUR).toBeCloseTo(CAP * RATE, 5)
+    // From 2027: announced BBG 106,200 at 2026 wage level (× 51,944 / 53,452), #496.
+    const cap2027 = de2027Rules.socialSecurity.pensionCapYear
+      * rules.socialSecurity.durchschnittsentgelt / de2027Rules.socialSecurity.durchschnittsentgelt
+    for (const row of result.slice(1)) {
+      expect(row.employeeAnnualEUR).toBeCloseTo(cap2027 * RATE, 5)
     }
   })
 

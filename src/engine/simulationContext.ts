@@ -264,7 +264,7 @@ export function buildContext(
       rules,
       assumptions.bav,
       1,
-      assumptions.statutoryPension.annualSalaryGrowthRate ?? 0,
+      assumptions.statutoryPension,
     )
   const salaryForOtherFunding =
     overrides?.salaryForOtherFundingOverride ?? bavFunding.salaryWithBav

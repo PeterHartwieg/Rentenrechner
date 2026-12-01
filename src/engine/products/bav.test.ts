@@ -288,7 +288,7 @@ describe('#5 GRV reduction estimate', () => {
     expect(f.estimatedMonthlyGrvReduction).toBeCloseTo(expected, 2)
   })
 
-  it('crossing RV BBG: only the portion below the ceiling is lost — 200/month at 102k salary', () => {
+  it('crossing RV BBG: only the portion below each year\'s ceiling is lost — 200/month at 102k salary', () => {
     // grossSalary = 102_000, RV_BBG = 101_400, annualConversion = 2_400 (< svFreeLimit 4_056)
     // effectiveSvFreeConversion = 2_400
     // grossAfterSvFree = 102_000 - 2_400 = 99_600
@@ -301,8 +301,10 @@ describe('#5 GRV reduction estimate', () => {
       contractualMatchPercent: 0,
       contractualFixedMonthly: 0,
     })
-    const expectedLostBase = 1_800
-    const expected = 39 * (expectedLostBase / de2026Rules.socialSecurity.durchschnittsentgelt) * de2026Rules.socialSecurity.aktuellerRentenwert
+    // 2026 loses 1,800; from 2027 the announced BBG (106,200 × 51,944 / 53,452
+    // ≈ 103,205 at 2026 wage level) lies above 102,000, so the full 2,400 is lost (#496).
+    const expectedLostBase = 1_800 + 38 * 2_400
+    const expected = (expectedLostBase / de2026Rules.socialSecurity.durchschnittsentgelt) * de2026Rules.socialSecurity.aktuellerRentenwert
     expect(f.estimatedMonthlyGrvReduction).toBeCloseTo(expected, 2)
   })
 

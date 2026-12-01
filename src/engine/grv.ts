@@ -64,15 +64,16 @@ import { projectFutureEntgeltpunkte, wageIndexedPensionablePay } from './entgelt
  * Versorgungswerk, Beamtenpension, and none — the caller should skip rendering
  * in those cases).
  *
- * @param bavGrvReductionAnnual - Optional bAV Entgeltumwandlung reduction (annual EUR)
- *   from `BavFundingResult.estimatedMonthlyGrvReduction × 12`. Mirrors how
- *   `projectStatutoryPension` applies `includeGrvReduction`.
+ * @param svFreeConversionAnnual - Employee bAV conversion that is SV-free (annual EUR,
+ *   `BavFundingResult.svFreeEmployeeConversionAnnual`). It lowers the pensionable pay
+ *   of each year, capped before and after at that year's BBG — the same pay the
+ *   lost-Entgeltpunkte estimate uses.
  */
 export function projectGrvContributionTimeline(
   profile: PersonalProfile,
   rules: GermanRules,
   assumptions: StatutoryPensionAssumptions,
-  bavGrvReductionAnnual?: number,
+  svFreeConversionAnnual?: number,
 ): Array<{ ageYears: number; employeeAnnualEUR: number }> {
   const { pensionBaselineType = 'grv', annualSalaryGrowthRate = 0 } = assumptions
 
@@ -83,12 +84,13 @@ export function projectGrvContributionTimeline(
   if (remainingYears === 0) return []
 
   const result: Array<{ ageYears: number; employeeAnnualEUR: number }> = []
-  const bavReduction = bavGrvReductionAnnual ?? 0
+  const conversion = Math.max(0, svFreeConversionAnnual ?? 0)
 
   for (let t = 0; t < remainingYears; t++) {
-    const cappedSalaryT = wageIndexedPensionablePay(profile.grossSalaryYear, annualSalaryGrowthRate, t, rules)
-    const bavReducedSalaryT = Math.max(0, cappedSalaryT - bavReduction)
-    const employeeAnnual = bavReducedSalaryT * rules.socialSecurity.pensionEmployeeRate
+    const pensionablePayT = wageIndexedPensionablePay(
+      profile.grossSalaryYear, annualSalaryGrowthRate, t, rules, conversion,
+    )
+    const employeeAnnual = pensionablePayT * rules.socialSecurity.pensionEmployeeRate
     result.push({ ageYears: profile.age + t, employeeAnnualEUR: employeeAnnual })
   }
 
@@ -235,7 +237,8 @@ export function projectStatutoryPension(
 
   // GRV reduction from bAV applies only to GRV, not VW or Beamtenpension.
   // `grvReductionMonthly` (BavFundingResult.estimatedMonthlyGrvReduction) is
-  // already scaled by the same Zugangsfaktor in `calculateBavFunding`.
+  // already valued at the same projected Rentenwert and scaled by the same
+  // Zugangsfaktor in `calculateBavFunding`, so it is applied here once.
   const grvReductionApplied =
     pensionBaselineType === 'grv' && includeGrvReduction
       ? Math.min(Math.max(0, grvReductionMonthly), grossMonthlyPension)

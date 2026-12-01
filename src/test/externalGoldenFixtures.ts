@@ -791,10 +791,13 @@ export const statutoryPensionGoldenCases = [
     retirementAge: 67,
     grossSalaryYear: 200_000,
     currentEntgeltpunkte: 0,
-    expectedProjectedEntgeltpunkte: 52.70676112736793,
-    expectedGrossMonthlyPension: 2_241.09,
+    // Each year is capped at its own BBG / Durchschnittsentgelt (Anlage 1 SGB VI).
+    // The pre-#496 value (27 × 101,400 / 51,944 = 52.7068 EP) froze the 2026 ratio
+    // for every year, which issue #496 states was wrong.
+    expectedProjectedEntgeltpunkte: 101_400 / 51_944 + 26 * (106_200 / 53_452),
+    expectedGrossMonthlyPension: 2_279.48,
     toleranceEUR: 0.01,
-    notes: '27 future years capped at RV/AV BBG 101,400 EUR divided by Durchschnittsentgelt 51,944 EUR.',
+    notes: '2026: RV/AV BBG 101,400 / Durchschnittsentgelt 51,944; 2027 onward: announced BBG 106,200 / vorläufiges Durchschnittsentgelt 53,452 (BMAS SV-Rechengrößen 2027), ratio held after 2027.',
   },
   {
     id: 'drv-current-page-standard-rente-45-ep',

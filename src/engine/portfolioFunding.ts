@@ -275,7 +275,7 @@ export function buildPortfolioFunding(
       contractualFixedMonthly: contractualMonthly * scale,
       statutoryMinimumSubsidyEnabled: eligibleShare > 0,
       durchfuehrungsweg: 'direktversicherung_3_63',
-    }, eligibleShare, wsa.statutoryPension.annualSalaryGrowthRate ?? 0)
+    }, eligibleShare, wsa.statutoryPension)
   }
   function computeAggregateBavTotal(scale: number): number {
     return aggregateBav(scale).totalBavContributionAnnual
@@ -348,6 +348,7 @@ export function buildPortfolioFunding(
       svFreePortionAnnual: svFree,
       taxableOverflowAnnual: Math.max(0, total - taxFree),
       svLiableOverflowAnnual: Math.max(0, total - svFree),
+      svFreeEmployeeConversionAnnual: f.svFreeEmployeeConversionAnnual * share,
       estimatedMonthlyGrvReduction: f.estimatedMonthlyGrvReduction * share,
     }
   }

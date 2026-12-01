@@ -112,6 +112,9 @@ export interface BavFundingResult {
   svFreePortionAnnual: number
   taxableOverflowAnnual: number
   svLiableOverflowAnnual: number
-  // Estimated monthly GRV pension loss from salary conversion.
+  // Employee conversion that is SV-free (§1 SvEV) and so lowers pensionable pay.
+  svFreeEmployeeConversionAnnual: number
+  // Estimated monthly GRV pension loss from salary conversion, valued like the
+  // GRV projection (Rentenwert at retirement, Zugangsfaktor).
   estimatedMonthlyGrvReduction: number
 }

@@ -190,16 +190,13 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
   // Auszahlung" overlays render with the right baseline.
   const grvContributionTimeline = useMemo(() => {
     if (isCombine) {
-      // Combine-mode: re-derive the timeline from the workspace's bAV slot
-      // by passing the aggregate GRV reduction. The combine simulation
-      // already accounts for the apportionment in its statutoryPension
-      // projection, but the contribution timeline helper takes a single
-      // annual reduction figure so we reconstruct it here.
-      const bavReductionAnnual = workspace.baseline.assumptions.bav.reduce(
+      // Combine-mode: the SV-free employee conversion of every contributing
+      // bAV contract lowers the pensionable pay (one payroll, one BBG).
+      const svFreeConversionAnnual = workspace.baseline.assumptions.bav.reduce(
         (sum, instance) => {
           if (instance.status === 'surrendered' || instance.status === 'offered') return sum
           const funding = combineSimulation.portfolioFunding.bavByInstanceId[instance.instanceId]
-          return sum + (funding?.estimatedMonthlyGrvReduction ?? 0) * 12
+          return sum + (funding?.svFreeEmployeeConversionAnnual ?? 0)
         },
         0,
       )
@@ -207,14 +204,14 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
         workspace.baseline.profile,
         de2026Rules,
         workspace.baseline.assumptions.statutoryPension,
-        bavReductionAnnual,
+        svFreeConversionAnnual,
       )
     }
     return projectGrvContributionTimeline(
       compareState.profile,
       de2026Rules,
       compareState.assumptions.statutoryPension,
-      (compareSimulation.simulation.bavFunding.estimatedMonthlyGrvReduction ?? 0) * 12,
+      compareSimulation.simulation.bavFunding.svFreeEmployeeConversionAnnual ?? 0,
     )
   }, [
     isCombine,
@@ -224,7 +221,7 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
     combineSimulation.portfolioFunding.bavByInstanceId,
     compareState.profile,
     compareState.assumptions.statutoryPension,
-    compareSimulation.simulation.bavFunding.estimatedMonthlyGrvReduction,
+    compareSimulation.simulation.bavFunding.svFreeEmployeeConversionAnnual,
   ])
 
   const grvNetMonthly = isCombine

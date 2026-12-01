@@ -6,6 +6,7 @@ import type {
   PersonalProfile,
   SalaryResult,
   SocialContributionBreakdown,
+  StatutoryPensionAssumptions,
 } from '../domain'
 import { calculateIncomeTax2026, calculateSolidarityTax } from './tax'
 import {
@@ -328,10 +329,11 @@ export function calculateBavFunding(
   // Combine mode: share of conversion eligible for the statutory subsidy.
   // Both the candidate and its employer-SV-savings cap use this share.
   statutorySavingsShare = 1,
-  // Salary growth above average wages (`StatutoryPensionAssumptions.annualSalaryGrowthRate`).
-  // Only the GRV-reduction estimate uses it: it follows the same salary path as
-  // the EP projection, so a salary that outgrows the BBG stops losing EP.
-  relativeSalaryGrowthRate = 0,
+  // GRV projection inputs. Only the GRV-reduction estimate uses them: the lost
+  // Entgeltpunkte follow the same salary path as the EP projection
+  // (`annualSalaryGrowthRate`, growth above average wages) and are valued at
+  // the same projected Rentenwert (`rentenwertGrowthRate`, real) as earned EP.
+  grvPath: Pick<StatutoryPensionAssumptions, 'annualSalaryGrowthRate' | 'rentenwertGrowthRate'> = {},
 ): BavFundingResult {
   const annualGrossConversion = bav.monthlyGrossConversion * 12
   const taxFreeLimit = rules.socialSecurity.pensionCapYear * rules.bav.taxFreePctOfPensionCap
@@ -419,11 +421,11 @@ export function calculateBavFunding(
   // Salary already above RV BBG has no reduction (already capped); salary crossing BBG → partial loss.
   // Per year t (wage-indexed salary path shared with the EP projection, #496):
   //   lostEP_t = (min(S_t, RV_BBG) - min(S_t - svFreeConversion, RV_BBG)) / Durchschnittsentgelt
-  // Monthly pension loss = Σ lostEP_t × Rentenwert × Zugangsfaktor.
+  // Monthly pension loss = Σ lostEP_t × Rentenwert at retirement × Zugangsfaktor.
   const yearsToRetirement = Math.max(0, profile.retirementAge - profile.age)
   const lostEntgeltpunkte = projectLostEntgeltpunkte(
     profile.grossSalaryYear,
-    relativeSalaryGrowthRate,
+    grvPath.annualSalaryGrowthRate ?? 0,
     yearsToRetirement,
     effectiveSvFreeConversion,
     rules,
@@ -435,6 +437,7 @@ export function calculateBavFunding(
   const estimatedMonthlyGrvReduction =
     lostEntgeltpunkte *
     rules.socialSecurity.aktuellerRentenwert *
+    Math.pow(1 + (grvPath.rentenwertGrowthRate ?? 0), yearsToRetirement) *
     zugangsfaktor
 
   return {
@@ -459,6 +462,7 @@ export function calculateBavFunding(
     svFreePortionAnnual,
     taxableOverflowAnnual,
     svLiableOverflowAnnual,
+    svFreeEmployeeConversionAnnual: effectiveSvFreeConversion,
     estimatedMonthlyGrvReduction,
   }
 }

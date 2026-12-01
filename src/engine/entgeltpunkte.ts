@@ -4,23 +4,27 @@
  * The Entgeltpunkte of a year are that year's pensionable pay divided by the
  * Durchschnittsentgelt of the same year, with pay capped at that year's
  * Beitragsbemessungsgrenze (BBG). Durchschnittsentgelt and BBG both move with
- * average wages (§68, §159 SGB VI), so their ratio stays roughly constant
- * (2026: 101,400 / 51,944; 2027: 106,200 / 53,452).
+ * average wages (§68, §159 SGB VI).
  *
  * `relativeSalaryGrowthRate` (`StatutoryPensionAssumptions.annualSalaryGrowthRate`)
  * is the growth of the individual salary ABOVE average wage growth. 0 means the
- * salary keeps pace with the Durchschnittsentgelt, so every year earns the same
- * Entgeltpunkte as today. Measured in today's wage level, the salary of year t
- * is `grossSalaryYear × (1 + r)^t`, the BBG stays at the current-year value and
- * the Durchschnittsentgelt stays at the current-year value: dividing by the
- * moving average no longer counts general wage growth as extra Entgeltpunkte
- * (#496). Wage growth reaches the pension only once, through the Rentenwert.
+ * salary keeps pace with the Durchschnittsentgelt. Everything is measured at
+ * today's wage level (divided by DE_t / DE_0): the salary of year t is
+ * `grossSalaryYear × (1 + r)^t` and EP_t = min(salary_t, cap_t) / DE_0, so
+ * general wage growth no longer counts as extra Entgeltpunkte (#496). Wage
+ * growth reaches the pension only once, through the Rentenwert.
+ *
+ * The cap at today's wage level is BBG_Y × DE_0 / DE_Y. For years with
+ * officially announced values (`COMPILED_RULE_SETS`, e.g. 2027: BBG 106,200,
+ * DE 53,452 vorläufig) it uses them; after the last announced year it keeps
+ * that year's BBG / DE ratio (documented assumption: both follow wages).
  *
  * Every GRV path that needs a future salary — EP projection, contribution
  * timeline, bAV Entgeltumwandlung loss — uses these helpers.
  */
 
 import type { GermanRules } from '../domain'
+import { COMPILED_RULE_SETS } from '../rules'
 
 /** Salary of projection year `t` (0 = current rule year) at today's wage level. */
 export function wageIndexedSalary(
@@ -31,17 +35,46 @@ export function wageIndexedSalary(
   return grossSalaryYear * Math.pow(1 + relativeSalaryGrowthRate, t)
 }
 
-/** Pensionable pay of year `t` at today's wage level: salary capped at the RV BBG. */
+/**
+ * RV BBG of projection year `t` at today's wage level. Year 0 is `rules`
+ * itself; later years use the latest announced rule year up to that year.
+ */
+export function wageIndexedPensionCap(t: number, rules: GermanRules): number {
+  const year = rules.year + Math.floor(t)
+  let announced: GermanRules | undefined
+  for (const set of COMPILED_RULE_SETS) {
+    if (set.year > rules.year && set.year <= year) announced = set
+  }
+  if (!announced || announced.socialSecurity.durchschnittsentgelt <= 0) {
+    return rules.socialSecurity.pensionCapYear
+  }
+  return (
+    (announced.socialSecurity.pensionCapYear / announced.socialSecurity.durchschnittsentgelt) *
+    rules.socialSecurity.durchschnittsentgelt
+  )
+}
+
+/** Lowest wage-indexed cap over `years` projection years (the cap path is piecewise constant). */
+function lowestPensionCap(years: number, rules: GermanRules): number {
+  let lowest = rules.socialSecurity.pensionCapYear
+  for (const set of COMPILED_RULE_SETS) {
+    if (set.year > rules.year && set.year < rules.year + years) {
+      lowest = Math.min(lowest, wageIndexedPensionCap(set.year - rules.year, rules))
+    }
+  }
+  return lowest
+}
+
+/** Pensionable pay of year `t` at today's wage level after `svFreeConversionAnnual` of SV-free bAV conversion. */
 export function wageIndexedPensionablePay(
   grossSalaryYear: number,
   relativeSalaryGrowthRate: number,
   t: number,
   rules: GermanRules,
+  svFreeConversionAnnual = 0,
 ): number {
-  return Math.min(
-    Math.max(0, wageIndexedSalary(grossSalaryYear, relativeSalaryGrowthRate, t)),
-    rules.socialSecurity.pensionCapYear,
-  )
+  const salary = wageIndexedSalary(grossSalaryYear, relativeSalaryGrowthRate, t)
+  return Math.min(Math.max(0, salary - svFreeConversionAnnual), wageIndexedPensionCap(t, rules))
 }
 
 /**
@@ -56,9 +89,9 @@ export function projectFutureEntgeltpunkte(
 ): number {
   const de = rules.socialSecurity.durchschnittsentgelt
   if (de <= 0) return 0
-  // Salary keeps pace with average wages: the same EP every year.
-  if (relativeSalaryGrowthRate === 0) {
-    return Math.max(0, years) * wageIndexedPensionablePay(grossSalaryYear, 0, 0, rules) / de
+  // Salary keeps pace with average wages and stays below every cap: the same EP every year.
+  if (relativeSalaryGrowthRate === 0 && grossSalaryYear <= lowestPensionCap(years, rules)) {
+    return Math.max(0, years) * Math.max(0, grossSalaryYear) / de
   }
   let ep = 0
   for (let t = 0; t < years; t++) {
@@ -83,13 +116,14 @@ export function projectLostEntgeltpunkte(
 ): number {
   const de = rules.socialSecurity.durchschnittsentgelt
   if (de <= 0 || svFreeConversionAnnual <= 0) return 0
-  const bbg = rules.socialSecurity.pensionCapYear
-  const lostAt = (salary: number) => (Math.min(salary, bbg) - Math.min(salary - svFreeConversionAnnual, bbg)) / de
-  if (relativeSalaryGrowthRate === 0) return Math.max(0, years) * lostAt(grossSalaryYear)
-  let lost = 0
-  for (let t = 0; t < years; t++) {
-    lost += lostAt(wageIndexedSalary(grossSalaryYear, relativeSalaryGrowthRate, t))
+  const lostAt = (t: number) =>
+    (wageIndexedPensionablePay(grossSalaryYear, relativeSalaryGrowthRate, t, rules) -
+      wageIndexedPensionablePay(grossSalaryYear, relativeSalaryGrowthRate, t, rules, svFreeConversionAnnual)) / de
+  if (relativeSalaryGrowthRate === 0 && grossSalaryYear <= lowestPensionCap(years, rules)) {
+    return Math.max(0, years) * lostAt(0)
   }
+  let lost = 0
+  for (let t = 0; t < years; t++) lost += lostAt(t)
   return lost
 }
 

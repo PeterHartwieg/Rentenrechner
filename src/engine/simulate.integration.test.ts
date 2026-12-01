@@ -355,11 +355,12 @@ describe('#72 projectStatutoryPension (via simulateRetirementComparison)', () =>
       de2026Rules,
     )
     const cappedSim = simulateRetirementComparison(
-      { ...defaultProfile, grossSalaryYear: de2026Rules.socialSecurity.pensionCapYear },
+      // Above the 2026 BBG and the announced 2027 BBG at 2026 wage level (#496).
+      { ...defaultProfile, grossSalaryYear: 110_000 },
       { ...defaultAssumptions, statutoryPension: { manualMonthlyGross: null, currentEntgeltpunkte: 0, includeGrvReduction: false, annualSalaryGrowthRate: 0, rentenwertGrowthRate: 0 } },
       de2026Rules,
     )
-    // 200k and BBG cap should produce identical projectedEP (both capped)
+    // 200k and 110k should produce identical projectedEP (both capped every year)
     expect(highSim.statutoryPension.projectedEntgeltpunkte).toBeCloseTo(
       cappedSim.statutoryPension.projectedEntgeltpunkte,
       4,

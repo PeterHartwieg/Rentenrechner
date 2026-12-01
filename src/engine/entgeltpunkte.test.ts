@@ -17,6 +17,7 @@ import {
   averageWageGrowthRate,
   projectFutureEntgeltpunkte,
   projectLostEntgeltpunkte,
+  wageIndexedPensionCap,
 } from './entgeltpunkte'
 import { projectGrvContributionTimeline, projectStatutoryPension } from './grv'
 import { grvClaimInfoForProfile } from './grvZugangsfaktor'
@@ -101,7 +102,9 @@ describe('Entgeltpunkte projection — €50,000, age 28 to 67 (Claude H6)', () 
     const above = projectedEp(0.03)
     expect(above).toBeGreaterThan(projectedEp(0))
     expect(above).toBeCloseTo(projectFutureEntgeltpunkte(50_000, 0.03, years, rules), 10)
-    expect(projectedEp(0.2)).toBeLessThanOrEqual(years * BBG / DE + 1e-9)
+    expect(projectedEp(0.2)).toBeLessThanOrEqual(
+      BBG / DE + (years - 1) * de2027Rules.socialSecurity.pensionCapYear / de2027Rules.socialSecurity.durchschnittsentgelt + 1e-9,
+    )
   })
 })
 
@@ -144,8 +147,8 @@ describe('bAV GRV reduction follows the same salary path', () => {
   })
 
   it('shrinks once the salary path crosses the BBG', () => {
-    const flat = calculateBavFunding(nearBbg, rules, bav, 1, 0)
-    const rising = calculateBavFunding(nearBbg, rules, bav, 1, 0.03)
+    const flat = calculateBavFunding(nearBbg, rules, bav, 1, { annualSalaryGrowthRate: 0 })
+    const rising = calculateBavFunding(nearBbg, rules, bav, 1, { annualSalaryGrowthRate: 0.03 })
     expect(rising.estimatedMonthlyGrvReduction).toBeLessThan(flat.estimatedMonthlyGrvReduction / 2)
     expect(rising.estimatedMonthlyGrvReduction).toBeCloseTo(
       projectLostEntgeltpunkte(95_000, 0.03, years, 2_400, rules)
@@ -163,7 +166,7 @@ describe('bAV GRV reduction follows the same salary path', () => {
       statutoryPension: { ...sp(0.03), includeGrvReduction: true },
     }
     const ctx = buildContext(nearBbg, assumptions, rules)
-    const expected = calculateBavFunding(nearBbg, rules, bav, 1, 0.03).estimatedMonthlyGrvReduction
+    const expected = calculateBavFunding(nearBbg, rules, bav, 1, { annualSalaryGrowthRate: 0.03 }).estimatedMonthlyGrvReduction
     expect(ctx.bavFunding.estimatedMonthlyGrvReduction).toBeCloseTo(expected, 10)
     expect(ctx.statutoryPension.grvReductionApplied).toBeCloseTo(expected, 10)
   })
@@ -184,9 +187,95 @@ describe('bAV GRV reduction follows the same salary path', () => {
     const funding = buildPortfolioFunding(ws, rules)
     const total = funding.bavByInstanceId['bav-a'].estimatedMonthlyGrvReduction
       + funding.bavByInstanceId['bav-b'].estimatedMonthlyGrvReduction
-    const singleton = calculateBavFunding(nearBbg, rules, bav, 1, 0.03).estimatedMonthlyGrvReduction
+    const singleton = calculateBavFunding(nearBbg, rules, bav, 1, { annualSalaryGrowthRate: 0.03 }).estimatedMonthlyGrvReduction
     expect(total).toBeCloseTo(singleton, 8)
-    const flat = calculateBavFunding(nearBbg, rules, bav, 1, 0).estimatedMonthlyGrvReduction
+    const flat = calculateBavFunding(nearBbg, rules, bav, 1, { annualSalaryGrowthRate: 0 }).estimatedMonthlyGrvReduction
     expect(total).toBeLessThan(flat / 2)
+  })
+})
+
+describe('announced 2027 BBG and Durchschnittsentgelt (review Sol-r1-2)', () => {
+  const DE_2027 = de2027Rules.socialSecurity.durchschnittsentgelt
+  const BBG_2027 = de2027Rules.socialSecurity.pensionCapYear
+  // 2027 BBG at 2026 wage level: 106,200 × 51,944 / 53,452.
+  const cap2027 = BBG_2027 * DE / DE_2027
+
+  it('uses the 2026 BBG for 2026 and the announced 2027 ratio from 2027 on', () => {
+    expect(wageIndexedPensionCap(0, rules)).toBe(BBG)
+    expect(wageIndexedPensionCap(1, rules)).toBeCloseTo(cap2027, 8)
+    expect(wageIndexedPensionCap(30, rules)).toBeCloseTo(cap2027, 8)
+  })
+
+  it('caps EP of each year at that year\'s BBG / Durchschnittsentgelt', () => {
+    const high: PersonalProfile = { ...profile, grossSalaryYear: 104_000 }
+    const ep = projectedEp(0, high)
+    expect(ep).toBeCloseTo(BBG / DE + 38 * BBG_2027 / DE_2027, 8)
+  })
+
+  it('a conversion that dips below the 2027 BBG costs EP from 2027 on', () => {
+    // 104,000 − 2,400 = 101,600: above the 2026 BBG, below the 2027 one.
+    const lost = projectLostEntgeltpunkte(104_000, 0, 39, 2_400, rules)
+    expect(lost).toBeCloseTo(38 * (cap2027 - 101_600) / DE, 8)
+    expect((cap2027 - 101_600) / DE).toBeCloseTo(0.031, 3)
+  })
+})
+
+describe('GRV contribution timeline with bAV conversion (review Sol-r1-1)', () => {
+  const nearBbg: PersonalProfile = { ...profile, grossSalaryYear: 95_000 }
+  const growth = sp(0.03)
+
+  it('subtracts the SV-free conversion from pay, not the pension loss', () => {
+    const funding = calculateBavFunding(nearBbg, rules, { ...defaultAssumptions.bav, monthlyGrossConversion: 200 })
+    expect(funding.svFreeEmployeeConversionAnnual).toBe(2_400)
+    const timeline = projectGrvContributionTimeline(nearBbg, rules, growth, funding.svFreeEmployeeConversionAnnual)
+    expect(timeline[0].employeeAnnualEUR).toBeCloseTo(92_600 * rules.socialSecurity.pensionEmployeeRate, 8)
+    expect(timeline[0].employeeAnnualEUR).toBeCloseTo(8_611.8, 2)
+  })
+
+  it('stops reducing contributions once pay after conversion is above the BBG', () => {
+    const without = projectGrvContributionTimeline(nearBbg, rules, growth)
+    const withBav = projectGrvContributionTimeline(nearBbg, rules, growth, 2_400)
+    const last = withBav.length - 1
+    expect(withBav[last].employeeAnnualEUR).toBe(without[last].employeeAnnualEUR)
+  })
+
+  it('combine mode: the per-contract SV-free conversions add up to the singleton one', () => {
+    const ws = migrateV1ToV2(
+      nearBbg as unknown as Record<string, unknown>,
+      { ...defaultAssumptions, statutoryPension: growth } as unknown as Record<string, unknown>,
+    )
+    const [single] = ws.baseline.assumptions.bav
+    ws.baseline.assumptions.bav = [
+      { ...single, instanceId: 'bav-a', monthlyGrossConversion: 120 },
+      { ...single, instanceId: 'bav-b', monthlyGrossConversion: 80 },
+    ]
+    const funding = buildPortfolioFunding(ws, rules)
+    const total = funding.bavByInstanceId['bav-a'].svFreeEmployeeConversionAnnual
+      + funding.bavByInstanceId['bav-b'].svFreeEmployeeConversionAnnual
+    expect(total).toBeCloseTo(2_400, 8)
+  })
+})
+
+describe('lost EP valued at the same Rentenwert as earned EP (review Sol-r1-3)', () => {
+  const bav = { ...defaultAssumptions.bav, monthlyGrossConversion: 200 }
+  const growth = { ...sp(0), rentenwertGrowthRate: 0.02, includeGrvReduction: true }
+
+  it('scales the reduction by the real Rentenwert growth to retirement', () => {
+    const today = calculateBavFunding(profile, rules, bav).estimatedMonthlyGrvReduction
+    const atRetirement = calculateBavFunding(profile, rules, bav, 1, growth).estimatedMonthlyGrvReduction
+    expect(today).toBeCloseTo(76.62, 2)
+    expect(atRetirement).toBeCloseTo(today * Math.pow(1.02, 39), 8)
+    expect(atRetirement).toBeCloseTo(165.86, 2)
+  })
+
+  it('compare mode: the GRV equals (earned EP − lost EP) × Rentenwert at retirement', () => {
+    const ctx = buildContext(profile, { ...defaultAssumptions, bav, statutoryPension: growth }, rules)
+    const lost = projectLostEntgeltpunkte(50_000, 0, 39, 2_400, rules)
+    const rentenwert = rules.socialSecurity.aktuellerRentenwert * Math.pow(1.02, 39)
+    const { zugangsfaktor } = grvClaimInfoForProfile(profile)
+    expect(ctx.statutoryPension.grossMonthlyPension).toBeCloseTo(
+      (projectedEp(0) - lost) * rentenwert * zugangsfaktor,
+      8,
+    )
   })
 })
