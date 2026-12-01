@@ -4,8 +4,9 @@ import type { PersonalProfile, ScenarioAssumptions } from '../domain'
  * Version of the defaults new share links are compacted against. Older
  * versions stay in the map so existing links keep decoding.
  */
-export const COMPACT_STATE_DEFAULTS_VERSION = 'de2026-2026-11-30'
+export const COMPACT_STATE_DEFAULTS_VERSION = 'de2026-2026-12-01'
 const COMPACT_STATE_DEFAULTS_VERSION_2026_05_27 = 'de2026-2026-05-27'
+const COMPACT_STATE_DEFAULTS_VERSION_2026_11_30 = 'de2026-2026-11-30'
 
 interface CompactShareDefaults {
   profile: PersonalProfile
@@ -200,7 +201,25 @@ const DEFAULTS_2026_11_30: CompactShareDefaults = {
   },
 }
 
+/**
+ * #496: `statutoryPension.annualSalaryGrowthRate` became growth above average
+ * wages, marked by `salaryGrowthBasis: 'aboveAverageWage'`. Links compacted
+ * against older defaults carry no marker, so the load path converts their
+ * nominal rate once (`storage.ts` `migrateSalaryGrowthBasis`).
+ */
+const DEFAULTS_2026_12_01: CompactShareDefaults = {
+  profile: DEFAULTS_2026_11_30.profile,
+  assumptions: {
+    ...DEFAULTS_2026_11_30.assumptions,
+    statutoryPension: {
+      ...DEFAULTS_2026_11_30.assumptions.statutoryPension,
+      salaryGrowthBasis: 'aboveAverageWage',
+    },
+  },
+}
+
 export const COMPACT_SHARE_DEFAULTS_BY_VERSION: Record<string, CompactShareDefaults> = {
   [COMPACT_STATE_DEFAULTS_VERSION_2026_05_27]: DEFAULTS_2026_05_27,
-  [COMPACT_STATE_DEFAULTS_VERSION]: DEFAULTS_2026_11_30,
+  [COMPACT_STATE_DEFAULTS_VERSION_2026_11_30]: DEFAULTS_2026_11_30,
+  [COMPACT_STATE_DEFAULTS_VERSION]: DEFAULTS_2026_12_01,
 }

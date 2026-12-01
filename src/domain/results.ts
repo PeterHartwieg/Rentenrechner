@@ -153,6 +153,12 @@ export interface EtfProductResult extends BaseProductResult {
 export interface BavProductResult extends BaseProductResult {
   productId: 'bav'
   afterTaxLumpSum: number       // bAV always has an after-tax lump-sum value
+  /**
+   * GRV loss actually subtracted from `netMonthlyPayout` (nominal euros of the
+   * retirement year; 0 without `includeGrvReduction`). Smaller than the
+   * estimate when the payout is floored at 0.
+   */
+  grvReductionMonthly?: number
 }
 
 export interface InsuranceProductResult extends BaseProductResult {

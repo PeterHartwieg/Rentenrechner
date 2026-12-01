@@ -37,8 +37,9 @@
  * - GRV assumes KVdR membership (§5 Abs. 1 Nr. 11 SGB V).
  * - VW assumes GKV (freiwillig) or PKV; KV/PV zeroed when publicHealthInsurance = false.
  * - Beamtenpension assumes PKV (Beihilfe) zeroes KV/PV when publicHealthInsurance = false.
- * - Durchschnittsentgelt and BBG held constant (conservative, see #72 comment).
- * - GRV EP-based mode: salary growth iterates year-by-year; constant-salary fast path at 0 %.
+ * - EP-based mode: `annualSalaryGrowthRate` is salary growth above average wage
+ *   growth. Durchschnittsentgelt and BBG move with wages, so EP_t is the salary
+ *   relative to the same year's Durchschnittsentgelt (#496, `entgeltpunkte.ts`).
  */
 
 import type {
@@ -51,24 +52,28 @@ import { legalConstants } from '../rules/legalConstants'
 import { careEmployeeRateForChildren } from './salary'
 import { calculateRetirementKvPv, calculateRetirementTax } from './retirementTax'
 import { grvClaimInfoForProfile } from './grvZugangsfaktor'
+import { projectFutureEntgeltpunkte, wageIndexedPensionablePay } from './entgeltpunkte'
 
 /**
  * Projects the employee-side GRV contribution per year from the user's current
- * age up to (but not including) retirement age.
+ * age up to (but not including) retirement age, in euros at today's wage level
+ * (salary path and BBG from `entgeltpunkte.ts`, the same path the EP projection
+ * uses).
  *
  * Returns an empty array when `pensionBaselineType` is not `'grv'` (i.e. for
  * Versorgungswerk, Beamtenpension, and none — the caller should skip rendering
  * in those cases).
  *
- * @param bavGrvReductionAnnual - Optional bAV Entgeltumwandlung reduction (annual EUR)
- *   from `BavFundingResult.estimatedMonthlyGrvReduction × 12`. Mirrors how
- *   `projectStatutoryPension` applies `includeGrvReduction`.
+ * @param svFreeConversionAnnual - Employee bAV conversion that is SV-free (annual EUR,
+ *   `BavFundingResult.svFreeEmployeeConversionAnnual`). It lowers the pensionable pay
+ *   of each year, capped before and after at that year's BBG — the same pay the
+ *   lost-Entgeltpunkte estimate uses.
  */
 export function projectGrvContributionTimeline(
   profile: PersonalProfile,
   rules: GermanRules,
   assumptions: StatutoryPensionAssumptions,
-  bavGrvReductionAnnual?: number,
+  svFreeConversionAnnual?: number,
 ): Array<{ ageYears: number; employeeAnnualEUR: number }> {
   const { pensionBaselineType = 'grv', annualSalaryGrowthRate = 0 } = assumptions
 
@@ -79,13 +84,13 @@ export function projectGrvContributionTimeline(
   if (remainingYears === 0) return []
 
   const result: Array<{ ageYears: number; employeeAnnualEUR: number }> = []
-  const bavReduction = bavGrvReductionAnnual ?? 0
+  const conversion = Math.max(0, svFreeConversionAnnual ?? 0)
 
   for (let t = 0; t < remainingYears; t++) {
-    const salaryT = profile.grossSalaryYear * Math.pow(1 + annualSalaryGrowthRate, t)
-    const cappedSalaryT = Math.min(salaryT, rules.socialSecurity.pensionCapYear)
-    const bavReducedSalaryT = Math.max(0, cappedSalaryT - bavReduction)
-    const employeeAnnual = bavReducedSalaryT * rules.socialSecurity.pensionEmployeeRate
+    const pensionablePayT = wageIndexedPensionablePay(
+      profile.grossSalaryYear, annualSalaryGrowthRate, t, rules, conversion,
+    )
+    const employeeAnnual = pensionablePayT * rules.socialSecurity.pensionEmployeeRate
     result.push({ ageYears: profile.age + t, employeeAnnualEUR: employeeAnnual })
   }
 
@@ -171,24 +176,13 @@ export function projectStatutoryPension(
       projectedEntgeltpunkte =
         rentenwertAtRetirement > 0 ? grossMonthlyPension / rentenwertAtRetirement : 0
     } else {
-      let futureEP = 0
-      if (annualSalaryGrowthRate === 0) {
-        const cappedSalary = Math.min(profile.grossSalaryYear, rules.socialSecurity.pensionCapYear)
-        const epPerYear =
-          rules.socialSecurity.durchschnittsentgelt > 0
-            ? cappedSalary / rules.socialSecurity.durchschnittsentgelt
-            : 0
-        futureEP = remainingYears * epPerYear
-      } else {
-        for (let t = 0; t < remainingYears; t++) {
-          const salaryT = profile.grossSalaryYear * Math.pow(1 + annualSalaryGrowthRate, t)
-          const cappedT = Math.min(salaryT, rules.socialSecurity.pensionCapYear)
-          futureEP +=
-            rules.socialSecurity.durchschnittsentgelt > 0
-              ? cappedT / rules.socialSecurity.durchschnittsentgelt
-              : 0
-        }
-      }
+      // EP_t = min(Entgelt_t, BBG_t) / Durchschnittsentgelt_t (Anlage 1 SGB VI).
+      const futureEP = projectFutureEntgeltpunkte(
+        profile.grossSalaryYear,
+        annualSalaryGrowthRate,
+        remainingYears,
+        rules,
+      )
       projectedEntgeltpunkte = currentEntgeltpunkte + futureEP
       grossMonthlyPension = projectedEntgeltpunkte * rentenwertAtRetirement
     }
@@ -243,7 +237,8 @@ export function projectStatutoryPension(
 
   // GRV reduction from bAV applies only to GRV, not VW or Beamtenpension.
   // `grvReductionMonthly` (BavFundingResult.estimatedMonthlyGrvReduction) is
-  // already scaled by the same Zugangsfaktor in `calculateBavFunding`.
+  // already valued at the same projected Rentenwert and scaled by the same
+  // Zugangsfaktor in `calculateBavFunding`, so it is applied here once.
   const grvReductionApplied =
     pensionBaselineType === 'grv' && includeGrvReduction
       ? Math.min(Math.max(0, grvReductionMonthly), grossMonthlyPension)

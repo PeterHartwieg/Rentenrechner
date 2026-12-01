@@ -1,5 +1,6 @@
 import type { BavFundingResult, ProductId, ProductResult, ScenarioAssumptions } from '../../domain'
 import { getProductMeta } from '../../engine/productRegistry'
+import { bavGrvReductionAtRetirement } from '../../engine/products/bav'
 import { legalConstants } from '../../rules/legalConstants'
 import { formatPercent } from '../../utils/format'
 import { availableRiy, RIY_UNAVAILABLE } from '../results/riyAvailability'
@@ -129,7 +130,7 @@ export function buildVergleichDetailCardData(
     sections: [
       buildAnsparSection(result, yearsToRetirement),
       buildKapitalSection(result, retirementAge),
-      buildPayoutSection(result, assumptions, bavFunding),
+      buildPayoutSection(result, assumptions, bavFunding, yearsToRetirement),
     ],
     effectiveAnnualCost: availableRiy(result),
     // PR 290 Codex P2: forward the live insurance contractStartYear so the
@@ -305,6 +306,7 @@ function buildPayoutSection(
   result: ProductResult,
   assumptions: ScenarioAssumptions,
   bavFunding: BavFundingResult | undefined,
+  yearsToRetirement: number,
 ): VergleichDetailSection {
   // Per CLAUDE.md "Non-obvious architecture": ProductResult exposes
   // `grossMonthlyPayout`, `netMonthlyPayout`, and `kvPvMonthly?`. The
@@ -326,12 +328,16 @@ function buildPayoutSection(
   // retirement-tax cascade. (Architectural invariant: monthly retirement
   // payouts go through `calculateMonthlyRetirementPayout`; the display layer
   // consumes what the cascade produces rather than re-deriving.)
+  // The amount the engine actually subtracted (`BavProductResult.grvReductionMonthly`,
+  // nominal and floored with the payout). Hand-built results without the field
+  // fall back to the unfloored estimate.
   const grvReductionMonthly =
-    result.productId === 'bav' &&
-    assumptions.bav.includeGrvReduction &&
-    bavFunding
-      ? bavFunding.estimatedMonthlyGrvReduction
-      : 0
+    result.productId !== 'bav'
+      ? 0
+      : result.grvReductionMonthly ??
+        (assumptions.bav.includeGrvReduction && bavFunding
+          ? bavGrvReductionAtRetirement({ bavFunding, assumptions, yearsToRetirement })
+          : 0)
   const netForTaxDerivation = result.netMonthlyPayout + grvReductionMonthly
   // Signed (#486): the payout's deductible KV/PV (§10 Abs. 1 Nr. 3 EStG) can
   // exceed its taxable share, so adding it lowers household income tax. That

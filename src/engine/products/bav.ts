@@ -12,6 +12,7 @@ import {
   computeFeeAdjustedGrossMonthlyPayout,
 } from '../productPayout'
 import { withMarketReturnPolicy } from '../marketReturns'
+import { amountAtRetirementNominal, realDeflator } from '../moneyBasis'
 
 export const metadata = {
   id: 'bav' as const,
@@ -26,7 +27,8 @@ export const metadata = {
 
 export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavProductResult {
   const { profile, assumptions, rules, bavFunding, bavLumpSumTaxMode, payoutYear } = ctx
-  return buildProductResult({
+  let grvReductionMonthly = 0
+  const result = buildProductResult({
     productId: 'bav',
     label: metadata.label,
     scenario,
@@ -83,7 +85,11 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
       )
       let netMonthlyPayout = bavPayout.netMonthly
       if (bav.includeGrvReduction) {
-        netMonthlyPayout = Math.max(0, netMonthlyPayout - bavFunding.estimatedMonthlyGrvReduction)
+        // The GRV loss is in today's euros (like the statutory pension); the
+        // payout is nominal at retirement, so restate the loss there first.
+        // Floored at 0: only the part of the loss the payout covers is applied.
+        grvReductionMonthly = Math.min(Math.max(0, netMonthlyPayout), bavGrvReductionAtRetirement(ctx))
+        netMonthlyPayout -= grvReductionMonthly
       }
 
       return {
@@ -107,4 +113,20 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
       }
     },
   })
+  return { ...result, grvReductionMonthly }
+}
+
+/**
+ * bAV GRV loss (`estimatedMonthlyGrvReduction`, today's euros) restated in
+ * nominal euros of the retirement year, the unit of the bAV payout it is
+ * subtracted from. Vergleich then deflates the whole payout once (#496).
+ */
+export function bavGrvReductionAtRetirement(
+  ctx: Pick<SimulationContext, 'bavFunding' | 'assumptions' | 'yearsToRetirement'>,
+): number {
+  return amountAtRetirementNominal(
+    ctx.bavFunding.estimatedMonthlyGrvReduction,
+    'today',
+    realDeflator(ctx.assumptions.inflationRate, ctx.yearsToRetirement),
+  )
 }

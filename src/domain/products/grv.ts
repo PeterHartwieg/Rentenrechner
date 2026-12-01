@@ -44,10 +44,19 @@ export interface StatutoryPensionAssumptions {
    *  Only relevant for pensionBaselineType 'grv'. */
   includeGrvReduction: boolean
   /**
-   * Assumed annual growth rate of gross salary (as decimal, e.g. 0.02 = 2 % p.a.).
-   * Used only in EP-based mode. Default 0 (constant salary).
+   * Assumed annual growth of gross salary ABOVE average wage growth (decimal,
+   * e.g. 0.01 = 1 % p.a. faster than the Durchschnittsentgelt). 0 = the salary
+   * keeps pace with average wages, so every future year earns today's
+   * Entgeltpunkte (#496, `src/engine/entgeltpunkte.ts`). Used in EP-based mode
+   * and for the bAV GRV-reduction estimate. Default 0.
    */
   annualSalaryGrowthRate?: number
+  /**
+   * Marks `annualSalaryGrowthRate` as growth above average wages. Absent on plans
+   * saved before #496, whose rate was nominal salary growth; the load path
+   * converts those once and sets it.
+   */
+  salaryGrowthBasis?: 'aboveAverageWage'
   /**
    * Assumed annual *real* growth of the pension value (Rentenwert / Pensionswert) above
    * inflation until retirement (as decimal, e.g. 0.01 = 1 % p.a.). The statutory pension

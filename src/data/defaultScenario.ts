@@ -202,6 +202,8 @@ export const defaultAssumptions: ScenarioAssumptions = {
     currentEntgeltpunkte: 8,
     includeGrvReduction: false,
     annualSalaryGrowthRate: 0,
+    // Growth above average wages (#496); 0 = salary keeps pace with wages.
+    salaryGrowthBasis: 'aboveAverageWage' as const,
     rentenwertGrowthRate: 0,
     // Real growth above inflation (#495); the pension stays in today's euros.
     rentenwertGrowthBasis: 'real' as const,

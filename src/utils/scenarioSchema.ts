@@ -123,7 +123,10 @@ function validateStatutoryPension(sp: StatutoryPensionAssumptions): boolean {
   ) return false
   if (!inRange(sp.currentEntgeltpunkte, 0, 200)) return false
   if (typeof sp.includeGrvReduction !== 'boolean') return false
-  if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.1, 0.2)) return false
+  // The input field allows −10 … 20 %; the stored floor is lower so a legacy
+  // nominal −10 % keeps its exact equivalent above average wages (#496).
+  if (!inRange(sp.annualSalaryGrowthRate ?? 0, -0.15, 0.2)) return false
+  if (sp.salaryGrowthBasis !== undefined && sp.salaryGrowthBasis !== 'aboveAverageWage') return false
   if (!inRange(sp.rentenwertGrowthRate ?? 0, RENTENWERT_GROWTH_RATE_MIN, RENTENWERT_GROWTH_RATE_MAX)) return false
   if (sp.rentenwertGrowthBasis !== undefined && sp.rentenwertGrowthBasis !== 'real') return false
   if (!inRange(sp.versorgungswerkMonthlyContribution ?? 0, 0, 10_000)) return false
