@@ -79,6 +79,8 @@ export interface SimulationContext {
    * matches existing oracle goldens byte-identically.
    */
   instanceCapitalPolicy?: InstanceCapitalPolicy
+  /** See `BuildContextOverrides.certifiedContractStartYear`. */
+  certifiedContractStartYear?: number
   /**
    * Combine-mode ETF per-instance monthly user cost. When set, the ETF simulator
    * uses this instead of `bavFunding.monthlyNetCost` for both `monthlyUserCost`
@@ -131,6 +133,19 @@ export interface InstanceCapitalPolicy {
   capitalInjections?: { year: number; amount: number }[]
   capitalWithdrawals?: { year: number; amount: number }[]
   costBasisInjections?: { year: number; amount: number }[]
+  /**
+   * Known §22 Nr. 5 split of certified inflows from AV-Depot / Riester
+   * sources (#498). Read by the certified-contract ledger only; the capital
+   * itself moves through `capitalInjections`.
+   */
+  certifiedInjectionComponents?: {
+    year: number
+    amount: number
+    unsubsidisedCapital: number
+    unsubsidisedContributions: number
+    /** Calendar year the transferred Satz 2 tranche counts from. */
+    startYear?: number
+  }[]
 }
 
 /**
@@ -216,6 +231,12 @@ export interface BuildContextOverrides {
   riesterFundingScheduleOverride?: readonly RiesterFundingResult[]
   /** Aggregate post-bAV salary baseline for combine-mode downstream funding. */
   salaryForOtherFundingOverride?: SalaryResult
+  /**
+   * Combine mode: recorded conclusion year of the active certified contract
+   * (Riester). Drives the §20 Abs. 1 Nr. 6 Satz 2 half rule of the §22 Nr. 5
+   * Satz 2 split (#498).
+   */
+  certifiedContractStartYear?: number
   /**
    * Per-instance starting capital + transfer-event injections / withdrawals.
    * Built by `buildInstanceCapitalPolicy` in `portfolioTransfer.ts` and forwarded
@@ -337,6 +358,7 @@ export function buildContext(
     grvGrossMonthlyPension: grvProjection.grossMonthlyPension,
     retirementHealthStatus: assumptions.statutoryPension.retirementHealthStatus ?? 'kvdr',
     instanceCapitalPolicy: overrides?.instanceCapitalPolicy,
+    certifiedContractStartYear: overrides?.certifiedContractStartYear,
     etfMonthlyUserCostOverride: overrides?.etfMonthlyUserCostOverride,
     insuranceMonthlyUserCostOverride: overrides?.insuranceMonthlyUserCostOverride,
     etfSaverAllowanceOverride: overrides?.etfSaverAllowanceOverride,

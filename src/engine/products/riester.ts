@@ -11,6 +11,12 @@ import {
   calculateRiesterFunding,
 } from '../riester'
 import { netCertifiedPensionPayoutFull } from '../certifiedPensionPayout'
+import {
+  buildCertifiedContributionLedger,
+  certifiedPayoutTaxSplit,
+  riesterContributionSplit,
+  unsubsidisedShareOf,
+} from '../certifiedPensionTaxSplit'
 import { computeGrossMonthlyPayout } from '../payoutMath'
 import { calculateLeibrenteBreakEvenAge } from '../productPayout'
 import { withMarketReturnPolicy } from '../marketReturns'
@@ -83,6 +89,31 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
     0,
   )
 
+  const policy = withMarketReturnPolicy(
+    ctx,
+    scenario,
+    {
+      ...(riester.existingCapital > 0
+        ? { initialCapital: riester.existingCapital }
+        : {}),
+      yearlyContributions: (yearIndex) => {
+        const funding = fundingForYear(yearIndex)
+        return {
+          monthlyUserCost: funding.monthlyNetCost,
+          monthlyProductContribution:
+            funding.monthlyOwnContribution +
+            funding.totalAllowanceAnnual / 12,
+        }
+      },
+    },
+  )
+  // Contract conclusion for the §20 Abs. 1 Nr. 6 Satz 2 test. Combine mode
+  // passes the recorded inventory year. The compare-mode singleton carries
+  // none, and old-law Riester contracts can no longer be concluded from 2027:
+  // it is dated to the rule year at the latest, a documented lower bound (it
+  // can only delay the half rule).
+  const contractStartYear = ctx.certifiedContractStartYear ?? rules.year
+
   return buildProductResult({
     productId: 'riester',
     label: metadata.label,
@@ -106,24 +137,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
               ) * guaranteePct,
           }
         : undefined,
-    policy: withMarketReturnPolicy(
-      ctx,
-      scenario,
-      {
-        ...(riester.existingCapital > 0
-          ? { initialCapital: riester.existingCapital }
-          : {}),
-        yearlyContributions: (yearIndex) => {
-          const funding = fundingForYear(yearIndex)
-          return {
-            monthlyUserCost: funding.monthlyNetCost,
-            monthlyProductContribution:
-              funding.monthlyOwnContribution +
-              funding.totalAllowanceAnnual / 12,
-          }
-        },
-      },
-    ),
+    policy,
     taxAndSvSavings: yearlySavings,
     buildPayout: ({ projection, payoutYears, payoutReturn }) => {
       const partialPct = Math.min(riester.partialCapitalPct, 0.30)
@@ -138,6 +152,31 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
       })
       const otherAnnual = riester.monthlyOtherRetirementIncome * 12
 
+      // §22 Nr. 5 EStG split (#498): own payments above the §10a ceiling are
+      // unsubsidised. Existing capital has an unknown history and counts as
+      // subsidised (documented estimate).
+      const ledger = buildCertifiedContributionLedger({
+        rows: projection.rows,
+        unsubsidisedContributionShare: (yearIndex) =>
+          unsubsidisedShareOf(riesterContributionSplit(fundingForYear(yearIndex))),
+        initialCapital: policy?.initialCapital,
+        capitalInjections: policy?.capitalInjections,
+        capitalWithdrawals: policy?.capitalWithdrawals,
+        costBasisInjections: policy?.costBasisInjections,
+        certifiedInjectionComponents: ctx.instanceCapitalPolicy?.certifiedInjectionComponents,
+      })
+      const taxSplit = certifiedPayoutTaxSplit({
+        ledger,
+        partialPct,
+        grossMonthlyPayout,
+        lifelongAnnuity: riester.payoutMode === 'leibrente',
+        retirementAge: profile.retirementAge,
+        payoutYear,
+        contractStartYear,
+        payoutReturn,
+        payoutYears: riester.zeitrenteYears,
+      })
+
       const riesterPayout = netCertifiedPensionPayoutFull(
         grossMonthlyPayout,
         profile,
@@ -147,6 +186,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
         ctx.grvGrossMonthlyPension,
         ctx.retirementHealthStatus,
         ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
+        taxSplit.monthlyTaxableAnnual,
       )
       return {
         afterTaxLumpSum: partialPct > 0
@@ -159,6 +199,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
               ctx.grvGrossMonthlyPension,
               ctx.retirementHealthStatus,
               ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
+              taxSplit.split.lumpSumTaxableAmount,
             )
           : null,
         grossMonthlyPayout,
@@ -176,6 +217,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
           riester.payoutMode === 'leibrente'
             ? undefined
             : profile.retirementAge + riester.zeitrenteYears,
+        certifiedPayoutTaxSplit: taxSplit.split,
       }
     },
   })

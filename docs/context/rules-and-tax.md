@@ -36,6 +36,7 @@ including what a ruleSetId does and does not guarantee for historical replay:
 | Private RV monthly classification (both modes) | `src/engine/insurancePayout.ts` | `classifyInsuranceMonthlyIncome` — compare (`netInsurancePayout`) and combine (`portfolioCombine`) share one implementation |
 | bAV lump-sum tax routing (§34 Abs. 2, §22 Nr. 5 EStG) | `src/engine/bavPayout.ts` | `afterTaxBavLumpSum`, `deriveBavLumpSumTaxMode` |
 | Certified §22 Nr. 5 payout tax (AVD / Riester) | `src/engine/certifiedPensionPayout.ts` | `netCertifiedPensionPayout`, `afterTaxCertifiedPensionLumpSum` |
+| AVD / Riester subsidised / unsubsidised split (§22 Nr. 5 Satz 1 vs. Satz 2, #498); certified transfers carry the known split in combine mode (`portfolioAdapter.ts`) | `src/engine/certifiedPensionTaxSplit.ts` | `avdContributionSplit`, `riesterContributionSplit`, `buildCertifiedContributionLedger`, `certifiedPayoutTaxSplit` |
 | ETF Vorabpauschale (InvStG §18, §19) | `src/engine/accumulation.ts`, `src/engine/etfPayout.ts` | `projectAccumulation` (`etfVorabpauschale` param), `etfPayoutSchedule` |
 | RIY / Effektivkosten | `src/engine/fees.ts` | `computeRIY` |
 | GRV EP estimate | `src/engine/grv.ts` | `projectStatutoryPension` |

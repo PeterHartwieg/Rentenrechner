@@ -9,8 +9,11 @@
  * - State allowances during accumulation (tiered basic + child + career-starter).
  * - §10a EStG Günstigerprüfung: additional tax refund when marginal tax exceeds allowances.
  * - Certified and locked — no free withdrawal; certified payout rules apply.
- * - Payout taxed under §22 Nr. 5 EStG (fully taxable at personal marginal rate;
- *   no Besteuerungsanteil, no Versorgungsfreibetrag).
+ * - Payout taxed under §22 Nr. 5 EStG (no Besteuerungsanteil, no
+ *   Versorgungsfreibetrag): fully taxable as far as it rests on subsidised
+ *   contributions and Zulagen; the part resting on unsubsidised own payments
+ *   above the §10a ceiling follows §22 Nr. 5 Satz 2 (Ertragsanteil or
+ *   Unterschiedsbetrag, see certifiedPensionTaxSplit.ts, #498).
  * - No ETF Vorabpauschale / partial exemption during accumulation (deferred-tax regime).
  * - Standarddepot subtype has a 1.0 pp Effektivkosten cap and mandatory glidepath de-risking.
  *
@@ -525,7 +528,8 @@ export function netAvdPayout(
 
 /**
  * After-tax value of the partial capital lump sum (up to 30% of capital at payout start).
- * Taxed under §22 Nr. 5 EStG as a one-time extraordinary sonstige Einkünfte payment.
+ * Taxed under §22 Nr. 5 EStG as a one-time extraordinary sonstige Einkünfte payment;
+ * `taxableAmount` carries the Satz 2 split for unsubsidised contributions.
  * No Fünftelregelung (§34 EStG) applies to §22 Nr. 5 EStG payouts.
  *
  * KV/PV: §229 Abs. 1 Satz 3 SGB V 1/120 spreading applies if the lump sum is
@@ -543,6 +547,8 @@ export function afterTaxAvdLumpSum(
   /** Retiree health status for the §10 Abs. 1 Nr. 3 EStG KV/PV deduction. */
   retirementHealthStatus?: RetirementHealthStatus,
   pensionBaselineType: PensionBaselineType = 'grv',
+  /** Taxable part under the §22 Nr. 5 split (default: the full lump sum). */
+  taxableAmount = partialCapital,
 ): number {
   return afterTaxCertifiedPensionLumpSum(
     partialCapital,
@@ -553,6 +559,7 @@ export function afterTaxAvdLumpSum(
     retirementHealthStatus
       ? { profile, healthStatus: retirementHealthStatus, pensionBaselineType }
       : undefined,
+    taxableAmount,
   )
 }
 

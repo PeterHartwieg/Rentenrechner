@@ -57,6 +57,13 @@ export function netCertifiedPensionPayoutFull(
   grvBaselineMonthly = 0,
   retirementHealthStatus: RetirementHealthStatus = 'freiwillig_gkv',
   pensionBaselineType: PensionBaselineType = 'grv',
+  /**
+   * Annual amount entering the tax base when only part of the payout is
+   * taxable (§22 Nr. 5 Satz 2 split for unsubsidised contributions, see
+   * `certifiedPensionTaxSplit.ts`). Default: the full gross (Satz 1).
+   * KV/PV keeps assessing the full gross payout.
+   */
+  taxableAnnual?: number,
 ): { netMonthly: number; kvPvMonthly: number } {
   const r = calculateMonthlyRetirementPayout({
     rules,
@@ -64,6 +71,7 @@ export function netCertifiedPensionPayoutFull(
     grvBaselineMonthly,
     otherMonthlyIncome,
     grossMonthlyPayout,
+    taxableAnnualOverride: taxableAnnual,
     taxChannel: 'other',
     kvPvChannel: 'freiwillig_other',
     profile,
@@ -76,8 +84,9 @@ export function netCertifiedPensionPayoutFull(
 /**
  * After-tax value of a certified §22 Nr. 5 partial capital payout.
  *
- * AVD and Riester both tax these lump sums as ordinary income in the payout
- * year. No Fünftelregelung and no §229 1/120 spreading is applied.
+ * AVD and Riester tax these lump sums as ordinary income in the payout year,
+ * as far as they are taxable (`taxableAmount`). No Fünftelregelung and no
+ * §229 1/120 spreading is applied.
  */
 export function afterTaxCertifiedPensionLumpSum(
   partialCapital: number,
@@ -95,6 +104,11 @@ export function afterTaxCertifiedPensionLumpSum(
     healthStatus: RetirementHealthStatus
     pensionBaselineType?: PensionBaselineType
   },
+  /**
+   * Taxable part of the lump sum (§22 Nr. 5 Satz 2 c split for unsubsidised
+   * contributions). Default: the full lump sum (Satz 1).
+   */
+  taxableAmount = partialCapital,
 ): number {
   if (partialCapital <= 0) return 0
 
@@ -116,7 +130,7 @@ export function afterTaxCertifiedPensionLumpSum(
         : 0,
     }),
     {
-      otherTaxableAnnual: partialCapital,
+      otherTaxableAnnual: Math.max(0, taxableAmount),
     },
   )
   return Math.max(0, partialCapital - lumpSumTax)
