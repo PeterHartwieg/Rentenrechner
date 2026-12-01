@@ -328,13 +328,16 @@ function buildPayoutSection(
   // retirement-tax cascade. (Architectural invariant: monthly retirement
   // payouts go through `calculateMonthlyRetirementPayout`; the display layer
   // consumes what the cascade produces rather than re-deriving.)
-  // Same nominal amount the engine subtracted (`bavGrvReductionAtRetirement`).
+  // The amount the engine actually subtracted (`BavProductResult.grvReductionMonthly`,
+  // nominal and floored with the payout). Hand-built results without the field
+  // fall back to the unfloored estimate.
   const grvReductionMonthly =
-    result.productId === 'bav' &&
-    assumptions.bav.includeGrvReduction &&
-    bavFunding
-      ? bavGrvReductionAtRetirement({ bavFunding, assumptions, yearsToRetirement })
-      : 0
+    result.productId !== 'bav'
+      ? 0
+      : result.grvReductionMonthly ??
+        (assumptions.bav.includeGrvReduction && bavFunding
+          ? bavGrvReductionAtRetirement({ bavFunding, assumptions, yearsToRetirement })
+          : 0)
   const netForTaxDerivation = result.netMonthlyPayout + grvReductionMonthly
   // Signed (#486): the payout's deductible KV/PV (§10 Abs. 1 Nr. 3 EStG) can
   // exceed its taxable share, so adding it lowers household income tax. That

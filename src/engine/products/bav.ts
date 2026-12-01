@@ -27,7 +27,8 @@ export const metadata = {
 
 export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavProductResult {
   const { profile, assumptions, rules, bavFunding, bavLumpSumTaxMode, payoutYear } = ctx
-  return buildProductResult({
+  let grvReductionMonthly = 0
+  const result = buildProductResult({
     productId: 'bav',
     label: metadata.label,
     scenario,
@@ -86,7 +87,9 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
       if (bav.includeGrvReduction) {
         // The GRV loss is in today's euros (like the statutory pension); the
         // payout is nominal at retirement, so restate the loss there first.
-        netMonthlyPayout = Math.max(0, netMonthlyPayout - bavGrvReductionAtRetirement(ctx))
+        // Floored at 0: only the part of the loss the payout covers is applied.
+        grvReductionMonthly = Math.min(Math.max(0, netMonthlyPayout), bavGrvReductionAtRetirement(ctx))
+        netMonthlyPayout -= grvReductionMonthly
       }
 
       return {
@@ -110,6 +113,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): BavP
       }
     },
   })
+  return { ...result, grvReductionMonthly }
 }
 
 /**

@@ -357,6 +357,54 @@ describe('bAV payout subtracts the GRV loss in retirement-year euros (review Sol
       bavFunding: withLoss.ctx.bavFunding,
     })!
     const row = card.sections.flatMap((s) => s.rows).find((r) => r.label === '− GRV-Reduktion')!
-    expect(row.value).toBeCloseTo(withLoss.ctx.bavFunding.estimatedMonthlyGrvReduction / realDeflator(0.02, 39), 6)
+    // The payout is floored at 0 here, so the row shows the applied part only.
+    expect(row.value).toBe(result.grvReductionMonthly)
+    expect(row.value).toBeCloseTo(Math.min(
+      withLoss.ctx.bavFunding.estimatedMonthlyGrvReduction / realDeflator(0.02, 39),
+      bavNet(0.02, false).net,
+    ), 6)
+  })
+})
+
+describe('Vergleich detail uses the applied GRV deduction when the payout is exhausted (review Sol-r3-1)', () => {
+  const bav = { ...defaultAssumptions.bav, monthlyGrossConversion: 200 }
+  const growth: StatutoryPensionAssumptions = { ...sp(0), rentenwertGrowthRate: 0.02 }
+
+  function card(includeGrvReduction: boolean) {
+    const assumptions: ScenarioAssumptions = {
+      ...defaultAssumptions,
+      inflationRate: 0.02,
+      bav: { ...bav, includeGrvReduction },
+      statutoryPension: growth,
+    }
+    const ctx = buildContext(profile, assumptions, rules)
+    const result = simulateBav(ctx, assumptions.returnScenarios[0])
+    const data = buildVergleichDetailCardData({
+      result, retirementAge: 67, yearsToRetirement: 39, assumptions, bavFunding: ctx.bavFunding,
+    })!
+    const payoutRows = data.sections[data.sections.length - 1].rows
+    return { ctx, result, payoutRows }
+  }
+
+  it('applies only the part of the loss the payout covers', () => {
+    const on = card(true)
+    const off = card(false)
+    const estimate = on.ctx.bavFunding.estimatedMonthlyGrvReduction / realDeflator(0.02, 39)
+    expect(estimate).toBeGreaterThan(off.result.netMonthlyPayout)
+    expect(on.result.netMonthlyPayout).toBe(0)
+    expect(on.result.grvReductionMonthly).toBeCloseTo(off.result.netMonthlyPayout, 8)
+    expect(off.result.grvReductionMonthly).toBe(0)
+    const grvRow = on.payoutRows.find((r) => r.label === '− GRV-Reduktion')!
+    expect(grvRow.value).toBeCloseTo(off.result.netMonthlyPayout, 8)
+  })
+
+  it('leaves the income-tax row unchanged when the GRV deduction is toggled', () => {
+    const on = card(true)
+    const off = card(false)
+    // Brutto, tax, KV/PV come first in the payout section.
+    expect(on.payoutRows[0].value).toBeCloseTo(off.payoutRows[0].value, 8)
+    expect(on.payoutRows[1].label).toBe(off.payoutRows[1].label)
+    expect(on.payoutRows[1].value).toBeCloseTo(off.payoutRows[1].value, 8)
+    expect(on.payoutRows[2].value).toBeCloseTo(off.payoutRows[2].value, 8)
   })
 })
