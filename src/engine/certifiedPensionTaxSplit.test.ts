@@ -669,3 +669,124 @@ describe('Riester — recorded contract year drives the half rule (combine)', ()
     expect(old.afterTaxLumpSum!).toBeGreaterThanOrEqual(recent.afterTaxLumpSum!)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Transfer timing: half rule at transfer (BMF Rn. 167) and new tranche date
+// at the target (BMF Rn. 161–162)
+// ---------------------------------------------------------------------------
+
+describe('certified transfer timing', () => {
+  function riesterToAvd(riesterStartYear: number) {
+    const ws = baseWorkspace(150, 300)
+    // Age 56 in 2026: the 2034 transfer happens at 64, payout starts 2037.
+    ws.baseline.profile = { ...ws.baseline.profile, age: 56, retirementAge: 67, childBirthYears: [] }
+    const riester = ws.baseline.assumptions.riester[0]
+    const avd = ws.baseline.assumptions.altersvorsorgedepot[0]
+    ws.baseline.assumptions.riester = [{
+      ...riester,
+      contractStartYear: riesterStartYear,
+      existingCapital: 0,
+      currentValueEUR: undefined,
+      fees: defaultAssumptions.altersvorsorgedepot.fees,
+      transferEvents: [{ type: 'certified', year: 2034, sourceInstanceId: riester.instanceId, targetInstanceId: avd.instanceId, amountEUR: 10_000 }],
+    }]
+    ws.baseline.assumptions.altersvorsorgedepot = [{ ...avd, monthlyOwnContribution: 0, transferEvents: [] }]
+    ws.baseline.assumptions.visibleProducts = ['altersvorsorgedepot', 'riester']
+    const { perInstance } = simulatePortfolio(ws, rules)
+    return {
+      out: basisResult<RiesterProductResult>(perInstance, riester.instanceId).certifiedPayoutTaxSplit!.transfersOut[0],
+      target: basisResult<AltersvorsorgedepotProductResult>(perInstance, avd.instanceId),
+    }
+  }
+
+  it('a Riester source meeting the half rule at transfer exempts only half its gain (§3 Nr. 55c)', () => {
+    // 2010 contract, transfer in 2034 at age 64: 24 years, past 60.
+    const { out, target } = riesterToAvd(2010)
+    const gain = out.unsubsidisedCapital - out.unsubsidisedContributions
+    expect(gain).toBeGreaterThan(0)
+    const split = target.certifiedPayoutTaxSplit!
+    // Half the gain moves to Satz 1; the untaxed half stays as Satz 2 basis.
+    expect(split.unsubsidisedContributions).toBeCloseTo(out.unsubsidisedContributions + gain / 2, 6)
+    expect(split.unsubsidisedCapitalShare).toBeCloseTo((out.unsubsidisedCapital - gain / 2) / out.amount, 9)
+  })
+
+  it('a Riester source short of twelve years at transfer exempts its whole gain', () => {
+    const { out, target } = riesterToAvd(2025)
+    expect(out.unsubsidisedCapital).toBeGreaterThan(out.unsubsidisedContributions)
+    const split = target.certifiedPayoutTaxSplit!
+    expect(split.unsubsidisedContributions).toBeCloseTo(out.unsubsidisedContributions, 6)
+    expect(split.unsubsidisedCapitalShare).toBeCloseTo(out.unsubsidisedContributions / out.amount, 9)
+  })
+
+  it('a recent transfer into an older Riester contract dates its Satz 2 balance to the transfer', () => {
+    const run = (riesterStartYear: number) => {
+      const ws = baseWorkspace(OWN_CEILING / 12, 300)
+      ws.baseline.profile = { ...ws.baseline.profile, age: 60, retirementAge: 67, childBirthYears: [] }
+      const riester = ws.baseline.assumptions.riester[0]
+      const avd = ws.baseline.assumptions.altersvorsorgedepot[0]
+      ws.baseline.assumptions.altersvorsorgedepot = [{
+        ...avd,
+        transferEvents: [{ type: 'certified', year: 2030, sourceInstanceId: avd.instanceId, targetInstanceId: riester.instanceId, amountEUR: 10_000 }],
+      }]
+      ws.baseline.assumptions.riester = [{
+        ...riester,
+        contractStartYear: riesterStartYear,
+        monthlyOwnContribution: 0,
+        existingCapital: 0,
+        currentValueEUR: undefined,
+        payoutMode: 'zeitrente',
+        zeitrenteYears: 20,
+        partialCapitalPct: 0.3,
+        fees: defaultAssumptions.altersvorsorgedepot.fees,
+        transferEvents: [],
+      }]
+      ws.baseline.assumptions.visibleProducts = ['altersvorsorgedepot', 'riester']
+      const { perInstance } = simulatePortfolio(ws, rules)
+      return basisResult<RiesterProductResult>(perInstance, riester.instanceId)
+    }
+    const old = run(2010)
+    const recent = run(2025)
+    const split = old.certifiedPayoutTaxSplit!
+    expect(split.unsubsidisedContributions).toBeGreaterThan(0)
+    // Only the transferred tranche holds Satz 2 money, so the receiving
+    // contract's own date does not matter.
+    expect(split.monthlyTaxableAnnual).toBeCloseTo(recent.certifiedPayoutTaxSplit!.monthlyTaxableAnnual, 9)
+    expect(split.lumpSumTaxableAmount).toBeCloseTo(recent.certifiedPayoutTaxSplit!.lumpSumTaxableAmount, 9)
+
+    // Payout in 2033, three years after the 2030 transfer: full Unterschiedsbetrag.
+    const s = split.unsubsidisedCapitalShare
+    const lump = old.capitalAtRetirement * 0.3
+    const expectedLump = lump * (1 - s) + certifiedLumpSumTaxableAmount({
+      amount: lump * s,
+      unsubsidisedShare: 1,
+      unsubsidisedContributions: split.unsubsidisedContributions * 0.3,
+      ageAtPayout: 67,
+      payoutYear: 2033,
+      contractStartYear: 2030,
+    })
+    expect(split.lumpSumTaxableAmount).toBeCloseTo(expectedLump, 6)
+    const halvedLump = lump * (1 - s) + certifiedLumpSumTaxableAmount({
+      amount: lump * s,
+      unsubsidisedShare: 1,
+      unsubsidisedContributions: split.unsubsidisedContributions * 0.3,
+      ageAtPayout: 67,
+      payoutYear: 2033,
+      contractStartYear: 2010,
+    })
+    expect(split.lumpSumTaxableAmount).toBeGreaterThan(halvedLump)
+
+    const expectedMonthly = old.grossMonthlyPayout * 12 * (1 - s) + classifyCertifiedMonthlyIncome({
+      grossMonthlyPayout: old.grossMonthlyPayout * s,
+      unsubsidisedShare: 1,
+      unsubsidisedContributions: split.unsubsidisedContributions * 0.7,
+      lifelongAnnuity: false,
+      retirementAge: 67,
+      payoutYear: 2033,
+      contractStartYear: 2030,
+      monthlyCapital: old.capitalAtRetirement * 0.7 * s,
+      payoutReturn: old.annualReturn - 0.005,
+      payoutYears: 20,
+    }).unsubsidisedTaxableAnnual
+    expect(split.monthlyTaxableAnnual).toBeCloseTo(expectedMonthly, 6)
+  })
+})

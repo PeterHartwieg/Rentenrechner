@@ -71,6 +71,8 @@ import {
   type AnyInstance,
 } from './portfolioProjection'
 import { buildPortfolioFunding } from './portfolioFunding'
+import { certifiedUnterschiedsbetragIsHalved } from './certifiedPensionTaxSplit'
+import { legalConstants } from '../rules/legalConstants'
 import { applyCrossInstanceSparerpauschbetrag } from './portfolioAllowance'
 
 // Re-export the public API that callers currently import from this module.
@@ -397,14 +399,31 @@ export function simulatePortfolio(
       const scale = Math.min(1, amount / out.amount)
       const unsubCapital = out.unsubsidisedCapital * scale
       const unsubContributions = out.unsubsidisedContributions * scale
+      // §3 Nr. 55c exempts the gain only as far as it would be taxable at
+      // transfer: half of it once the source meets the age and twelve-year
+      // test (BMF Rn. 167). The exempt part joins the target's Satz 1 part;
+      // the untaxed rest stays unsubsidised value and becomes basis.
+      const source = findInstanceById(workspace, event.sourceInstanceId)!
+      const gain = Math.max(0, unsubCapital - unsubContributions)
+      const exemptGain = gain * (certifiedUnterschiedsbetragIsHalved({
+        ageAtPayout: profile.age + (event.year - rules.year),
+        payoutYear: event.year,
+        // An AV-Depot cannot predate the product start.
+        contractStartYear: detectProductSlot(source) === 'altersvorsorgedepot'
+          ? Math.max(source.contractStartYear, rules.altersvorsorgedepot.productStartYear)
+          : source.contractStartYear,
+      })
+        ? legalConstants.insurance.halbeinkuenfteFactor
+        : 1)
       const list = byTarget.get(event.targetInstanceId) ?? []
       list.push({
         year,
         amount,
-        // The gain above the unsubsidised principal is §3 Nr. 55c-exempt and
-        // joins the target's Satz 1 part.
-        unsubsidisedCapital: Math.min(unsubCapital, unsubContributions),
-        unsubsidisedContributions: unsubContributions,
+        unsubsidisedCapital: unsubCapital - exemptGain,
+        unsubsidisedContributions: unsubContributions + (gain - exemptGain),
+        // The transferred Satz 2 balance is a new tranche for the
+        // twelve-year test at the target (BMF Rn. 161–162).
+        startYear: event.year,
       })
       byTarget.set(event.targetInstanceId, list)
     }

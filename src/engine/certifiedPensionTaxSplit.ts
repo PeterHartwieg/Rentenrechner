@@ -32,6 +32,10 @@
  *     reported as `assumedSubsidisedTransferCapital`.
  *   - Already-taxed money reinvested via `surrender_reinvest` (cost-basis
  *     injections) counts as unsubsidised contribution.
+ *   - A certified inflow's Satz 2 balance forms a new tranche dated to the
+ *     transfer for the twelve-year test (BMF Rn. 161–162). The gain on its
+ *     principal that would be taxable at transfer is §3 Nr. 55c-exempt and
+ *     joins the target's Satz 1 part.
  *   - Monthly payout figures describe the first payout year. For payout plans
  *     each installment recovers the contribution basis in proportion to its
  *     share of the remaining unsubsidised value, and the half rule is tested
@@ -119,6 +123,23 @@ export interface CertifiedTransferComponents {
   unsubsidisedCapital: number
   /** Unsubsidised contributions moved with it. */
   unsubsidisedContributions: number
+  /**
+   * Calendar year from which the transferred Satz 2 balance counts for the
+   * twelve-year test at the receiving contract: it forms a new tranche
+   * (BMF Rn. 161–162). Absent on outbound records.
+   */
+  startYear?: number
+}
+
+/**
+ * Part of the unsubsidised capital with its own twelve-year date. The
+ * contract's own payments form the tranche without `startYear` (contract
+ * conclusion); each known certified inflow forms one dated tranche.
+ */
+export interface CertifiedUnsubsidisedTranche {
+  startYear?: number
+  capital: number
+  contributions: number
 }
 
 export interface CertifiedContributionLedgerInput {
@@ -142,6 +163,8 @@ export interface CertifiedContributionLedger {
   unsubsidisedCapital: number
   /** Unsubsidised contributions still in the contract (EUR, after withdrawals). */
   unsubsidisedContributions: number
+  /** Unsubsidised capital and contributions by twelve-year date. */
+  tranches: CertifiedUnsubsidisedTranche[]
   /** Capital with an unknown split, treated as subsidised (EUR, nominal). */
   assumedSubsidisedTransferCapital: number
   /** Known split of capital withdrawn at year start (outbound transfers). */
@@ -158,7 +181,8 @@ function sumByYear(entries: readonly { year: number; amount: number }[] | undefi
  * Value-weighted ledger of the unsubsidised capital share. Each year's
  * observed growth (returns net of all fees, guarantee top-up included) is
  * attributed in proportion to the capital at risk: opening balance in full,
- * the year's contributions for half a year on average.
+ * the year's contributions for half a year on average. All tranches grow at
+ * the same rate; withdrawals take the same fraction of each.
  */
 export function buildCertifiedContributionLedger(
   input: CertifiedContributionLedgerInput,
@@ -166,31 +190,44 @@ export function buildCertifiedContributionLedger(
   const injections = sumByYear(input.capitalInjections)
   const withdrawals = sumByYear(input.capitalWithdrawals)
   const costBasis = sumByYear(input.costBasisInjections)
-  const known = new Map<number, { amount: number; capital: number; contributions: number }>()
+  const knownByYear = new Map<number, CertifiedTransferComponents[]>()
   for (const c of input.certifiedInjectionComponents ?? []) {
-    const entry = known.get(c.year) ?? { amount: 0, capital: 0, contributions: 0 }
-    entry.amount += c.amount
-    entry.capital += c.unsubsidisedCapital
-    entry.contributions += c.unsubsidisedContributions
-    known.set(c.year, entry)
+    knownByYear.set(c.year, [...(knownByYear.get(c.year) ?? []), c])
   }
   let balance = Math.max(0, input.initialCapital ?? 0)
   let assumedSubsidised = balance
-  let unsubCapital = 0
-  let unsubContributions = 0
+  const own: CertifiedUnsubsidisedTranche = { capital: 0, contributions: 0 }
+  const tranches: CertifiedUnsubsidisedTranche[] = [own]
   const withdrawn: CertifiedTransferComponents[] = []
+  const totalCapital = () => tranches.reduce((sum, t) => sum + t.capital, 0)
+  const totalContributions = () => tranches.reduce((sum, t) => sum + t.contributions, 0)
+  const scaleAll = (capitalFactor: number, contributionFactor: number) => {
+    for (const t of tranches) {
+      t.capital *= capitalFactor
+      t.contributions *= contributionFactor
+    }
+  }
 
   input.rows.forEach((row, yearIndex) => {
     const year = yearIndex + 1
     const injected = Math.max(0, injections.get(year) ?? 0)
     const unsubInjected = Math.min(injected, Math.max(0, costBasis.get(year) ?? 0))
-    const knownInflow = known.get(year)
-    const knownAmount = Math.min(injected - unsubInjected, knownInflow?.amount ?? 0)
-    const knownScale = knownInflow && knownInflow.amount > 0 ? knownAmount / knownInflow.amount : 0
+    const knownInflows = knownByYear.get(year) ?? []
+    const knownTotal = knownInflows.reduce((sum, c) => sum + c.amount, 0)
+    const knownAmount = Math.min(injected - unsubInjected, knownTotal)
+    const knownScale = knownTotal > 0 ? knownAmount / knownTotal : 0
     assumedSubsidised += injected - unsubInjected - knownAmount
     let start = balance + injected
-    unsubCapital += unsubInjected + (knownInflow?.capital ?? 0) * knownScale
-    unsubContributions += unsubInjected + (knownInflow?.contributions ?? 0) * knownScale
+    // Reinvested taxed money is an own payment into this contract.
+    own.capital += unsubInjected
+    own.contributions += unsubInjected
+    for (const c of knownInflows) {
+      tranches.push({
+        startYear: c.startYear,
+        capital: c.unsubsidisedCapital * knownScale,
+        contributions: c.unsubsidisedContributions * knownScale,
+      })
+    }
 
     const requested = withdrawals.get(year) ?? 0
     if (requested > 0) {
@@ -199,11 +236,10 @@ export function buildCertifiedContributionLedger(
       withdrawn.push({
         year,
         amount: before * (1 - keep),
-        unsubsidisedCapital: Math.min(unsubCapital, before) * (1 - keep),
-        unsubsidisedContributions: unsubContributions * (1 - keep),
+        unsubsidisedCapital: Math.min(totalCapital(), before) * (1 - keep),
+        unsubsidisedContributions: totalContributions() * (1 - keep),
       })
-      unsubCapital *= keep
-      unsubContributions *= keep
+      scaleAll(keep, keep)
       start = before * keep
     }
 
@@ -213,16 +249,20 @@ export function buildCertifiedContributionLedger(
     const growth = row.balance - start - contribution
     const atRisk = start + contribution / 2
     const rate = atRisk > 0 ? growth / atRisk : 0
-    unsubCapital = unsubCapital * (1 + rate) + unsubContribution * (1 + rate / 2)
-    unsubContributions += unsubContribution
+    scaleAll(1 + rate, 1)
+    own.capital += unsubContribution * (1 + rate / 2)
+    own.contributions += unsubContribution
     balance = Math.max(0, row.balance)
-    unsubCapital = Math.min(balance, Math.max(0, unsubCapital))
+    for (const t of tranches) t.capital = Math.max(0, t.capital)
+    const unsubTotal = totalCapital()
+    if (unsubTotal > balance) scaleAll(unsubTotal > 0 ? balance / unsubTotal : 0, 1)
   })
 
   return {
     capital: balance,
-    unsubsidisedCapital: unsubCapital,
-    unsubsidisedContributions: unsubContributions,
+    unsubsidisedCapital: totalCapital(),
+    unsubsidisedContributions: totalContributions(),
+    tranches: tranches.filter((t) => t === own || t.capital > 0 || t.contributions > 0),
     assumedSubsidisedTransferCapital: assumedSubsidised,
     withdrawals: withdrawn,
   }
@@ -369,27 +409,47 @@ export function certifiedPayoutTaxSplit(input: {
 }) {
   const { ledger, partialPct } = input
   const unsubsidisedShare = ledger.capital > 0 ? ledger.unsubsidisedCapital / ledger.capital : 0
-  const monthly = classifyCertifiedMonthlyIncome({
-    grossMonthlyPayout: input.grossMonthlyPayout,
-    unsubsidisedShare,
-    unsubsidisedContributions: ledger.unsubsidisedContributions * (1 - partialPct),
-    lifelongAnnuity: input.lifelongAnnuity,
-    retirementAge: input.retirementAge,
-    payoutYear: input.payoutYear,
-    contractStartYear: input.contractStartYear,
-    monthlyCapital: ledger.capital * (1 - partialPct),
-    payoutReturn: input.payoutReturn,
-    payoutYears: input.payoutYears,
-  })
-  const lumpSumTaxableAmount = partialPct > 0
-    ? certifiedLumpSumTaxableAmount({
-        amount: ledger.capital * partialPct,
-        unsubsidisedShare,
-        unsubsidisedContributions: ledger.unsubsidisedContributions * partialPct,
+  // Each tranche has its own twelve-year date; classify it as a fully
+  // unsubsidised slice of the payout and add the subsidised part once.
+  const trancheShare = (t: CertifiedUnsubsidisedTranche) => (ledger.capital > 0 ? t.capital / ledger.capital : 0)
+  const grossAnnual = Math.max(0, input.grossMonthlyPayout) * 12
+  let unsubsidisedMonthlyTaxable = 0
+  let rule: CertifiedUnsubsidisedRule = input.lifelongAnnuity ? 'ertragsanteil' : 'unterschiedsbetrag'
+  let lumpSumUnsubTaxable = 0
+  for (const t of ledger.tranches) {
+    const share = trancheShare(t)
+    const startYear = t.startYear ?? input.contractStartYear
+    const slice = classifyCertifiedMonthlyIncome({
+      grossMonthlyPayout: input.grossMonthlyPayout * share,
+      unsubsidisedShare: 1,
+      unsubsidisedContributions: t.contributions * (1 - partialPct),
+      lifelongAnnuity: input.lifelongAnnuity,
+      retirementAge: input.retirementAge,
+      payoutYear: input.payoutYear,
+      contractStartYear: startYear,
+      monthlyCapital: ledger.capital * (1 - partialPct) * share,
+      payoutReturn: input.payoutReturn,
+      payoutYears: input.payoutYears,
+    })
+    unsubsidisedMonthlyTaxable += slice.unsubsidisedTaxableAnnual
+    rule = slice.rule
+    if (partialPct > 0) {
+      lumpSumUnsubTaxable += certifiedLumpSumTaxableAmount({
+        amount: ledger.capital * partialPct * share,
+        unsubsidisedShare: 1,
+        unsubsidisedContributions: t.contributions * partialPct,
         ageAtPayout: input.retirementAge,
         payoutYear: input.payoutYear,
-        contractStartYear: input.contractStartYear,
+        contractStartYear: startYear,
       })
+    }
+  }
+  const monthly = {
+    taxableAnnual: grossAnnual * (1 - unsubsidisedShare) + unsubsidisedMonthlyTaxable,
+    rule,
+  }
+  const lumpSumTaxableAmount = partialPct > 0
+    ? ledger.capital * partialPct * (1 - unsubsidisedShare) + lumpSumUnsubTaxable
     : 0
   return {
     monthlyTaxableAnnual: monthly.taxableAnnual,
