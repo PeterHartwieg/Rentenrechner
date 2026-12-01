@@ -143,6 +143,8 @@ export interface InstanceCapitalPolicy {
     amount: number
     unsubsidisedCapital: number
     unsubsidisedContributions: number
+    /** Calendar year the transferred Satz 2 tranche counts from. */
+    startYear?: number
   }[]
 }
 
