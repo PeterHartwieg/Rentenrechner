@@ -131,6 +131,17 @@ export interface InstanceCapitalPolicy {
   capitalInjections?: { year: number; amount: number }[]
   capitalWithdrawals?: { year: number; amount: number }[]
   costBasisInjections?: { year: number; amount: number }[]
+  /**
+   * Known §22 Nr. 5 split of certified inflows from AV-Depot / Riester
+   * sources (#498). Read by the certified-contract ledger only; the capital
+   * itself moves through `capitalInjections`.
+   */
+  certifiedInjectionComponents?: {
+    year: number
+    amount: number
+    unsubsidisedCapital: number
+    unsubsidisedContributions: number
+  }[]
 }
 
 /**

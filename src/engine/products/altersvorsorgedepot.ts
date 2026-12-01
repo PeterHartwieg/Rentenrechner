@@ -16,8 +16,8 @@ import { netCertifiedPensionPayoutFull } from '../certifiedPensionPayout'
 import {
   avdContributionSplit,
   buildCertifiedContributionLedger,
-  certifiedLumpSumTaxableAmount,
-  classifyCertifiedMonthlyIncome,
+  certifiedPayoutTaxSplit,
+  unsubsidisedShareOf,
 } from '../certifiedPensionTaxSplit'
 import { monthlyPayoutFromCapital } from '../payoutMath'
 import { calculateLeibrenteBreakEvenAge } from '../productPayout'
@@ -201,37 +201,25 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
       // subsidy) is not fully taxable.
       const ledger = buildCertifiedContributionLedger({
         rows: projection.rows,
-        unsubsidisedContributionShare: (yearIndex) => {
-          const split = avdContributionSplit(fundingForYear(yearIndex))
-          const total = split.subsidisedAnnual + split.unsubsidisedAnnual
-          return total > 0 ? split.unsubsidisedAnnual / total : 0
-        },
+        unsubsidisedContributionShare: (yearIndex) =>
+          unsubsidisedShareOf(avdContributionSplit(fundingForYear(yearIndex))),
         initialCapital: policy?.initialCapital,
         capitalInjections: policy?.capitalInjections,
         capitalWithdrawals: policy?.capitalWithdrawals,
         costBasisInjections: policy?.costBasisInjections,
+        certifiedInjectionComponents: ctx.instanceCapitalPolicy?.certifiedInjectionComponents,
       })
-      const unsubsidisedShare = ledger.capital > 0 ? ledger.unsubsidisedCapital / ledger.capital : 0
-      const monthlyIncome = classifyCertifiedMonthlyIncome({
+      const taxSplit = certifiedPayoutTaxSplit({
+        ledger,
+        partialPct,
         grossMonthlyPayout,
-        unsubsidisedShare,
-        unsubsidisedContributions: ledger.unsubsidisedContributions * (1 - partialPct),
         lifelongAnnuity: avd.payoutMode === 'lifelong_annuity',
         retirementAge: profile.retirementAge,
         payoutYear,
         contractStartYear,
+        payoutReturn,
         payoutYears: payoutPlanYears,
       })
-      const lumpSumTaxableAmount = partialPct > 0
-        ? certifiedLumpSumTaxableAmount({
-            amount: Math.max(0, partialCapital),
-            unsubsidisedShare,
-            unsubsidisedContributions: ledger.unsubsidisedContributions * partialPct,
-            ageAtPayout: profile.retirementAge,
-            payoutYear,
-            contractStartYear,
-          })
-        : 0
 
       const avdPayout = netCertifiedPensionPayoutFull(
         grossMonthlyPayout,
@@ -242,7 +230,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
         ctx.grvGrossMonthlyPension,
         ctx.retirementHealthStatus,
         ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
-        monthlyIncome.taxableAnnual,
+        taxSplit.monthlyTaxableAnnual,
       )
       return {
         afterTaxLumpSum: partialPct > 0
@@ -255,7 +243,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
               ctx.grvGrossMonthlyPension,
               ctx.retirementHealthStatus,
               ctx.assumptions.statutoryPension.pensionBaselineType ?? 'grv',
-              lumpSumTaxableAmount,
+              taxSplit.split.lumpSumTaxableAmount,
             )
           : null,
         grossMonthlyPayout,
@@ -271,17 +259,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
           avd.payoutMode === 'certified_payout_plan'
             ? payoutPlanEndAge
             : undefined,
-        certifiedPayoutTaxSplit: {
-          unsubsidisedCapitalShare: unsubsidisedShare,
-          unsubsidisedContributions: ledger.unsubsidisedContributions,
-          monthlyTaxableShare: grossMonthlyPayout > 0
-            ? monthlyIncome.taxableAnnual / (grossMonthlyPayout * 12)
-            : 1,
-          monthlyTaxableAnnual: monthlyIncome.taxableAnnual,
-          unsubsidisedRule: monthlyIncome.rule,
-          lumpSumTaxableAmount,
-          assumedSubsidisedTransferCapital: ledger.assumedSubsidisedTransferCapital,
-        },
+        certifiedPayoutTaxSplit: taxSplit.split,
       }
     },
   })

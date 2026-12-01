@@ -40,6 +40,7 @@ import {
 import {
   buildInstanceCapitalPolicy,
   collectTransferEvents,
+  eventCalendarYearToContractYear,
   findInstanceById,
   requestedSourceDebit,
   settleTransferEvents,
@@ -343,14 +344,75 @@ export function simulatePortfolio(
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Certified transfers between AV-Depot / Riester contracts carry the
+  // source's known §22 Nr. 5 split (#498): the target ledger receives the
+  // unsubsidised capital and contributions the source ledger gave up, instead
+  // of treating the inflow as subsidised capital of unknown history.
+  // ---------------------------------------------------------------------------
+  const isCertifiedLedgerSlot = (inst: AnyInstance) => {
+    const slot = detectProductSlot(inst)
+    return slot === 'altersvorsorgedepot' || slot === 'riester'
+  }
+  const finalResults = new Map<string, ProductResult>()
+  const inProgress = new Set<string>()
+  const finalPolicyFor = (
+    inst: AnyInstance,
+    scenario: ReturnScenario,
+    settled: TransferSettlementMap,
+  ): InstanceCapitalPolicy | undefined => {
+    const base = capitalPolicyFor(inst, settled)
+    if (!base || !isCertifiedLedgerSlot(inst)) return base
+    const components: NonNullable<InstanceCapitalPolicy['certifiedInjectionComponents']> = []
+    for (const event of inboundBy.get(inst.instanceId) ?? []) {
+      const amount = settled.get(event)
+      if (event.type !== 'certified' || amount === undefined || amount <= 0) continue
+      const source = findInstanceById(workspace, event.sourceInstanceId)
+      if (!source || !isCertifiedLedgerSlot(source)) continue
+      const sourceResult = finalResultFor(source, scenario, settled)
+      const split = sourceResult && (sourceResult.productId === 'altersvorsorgedepot' || sourceResult.productId === 'riester')
+        ? sourceResult.certifiedPayoutTaxSplit
+        : undefined
+      const year = eventCalendarYearToContractYear(event.year, rules.year)
+      const out = split?.transfersOut.find((t) => t.year === year)
+      if (!out || out.amount <= 0) continue
+      // Several events leaving the source in one year share its withdrawal.
+      const scale = Math.min(1, amount / out.amount)
+      components.push({
+        year,
+        amount,
+        unsubsidisedCapital: out.unsubsidisedCapital * scale,
+        unsubsidisedContributions: out.unsubsidisedContributions * scale,
+      })
+    }
+    return components.length > 0 ? { ...base, certifiedInjectionComponents: components } : base
+  }
+  function finalResultFor(
+    inst: AnyInstance,
+    scenario: ReturnScenario,
+    settled: TransferSettlementMap,
+  ): ProductResult | undefined {
+    const key = `${inst.instanceId}\u0000${scenario.id}`
+    const cached = finalResults.get(key)
+    if (cached) return cached
+    const simulate = simulators.get(inst.instanceId)
+    // Unsimulated (surrendered / offered) sources and transfer cycles fall
+    // back to the documented unknown-history estimate.
+    if (!simulate || inProgress.has(key)) return undefined
+    inProgress.add(key)
+    const result = simulate(scenario, finalPolicyFor(inst, scenario, settled))
+    inProgress.delete(key)
+    finalResults.set(key, result)
+    return result
+  }
+
   for (const inst of simulatedInstances) {
-    const simulate = simulators.get(inst.instanceId)!
     // Initial ETF pass uses the full household Sparerpauschbetrag;
     // `applyCrossInstanceSparerpauschbetrag` below re-runs when ≥2 ETF
     // instances are present so they share the §20 Abs. 9 EStG allowance.
     perInstance[inst.instanceId] = wsa.returnScenarios.map((scenario) => {
       const settled = settlementFor(scenario)
-      return tagResult(inst, simulate(scenario, capitalPolicyFor(inst, settled)), settled)
+      return tagResult(inst, finalResultFor(inst, scenario, settled)!, settled)
     })
   }
 

@@ -204,8 +204,8 @@ interface PerSourceLine {
   /**
    * Annual taxable amount entering the personal-income-tax base for this
    * instance. For bAV this is the gross annual; for pAV with Ertragsanteil,
-   * gross × Ertragsanteil; for AVD, the §22 Nr. 5 Satz 1/Satz 2 split of the
-   * gross annual; for Riester, gross annual; for Basisrente, gross
+   * gross × Ertragsanteil; for AVD/Riester, the §22 Nr. 5 Satz 1/Satz 2 split
+   * of the gross annual; for Basisrente, gross
    * annual; for ETF and pAV-Abgeltungsteuer this stays 0 because the gain is
    * routed via the separate Abgeltungsteuer channel or pre-taxed (ETF flat).
    */
@@ -335,11 +335,12 @@ function buildPerSourceLines(
     } else if (result.productId === 'riester') {
       const inst = riesterById.get(id)
       if (!inst) continue
+      const taxableShare = result.certifiedPayoutTaxSplit?.monthlyTaxableShare ?? 1
       lines.push({
         instanceId: id,
         productId: 'riester',
         monthlyGross: grossMonthly,
-        taxableAnnual: grossMonthly * 12,
+        taxableAnnual: grossMonthly * 12 * taxableShare,
         taxChannel: 'other_22_5',
         kvPvChannel: isFreiwillig ? 'freiwillig_other' : 'none',
       })

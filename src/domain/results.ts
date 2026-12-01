@@ -175,6 +175,7 @@ export interface BasisrenteProductResult extends BaseProductResult {
 /**
  * §22 Nr. 5 EStG payout split of a certified contract with subsidised and
  * unsubsidised contributions (issue #498). See `certifiedPensionTaxSplit.ts`.
+ * Monthly figures describe the first payout year.
  */
 export interface CertifiedPayoutTaxSplit {
   /** Share (0–1) of payout-start capital resting on unsubsidised contributions. */
@@ -189,8 +190,18 @@ export interface CertifiedPayoutTaxSplit {
   unsubsidisedRule: 'ertragsanteil' | 'unterschiedsbetrag'
   /** Taxable amount of the partial-capital payout (EUR); 0 without Teilkapital. */
   lumpSumTaxableAmount: number
-  /** Transferred capital whose split is unknown, treated as subsidised (EUR, nominal). */
+  /** Capital whose split is unknown, treated as subsidised (EUR, nominal). */
   assumedSubsidisedTransferCapital: number
+  /** Known split of capital moved out by certified transfers (combine mode). */
+  transfersOut: CertifiedTransferComponentsResult[]
+}
+
+/** Split of one year's outbound certified transfer (contract year, 1-based). */
+export interface CertifiedTransferComponentsResult {
+  year: number
+  amount: number
+  unsubsidisedCapital: number
+  unsubsidisedContributions: number
 }
 
 export interface AltersvorsorgedepotProductResult extends BaseProductResult {
@@ -203,6 +214,8 @@ export interface AltersvorsorgedepotProductResult extends BaseProductResult {
 export interface RiesterProductResult extends BaseProductResult {
   productId: 'riester'
   // afterTaxLumpSum: number | null — null when partialCapitalPct === 0
+  /** §22 Nr. 5 Satz 1 / Satz 2 split used for payout tax. */
+  certifiedPayoutTaxSplit?: CertifiedPayoutTaxSplit
 }
 
 export type ProductResult =

@@ -445,6 +445,8 @@ export function afterTaxRiesterLumpSum(
   /** Retiree health status for the §10 Abs. 1 Nr. 3 EStG KV/PV deduction. */
   retirementHealthStatus?: RetirementHealthStatus,
   pensionBaselineType: PensionBaselineType = 'grv',
+  /** Taxable part under the §22 Nr. 5 split (default: the full lump sum). */
+  taxableAmount = partialCapital,
 ): number {
   return afterTaxCertifiedPensionLumpSum(
     partialCapital,
@@ -455,5 +457,6 @@ export function afterTaxRiesterLumpSum(
     retirementHealthStatus
       ? { profile, healthStatus: retirementHealthStatus, pensionBaselineType }
       : undefined,
+    taxableAmount,
   )
 }

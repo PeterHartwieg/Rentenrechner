@@ -18,6 +18,7 @@ import type {
   AltersvorsorgedepotProductResult,
   PersonalProfile,
   ProductResult,
+  RiesterProductResult,
   YearlyProjection,
 } from '../domain'
 import type { AltersvorsorgedepotInstance } from '../domain/instances'
@@ -26,6 +27,7 @@ import { simulatePortfolio } from './portfolioAdapter'
 import { combinePortfolio, type CombineContext } from './portfolioCombine'
 import { netCertifiedPensionPayoutFull } from './certifiedPensionPayout'
 import { afterTaxAvdLumpSum } from './altersvorsorgedepot'
+import { monthlyRate } from './payoutMath'
 import {
   avdContributionSplit,
   buildCertifiedContributionLedger,
@@ -139,6 +141,18 @@ describe('buildCertifiedContributionLedger', () => {
   })
 })
 
+/**
+ * Closed form of proportional basis recovery: after each installment the
+ * remaining basis / remaining value ratio shrinks by the month's growth, so
+ * installment k recovers `w × (B0 / V0) / (1 + r)^k`.
+ */
+function firstYearUnterschiedsbetrag(w: number, basis0: number, value0: number, annualReturn: number): number {
+  const r = monthlyRate(annualReturn)
+  let sum = 0
+  for (let k = 1; k <= 12; k++) sum += w - w * (basis0 / value0) / Math.pow(1 + r, k)
+  return sum
+}
+
 describe('classifyCertifiedMonthlyIncome', () => {
   const base = {
     grossMonthlyPayout: 1_000,
@@ -146,6 +160,8 @@ describe('classifyCertifiedMonthlyIncome', () => {
     retirementAge: 67,
     payoutYear: 2065,
     contractStartYear: 2027,
+    monthlyCapital: 200_000,
+    payoutReturn: 0.04,
     payoutYears: 18,
   }
 
@@ -163,20 +179,29 @@ describe('classifyCertifiedMonthlyIncome', () => {
     expect(c.taxableAnnual).toBeCloseTo(6_000 + 6_000 * 0.17, 9)
   })
 
-  it('Auszahlungsplan: half the Unterschiedsbetrag after age 62 and twelve contract years (Satz 2 c)', () => {
+  it('Auszahlungsplan: each installment recovers basis against the remaining value; half after 62 and twelve years', () => {
     const c = classifyCertifiedMonthlyIncome({ ...base, unsubsidisedShare: 0.5, lifelongAnnuity: false })
-    // 6 000 EUR/year × 18 years = 108 000 unsubsidised payouts − 30 000 basis.
+    // Unsubsidised pot 100 000 with 30 000 basis pays 500 EUR a month.
+    const unterschiedsbetrag = firstYearUnterschiedsbetrag(500, 30_000, 100_000, 0.04)
     expect(c.rule).toBe('unterschiedsbetrag')
-    expect(c.taxableAnnual).toBeCloseTo(6_000 + ((108_000 - 30_000) / 18) * 0.5, 9)
+    expect(c.taxableAnnual).toBeCloseTo(6_000 + unterschiedsbetrag * 0.5, 9)
+    // Growth in the pot lowers each installment's basis share below the
+    // initial 30 %, so more than 70 % of the payments is Unterschiedsbetrag.
+    expect(unterschiedsbetrag).toBeGreaterThan(6_000 * 0.7)
   })
 
-  it('Auszahlungsplan: full Unterschiedsbetrag for payout years before the twelfth contract year', () => {
-    // Payout 2033–2050, contract 2027: 2033–2038 full, 2039–2050 halved.
-    const c = classifyCertifiedMonthlyIncome({
+  it('Auszahlungsplan: no half-tax relief in a payout year before the twelfth contract year', () => {
+    // Payout starts 2033 for a 2027 contract: the first payout year is year 6,
+    // so the retirement-year tax base gets none of the later half-tax relief.
+    const early = classifyCertifiedMonthlyIncome({
       ...base, unsubsidisedShare: 0.5, lifelongAnnuity: false, payoutYear: 2033,
     })
-    const unterschiedsbetrag = (108_000 - 30_000) / 18
-    expect(c.taxableAnnual).toBeCloseTo(6_000 + unterschiedsbetrag * (6 * 1 + 12 * 0.5) / 18, 9)
+    const unterschiedsbetrag = firstYearUnterschiedsbetrag(500, 30_000, 100_000, 0.04)
+    expect(early.taxableAnnual).toBeCloseTo(6_000 + unterschiedsbetrag, 9)
+    const late = classifyCertifiedMonthlyIncome({
+      ...base, unsubsidisedShare: 0.5, lifelongAnnuity: false, payoutYear: 2039,
+    })
+    expect(late.taxableAnnual).toBeCloseTo(6_000 + unterschiedsbetrag * 0.5, 9)
   })
 
   it('Teilkapital: subsidised part in full, unsubsidised part with its Unterschiedsbetrag', () => {
@@ -254,7 +279,7 @@ describe('AV-Depot simulator — §22 Nr. 5 split (compare mode)', () => {
     expect(avdResult.netMonthlyPayout).toBeGreaterThan(netWithTaxable() + 50)
   })
 
-  it('6 840 EUR own payments as Auszahlungsplan: half the Unterschiedsbetrag', () => {
+  it('6 840 EUR own payments as Auszahlungsplan: half the first-year Unterschiedsbetrag', () => {
     const { avdResult, netWithTaxable } = simulateAvd({
       monthlyOwnContribution: OWN_CEILING / 12,
       payoutMode: 'certified_payout_plan',
@@ -264,9 +289,14 @@ describe('AV-Depot simulator — §22 Nr. 5 split (compare mode)', () => {
     // 2027–2064: 38 contribution years (no AV-Depot before the 2027 product start).
     const unsubContributions = (OWN_CEILING - SUBSIDISED_OWN_CAP) * 38
     expect(split.unsubsidisedContributions).toBeCloseTo(unsubContributions, 6)
-    const planYears = 85 - 67
     const grossAnnual = avdResult.grossMonthlyPayout * 12
-    const unterschiedsbetrag = (grossAnnual * unsubShare * planYears - unsubContributions) / planYears
+    const payoutReturn = avdResult.annualReturn - 0.005 // asset fees 0.30 % + 0.20 %
+    const unterschiedsbetrag = firstYearUnterschiedsbetrag(
+      avdResult.grossMonthlyPayout * unsubShare,
+      unsubContributions,
+      avdResult.capitalAtRetirement * unsubShare,
+      payoutReturn,
+    )
     const expectedTaxable = grossAnnual * (1 - unsubShare) + unterschiedsbetrag * 0.5
     expect(split.unsubsidisedRule).toBe('unterschiedsbetrag')
     expect(split.monthlyTaxableAnnual).toBeCloseTo(expectedTaxable, 6)
@@ -274,7 +304,7 @@ describe('AV-Depot simulator — §22 Nr. 5 split (compare mode)', () => {
     expect(avdResult.netMonthlyPayout).toBeGreaterThan(netWithTaxable() + 50)
   })
 
-  it('Auszahlungsplan starting before the twelfth contract year taxes the early Unterschiedsbetrag in full', () => {
+  it('Auszahlungsplan with positive payout returns starting before the twelfth contract year: full Unterschiedsbetrag', () => {
     const profile: PersonalProfile = { ...defaultProfile, age: 60, retirementAge: 67, childBirthYears: [] }
     const { avdResult } = simulateAvd({
       monthlyOwnContribution: OWN_CEILING / 12,
@@ -282,14 +312,21 @@ describe('AV-Depot simulator — §22 Nr. 5 split (compare mode)', () => {
       eligibility: { ...defaultAssumptions.altersvorsorgedepot.eligibility, ageAtContractStart: 60 },
     }, profile)
     const split = avdResult.certifiedPayoutTaxSplit!
-    // Payout 2033–2050 for a 2027 contract: 6 years full, 12 years halved.
+    // Payout from 2033 for a 2027 contract crosses the twelve-year mark only
+    // in 2039; the 2033 tax base takes the Unterschiedsbetrag in full.
     const unsubContributions = (OWN_CEILING - SUBSIDISED_OWN_CAP) * 6
     expect(split.unsubsidisedContributions).toBeCloseTo(unsubContributions, 6)
-    const grossAnnual = avdResult.grossMonthlyPayout * 12
+    const payoutReturn = avdResult.annualReturn - 0.005
+    expect(payoutReturn).toBeGreaterThan(0)
     const unsubShare = split.unsubsidisedCapitalShare
-    const unterschiedsbetrag = Math.max(0, grossAnnual * unsubShare * 18 - unsubContributions) / 18
+    const unterschiedsbetrag = firstYearUnterschiedsbetrag(
+      avdResult.grossMonthlyPayout * unsubShare,
+      unsubContributions,
+      avdResult.capitalAtRetirement * unsubShare,
+      payoutReturn,
+    )
     expect(split.monthlyTaxableAnnual).toBeCloseTo(
-      grossAnnual * (1 - unsubShare) + unterschiedsbetrag * (6 + 12 * 0.5) / 18,
+      avdResult.grossMonthlyPayout * 12 * (1 - unsubShare) + unterschiedsbetrag,
       6,
     )
   })
@@ -397,5 +434,147 @@ describe('AV-Depot §22 Nr. 5 split — combine mode', () => {
     )
     const combined = combinePortfolio(ws, [combineResult], combineCtx(legacy.statutoryPension.grossMonthlyPension))
     expect(combined.byInstance[id].monthlyNet).toBeCloseTo(avdResult.netMonthlyPayout, 6)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Certified AV-Depot → AV-Depot transfer carries the known split (combine)
+// ---------------------------------------------------------------------------
+
+function baseWorkspace(avdMonthly: number, riesterMonthly = 0) {
+  const v1 = {
+    ...defaultAssumptions,
+    bav: { ...defaultAssumptions.bav, monthlyGrossConversion: 0 },
+    altersvorsorgedepot: { ...defaultAssumptions.altersvorsorgedepot, monthlyOwnContribution: avdMonthly },
+    riester: { ...defaultAssumptions.riester, monthlyOwnContribution: riesterMonthly },
+  }
+  const profile = { ...defaultProfile, childBirthYears: [] }
+  const ws = migrateV1ToV2(profile as unknown as Record<string, unknown>, v1 as unknown as Record<string, unknown>)
+  ws.baseline.assumptions.etf = []
+  ws.baseline.assumptions.insurance = []
+  ws.baseline.assumptions.basisrente = []
+  ws.baseline.assumptions.bav = []
+  return ws
+}
+
+function basisResult<T extends ProductResult>(perInstance: Record<string, ProductResult[] | undefined>, id: string): T {
+  return perInstance[id]!.find((r) => r.scenarioId === 'basis')! as T
+}
+
+describe('certified AV-Depot transfer — known §22 Nr. 5 split moves with the capital', () => {
+  it('the receiving depot inherits the unsubsidised capital and contributions the source gave up', () => {
+    const ws = baseWorkspace(OWN_CEILING / 12)
+    ws.baseline.assumptions.riester = []
+    const source = ws.baseline.assumptions.altersvorsorgedepot[0]
+    const sourceId = source.instanceId
+    const targetId = `${sourceId}-target`
+    ws.baseline.assumptions.altersvorsorgedepot = [
+      {
+        ...source,
+        transferEvents: [{ type: 'certified', year: 2035, sourceInstanceId: sourceId, targetInstanceId: targetId, amountEUR: 10_000 }],
+      },
+      // Target funded only within the subsidised ceiling.
+      { ...source, instanceId: targetId, monthlyOwnContribution: 0, transferEvents: [] },
+    ]
+    ws.baseline.assumptions.visibleProducts = ['altersvorsorgedepot']
+    const { perInstance } = simulatePortfolio(ws, rules)
+    const src = basisResult<AltersvorsorgedepotProductResult>(perInstance, sourceId)
+    const tgt = basisResult<AltersvorsorgedepotProductResult>(perInstance, targetId)
+
+    const out = src.certifiedPayoutTaxSplit!.transfersOut
+    expect(out).toHaveLength(1)
+    expect(out[0].amount).toBeCloseTo(10_000, 6)
+    expect(out[0].unsubsidisedContributions).toBeGreaterThan(0)
+
+    const split = tgt.certifiedPayoutTaxSplit!
+    // No unknown-history estimate for capital the source ledger knows.
+    expect(split.assumedSubsidisedTransferCapital).toBe(0)
+    expect(split.unsubsidisedContributions).toBeCloseTo(out[0].unsubsidisedContributions, 6)
+    expect(split.unsubsidisedCapitalShare).toBeGreaterThan(0.5)
+    expect(split.monthlyTaxableShare).toBeLessThan(1)
+
+    // Household tax base shrinks by the target's untaxed share.
+    const ctx = combineContextFor(1_500)
+    const combined = combinePortfolio(ws, [src, tgt], ctx)
+    expect(combined.byInstance[targetId].taxShareAnnual)
+      .toBeLessThan(combinePortfolio(ws, [src, { ...tgt, certifiedPayoutTaxSplit: undefined }], ctx).byInstance[targetId].taxShareAnnual)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Riester — compare singleton and combine with a new AV-Depot
+// ---------------------------------------------------------------------------
+
+function combineContextFor(grv: number): CombineContext {
+  const profile = { ...defaultProfile, childBirthYears: [] }
+  return {
+    profile,
+    rules,
+    retirementYear: rules.year + (profile.retirementAge - profile.age),
+    grvGrossMonthlyPension: grv,
+    statutoryPensionTaxChannel: grv > 0 ? 'statutory_pension' : 'none',
+    bavKvChannel: 'bav_versorgungsbezug',
+    pkvRetirementMonthlyCost: 0,
+    statutoryPensionKvChannel: grv > 0 ? 'kvdr_half_rate' : 'none',
+    retirementHealthStatus: 'kvdr',
+    filingStatus: 'single',
+  }
+}
+
+describe('Riester — §22 Nr. 5 split', () => {
+  const profile = { ...defaultProfile, childBirthYears: [] }
+  const simulateRiesterSingleton = (monthlyOwnContribution: number) => {
+    const result = simulateRetirementComparison(
+      profile,
+      {
+        ...defaultAssumptions,
+        riester: { ...defaultAssumptions.riester, monthlyOwnContribution },
+        visibleProducts: ['riester'],
+      },
+      rules,
+    )
+    return {
+      riester: result.products.find((p) => p.productId === 'riester' && p.scenarioId === 'basis') as RiesterProductResult,
+      grv: result.statutoryPension.grossMonthlyPension,
+    }
+  }
+
+  it('compare mode: payments within the 2 100 EUR ceiling stay fully taxable', () => {
+    const { riester } = simulateRiesterSingleton(100)
+    expect(riester.certifiedPayoutTaxSplit!.unsubsidisedContributions).toBe(0)
+    expect(riester.certifiedPayoutTaxSplit!.monthlyTaxableShare).toBeCloseTo(1, 12)
+  })
+
+  it('compare mode: payments above the ceiling are taxed with the Ertragsanteil in the Leibrente', () => {
+    const { riester, grv } = simulateRiesterSingleton(300)
+    const split = riester.certifiedPayoutTaxSplit!
+    expect(split.unsubsidisedContributions).toBeGreaterThan(0)
+    expect(split.unsubsidisedRule).toBe('ertragsanteil')
+    const grossAnnual = riester.grossMonthlyPayout * 12
+    const s = split.unsubsidisedCapitalShare
+    expect(split.monthlyTaxableAnnual).toBeCloseTo(grossAnnual * (1 - s) + grossAnnual * s * ertragsanteilByAge(67), 6)
+    const health = defaultAssumptions.statutoryPension.retirementHealthStatus ?? 'kvdr'
+    const payoutYear = rules.year + (profile.retirementAge - profile.age)
+    const fullyTaxed = netCertifiedPensionPayoutFull(riester.grossMonthlyPayout, profile, rules, 0, payoutYear, grv, health, 'grv').netMonthly
+    expect(riester.netMonthlyPayout).toBeGreaterThan(fullyTaxed)
+  })
+
+  it('combine mode: an existing Riester contract sharing the new-law ceiling with an AV-Depot keeps its unsubsidised payments apart', () => {
+    const ws = baseWorkspace(150, 150)
+    ws.baseline.assumptions.visibleProducts = ['altersvorsorgedepot', 'riester']
+    const avdId = ws.baseline.assumptions.altersvorsorgedepot[0].instanceId
+    const riesterId = ws.baseline.assumptions.riester[0].instanceId
+    const { perInstance } = simulatePortfolio(ws, rules)
+    const avd = basisResult<AltersvorsorgedepotProductResult>(perInstance, avdId)
+    const riester = basisResult<RiesterProductResult>(perInstance, riesterId)
+    // 3 600 EUR pooled own payments, 1 800 EUR subsidised, from 2027 to 2064.
+    const unsub = avd.certifiedPayoutTaxSplit!.unsubsidisedContributions + riester.certifiedPayoutTaxSplit!.unsubsidisedContributions
+    expect(unsub).toBeCloseTo((3_600 - SUBSIDISED_OWN_CAP) * 38, 0)
+    expect(riester.certifiedPayoutTaxSplit!.unsubsidisedContributions).toBeGreaterThan(0)
+
+    const ctx = combineContextFor(1_500)
+    const combined = combinePortfolio(ws, [avd, riester], ctx)
+    const fullyTaxed = combinePortfolio(ws, [avd, { ...riester, certifiedPayoutTaxSplit: undefined }], ctx)
+    expect(combined.monthlyNetIncome).toBeGreaterThan(fullyTaxed.monthlyNetIncome)
   })
 })
