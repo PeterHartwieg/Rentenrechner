@@ -521,7 +521,7 @@
     "payout.altersvorsorgedepot.konservativ.leibrenteBreakEvenAge": null,
     "tax.lumpSum.altersvorsorgedepot.konservativ.afterTaxLumpSum": null,
     "kvPv.altersvorsorgedepot.konservativ.kvPvMonthly": 0,
-    "net.altersvorsorgedepot.konservativ.netMonthlyPayout": 300.2788730835627,
+    "net.altersvorsorgedepot.konservativ.netMonthlyPayout": 300.0288730835627,
     "accumulation.riester.konservativ.monthlyUserCost": 199.99641927083334,
     "accumulation.riester.konservativ.monthlyEmployerContribution": 0,
     "accumulation.riester.konservativ.totalUserCost": 64798.83984375031,
@@ -539,7 +539,7 @@
     "payout.riester.konservativ.leibrenteBreakEvenAge": 96.76190476190476,
     "tax.lumpSum.riester.konservativ.afterTaxLumpSum": null,
     "kvPv.riester.konservativ.kvPvMonthly": 0,
-    "net.riester.konservativ.netMonthlyPayout": 173.3370182291664,
+    "net.riester.konservativ.netMonthlyPayout": 189.3370182291664,
     "accumulation.etf.basis.monthlyUserCost": 199.9977278645832,
     "accumulation.etf.basis.monthlyEmployerContribution": 0,
     "accumulation.etf.basis.totalUserCost": 64799.263828124684,
@@ -633,7 +633,7 @@
     "payout.altersvorsorgedepot.basis.leibrenteBreakEvenAge": null,
     "tax.lumpSum.altersvorsorgedepot.basis.afterTaxLumpSum": null,
     "kvPv.altersvorsorgedepot.basis.kvPvMonthly": 0,
-    "net.altersvorsorgedepot.basis.netMonthlyPayout": 300.2788730835627,
+    "net.altersvorsorgedepot.basis.netMonthlyPayout": 300.0288730835627,
     "accumulation.riester.basis.monthlyUserCost": 199.99641927083334,
     "accumulation.riester.basis.monthlyEmployerContribution": 0,
     "accumulation.riester.basis.totalUserCost": 64798.83984375031,
@@ -651,7 +651,7 @@
     "payout.riester.basis.leibrenteBreakEvenAge": 96.76190476190476,
     "tax.lumpSum.riester.basis.afterTaxLumpSum": null,
     "kvPv.riester.basis.kvPvMonthly": 0,
-    "net.riester.basis.netMonthlyPayout": 173.3370182291664,
+    "net.riester.basis.netMonthlyPayout": 189.3370182291664,
     "accumulation.etf.optimistisch.monthlyUserCost": 199.9977278645832,
     "accumulation.etf.optimistisch.monthlyEmployerContribution": 0,
     "accumulation.etf.optimistisch.totalUserCost": 64799.263828124684,
@@ -745,7 +745,7 @@
     "payout.altersvorsorgedepot.optimistisch.leibrenteBreakEvenAge": null,
     "tax.lumpSum.altersvorsorgedepot.optimistisch.afterTaxLumpSum": null,
     "kvPv.altersvorsorgedepot.optimistisch.kvPvMonthly": 0,
-    "net.altersvorsorgedepot.optimistisch.netMonthlyPayout": 300.2788730835627,
+    "net.altersvorsorgedepot.optimistisch.netMonthlyPayout": 300.0288730835627,
     "accumulation.riester.optimistisch.monthlyUserCost": 199.99641927083334,
     "accumulation.riester.optimistisch.monthlyEmployerContribution": 0,
     "accumulation.riester.optimistisch.totalUserCost": 64798.83984375031,
@@ -763,7 +763,7 @@
     "payout.riester.optimistisch.leibrenteBreakEvenAge": 96.76190476190476,
     "tax.lumpSum.riester.optimistisch.afterTaxLumpSum": null,
     "kvPv.riester.optimistisch.kvPvMonthly": 0,
-    "net.riester.optimistisch.netMonthlyPayout": 173.3370182291664
+    "net.riester.optimistisch.netMonthlyPayout": 189.3370182291664
   },
   "negative-return-with-guarantee": {
     "funding.bav.annualGrossConversion": 4284.375,
@@ -922,7 +922,7 @@
     "payout.riester.konservativ.leibrenteBreakEvenAge": 96.76190476190476,
     "tax.lumpSum.riester.konservativ.afterTaxLumpSum": null,
     "kvPv.riester.konservativ.kvPvMonthly": 0,
-    "net.riester.konservativ.netMonthlyPayout": 173.3370182291664,
+    "net.riester.konservativ.netMonthlyPayout": 189.3370182291664,
     "accumulation.etf.basis.monthlyUserCost": 199.9977278645832,
     "accumulation.etf.basis.monthlyEmployerContribution": 0,
     "accumulation.etf.basis.totalUserCost": 64799.263828124684,
@@ -1034,7 +1034,7 @@
     "payout.riester.basis.leibrenteBreakEvenAge": 96.76190476190476,
     "tax.lumpSum.riester.basis.afterTaxLumpSum": null,
     "kvPv.riester.basis.kvPvMonthly": 0,
-    "net.riester.basis.netMonthlyPayout": 173.3370182291664,
+    "net.riester.basis.netMonthlyPayout": 189.3370182291664,
     "accumulation.etf.optimistisch.monthlyUserCost": 199.9977278645832,
     "accumulation.etf.optimistisch.monthlyEmployerContribution": 0,
     "accumulation.etf.optimistisch.totalUserCost": 64799.263828124684,
@@ -1146,6 +1146,6 @@
     "payout.riester.optimistisch.leibrenteBreakEvenAge": 96.76190476190476,
     "tax.lumpSum.riester.optimistisch.afterTaxLumpSum": null,
     "kvPv.riester.optimistisch.kvPvMonthly": 0,
-    "net.riester.optimistisch.netMonthlyPayout": 173.3370182291664
+    "net.riester.optimistisch.netMonthlyPayout": 189.3370182291664
   }
 }

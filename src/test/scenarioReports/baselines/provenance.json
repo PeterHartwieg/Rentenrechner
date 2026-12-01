@@ -1,9 +1,9 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "a7c14990d5a7922064ab24f609ad88c13bfb6574",
-  "baseShaCapturedAt": "2026-12-01T01:10:35.733Z",
+  "baseSha": "364e1dc6dfb1a1ac9295cf3019ba28cdd5cdc527",
+  "baseShaCapturedAt": "2026-12-01T01:28:16.944Z",
   "engineSources": {
-    "digestSha": "791668548a2db206",
+    "digestSha": "8d446c184ae2ea66",
     "dirty": false,
     "paths": []
   },
@@ -870,5 +870,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#498: AV-Depot payouts with own payments above the 1 800 EUR §10a ceiling are taxed under the §22 Nr. 5 Satz 2 split instead of in full; the old baselines pinned full taxation of mixed payouts, which #498 states was wrong\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: bda06f7ccffd23d3. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#498 review: per-installment Unterschiedsbetrag for the first payout year, known split carried by certified transfers, and the §22 Nr. 5 split for Riester payments above the 2 100 EUR ceiling\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: bda06f7ccffd23d3. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
