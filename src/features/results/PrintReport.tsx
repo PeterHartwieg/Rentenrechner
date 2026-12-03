@@ -44,6 +44,7 @@ import { buildAllProductsSimulation } from '../../app/buildAllProductsSimulation
 import {
   evidenceStateToProvKind,
   formatExportProvenance,
+  formatInputStatusForExport,
 } from './provenanceHelpers'
 import { householdTotalSuppressedNotice } from '../../utils/csvExport'
 import {
@@ -688,7 +689,12 @@ function CombinePrintReport({
                 <tbody>
                   <KvRow label="Alter">{profile.age} Jahre</KvRow>
                   <KvRow label="Rentenbeginn">{profile.retirementAge} Jahre</KvRow>
-                  <KvRow label="Jahresbrutto">{formatCurrency(profile.grossSalaryYear, 0)}</KvRow>
+                  <KvRow label="Jahresbrutto">
+                    {/* #504: a declined salary is a model fallback, not the user's income. */}
+                    {workspace?.baseline.assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown'
+                      ? formatInputStatusForExport('unknown')
+                      : formatCurrency(profile.grossSalaryYear, 0)}
+                  </KvRow>
                   <KvRow label="Krankenversicherung">
                     {profile.publicHealthInsurance ? 'GKV' : 'PKV'}
                   </KvRow>

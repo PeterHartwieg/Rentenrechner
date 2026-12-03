@@ -359,6 +359,10 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
       ),
     [planWorkspace, combineSimulation],
   )
+  // #504: the recommender's whole-plan figures (bAV funding, Schicht-1 /
+  // Riester caps, Entgeltpunkte) all depend on the salary. With a declined
+  // salary they would rest on the model fallback, so they are withheld.
+  const salaryUnknown = readiness.blocking.some((reason) => reason.code === 'salary-unknown')
   const printSensitivityRows = usePrintSensitivityRows({
     isCombineMode,
     workspace: portfolioState.workspace,
@@ -616,7 +620,15 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             <details className="rw-plan-disclosure">
               <summary>Empfehlung: Wo geht mein nächster Euro hin?</summary>
               <div className="rw-plan-disclosure__body">
-                {combineBasisResult && (
+                {combineBasisResult && salaryUnknown && (
+                  <div className="mein-plan-cta-row" data-testid="recommender-salary-unknown">
+                    <p>Für Empfehlungen brauchen wir dein Jahreseinkommen. Ohne es wären Förderung und Rentenwirkung nur geraten.</p>
+                    <button type="button" className="mein-plan-cta" onClick={handleEditProfile}>
+                      Jahreseinkommen ergänzen
+                    </button>
+                  </div>
+                )}
+                {combineBasisResult && !salaryUnknown && (
                   <div className="mein-plan-cta-row" role="group" aria-label="Plan anpassen">
                     <button
                       type="button"
@@ -631,7 +643,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             </details>
           </div>
 
-          {showLueckeModal && combineBasisResult && (
+          {showLueckeModal && combineBasisResult && !salaryUnknown && (
             <LueckeSchliessenModal
               workspace={portfolioState.workspace}
               baselineCombined={combineBasisResult}
