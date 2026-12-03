@@ -705,12 +705,32 @@ describe('requireEntered', () => {
     expect(errors.pkvMonthlyPremium).toBeUndefined()
   })
 
-  it('rejects an explicit unknown on a required field too', () => {
+  it('accepts an explicit "Weiß ich nicht" salary as an answer (#504)', () => {
     const { profile } = draftsOf(baseScenario())
     const declined = markFieldUnknown(setDraftFieldValue(profile, 'age', 35), 'grossSalaryYear')
-    expect(validateProfileDraft(declined, { requireEntered: true }).grossSalaryYear).toBe(
-      REQUIRE_ENTERED_MESSAGE,
-    )
+    expect(validateProfileDraft(declined, { requireEntered: true })).toEqual({})
+  })
+
+  it('still rejects an explicitly unknown age', () => {
+    const { profile } = draftsOf(baseScenario())
+    const declined = markFieldUnknown(setDraftFieldValue(profile, 'grossSalaryYear', 50_000), 'age')
+    expect(validateProfileDraft(declined, { requireEntered: true }).age).toBeDefined()
+  })
+
+  it('marks career/years Entgeltpunkte unknown when no salary allows an estimate (#504)', () => {
+    const scenario = baseScenario()
+    const { profile, pension } = draftsOf(scenario)
+    const declined = markFieldUnknown(setDraftFieldValue(profile, 'age', 40), 'grossSalaryYear')
+    const career = setDraftFieldValue({ ...pension, system: 'grv' as const, method: 'career' as const }, 'careerStartAge', 22)
+    const years = setDraftFieldValue({ ...pension, system: 'grv' as const, method: 'years' as const }, 'contributionYears', 15)
+    for (const draft of [career, years]) {
+      const next = applyOnboardingToScenario(scenario, declined, draft, de2026Rules)
+      expect(next.assumptions.inputStatus?.['profile.grossSalaryYear']).toBe('unknown')
+      expect(next.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+      expect(next.profile.grossSalaryYear).toBe(scenario.profile.grossSalaryYear)
+      expect(next.assumptions.statutoryPension.currentEntgeltpunkte)
+        .toBe(scenario.assumptions.statutoryPension.currentEntgeltpunkte)
+    }
   })
 
   it('rejects the assumed career start, per method', () => {

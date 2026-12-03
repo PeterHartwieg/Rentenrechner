@@ -143,6 +143,31 @@ describe('two-step onboarding', () => {
     expect(result.assumptions.inputStatus).toMatchObject({ 'profile.pkvMonthlyPremium': 'unknown', 'profile.pPVMonthlyPremium': 'unknown' })
   })
 
+  it('lets a user who does not know their salary continue to the plan (#504)', () => {
+    const props = setup()
+    change('Dein Alter', '40')
+    fireEvent.click(screen.getByLabelText('Jahreseinkommen brutto (€): Weiß ich nicht'))
+    expect(screen.getByText(/du kannst trotzdem weitermachen/)).toBeDefined()
+    next()
+    expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
+    expect(screen.getByText('2 von 2 · Deine Rente')).toBeDefined()
+    // The default career estimate cannot run without a salary and says so.
+    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    change('Mit welchem Alter hast du angefangen zu arbeiten?', '22')
+    expect(screen.getByText('Für die Schätzung brauchen wir dein Jahreseinkommen brutto.')).toBeDefined()
+    expect(screen.queryByRole('region', { name: 'Deine Rentenangabe' })).not.toBeInTheDocument()
+    complete()
+    expect(props.onComplete).toHaveBeenCalledOnce()
+    const result = props.onComplete.mock.calls[0][0]
+    // Missing, never zero: the engine value stays and the status keeps the
+    // household total open (resultReadiness `salary-unknown`).
+    expect(result.profile.grossSalaryYear).toBe(props.scenario.profile.grossSalaryYear)
+    expect(result.assumptions.inputStatus).toMatchObject({
+      'profile.grossSalaryYear': 'unknown',
+      'statutoryPension.currentEntgeltpunkte': 'unknown',
+    })
+  })
+
   it('typing zero after unknown restores an entered value', () => {
     const props = setup()
     change('Dein Alter', '35')

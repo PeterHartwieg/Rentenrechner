@@ -406,7 +406,9 @@ function isUnanswered(field: Field<unknown>): boolean {
  * With `requireEntered` (onboarding mode) the two core fields — `age` and
  * `grossSalaryYear` — must additionally carry a real answer: a value still
  * marked `assumed` is a prefilled default nobody looked at, and committing it
- * would produce a plan built on numbers the user never gave.
+ * would produce a plan built on numbers the user never gave. An explicit
+ * "Weiß ich nicht" on the salary counts as an answer (#504); it is committed
+ * as `unknown` and keeps the household total open.
  */
 export function validateProfileDraft(
   draft: ProfileDraft,
@@ -462,7 +464,12 @@ export function validateProfileDraft(
   if (options.requireEntered) {
     // A range error is more specific than "please fill this in" — keep it.
     for (const key of REQUIRED_PROFILE_FIELDS) {
-      if (errors[key] === undefined && isUnanswered(draft[key])) {
+      if (errors[key] !== undefined) continue
+      // #504: an explicit "Weiß ich nicht" on a declinable field is an answer.
+      // Rejecting it left the user stuck on step 1 with no way forward; the
+      // result surface flags the missing input instead (`salary-unknown`).
+      const declined = draft[key].status === 'unknown' && DECLINABLE_PROFILE_FIELDS.has(key)
+      if (!declined && isUnanswered(draft[key])) {
         errors[key] = REQUIRE_ENTERED_MESSAGE
       }
     }
@@ -473,6 +480,14 @@ export function validateProfileDraft(
 
 /** The profile fields onboarding mode insists on. */
 const REQUIRED_PROFILE_FIELDS = ['age', 'grossSalaryYear'] as const satisfies readonly ProfileFieldKey[]
+
+/**
+ * Required fields a user may explicitly decline with "Weiß ich nicht" (#504).
+ * Only an untouched default (`assumed`) is rejected for these; the declined
+ * value is committed as `unknown` and blocks the household total via
+ * `selectResultReadiness` until it is filled in.
+ */
+const DECLINABLE_PROFILE_FIELDS: ReadonlySet<ProfileFieldKey> = new Set(['grossSalaryYear'])
 
 /**
  * The pension fields onboarding mode insists on, per entry method. Methods not
@@ -853,7 +868,13 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
 
   return {
     age: fieldFromStatus(p.age, statusOf(map, KEY_AGE)),
-    grossSalaryYear: fieldFromStatus(p.grossSalaryYear, statusOf(map, KEY_SALARY)),
+    // #504: under a stored unknown the engine salary is a model fallback the
+    // user never gave. Remembering it would let "Weiß ich nicht" be unticked
+    // straight back into it as an entered salary; the field opens empty and
+    // must be typed. The commit still leaves the engine value untouched.
+    grossSalaryYear: statusOf(map, KEY_SALARY) === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(p.grossSalaryYear, statusOf(map, KEY_SALARY)),
     // Occupation is not persisted (no `PersonalProfile` field); it is
     // reconstructed from the pension system and therefore always 'assumed'.
     employment: assumed(employmentFromPensionSystem(system)),
@@ -1153,7 +1174,9 @@ function applyPensionDraft(
         if (result.ok) next.currentEntgeltpunkte = result.entgeltpunkte
       }
       // A career estimate is a model estimate, never a confirmed figure (§7).
-      status[KEY_EP] = 'assumed'
+      // Without a salary (#504) there is no estimate at all: the stored
+      // Entgeltpunkte are a stale default and must read as missing.
+      status[KEY_EP] = salary === null ? 'unknown' : 'assumed'
       return { statutoryPension: next, inputStatus: status }
     }
     case 'years': {
@@ -1165,7 +1188,8 @@ function applyPensionDraft(
         next.currentEntgeltpunkte = estimateEpFromYears(years, salary, rules)
       }
       // The years are entered; the resulting Entgeltpunkte are still derived.
-      status[KEY_EP] = 'assumed'
+      // Without a salary (#504) nothing was derived, so they stay missing.
+      status[KEY_EP] = salary === null ? 'unknown' : 'assumed'
       return { statutoryPension: next, inputStatus: status }
     }
     case 'points': {

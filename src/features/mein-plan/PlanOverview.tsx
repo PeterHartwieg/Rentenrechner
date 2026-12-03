@@ -39,6 +39,8 @@ export interface PlanTopicIntent {
 export interface PlanOverviewAssumptions {
   age: number
   grossSalaryYear: number
+  /** The salary was declined ("Weiß ich nicht"); `grossSalaryYear` is only a model fallback. */
+  grossSalaryUnknown?: boolean
   retirementAge: number
   pensionMethodLabel: string
   inflationRate: number
@@ -253,7 +255,7 @@ export function PlanOverview(props: PlanOverviewProps) {
         <div className="plan-overview__disclosures">
         <details className="plan-overview__details" ref={detailsRef}>
           <summary>Angaben &amp; Annahmen prüfen</summary>
-          <p>{assumptions.age} Jahre · {formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern · Rente ab {assumptions.retirementAge}.</p>
+          <p>{assumptions.age} Jahre · {assumptions.grossSalaryUnknown ? 'Jahreseinkommen vor Steuern: unbekannt' : `${formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern`} · Rente ab {assumptions.retirementAge}.</p>
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
           <p>Inflation: {formatPercent(assumptions.inflationRate)} pro Jahr</p>
           {assumptions.returnRate !== undefined && <p>Rendite: {formatPercent(assumptions.returnRate)} pro Jahr{assumptions.returnScenarioLabel ? ` (Szenario „${assumptions.returnScenarioLabel}“)` : ''}{ownReturnNote}</p>}

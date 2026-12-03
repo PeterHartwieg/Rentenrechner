@@ -235,6 +235,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       onMoneyBasisChange={setMoneyBasis}
       targetMonthly={profile.desiredNetMonthlyPension}
       assumptions={{ age: profile.age, grossSalaryYear: profile.grossSalaryYear,
+        grossSalaryUnknown: assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown',
         retirementAge: profile.retirementAge, inflationRate: assumptions.inflationRate, pensionMethodLabel,
         returnRate: selectedScenario?.annualReturn, returnScenarioLabel: selectedScenario?.label,
         ownReturnContractCount: countContractsWithOwnReturn(assumptions),
@@ -288,7 +289,12 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       onOpenEingaben={() => navigate?.(ROUTES.eingaben)}
       onTryAlternative={openAlternatives}
       onOpenSavedAlternatives={openAlternatives}
-      onNavigateReason={(reason) => navigate?.(
+      onNavigateReason={(reason) => reason.code === 'salary-unknown'
+        // #504: the profile editor updates the salary's provenance and
+        // re-runs the career / years pension estimate in the same save;
+        // a plain /eingaben edit changes the amount but leaves both unknown.
+        ? editProfile()
+        : navigate?.(
         reason.target.route,
         reason.target.route.kind === 'kapital' ? kapitalSearch(props.selectedScenarioId) : undefined,
         reason.target.anchor ? `#${reason.target.anchor}` : undefined,
@@ -727,7 +733,11 @@ function MeinPlanReceiptAside({ profile, assumptions, navigate }: MeinPlanReceip
   rows.push({
     key: 'brutto',
     label: 'Brutto pro Jahr',
-    value: formatCurrency(profile.grossSalaryYear, 0),
+    // #504: a declined salary keeps a model fallback in the engine field;
+    // never present that fallback as the user's own income.
+    value: assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown'
+      ? 'Unbekannt'
+      : formatCurrency(profile.grossSalaryYear, 0),
   })
   rows.push({
     key: 'gkv',
