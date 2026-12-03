@@ -868,7 +868,13 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
 
   return {
     age: fieldFromStatus(p.age, statusOf(map, KEY_AGE)),
-    grossSalaryYear: fieldFromStatus(p.grossSalaryYear, statusOf(map, KEY_SALARY)),
+    // #504: under a stored unknown the engine salary is a model fallback the
+    // user never gave. Remembering it would let "Weiß ich nicht" be unticked
+    // straight back into it as an entered salary; the field opens empty and
+    // must be typed. The commit still leaves the engine value untouched.
+    grossSalaryYear: statusOf(map, KEY_SALARY) === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(p.grossSalaryYear, statusOf(map, KEY_SALARY)),
     // Occupation is not persisted (no `PersonalProfile` field); it is
     // reconstructed from the pension system and therefore always 'assumed'.
     employment: assumed(employmentFromPensionSystem(system)),

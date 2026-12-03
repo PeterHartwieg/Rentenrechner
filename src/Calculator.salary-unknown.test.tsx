@@ -79,6 +79,29 @@ describe('Mein Plan with a declined salary (#504)', () => {
     expect(await screen.findByRole('button', { name: 'Angaben übernehmen' })).toBeInTheDocument()
   })
 
+  it('unticking "Weiß ich nicht" without typing cannot save the fallback as entered', async () => {
+    saveSalaryUnknownPlan()
+    const overview = await renderPlan()
+    fireEvent.click(within(overview).getByRole('button', { name: SALARY_REASON }))
+
+    const salaryLabel = 'Jahreseinkommen brutto (€)'
+    fireEvent.click(await screen.findByLabelText(`${salaryLabel}: Weiß ich nicht`))
+    expect(screen.getByLabelText(salaryLabel)).toHaveValue(null)
+    fireEvent.click(screen.getByRole('button', { name: 'Angaben übernehmen' }))
+
+    // The editor stays open with an error; nothing was committed.
+    expect(screen.getByRole('button', { name: 'Angaben übernehmen' })).toBeInTheDocument()
+    expect(screen.getByRole('alert').textContent).toContain('Jahreseinkommen')
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.assumptions.inputStatus?.['profile.grossSalaryYear']).toBe('unknown')
+    expect(saved.baseline.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Plan' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Angaben übernehmen' })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: SALARY_REASON })).toBeInTheDocument()
+    expect(screen.queryByText('Beiträge anpassen')).not.toBeInTheDocument()
+  })
+
   it('the missing-income prompt opens the profile editor and entering a salary unblocks the plan', async () => {
     saveSalaryUnknownPlan()
     const overview = await renderPlan()
