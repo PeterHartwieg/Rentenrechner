@@ -26,6 +26,10 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         {numberField('grossSalaryYear', profile.employment.value === 'self_employed'
           ? 'Gewinn vor Steuern pro Jahr (€)' : 'Jahreseinkommen brutto (€)')}
       </div>
+      {profile.grossSalaryYear.status === 'unknown' && <p className="onboarding-hint">
+        Kein Problem, du kannst trotzdem weitermachen. Ohne Einkommen bleibt dein
+        Ergebnis offen, bis du es unter Deine Angaben ergänzt.
+      </p>}
       <div className="onboarding-grid">
         <label className="onboarding-select" htmlFor={`${id}-employment`}>Deine Tätigkeit
           <select id={`${id}-employment`} value={profile.employment.value ?? ''}

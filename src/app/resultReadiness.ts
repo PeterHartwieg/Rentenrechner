@@ -213,9 +213,9 @@ export function selectResultReadiness(
   }
   // An explicitly declined salary is a blocker, not an assumption: it drives
   // future Entgeltpunkte (§70 SGB VI), the payroll/bAV funding pass and the
-  // §10 / 4 % Schicht-1 and Riester caps. The onboarding wizard refuses to
-  // leave it unanswered; the edit surface offers "Weiß ich nicht", and the
-  // household total must not be presented as complete afterwards.
+  // §10 / 4 % Schicht-1 and Riester caps. Both the onboarding wizard (#504)
+  // and the edit surface offer "Weiß ich nicht", and the household total must
+  // not be presented as complete afterwards.
   if (scenarioStatus('profile.grossSalaryYear') === 'unknown') {
     reasons.push({
       code: 'salary-unknown',
