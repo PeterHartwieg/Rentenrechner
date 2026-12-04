@@ -18,7 +18,7 @@ Live at [rentenwiki.de](https://rentenwiki.de). Local-first React/Vite app — r
 
 This app produces illustrations, not advice. All calculations use German statutory values for the year 2026 (tax tariffs, social-security contributions, Rentenwert; sources: BMF, Deutsche Rentenversicherung, GKV-Spitzenverband). Results are estimates under your assumptions — returns, inflation, life expectancy, and future legislative changes are unknown. Do not rely on the output for investment, tax, or legal decisions; consult an independent advisor before signing a contract.
 
-The model is intentionally transparent but not complete. Some German tax, social-security, and retirement-phase rules are simplified. See `BACKLOG.md` for details.
+The model is intentionally transparent but not complete. Some German tax, social-security, and retirement-phase rules are simplified. See `LEGAL_REVIEW.md` and `docs/model-decisions.md` for the model limits; open work is tracked in GitHub Issues.
 
 ## License
 
@@ -77,13 +77,6 @@ deployed. Branch preview builds keep the cheaper `npm run build`.
 | `docs/model-decisions.md` | Model decisions with legal sources and reproduction numbers |
 | `docs/design-decisions.md` | Product and UI decisions from the simplification redesign |
 | `docs/agent-text-audit/REPORT.md` | Agent-text audit and ablation (#510) |
-| `docs/context/products.md` | Product routing table: simulator, validator, types, tests, UI input per product |
-| `docs/context/rules-and-tax.md` | Legal area → engine file mapping |
-| `docs/context/ui.md` | UI section → component and CSS mapping (incl. legal pages, reusable input sections, provenance primitives) |
-| `docs/golden-coverage-audit.md` | What every external oracle pins; the standing safety net for math-touching changes |
-| `docs/portfolio-schema-design.md` | Binding design for the singleton-to-instance migration (`schemaVersion: 1 → 2`); historical reference + invariants |
-| `DESIGN.md` | Design vision, architecture, product assumptions |
-| `BACKLOG.md` | Prioritized accuracy and product backlog |
 | `LICENSE.md` | PolyForm Noncommercial 1.0.0 (free use scope) |
 | `COMMERCIAL_LICENSE.md` | Paid commercial license terms (brokers / advisors / employers) |
 | `LEGAL_REVIEW.md` | Source links and legal interpretation notes |

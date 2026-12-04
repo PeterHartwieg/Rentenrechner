@@ -144,104 +144,171 @@
    "disposition": "kept (outside prune scope)"
   },
   {
+   "match": ".agents/skills/diagnose/scripts/hitl-loop.template.sh",
+   "class": "skill asset (shell template, not text under test)",
+   "disposition": "kept: the prune rule covers text files only; its SKILL.md was deleted"
+  }
+ ],
+ "deleted": [
+  {
    "match": ".agents/skills/",
    "class": "skill (vendored generic, mattpocock/skills)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 29,
+   "bytes": 81417,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
   },
   {
    "match": "skills-lock.json",
    "class": "skill lock file",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 3000,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
   },
   {
    "match": "docs/agents/",
    "class": "process doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 3,
+   "bytes": 4608,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
   },
   {
    "match": "docs/automation/README.md",
    "class": "process doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 1340,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
   },
   {
    "match": "BACKLOG.md",
    "class": "backlog (superseded by GitHub Issues)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 18395,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
   },
   {
    "match": "AGENT_READABILITY_REFACTOR_PLAN.md",
    "class": "history (plans, handoffs, scratch)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 25583,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
   },
   {
    "match": "docs/architecture-refactor-session-briefs.md",
    "class": "history (plans, handoffs, scratch)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 14786,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
   },
   {
    "match": "docs/finanzfluss-avd-frontend-audit.md",
    "class": "history (plans, handoffs, scratch)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 3575,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
   },
   {
    "match": "docs/redesign/",
    "class": "history (plans, handoffs, scratch)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 28,
+   "bytes": 635805,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
   },
   {
    "match": "docs/plans/",
    "class": "history (plans, handoffs, scratch)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 2,
+   "bytes": 29647,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
   },
   {
    "match": ".scratch/",
    "class": "history (plans, handoffs, scratch)",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 206,
+   "bytes": 900520,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
   },
   {
    "match": "CONTEXT.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 25765,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "docs/context/",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 3,
+   "bytes": 39513,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "DESIGN.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 15985,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "src/engine/products/README.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 4056,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "docs/portfolio-schema-design.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 15182,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "docs/golden-coverage-audit.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 10219,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "docs/property-and-mutation-testing.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 9808,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "docs/riester-spouse-funding.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 3317,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   },
   {
    "match": "docs/user-scenarios.md",
    "class": "domain doc",
-   "disposition": "pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver)"
+   "text_files": 1,
+   "bytes": 52937,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
   }
  ]
 }

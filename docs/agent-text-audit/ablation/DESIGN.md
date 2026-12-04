@@ -1,6 +1,6 @@
 # Blinded ablation: pre-registration (#510)
 
-## Round 3 (prepared; the run the decision will rest on)
+## Round 3 (the run the decision rests on; pre-registered in 000e66d, run after it)
 
 Round 2 (`../results/round2/`) is **exploratory only**, for two reasons found in
 review:

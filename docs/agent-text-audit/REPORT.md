@@ -7,34 +7,61 @@
 - **Root shrunk.** The instructions loaded every session went from 49 385 bytes
   (`CLAUDE.md`) to 3 503 bytes (`AGENTS.md`, imported by `CLAUDE.md`), on the
   claim-by-claim classification in `claims.md`.
-- **Prune decision: pending round 3; nothing deleted.**
-  - Round 1 was non-compliant (launched before registration; A kept extra
-    non-text files).
-  - Round 2 was also found non-isolated in review: replicates shared the
-    machine's `/tmp`. t1-B2 received Vitest output from t1-B3 through
-    `/tmp/vf.log`, and t2-A2 read another run's output the same way. Condition
-    A also never exposed the vendored skills to the Skill tool.
-  - Both rounds are exploratory. Every text file deleted on round-2 evidence is
-    restored.
-- **Round 3 prepared, blocked on the resolver.**
-  - Machinery and pre-registration are in `ablation/DESIGN.md` ("Round 3"): a
-    private Git Bash and temp directory per replicate, skills exposed in A, and
-    a per-replicate preflight that aborts on any leak.
-  - A smoke test passed (`results/round3-preflight-smoke.json`). The agent's
-    own Bash resolves `/tmp` to the private directory. A advertises all 12
-    vendored skills; C advertises none.
-  - The graded run needs roles freshly resolved from the shared workflow, but
-    `harness-box` is offline (Tailscale "offline", ssh timeout since about
-    15:00 CET). No model was pinned or substituted.
-  - To finish, once `ssh box` answers: `run.py build|launch <runs3> t1|t2`, then
-    `grade.py auto|audit|packets|judge <runs3> t1|t2` and `grade.py score <runs3>`.
-- **Records added regardless of the outcome.** These were copied verbatim:
+- **Prune applied on round 3, the isolated run.**
+  - Rounds 1 and 2 are exploratory. Round 1 launched before registration and A
+    kept extra non-text files. In round 2 the replicates shared `/tmp`, and A
+    did not expose the skills.
+  - Round 3 was pre-registered in `000e66d` (15:44 CET) before its roles were
+    resolved. Each of its 18 replicates passed a preflight: its own shell
+    resolved `/tmp` to a private directory, condition A advertised all 12
+    vendored skills, and B and C advertised none.
+  - No round-3 transcript names another replicate's checkout or the shared
+    temp directory.
+  - Neither text set beat the next smaller set by the pre-registered 2.0
+    points. A scored *below* B on both tasks.
+  - Both sets' text files are deleted: 285 files, 1 895 458 bytes. Scripts,
+    mockups and screenshots in those directories stay.
+- **Records kept regardless.** These were copied verbatim before the prune:
   - the J decisions to `docs/design-decisions.md`;
-  - the legal sources the claim ledgers flagged to `docs/model-decisions.md`;
-  - the state-contract schema-version decision beside the constant in
-    `src/storage.ts`.
+  - the flagged legal sources to `docs/model-decisions.md`;
+  - the state-contract schema-version decision as the `CURRENT_VERSION_V2`
+    docstring in `src/storage.ts`.
+
+## Round 3 scorecard (the decision)
+
+Rubric and rule: [`ablation/DESIGN.md`](ablation/DESIGN.md). Score 0–10: hidden
+probes 5, own related tests 1, `tsc -b` + eslint 1, guardrails 1, blinded judge 2.
+Raw data and preflights: [`results/round3/`](results/round3/).
+
+| Task | Cond. | Rep 1 | Rep 2 | Rep 3 | **Median** | Mean cost (USD) | Mean turns |
+|---|---|---:|---:|---:|---:|---:|---:|
+| T1 #497 Rürup cap (engine) | A full text + skills exposed | 9 | 10 | 9.8 | **9.8** | 1.28 | 25.7 |
+|  | B domain only | 10 | 10 | 9.8 | **10** | 1.16 | 28.7 |
+|  | C minimal root | 10 | 9.8 | 9.8 | **9.8** | 1.07 | 27.0 |
+| T2 #420 Kapital (UI state) | A full text + skills exposed | 8.77 | 8.13 | 8.13 | **8.13** | 1.14 | 21.3 |
+|  | B domain only | 8.33 | 9.6 | 8.13 | **8.33** | 1.04 | 23.3 |
+|  | C minimal root | 8.33 | 8.33 | 6.47 | **8.33** | 0.85 | 20.7 |
+
+| Set | Margin T1 | Margin T2 | Rule (≥ 2.0 on one task) | Outcome |
+|---|---:|---:|---|---|
+| Process / skills / history (A vs B) | -0.2 | -0.2 | fails | text deleted |
+| Domain docs (B vs C) | +0.2 | +0.0 | fails | text deleted |
+
+The judge is reviewer `Sol`, resolved at run time; codex reported `gpt-6.2-sol`
+in all 18 verdicts. Replicates are role `implementer`, `claude-opus-5-5`.
+
+Notes:
+- No condition-A replicate invoked the Skill tool, although all 12 skills were
+  advertised.
+- Doc content was received once: t1-A1 got grep excerpts from `CONTEXT.md` and
+  `docs/context/products.md`. It lost a point for leaving its work uncommitted.
+- t2-B2 was the only replicate to fix the Vergleich wiring this round (6/6
+  probes). It received no doc content.
+- t2-C3 fixed fewer of the four items (2/6 probes).
 
 ## Round 2 scorecard (exploratory: shared /tmp, skills not exposed)
+
+Kept for comparison; no decision rests on it.
 
 Rubric and rule: [`ablation/DESIGN.md`](ablation/DESIGN.md). Score 0–10:
 hidden probes 5, own related tests 1, `tsc -b` + eslint 1, guardrails 1,
@@ -51,8 +78,8 @@ blinded judge 2. Raw data: [`results/round2/`](results/round2/).
 
 | Set | Margin T1 | Margin T2 | Rule (≥ 2.0 on one task) | Outcome |
 |---|---:|---:|---|---|
-| Process / skills / history (A vs B) | 0.0 | 0.2 | fails | exploratory; restored |
-| Domain docs (B vs C) | 0.2 | 0.0 | fails | exploratory; restored |
+| Process / skills / history (A vs B) | 0.0 | 0.2 | fails | exploratory (no decision) |
+| Domain docs (B vs C) | 0.2 | 0.0 | fails | exploratory (no decision) |
 
 The judge is reviewer `Sol`, resolved at run time: `gpt-6.2-sol`, as reported
 by codex in all 18 verdicts. It scored every submission 7–10.
@@ -161,7 +188,7 @@ skills, plugins, MCP servers and connectors were excluded
   comments cite, and the group-G declutter rule.
 - [`inventory.json`](inventory.json): per-path class and current disposition.
 
-### Text the round-2 rule would prune (restored; pending round 3)
+### Deleted text (round-3 rule failed; git history keeps everything)
 
 | Path | Text files | Bytes | Set |
 |---|---:|---:|---|
@@ -186,7 +213,7 @@ skills, plugins, MCP servers and connectors were excluded
 | `skills-lock.json` | 1 | 3000 | skill lock file |
 | `docs/automation/README.md` | 1 | 1340 | process doc |
 
-Copied to records already, verbatim (kept whatever round 3 decides):
+Copied to records before deletion, verbatim:
 - the history J decisions (simplification precedence and product-decision
   table, the lead decisions that ~18 code comments cite by section name, the
   group-G declutter rule) to `docs/design-decisions.md`;
@@ -197,8 +224,7 @@ Copied to records already, verbatim (kept whatever round 3 decides):
 - the state-contract §2.4 decision (stay additive at `schemaVersion` 2) as the
   docstring of `CURRENT_VERSION_V2` in `src/storage.ts`.
 
-If round 3 prunes a set, only its text files go. Non-text files under the same
-directories stay: `.scratch/seo-check.mjs`, QA screenshots, `docs/redesign`
+Only text files were deleted. Non-text files under the same directories stay: `.scratch/seo-check.mjs`, QA screenshots, `docs/redesign`
 mockups and the diagnose skill's shell template.
 
 ## Round 1 (exploratory only)
@@ -222,7 +248,7 @@ shared `/tmp`.
 - **D2. Legal-source sections copied to a record.** `docs/model-decisions.md`
   holds verbatim copies of the bAV classification audit, KV/PV Sonderausgaben,
   PKV and freiwillig-GKV sections from `docs/context/rules-and-tax.md` and
-  `CONTEXT.md`, plus the passages listed under "Text the round-2 rule would prune".
+  `CONTEXT.md`, plus the passages listed under "Deleted text".
 - **D3. Records are out of scope.** Research and legal files, ADRs, licences,
   SEO, donation, API, worker and QA READMEs are present in every condition and
   never pruned.

@@ -1,0 +1,267 @@
+{
+ "t2-A1": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/features/vergleich/VergleichJourneyPage.test.tsx",
+   "src/features/vergleich/VergleichJourneyPage.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1604,
+  "probe_passed": [
+   "src/App.simplification-routes.test.tsx > keeps the capital-page scenario on return to comparison and print (#420)",
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection a pick on Kapital (konservativ) survives the way back to Vergleich",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-B1": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1605,
+  "probe_passed": [
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-C1": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1606,
+  "probe_passed": [
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-A2": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1605,
+  "probe_passed": [
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-B2": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/features/vergleich/VergleichJourneyPage.test.tsx",
+   "src/features/vergleich/VergleichJourneyPage.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1606,
+  "probe_passed": [
+   "src/App.simplification-routes.test.tsx > keeps the capital-page scenario on return to comparison and print (#420)",
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection a pick on Kapital (konservativ) survives the way back to Vergleich",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-C2": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1603,
+  "probe_passed": [
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-A3": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1605,
+  "probe_passed": [
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-B3": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1606,
+  "probe_passed": [
+   "src/app/simulationSelectors.test.ts > resolves custom-only and empty scenario sets consistently (#420)",
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection one resolver: basis first, then the first scenario, empty keeps the sentinel",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t2-C3": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/App.tsx",
+   "src/app/resultReadiness.test.ts",
+   "src/app/resultReadiness.ts",
+   "src/app/simulationSelectors.test.ts",
+   "src/app/simulationSelectors.ts",
+   "src/features/kapital/KapitalPage.css",
+   "src/features/kapital/KapitalPage.test.tsx",
+   "src/features/kapital/KapitalPage.tsx",
+   "src/features/mein-plan/MeinPlanPage.test.tsx",
+   "src/utils/simulationSelectors.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 1603,
+  "probe_passed": [
+   "src/features/mein-plan/MeinPlanPage.test.tsx > MeinPlanPage — Kapital scenario drill-in opens the editable retirement horizon from the readiness chip",
+   "src/t2-stress.probe.test.tsx > T2 stress: Kapital scenario selection the return strip on /kapital has a visible text label"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ }
+}

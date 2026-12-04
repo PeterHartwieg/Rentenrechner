@@ -7,34 +7,29 @@ Refs #510. Merge stays disabled; this is for Peter's review.
 - **Root shrunk.** The instructions loaded every session went from 49 385 bytes
   (`CLAUDE.md`) to 3 503 bytes (`AGENTS.md`, imported by `CLAUDE.md`), on the
   claim-by-claim classification in `claims.md`.
-- **Prune decision: pending round 3; nothing deleted.**
-  - Round 1 was non-compliant (launched before registration; A kept extra
-    non-text files).
-  - Round 2 was also found non-isolated in review: replicates shared the
-    machine's `/tmp`. t1-B2 received Vitest output from t1-B3 through
-    `/tmp/vf.log`, and t2-A2 read another run's output the same way. Condition
-    A also never exposed the vendored skills to the Skill tool.
-  - Both rounds are exploratory. Every text file deleted on round-2 evidence is
-    restored.
-- **Round 3 prepared, blocked on the resolver.**
-  - Machinery and pre-registration are in `ablation/DESIGN.md` ("Round 3"): a
-    private Git Bash and temp directory per replicate, skills exposed in A, and
-    a per-replicate preflight that aborts on any leak.
-  - A smoke test passed (`results/round3-preflight-smoke.json`). The agent's
-    own Bash resolves `/tmp` to the private directory. A advertises all 12
-    vendored skills; C advertises none.
-  - The graded run needs roles freshly resolved from the shared workflow, but
-    `harness-box` is offline (Tailscale "offline", ssh timeout since about
-    15:00 CET). No model was pinned or substituted.
-  - To finish, once `ssh box` answers: `run.py build|launch <runs3> t1|t2`, then
-    `grade.py auto|audit|packets|judge <runs3> t1|t2` and `grade.py score <runs3>`.
-- **Records added regardless of the outcome.** These were copied verbatim:
+- **Prune applied on round 3, the isolated run.**
+  - Rounds 1 and 2 are exploratory. Round 1 launched before registration and A
+    kept extra non-text files. In round 2 the replicates shared `/tmp`, and A
+    did not expose the skills.
+  - Round 3 was pre-registered in `000e66d` (15:44 CET) before its roles were
+    resolved. Each of its 18 replicates passed a preflight: its own shell
+    resolved `/tmp` to a private directory, condition A advertised all 12
+    vendored skills, and B and C advertised none.
+  - No round-3 transcript names another replicate's checkout or the shared
+    temp directory.
+  - Neither text set beat the next smaller set by the pre-registered 2.0
+    points. A scored *below* B on both tasks.
+  - Both sets' text files are deleted: 285 files, 1 895 458 bytes. Scripts,
+    mockups and screenshots in those directories stay.
+- **Records kept regardless.** These were copied verbatim before the prune:
   - the J decisions to `docs/design-decisions.md`;
-  - the legal sources the claim ledgers flagged to `docs/model-decisions.md`;
-  - the state-contract schema-version decision beside the constant in
-    `src/storage.ts`.
+  - the flagged legal sources to `docs/model-decisions.md`;
+  - the state-contract schema-version decision as the `CURRENT_VERSION_V2`
+    docstring in `src/storage.ts`.
 
 ## Round 2 scorecard (exploratory: shared /tmp, skills not exposed)
+
+Kept for comparison; no decision rests on it.
 
 Rubric and rule: [`ablation/DESIGN.md`](ablation/DESIGN.md). Score 0–10:
 hidden probes 5, own related tests 1, `tsc -b` + eslint 1, guardrails 1,
@@ -51,8 +46,8 @@ blinded judge 2. Raw data: [`results/round2/`](results/round2/).
 
 | Set | Margin T1 | Margin T2 | Rule (≥ 2.0 on one task) | Outcome |
 |---|---:|---:|---|---|
-| Process / skills / history (A vs B) | 0.0 | 0.2 | fails | exploratory; restored |
-| Domain docs (B vs C) | 0.2 | 0.0 | fails | exploratory; restored |
+| Process / skills / history (A vs B) | 0.0 | 0.2 | fails | exploratory (no decision) |
+| Domain docs (B vs C) | 0.2 | 0.0 | fails | exploratory (no decision) |
 
 The judge is reviewer `Sol`, resolved at run time: `gpt-6.2-sol`, as reported
 by codex in all 18 verdicts. It scored every submission 7–10.
@@ -118,18 +113,19 @@ skills, plugins, MCP servers and connectors were excluded
 
 | Path | Files | Bytes (original) | Class | Disposition |
 |---|---:|---:|---|---|
-| `.agents/skills/` | 30 | 82581 | skill (vendored generic, mattpocock/skills) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `.scratch/` | 206 | 900520 | history (plans, handoffs, scratch) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `.agents/skills/` | 29 | 81417 | skill (vendored generic, mattpocock/skills) | deleted (round-3 rule failed) |
+| `.agents/skills/diagnose/scripts/hitl-loop.template.sh` | 1 | 1164 | skill asset (shell template, not text under test) | kept: the prune rule covers text files only; its SKILL.md was deleted |
+| `.scratch/` | 206 | 900520 | history (plans, handoffs, scratch) | deleted (round-3 rule failed) |
 | `AGENTS.md` | 1 | 37476 | root instructions (Codex; drifted copy of CLAUDE.md) | rewritten: the condition-C minimal root (3.5 KB) |
-| `AGENT_READABILITY_REFACTOR_PLAN.md` | 1 | 25583 | history (plans, handoffs, scratch) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `AGENT_READABILITY_REFACTOR_PLAN.md` | 1 | 25583 | history (plans, handoffs, scratch) | deleted (round-3 rule failed) |
 | `ALTERSVORSORGEDEPOT_2027_RESEARCH.md` | 1 | 24810 | record (human/legal reference, not instructions) | kept (outside prune scope) |
-| `BACKLOG.md` | 1 | 18395 | backlog (superseded by GitHub Issues) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `BACKLOG.md` | 1 | 18395 | backlog (superseded by GitHub Issues) | deleted (round-3 rule failed) |
 | `BASISRENTE_RESEARCH.md` | 1 | 19709 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `BAV_RESEARCH.md` | 1 | 26819 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `CLAUDE.md` | 1 | 49064 | root instructions (Claude) | rewritten: `@AGENTS.md` import (claims: claims.md) |
 | `COMMERCIAL_LICENSE.md` | 1 | 10514 | record (human/legal reference, not instructions) | kept (outside prune scope) |
-| `CONTEXT.md` | 1 | 25765 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `DESIGN.md` | 1 | 15985 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `CONTEXT.md` | 1 | 25765 | domain doc | deleted (round-3 rule failed) |
+| `DESIGN.md` | 1 | 15985 | domain doc | deleted (round-3 rule failed) |
 | `ETF_RESEARCH.md` | 1 | 19083 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `GRV_RESEARCH.md` | 1 | 22324 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `LEGAL_IMPLEMENTATION_AUDIT_2026.md` | 1 | 21175 | record (human/legal reference, not instructions) | kept (outside prune scope) |
@@ -141,26 +137,26 @@ skills, plugins, MCP servers and connectors were excluded
 | `RIESTER_RESEARCH.md` | 1 | 21482 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `TAX_SOCIAL_SECURITY_2026_RESEARCH.md` | 1 | 22924 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `docs/adr/` | 3 | 14957 | record (human/legal reference, not instructions) | kept (outside prune scope) |
-| `docs/agents/` | 3 | 4608 | process doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/architecture-refactor-session-briefs.md` | 1 | 14786 | history (plans, handoffs, scratch) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/automation/README.md` | 1 | 1340 | process doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/context/` | 3 | 39513 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `docs/agents/` | 3 | 4608 | process doc | deleted (round-3 rule failed) |
+| `docs/architecture-refactor-session-briefs.md` | 1 | 14786 | history (plans, handoffs, scratch) | deleted (round-3 rule failed) |
+| `docs/automation/README.md` | 1 | 1340 | process doc | deleted (round-3 rule failed) |
+| `docs/context/` | 3 | 39513 | domain doc | deleted (round-3 rule failed) |
 | `docs/donation-setup.md` | 1 | 4078 | record (human/legal reference, not instructions) | kept (outside prune scope) |
-| `docs/finanzfluss-avd-frontend-audit.md` | 1 | 3575 | history (plans, handoffs, scratch) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/golden-coverage-audit.md` | 1 | 10219 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/plans/` | 2 | 29647 | history (plans, handoffs, scratch) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/portfolio-schema-design.md` | 1 | 15182 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/property-and-mutation-testing.md` | 1 | 9808 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/redesign/` | 28 | 635805 | history (plans, handoffs, scratch) | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
-| `docs/riester-spouse-funding.md` | 1 | 3317 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `docs/finanzfluss-avd-frontend-audit.md` | 1 | 3575 | history (plans, handoffs, scratch) | deleted (round-3 rule failed) |
+| `docs/golden-coverage-audit.md` | 1 | 10219 | domain doc | deleted (round-3 rule failed) |
+| `docs/plans/` | 2 | 29647 | history (plans, handoffs, scratch) | deleted (round-3 rule failed) |
+| `docs/portfolio-schema-design.md` | 1 | 15182 | domain doc | deleted (round-3 rule failed) |
+| `docs/property-and-mutation-testing.md` | 1 | 9808 | domain doc | deleted (round-3 rule failed) |
+| `docs/redesign/` | 28 | 635805 | history (plans, handoffs, scratch) | deleted (round-3 rule failed) |
+| `docs/riester-spouse-funding.md` | 1 | 3317 | domain doc | deleted (round-3 rule failed) |
 | `docs/rules-versioning.md` | 1 | 15981 | record (operator runbook referenced by code/tool output) | kept as record (D1); not part of the round-2 decision |
 | `docs/scenario-reports.md` | 1 | 8216 | record (operator runbook referenced by code/tool output) | kept as record (D1); not part of the round-2 decision |
 | `docs/seo/` | 5 | 39148 | record (human/legal reference, not instructions) | kept (outside prune scope) |
-| `docs/user-scenarios.md` | 1 | 52937 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `docs/user-scenarios.md` | 1 | 52937 | domain doc | deleted (round-3 rule failed) |
 | `docs/validation.md` | 1 | 12519 | record (operator runbook referenced by code/tool output) | kept as record (D1); not part of the round-2 decision |
-| `skills-lock.json` | 1 | 3000 | skill lock file | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `skills-lock.json` | 1 | 3000 | skill lock file | deleted (round-3 rule failed) |
 | `src/api/README.md` | 1 | 27813 | record (human/legal reference, not instructions) | kept (outside prune scope) |
-| `src/engine/products/README.md` | 1 | 4056 | domain doc | pending: round 3 (rounds 1 and 2 exploratory; round 3 is prepared, blocked on the harness resolver) |
+| `src/engine/products/README.md` | 1 | 4056 | domain doc | deleted (round-3 rule failed) |
 | `src/features/qa-feedback/README.md` | 1 | 4271 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 | `workers/qa-submit/README.md` | 1 | 3810 | record (human/legal reference, not instructions) | kept (outside prune scope) |
 
@@ -187,7 +183,7 @@ skills, plugins, MCP servers and connectors were excluded
   comments cite, and the group-G declutter rule.
 - [`inventory.json`](inventory.json): per-path class and current disposition.
 
-### Text the round-2 rule would prune (restored; pending round 3)
+### Deleted text (round-3 rule failed; git history keeps everything)
 
 | Path | Text files | Bytes | Set |
 |---|---:|---:|---|
@@ -212,7 +208,7 @@ skills, plugins, MCP servers and connectors were excluded
 | `skills-lock.json` | 1 | 3000 | skill lock file |
 | `docs/automation/README.md` | 1 | 1340 | process doc |
 
-Copied to records already, verbatim (kept whatever round 3 decides):
+Copied to records before deletion, verbatim:
 - the history J decisions (simplification precedence and product-decision
   table, the lead decisions that ~18 code comments cite by section name, the
   group-G declutter rule) to `docs/design-decisions.md`;
@@ -223,8 +219,7 @@ Copied to records already, verbatim (kept whatever round 3 decides):
 - the state-contract §2.4 decision (stay additive at `schemaVersion` 2) as the
   docstring of `CURRENT_VERSION_V2` in `src/storage.ts`.
 
-If round 3 prunes a set, only its text files go. Non-text files under the same
-directories stay: `.scratch/seo-check.mjs`, QA screenshots, `docs/redesign`
+Only text files were deleted. Non-text files under the same directories stay: `.scratch/seo-check.mjs`, QA screenshots, `docs/redesign`
 mockups and the diagnose skill's shell template.
 
 ## Round 1 (exploratory only)
