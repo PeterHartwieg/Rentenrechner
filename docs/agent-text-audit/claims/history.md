@@ -452,7 +452,8 @@ Verdict: R. Remove the citations, or point them at the module's own docstring, a
 |---|---:|---|---|---|
 | handoff.md | 6375 | handoff | R | [SIMP] commits 4803b75-2e33ba4; known limitations in `docs/context/ui.md` (employment reconstruction, blocked total) and `CONTEXT.md` (undo) |
 | lead-decisions.md | 7913 | notes | J | **See J list.** Most items are cited by code comments ("lead decision ..." in portfolioState, contractDraft, PrintReport, csvExport, VergleichJourneyPage) and implemented. Integration backlog and browser findings are resolved (handoff.md) |
-| state-contract.md | 94262 | notes | R | [SIMP] see the state-contract section below |
+| state-contract.md | 94262 | notes | R | [SIMP] see the state-contract section below (everything except §2.4) |
+| state-contract.md §2.4 (claim) | — | decision | J | Keep compatible schema changes additive at `schemaVersion` 2, because any client that sees a higher version rejects the payload and loses the user's data on downgrade. The tests pin the rejection, not when to bump. Preserved beside the constant: `src/storage.ts` `CURRENT_VERSION_V2` docstring (#510 review). |
 | ui-journey-map.md | 56987 | notes | R | [SIMP] Phase-0 UI field map. §4 copy now in components / `src/content/copy`; §5 open questions answered in lead-decisions.md |
 | ui-props.md | 30156 | notes | R | [SIMP] restates prop types/docstrings (`src/ui/UnknownNumberField.tsx`, `mein-plan/`, `alternativen/`); 2C/2B integration issues resolved |
 

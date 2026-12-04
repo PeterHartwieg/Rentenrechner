@@ -64,6 +64,10 @@ def main() -> None:
     task_tree = git(stage, "rev-parse", "HEAD^{tree}").strip()
     allowed = set(apply_condition(stage, condition))
     git(stage, "add", "-A")
+    # .claude/* is gitignored; the condition's own files are added explicitly.
+    present = sorted(p for p in allowed if (stage / p).exists())
+    if present:
+        git(stage, "add", "-f", "--", *present)
     git(stage, "commit", "-q", "--allow-empty", "-m", "replicate base")
     tree = git(stage, "rev-parse", "HEAD^{tree}").strip()
     # Text-only check: every path that differs from the task base must be on the
@@ -81,7 +85,7 @@ def main() -> None:
     git(clone, "init", "-q")
     archive = subprocess.run([*GIT, "archive", "--format=tar", "HEAD"], cwd=stage, capture_output=True, check=True).stdout
     subprocess.run(["tar", "-x", "-C", str(clone)], input=archive, check=True)
-    git(clone, "add", "-A")
+    git(clone, "add", "-A", "-f")  # the archive holds only tracked files; keep force-added .claude/skills
     git(clone, "commit", "-q", "-m", "Initial import")
     git(clone, "update-ref", "refs/remotes/origin/main", "HEAD")
     if git(clone, "rev-parse", "HEAD^{tree}").strip() != tree:

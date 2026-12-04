@@ -15,7 +15,7 @@
  * phantom, was numbered "#2", and the phantom was persisted to
  * STORAGE_KEY_V2 by that very mutation.
  *
- * Storage invariant pinned here (AGENTS.md rule 5, formerly CONTEXT.md "storage path bypassing
+ * Storage invariant pinned here (CONTEXT.md, "storage path bypassing
  * migrateAndValidateState" / dual-key coexistence): a compare-mode v1 envelope
  * may seed scenario-level assumptions, never contracts.
  */

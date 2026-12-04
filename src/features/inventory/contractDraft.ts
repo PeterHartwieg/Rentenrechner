@@ -2,7 +2,7 @@
  * Contract draft state — the per-contract editor's model.
  *
  * Pure, React-free. Package 2B-mechanical of the simplification project
- * (simplification state contract, removed in #510 and kept in git history, §2, §11, §12;
+ * (`docs/redesign/simplification/notes/state-contract.md` §2, §11, §12;
  * `ui-journey-map.md` §2 "Wizard und InstanceCard" / "/eingaben/produkte").
  *
  * Sibling of `onboardingDraft.ts`, which owns the profile and statutory-pension

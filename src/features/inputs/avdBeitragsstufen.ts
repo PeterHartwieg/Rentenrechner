@@ -1,7 +1,7 @@
 /**
  * AVD Beitragsstufen — rule-derived quick-choice contribution levels.
  *
- * The Finanzfluss AVD audit (removed in #510, in git history) asks for
+ * The Finanzfluss AVD audit (`docs/finanzfluss-avd-frontend-audit.md`) asks for
  * meaningful quick choices instead of expecting users to know the statutory
  * thresholds. Every value here is **derived from `rules.altersvorsorgedepot`**,
  * never written as a literal: a monthly figure like "150 EUR" is just

@@ -76,7 +76,16 @@ def domain_only_claude(text: str) -> str:
 def apply_condition(repo: Path, condition: str) -> list[str]:
     """Apply a condition; return the explicit list of text paths it removed or rewrote."""
     if condition == "A":
-        return []
+        # Round 3: expose the vendored skills through Claude Code's normal skill
+        # discovery (.claude/skills/<name>/), not only as files under .agents/.
+        # Only the skill text is copied; the diagnose shell template stays where it is.
+        added = []
+        for rel in text_files(repo, [".agents/skills"]):
+            dest = repo / ".claude/skills" / Path(rel).relative_to(".agents/skills")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((repo / rel).read_bytes())
+            added.append(dest.relative_to(repo).as_posix())
+        return added
     removed = text_files(repo, PROCESS_SET)
     _remove_files(repo, removed)
     claude = repo / "CLAUDE.md"

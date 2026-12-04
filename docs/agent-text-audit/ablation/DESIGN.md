@@ -1,6 +1,35 @@
 # Blinded ablation: pre-registration (#510)
 
-## Round 2 (the run the decision rests on)
+## Round 3 (prepared; the run the decision will rest on)
+
+Round 2 (`../results/round2/`) is **exploratory only**, for two reasons found in
+review:
+- Replicates shared the machine's `/tmp`. Git Bash mounts `/tmp` from one mount
+  table per installation, so t1-B2 read Vitest output from t1-B3 through
+  `/tmp/vf.log`, and t2-A2 read another run's output the same way.
+- Condition A kept the vendored skills only under `.agents/skills`, which Claude
+  Code does not discover. All three conditions advertised the same built-in
+  skill list.
+
+Round 3 changes, everything else as in round 2:
+- **Private shell and temp per replicate.** Each replicate gets its own copy of
+  Git for Windows whose `etc/fstab` mounts `/tmp` to a private directory, wired
+  in through `CLAUDE_CODE_GIT_BASH_PATH`, plus private `TEMP`/`TMP`/`TMPDIR`
+  (`run.py private_shell`).
+- **Skills exposed in A.** Condition A copies the vendored skill text to
+  `.claude/skills/<name>/`, so the Skill tool lists all 12. B and C have none.
+- **Preflight per replicate, before the task.** The resolved agent runs
+  `cygpath -w /tmp` with its own Bash tool. The run aborts unless the result is
+  the private directory, A advertises exactly the 12 vendored skills, and B and C
+  advertise none (`run.py preflight`; results go to `<task>-preflight.json`).
+- **Nothing deleted until round 3 is scored.** Text deleted on round-2 evidence
+  is restored.
+
+Smoke test of the round-3 machinery, using the 14:34 resolver snapshot (no graded
+replicate): `../results/round3-preflight-smoke.json`. Both checks pass for a
+condition-A and a condition-C checkout.
+
+## Round 2 (exploratory after review; see round 3)
 
 Round 1 (the results in `../results/round1/`) is **exploratory only**, for two
 reasons found in review: its T1 replicates launched at 13:04 CET, 12 minutes

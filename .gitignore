@@ -60,3 +60,7 @@ reports
 *.wav
 *.mp3
 *.blend
+
+# Python bytecode caches (docs/agent-text-audit/ablation tooling)
+__pycache__/
+*.pyc

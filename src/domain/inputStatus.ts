@@ -4,7 +4,7 @@ import type { EvidenceState } from './instances'
  * Input-status metadata — "known, assumed, unknown" at the scenario boundary.
  *
  * Pure, React-free domain module. Phase 1 of the simplification project
- * (simplification state contract, removed in #510 and kept in git history, §2).
+ * (`docs/redesign/simplification/notes/state-contract.md` §2).
  *
  * The engine keeps working with plain numbers; this metadata records *how the
  * user supplied* each number so the UI can tell an explicit "weiß ich nicht"
