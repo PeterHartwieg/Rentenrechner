@@ -105,8 +105,8 @@ describe('PlanOverview', () => {
     expect(within(source).getByText('—')).toBeVisible()
     const note = screen.getByTestId('plan-statutory-start')
     expect(note).toHaveTextContent('Arbeit endet mit 61. Die gesetzliche Rente beginnt frühestens mit 63, und nur mit 35 Jahren Wartezeit.')
-    expect(note).toHaveTextContent('Sonst gibt es sie erst ab der Regelaltersgrenze mit 67 Jahre')
-    expect(note).toHaveTextContent('2 Jahre bis 63, falls du die 35 Jahre Wartezeit erreichst, sonst 6 Jahre bis zur Regelaltersgrenze')
+    expect(note).toHaveTextContent('Ohne sie gibt es die Regelaltersrente ab 67 Jahre, wenn du mindestens 5 Jahre Wartezeit hast.')
+    expect(note).toHaveTextContent('mindestens 2 Jahre bis 63, wenn du bis dahin die 35 Jahre Wartezeit erreichst.')
     expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('Bei Rentenbeginn mit 61 ist sie nicht eingerechnet.')
     fireEvent.click(within(note).getByRole('button', { name: 'Rentenbeginn ändern' }))
     expect(p.onEditProfile).toHaveBeenCalledOnce()
@@ -121,10 +121,15 @@ describe('PlanOverview', () => {
       : row)
     render(<PlanOverview {...props({ retirementAge: 46, summary: { ...summary, rows } })} />)
     const note = screen.getByTestId('plan-statutory-start')
-    expect(note).toHaveTextContent('Ob du die 35 Jahre erreichst, können wir aus deinen Angaben nicht prüfen, also auch nicht, wann deine gesetzliche Rente tatsächlich beginnt.')
-    expect(note).toHaveTextContent('17 Jahre bis 63, falls du die 35 Jahre Wartezeit erreichst, sonst 21 Jahre bis zur Regelaltersgrenze')
-    expect(note).not.toHaveTextContent('Die 17 Jahre bis 63 deckst du')
-    expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('und nur mit 35 Jahren Wartezeit; sonst ab der Regelaltersgrenze')
+    expect(note).toHaveTextContent('Ob und wann du diese Zeiten erreichst, können wir aus deinen Angaben nicht prüfen, also auch nicht, wann deine gesetzliche Rente tatsächlich beginnt.')
+    // 17 years is only the shortest gap; the 35 years may be reached later
+    // (review Sol-r2-1), so no definite fallback gap is stated.
+    expect(note).toHaveTextContent('mindestens 17 Jahre bis 63, wenn du bis dahin die 35 Jahre Wartezeit erreichst. Wie lang die Lücke bei dir tatsächlich ist, bleibt offen.')
+    expect(note).toHaveTextContent('Erreichst du die 35 Jahre erst später, zum Beispiel durch weitere Beiträge, kann sie ab dann beginnen.')
+    expect(note).not.toHaveTextContent('21 Jahre')
+    expect(note).not.toHaveTextContent('sonst erst ab der Regelaltersgrenze')
+    const assumption = screen.getByTestId('plan-statutory-start-assumption')
+    expect(assumption).toHaveTextContent('sonst ab dem Alter, in dem du sie erreichst, oder ab der Regelaltersgrenze. Den Beginn können wir aus deinen Angaben nicht bestimmen.')
   })
 
   it('QA-08: shows no start-date note when the statutory pension is payable', () => {
