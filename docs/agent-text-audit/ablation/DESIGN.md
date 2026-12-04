@@ -1,5 +1,37 @@
 # Blinded ablation: pre-registration (#510)
 
+## Round 2 (the run the decision rests on)
+
+Round 1 (the results in `../results/round1/`) is **exploratory only**, for two
+reasons found in review: its T1 replicates launched at 13:04 CET, 12 minutes
+before this file was first committed (13:16, `7708cea`); and condition A kept
+non-text files (`.scratch/seo-check.mjs`, a skill shell template, mockup JS/TS,
+QA screenshots) that B and C lacked. Round 2 is committed in full before any
+round-2 replicate is built or launched. Changes against round 1:
+
+- Conditions remove or rewrite **only** an explicit list of tracked text files
+  (`*.md`, `*.mdc`, `skills-lock.json`) inside the sets below; scripts, images and
+  mockups in the same directories are identical in every condition.
+  `build_base.py` rejects a starting commit whose diff from the task base is not
+  exactly that list, and `run.py build` rejects a task whose replicates differ in
+  any non-text file (path and blob).
+- The transcript audit pairs each tool call with its result and separates
+  confirmed reads, excerpts the result actually delivered, searches that returned
+  nothing, incidental mentions and the auto-loaded root.
+- `docs/rules-versioning.md`, `docs/scenario-reports.md` and `docs/validation.md`
+  move from the domain set to records (present in every condition):
+  `src/test/scenarioReports/report.ts` prints the latter two in generated reports
+  and `src/rules/index.ts` points at the first.
+- The prune rule acts on text files only; non-text files under a pruned
+  directory are never deleted by it.
+
+Unchanged from round 1: tasks, prompts, hidden probes, rubric, prune rule,
+replicate count, role resolution, isolation and blinding. Grader changes after
+round 1 (D4 in `REPORT.md`) are in place before round 2 starts.
+
+Everything below is the round-1 text, which round 2 keeps except where the list
+above says otherwise.
+
 Committed before any replicate result was graded. Changing anything below after
 results exist invalidates the run.
 

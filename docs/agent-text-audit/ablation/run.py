@@ -78,10 +78,28 @@ def build(out: Path, task: str) -> None:
                               capture_output=True, text=True, check=True).stdout.strip()
         manifest[path.name] = line
         print(line, flush=True)
+    assert_non_text_identical(out, task)
     for _cond, _rep, path in replicate_dirs(out, task):
         subprocess.run("npm ci --no-audit --no-fund --prefer-offline", cwd=path, shell=True, check=True,
                        stdout=subprocess.DEVNULL)
     (out / f"{task}-manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+
+
+def assert_non_text_identical(out: Path, task: str) -> None:
+    """Every non-text file (path + blob) must be identical across all replicates of a task."""
+    from conditions import TEXT_FILE
+    reference = None
+    for _cond, _rep, path in replicate_dirs(out, task):
+        listing = subprocess.run(["git", "ls-tree", "-r", "HEAD"], cwd=path, capture_output=True, text=True,
+                                 encoding="utf-8", check=True).stdout.splitlines()
+        entries = {line.split(chr(9), 1)[1]: line.split()[2] for line in listing}
+        non_text = {p: blob for p, blob in entries.items() if not TEXT_FILE.search(p)}
+        if reference is None:
+            reference = (path.name, non_text)
+        elif non_text != reference[1]:
+            diff = sorted(set(non_text.items()) ^ set(reference[1].items()))[:10]
+            raise SystemExit(f"{path.name} and {reference[0]} differ outside the text under test: {diff}")
+    print(f"{task}: non-text files identical across all replicates ({len(reference[1])} files)")
 
 
 def launch_one(roles: dict, path: Path, task: str, logs: Path) -> dict:

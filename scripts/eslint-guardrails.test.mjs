@@ -20,6 +20,8 @@ const cases = [
   ['sendBeacon', 'src/app/x.ts', "export const f = () => navigator.sendBeacon('https://t')", /no-restricted-syntax: .*sanctioned backends/],
   ['cookie', 'src/app/x.ts', "export const f = () => document.cookie", /no-restricted-syntax: No cookies/],
   ['persistent disclaimer dismissal', 'src/features/workspace/DisclaimerBanner.tsx', "export const f = () => localStorage.setItem('disclaimer-dismissed', '1')", /no-restricted-globals: .*sessionStorage/],
+  ['persistent disclaimer dismissal via window', 'src/features/workspace/DisclaimerBanner.tsx', "export const f = () => window.localStorage.setItem('disclaimer-dismissed', '1')", /no-restricted-syntax: .*sessionStorage/],
+  ['persistent disclaimer dismissal via globalThis', 'src/features/workspace/DisclaimerBanner.tsx', "export const f = () => globalThis.localStorage.setItem('disclaimer-dismissed', '1')", /no-restricted-syntax: .*sessionStorage/],
   ['engine money rounding', 'src/engine/x.ts', 'export const f = (v: number) => Math.round(v * 100) / 100', /no-restricted-syntax: The engine returns full-precision/],
   ['engine toFixed', 'src/engine/x.ts', 'export const f = (v: number) => Number(v.toFixed(2))', /no-restricted-syntax: The engine returns full-precision/],
   ['engine imports React', 'src/engine/x.ts', "import { useMemo } from 'react'\nexport const f = useMemo", /no-restricted-imports: .*React-free/],
@@ -36,5 +38,6 @@ describe('eslint architecture guardrails', () => {
     expect(await messages('src/storage.ts', "export const f = () => localStorage.getItem('k')")).toEqual([])
     expect(await messages('src/features/qa-feedback/export/workerSubmit.ts', "export const f = () => fetch('https://qa.rentenwiki.de')")).toEqual([])
     expect(await messages('src/engine/x.test.ts', 'export const f = (v: number) => Math.round(v)')).toEqual([])
+    expect(await messages('src/features/workspace/DisclaimerBanner.tsx', "export const f = () => window.sessionStorage.getItem('disclaimer-dismissed')")).toEqual([])
   })
 })

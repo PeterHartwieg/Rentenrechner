@@ -26,17 +26,17 @@
   {
    "match": "docs/rules-versioning.md",
    "class": "record (operator runbook referenced by code/tool output)",
-   "disposition": "kept: reclassified after the ablation (deviation D1 in REPORT.md)"
+   "disposition": "kept as record (D1); not part of the round-2 decision"
   },
   {
    "match": "docs/scenario-reports.md",
    "class": "record (operator runbook referenced by code/tool output)",
-   "disposition": "kept: reclassified after the ablation (deviation D1 in REPORT.md)"
+   "disposition": "kept as record (D1); not part of the round-2 decision"
   },
   {
    "match": "docs/validation.md",
    "class": "record (operator runbook referenced by code/tool output)",
-   "disposition": "kept: reclassified after the ablation (deviation D1 in REPORT.md)"
+   "disposition": "kept as record (D1); not part of the round-2 decision"
   },
   {
    "match": "README.md",
@@ -137,148 +137,106 @@
    "match": "TAX_SOCIAL_SECURITY_2026_RESEARCH.md",
    "class": "record (human/legal reference, not instructions)",
    "disposition": "kept (outside prune scope)"
-  }
- ],
- "deleted": [
+  },
   {
    "match": ".agents/skills/",
    "class": "skill (vendored generic, mattpocock/skills)",
-   "files": 30,
-   "bytes": 84420,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "skills-lock.json",
    "class": "skill lock file",
-   "files": 1,
-   "bytes": 3077,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/agents/",
    "class": "process doc",
-   "files": 3,
-   "bytes": 4710,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/automation/README.md",
    "class": "process doc",
-   "files": 1,
-   "bytes": 1369,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "BACKLOG.md",
    "class": "backlog (superseded by GitHub Issues)",
-   "files": 1,
-   "bytes": 18552,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "AGENT_READABILITY_REFACTOR_PLAN.md",
    "class": "history (plans, handoffs, scratch)",
-   "files": 1,
-   "bytes": 26163,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/architecture-refactor-session-briefs.md",
    "class": "history (plans, handoffs, scratch)",
-   "files": 1,
-   "bytes": 15224,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/finanzfluss-avd-frontend-audit.md",
    "class": "history (plans, handoffs, scratch)",
-   "files": 1,
-   "bytes": 3627,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/redesign/",
    "class": "history (plans, handoffs, scratch)",
-   "files": 28,
-   "bytes": 644842,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/plans/",
    "class": "history (plans, handoffs, scratch)",
-   "files": 2,
-   "bytes": 29850,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": ".scratch/",
    "class": "history (plans, handoffs, scratch)",
-   "files": 206,
-   "bytes": 915749,
-   "reason": "failed the pre-registered prune rule (process/skills/history set: A vs B margin 0.2 on T1, 0.0 on T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "CONTEXT.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 26045,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/context/",
    "class": "domain doc",
-   "files": 3,
-   "bytes": 40013,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "DESIGN.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 16477,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "src/engine/products/README.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 4096,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/portfolio-schema-design.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 15550,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/golden-coverage-audit.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 10317,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/property-and-mutation-testing.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 9985,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/riester-spouse-funding.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 3367,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   },
   {
    "match": "docs/user-scenarios.md",
    "class": "domain doc",
-   "files": 1,
-   "bytes": 53546,
-   "reason": "failed the pre-registered prune rule (domain set: B vs C margin 0.0 on T1 and T2)"
+   "disposition": "pending: decided by the round-2 ablation"
   }
  ]
 }

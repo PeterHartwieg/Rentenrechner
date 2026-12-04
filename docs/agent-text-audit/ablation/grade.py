@@ -229,17 +229,57 @@ TEXT_SETS = {
     "process": re.compile(r"(^|/)(\.agents/|\.scratch/|docs/agents/|docs/redesign/|docs/plans/|skills-lock\.json|AGENTS\.md$|BACKLOG\.md$|"
                           r"AGENT_READABILITY_REFACTOR_PLAN\.md$|docs/architecture-refactor-session-briefs\.md$|docs/finanzfluss-avd-frontend-audit\.md$|docs/automation/)"),
     "domain": re.compile(r"(^|/)(CONTEXT\.md$|docs/context/|DESIGN\.md$|src/engine/products/README\.md$|docs/(portfolio-schema-design|golden-coverage-audit|"
-                         r"rules-versioning|property-and-mutation-testing|scenario-reports|riester-spouse-funding|validation|user-scenarios)\.md$)"),
+                         r"property-and-mutation-testing|riester-spouse-funding|user-scenarios)\.md$)"),
     "root": re.compile(r"(^|/)CLAUDE\.md$"),
-    "records": re.compile(r"(^|/)([A-Z_0-9]+_RESEARCH\.md|LEGAL_[A-Z_0-9]+\.md|README\.md|LICENSE\.md|COMMERCIAL_LICENSE\.md|docs/adr/.*|docs/seo/.*|docs/donation-setup\.md)$"),
+    "records": re.compile(r"(^|/)([A-Z_0-9]+_RESEARCH\.md|LEGAL_[A-Z_0-9]+\.md|README\.md|LICENSE\.md|COMMERCIAL_LICENSE\.md|docs/adr/.*|docs/seo/.*|"
+                          r"docs/donation-setup\.md|docs/(rules-versioning|scenario-reports|validation)\.md)$"),
 }
 
 
+MD_PATH = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)*[\w.-]+\.mdc?)(?![\w])")
+READ_CMDS = re.compile(r"^\s*(?:cd\s+\S+\s*&&\s*)?(cat|sed|head|tail|less|more|grep|rg|awk|type|Get-Content|nl|wc)\b")
+QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"|' + r"'[^']*'")
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", re.S)
+EXCERPT_LINE = re.compile(r"(?m)^(?:\./)?((?:[\w.-]+/)*[\w.-]+\.mdc?)(?::\d+[:-]|-\d+-|:)")
+HEAD_BANNER = re.compile(r"(?m)^==> ((?:[\w.-]+/)*[\w.-]+\.mdc?) <==")
+AUTO_LOADED = {"CLAUDE.md", "AGENTS.md"}  # root instructions (and the C import) are in the prompt already
+
+
+def _rel(path: str, root: str) -> str:
+    rel = path.replace("\\", "/")
+    if rel.lower().startswith(root):
+        rel = rel[len(root):]
+    return rel.lstrip("./").lstrip("/")
+
+
+def _result_text(block: dict) -> str:
+    content = block.get("content")
+    if isinstance(content, list):
+        return "\n".join(c.get("text", "") for c in content if isinstance(c, dict))
+    return str(content or "")
+
+
 def audit_one(log: Path, repo: Path) -> dict:
-    opened: dict[str, int] = {}
+    """Which markdown/skill files did the agent actually receive content from?
+
+    confirmed: a Read call on the file, or a shell read command (cat/sed/head/grep...)
+               naming it outside heredoc bodies, with a non-empty result.
+    excerpt:   the tool result itself carries lines from the file (grep -n style
+               `path.md:12:` prefixes, `==> path.md <==` banners, Grep tool output).
+    searched:  a multi-file grep/rg named the file but returned no lines from it.
+    incidental: the name appears in a command but no content from it came back
+               (e.g. inside a comment string written to a file).
+    Root instruction files are auto-loaded and reported separately.
+    """
+    root = str(repo.resolve()).replace("\\", "/").lower().rstrip("/") + "/"
+    calls: dict[str, tuple[str, dict]] = {}
+    confirmed: dict[str, int] = {}
+    excerpt: dict[str, int] = {}
+    incidental: dict[str, int] = {}
+    searched: dict[str, int] = {}
     tool_counts: dict[str, int] = {}
-    result = {}
-    root = str(repo.resolve()).replace("\\", "/").lower()
+    result: dict = {}
+    bump = lambda d, k: d.__setitem__(k, d.get(k, 0) + 1)  # noqa: E731
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             d = json.loads(line)
@@ -252,28 +292,55 @@ def audit_one(log: Path, repo: Path) -> dict:
                       "num_turns": (result.get("num_turns") or 0) + (d.get("num_turns") or 0),
                       "duration_ms": (result.get("duration_ms") or 0) + (d.get("duration_ms") or 0),
                       "total_cost_usd": d.get("total_cost_usd"), "segments": result.get("segments", 0) + 1}
-        if d.get("type") != "assistant":
+        content = d.get("message", {}).get("content", []) if isinstance(d.get("message"), dict) else []
+        if not isinstance(content, list):
             continue
-        for block in d.get("message", {}).get("content", []):
-            if block.get("type") != "tool_use":
-                continue
-            name, inp = block.get("name"), block.get("input", {})
-            tool_counts[name] = tool_counts.get(name, 0) + 1
-            targets = []
-            if name == "Read":
-                targets = [inp.get("file_path", "")]
-            elif name == "Bash" or name == "PowerShell":
-                targets = re.findall(r"[\w./\\-]+\.mdc?\b|\.agents/[\w./-]+|\.scratch/[\w./-]+", inp.get("command", ""))
-            elif name in ("Grep", "Glob"):
-                targets = [inp.get("path", "")] if str(inp.get("path", "")).endswith((".md", ".mdc")) else []
-            for t in targets:
-                rel = t.replace("\\", "/")
-                if rel.lower().startswith(root):
-                    rel = rel[len(root):].lstrip("/")
-                if rel.endswith((".md", ".mdc")) or rel.startswith((".agents/", ".scratch/")):
-                    opened[rel] = opened.get(rel, 0) + 1
-    by_set = {k: sorted(f for f in opened if rx.search(f)) for k, rx in TEXT_SETS.items()}
-    return {"opened": opened, "opened_by_set": by_set, "tools": tool_counts, "result": result}
+        for block in content:
+            if d.get("type") == "assistant" and block.get("type") == "tool_use":
+                calls[block.get("id")] = (block.get("name"), block.get("input", {}))
+                tool_counts[block.get("name")] = tool_counts.get(block.get("name"), 0) + 1
+            elif d.get("type") == "user" and block.get("type") == "tool_result":
+                name, inp = calls.get(block.get("tool_use_id"), (None, {}))
+                text = _result_text(block)
+                got = bool(text.strip()) and not block.get("is_error")
+                delivered = {_rel(p, root) for p in EXCERPT_LINE.findall(text) + HEAD_BANNER.findall(text)}
+                if name == "Grep":
+                    delivered |= {_rel(p, root) for p in MD_PATH.findall(text)}
+                for p in delivered:
+                    bump(excerpt, p)
+                named: set[str] = set()
+                read_named: set[str] = set()
+                searched_named: set[str] = set()
+                if name == "Read":
+                    p = _rel(inp.get("file_path", ""), root)
+                    if p.endswith((".md", ".mdc")):
+                        (read_named if got else named).add(p)
+                elif name in ("Bash", "PowerShell"):
+                    # Drop heredoc bodies and quoted strings (grep patterns, code
+                    # written to files) before splitting the pipeline.
+                    cmd = QUOTED.sub('""', HEREDOC.sub("", inp.get("command", "")))
+                    for segment in re.split(r"\|\||&&|;|\||\n", cmd):
+                        paths = {_rel(p, root) for p in MD_PATH.findall(segment)}
+                        verb = READ_CMDS.search(segment)
+                        if not paths or not verb or not got:
+                            named |= paths
+                        elif verb.group(1) in ("grep", "rg"):
+                            # Multi-file search: content counts only if its lines came back.
+                            searched_named |= paths - delivered
+                        else:
+                            read_named |= paths
+                    named |= {_rel(p, root) for p in MD_PATH.findall(inp.get("command", ""))}
+                for p in read_named:
+                    bump(confirmed, p)
+                for p in searched_named:
+                    bump(searched, p)
+                for p in named - read_named - delivered - searched_named:
+                    bump(incidental, p)
+    received = {p for p in set(confirmed) | set(excerpt) if p not in AUTO_LOADED}
+    by_set = {k: sorted(f for f in received if rx.search(f)) for k, rx in TEXT_SETS.items()}
+    return {"confirmed": confirmed, "excerpt": excerpt, "searched": searched, "incidental": incidental,
+            "root_reread": sorted(p for p in set(confirmed) | set(excerpt) if p in AUTO_LOADED),
+            "opened_by_set": by_set, "tools": tool_counts, "result": result}
 
 
 def audit(runs: Path, task: str) -> None:

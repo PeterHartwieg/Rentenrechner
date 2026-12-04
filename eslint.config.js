@@ -125,6 +125,14 @@ export default defineConfig([
   {
     files: ['src/features/workspace/DisclaimerBanner.tsx'],
     rules: {
+      // Browser-qualified access (window./globalThis./self.localStorage) is not a
+      // bare global, so no-restricted-globals alone would miss it.
+      'no-restricted-syntax': syntax(NO_POSITIONAL_SCENARIO, NO_NETWORK_SYNTAX, [
+        {
+          selector: "MemberExpression[object.name=/^(window|globalThis|self)$/][property.name='localStorage']",
+          message: 'The disclaimer may be collapsed per session only: use sessionStorage (CLAUDE.md guardrail 1).',
+        },
+      ]),
       'no-restricted-globals': [
         'error',
         ...NO_NETWORK_GLOBALS,

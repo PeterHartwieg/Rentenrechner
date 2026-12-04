@@ -15,7 +15,6 @@ READMEs, .github. Code is identical across conditions (build_base.py checks).
 from __future__ import annotations
 
 import re
-import shutil
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -29,9 +28,10 @@ PROCESS_SET = [
 # Text that exists in A and B (domain knowledge beyond the minimal root).
 DOMAIN_SET = [
     "CONTEXT.md", "docs/context", "DESIGN.md", "src/engine/products/README.md",
-    "docs/portfolio-schema-design.md", "docs/golden-coverage-audit.md", "docs/rules-versioning.md",
-    "docs/property-and-mutation-testing.md", "docs/scenario-reports.md", "docs/riester-spouse-funding.md",
-    "docs/validation.md", "docs/user-scenarios.md",
+    "docs/portfolio-schema-design.md", "docs/golden-coverage-audit.md",
+    "docs/property-and-mutation-testing.md", "docs/riester-spouse-funding.md", "docs/user-scenarios.md",
+    # Round 2: docs/rules-versioning.md, docs/scenario-reports.md and docs/validation.md
+    # are records (code and tool output point humans at them), present in every condition.
 ]
 # CLAUDE.md sections that are domain knowledge (kept in B). Everything else in
 # CLAUDE.md is process, navigation or status and is dropped in B.
@@ -42,12 +42,21 @@ CLAUDE_DOMAIN_SECTIONS = {
 CLAUDE_DROPPED_SUBSECTIONS = {"Agent-authored PR guardrails"}
 
 
-def _remove(repo: Path, rel: str) -> None:
-    path = repo / rel
-    if path.is_dir():
-        shutil.rmtree(path)
-    elif path.exists():
-        path.unlink()
+TEXT_FILE = re.compile(r"(\.mdc?$|^skills-lock\.json$)")
+
+
+def text_files(repo: Path, rels: list[str]) -> list[str]:
+    """Tracked agent-facing text under the given paths. Scripts, images and
+    mockups under the same directories are not text under test and stay put."""
+    import subprocess
+    out = subprocess.run(["git", "ls-files", "-z", "--", *rels], cwd=repo, capture_output=True, text=True,
+                         encoding="utf-8", check=True).stdout
+    return sorted(f for f in out.split(chr(0)) if f and TEXT_FILE.search(f))
+
+
+def _remove_files(repo: Path, files: list[str]) -> None:
+    for rel in files:
+        (repo / rel).unlink()
 
 
 def domain_only_claude(text: str) -> str:
@@ -64,19 +73,20 @@ def domain_only_claude(text: str) -> str:
     return "".join(kept)
 
 
-def apply_condition(repo: Path, condition: str) -> None:
+def apply_condition(repo: Path, condition: str) -> list[str]:
+    """Apply a condition; return the explicit list of text paths it removed or rewrote."""
     if condition == "A":
-        return
-    for rel in PROCESS_SET:
-        _remove(repo, rel)
+        return []
+    removed = text_files(repo, PROCESS_SET)
+    _remove_files(repo, removed)
     claude = repo / "CLAUDE.md"
     if condition == "B":
-        claude.write_text(domain_only_claude(claude.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
-        return
+        claude.write_text(domain_only_claude(claude.read_text(encoding="utf-8")), encoding="utf-8", newline=chr(10))
+        return removed + ["CLAUDE.md"]
     if condition == "C":
-        for rel in DOMAIN_SET:
-            _remove(repo, rel)
-        (repo / "AGENTS.md").write_text((HERE / "conditions/C-AGENTS.md").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-        claude.write_text("@AGENTS.md\n", encoding="utf-8", newline="\n")
-        return
+        domain = text_files(repo, DOMAIN_SET)
+        _remove_files(repo, domain)
+        (repo / "AGENTS.md").write_text((HERE / "conditions/C-AGENTS.md").read_text(encoding="utf-8"), encoding="utf-8", newline=chr(10))
+        claude.write_text("@AGENTS.md" + chr(10), encoding="utf-8", newline=chr(10))
+        return removed + domain + ["CLAUDE.md", "AGENTS.md"]
     raise ValueError(condition)

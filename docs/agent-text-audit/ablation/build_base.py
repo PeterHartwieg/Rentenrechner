@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from conditions import apply_condition  # noqa: E402
+from conditions import TEXT_FILE, apply_condition  # noqa: E402
 
 GIT = ["git", "-c", "user.name=ablation", "-c", "user.email=ablation@localhost", "-c", "core.autocrlf=false"]
 
@@ -62,12 +62,16 @@ def main() -> None:
     {"t1": build_t1, "t2": build_t2}[task](stage)
     git(stage, "commit", "-q", "-m", f"task base {task}")
     task_tree = git(stage, "rev-parse", "HEAD^{tree}").strip()
-    apply_condition(stage, condition)
+    allowed = set(apply_condition(stage, condition))
     git(stage, "add", "-A")
     git(stage, "commit", "-q", "--allow-empty", "-m", "replicate base")
     tree = git(stage, "rev-parse", "HEAD^{tree}").strip()
-    code_diff = git(stage, "diff", "--name-only", "HEAD~1", "HEAD")
-    non_text = [p for p in code_diff.splitlines() if not p.endswith((".md", ".mdc")) and not p.startswith((".agents/", ".scratch/", "docs/")) and p != "skills-lock.json"]
+    # Text-only check: every path that differs from the task base must be on the
+    # condition's explicit list of classified text files, and must be text.
+    changed = set(git(stage, "diff", "--name-only", "HEAD~1", "HEAD").splitlines())
+    if changed != allowed:
+        raise SystemExit(f"condition {condition}: diff {sorted(changed ^ allowed)[:10]} differs from the explicit text list")
+    non_text = sorted(p for p in changed if not TEXT_FILE.search(p))
     if non_text:
         raise SystemExit(f"condition {condition} touched non-text files: {non_text}")
     # Export the tree into a fresh one-commit repo: no history (the original
