@@ -5,8 +5,12 @@ import { planChecks } from './ci-focused.mjs'
 const plan = (files, options = {}) => planChecks(files, { exists: () => true, ...options })
 
 describe('focused CI selection', () => {
-  it.each([[], ['README.md'], ['docs/design.md', 'AGENTS.md', '.github/pull_request_template.md']].map((files) => [files]))('skips documentation or empty diffs: %j', (files) => {
+  it.each([[], ['docs/diagram.png'], ['docs/redesign/mockup.html']].map((files) => [files]))('skips non-markdown documentation or empty diffs: %j', (files) => {
     expect(plan(files).commands).toEqual([])
+  })
+
+  it.each([['README.md'], ['docs/design.md', 'AGENTS.md', '.github/pull_request_template.md']].map((files) => [files]))('runs only the agent-text checks for markdown-only diffs: %j', (files) => {
+    expect(plan(files).commands).toEqual([['vitest', ['run', 'scripts/agent-text.test.mjs']]])
   })
 
   it('lints and typechecks a single engine change and runs its related tests', () => {

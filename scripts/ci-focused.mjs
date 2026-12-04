@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 
 const code = /\.(?:ts|tsx|js|mjs)$/
 const test = /\.(?:test|spec)\.[cm]?[jt]sx?$/
+const agentText = /\.(?:md|mdc)$|^\.agents\/|^skills-lock\.json$/
 const docs = (file) => file.startsWith('docs/') || (!file.startsWith('src/') && file.endsWith('.md'))
 const highRisk = /^(?:package(?:-lock)?\.json$|workers\/[^/]+\/package[^/]*\.json$|(?:.*\/)?tsconfig[^/]*\.json$|vite\.config\.ts$|(?:.*\/)?vitest[^/]*\.config\.ts$|eslint\.config\.js$|src\/vitest\.setup\.ts$|src\/(?:test|rules|domain)\/|\.github\/workflows\/)/
 const buildInput = /^(?:scripts\/(?:prerender|check-dist|generate-og-images)\.mjs$|src\/seo\/|public\/|vite\.config\.ts$|wrangler\.jsonc$|index\.html$)/
@@ -18,7 +19,13 @@ export function planChecks(files, { full = false, labels = [], exists = existsSy
   const risky = files.filter((file) => highRisk.test(file))
   if (risky.length) reasons.push(`high-risk inputs: ${risky.join(', ')}`)
   if (reasons.length) return { mode: 'full', reasons, commands: [['npm', ['run', 'verify']]] }
-  if (files.every(docs)) return { mode: 'focused', reasons: ['documentation-only or empty diff; nothing to run'], commands: [] }
+  // Agent-facing text is checked by a test (inventory, root budget, live paths), not by review alone.
+  const agentTextCheck = files.some((file) => agentText.test(file)) ? [['vitest', ['run', 'scripts/agent-text.test.mjs']]] : []
+  if (files.every(docs)) {
+    return agentTextCheck.length
+      ? { mode: 'focused', reasons: ['documentation-only diff; agent-text checks only'], commands: agentTextCheck }
+      : { mode: 'focused', reasons: ['documentation-only or empty diff; nothing to run'], commands: [] }
+  }
 
   const commands = []
   const changedCode = files.filter((file) => code.test(file) && exists(file))
@@ -41,6 +48,7 @@ export function planChecks(files, { full = false, labels = [], exists = existsSy
     commands.push(['npm', ['--prefix', `workers/${worker}`, 'run', 'typecheck']])
     commands.push(['npm', ['--prefix', `workers/${worker}`, 'run', 'test']])
   }
+  if (agentTextCheck.length && !tests.includes('scripts/agent-text.test.mjs')) commands.push(...agentTextCheck)
   if (files.some((file) => buildInput.test(file))) {
     commands.push(['npm', ['run', 'build']], ['npm', ['run', 'check:dist']])
   }

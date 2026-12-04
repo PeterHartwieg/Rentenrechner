@@ -146,7 +146,8 @@ def auto_one(runs: Path, task: str, path: Path) -> dict:
 
 def auto(runs: Path, task: str) -> None:
     reps = replicates(runs, task)
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    # One at a time: graded tests include jsdom suites whose timeouts flake under load.
+    with ThreadPoolExecutor(max_workers=1) as pool:
         results = dict(zip([p.name for _, _, p in reps], pool.map(lambda r: auto_one(runs, task, r[2]), reps)))
     (runs / f"{task}-auto.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     for name, r in results.items():
@@ -205,7 +206,9 @@ def judge_one(role: dict, task: str, packet: Path) -> dict:
         verdict = json.loads(found[-1])
     except (IndexError, json.JSONDecodeError):
         verdict = {"error": (proc.stdout + proc.stderr)[-1500:]}
-    verdict["judge_model"] = role["model"]
+    verdict["judge_model_requested"] = role["model"]
+    reported = re.search(r"(?m)^model:\s*(\S+)", proc.stderr)
+    verdict["judge_model_reported"] = reported.group(1) if reported else None
     return verdict
 
 
@@ -243,8 +246,12 @@ def audit_one(log: Path, repo: Path) -> dict:
         except json.JSONDecodeError:
             continue
         if d.get("type") == "result":
-            result = {k: d.get(k) for k in ("subtype", "num_turns", "duration_ms", "total_cost_usd", "is_error")}
-            result["usage"] = d.get("usage")
+            # A session that resumes after a background task emits several results:
+            # turns and duration are per segment, total_cost_usd is cumulative.
+            result = {"subtype": d.get("subtype"), "is_error": d.get("is_error"),
+                      "num_turns": (result.get("num_turns") or 0) + (d.get("num_turns") or 0),
+                      "duration_ms": (result.get("duration_ms") or 0) + (d.get("duration_ms") or 0),
+                      "total_cost_usd": d.get("total_cost_usd"), "segments": result.get("segments", 0) + 1}
         if d.get("type") != "assistant":
             continue
         for block in d.get("message", {}).get("content", []):

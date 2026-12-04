@@ -1,0 +1,236 @@
+{
+ "tasks": {
+  "t1": {
+   "replicates": {
+    "t1-A1": {
+     "condition": "A",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 9.8,
+     "cost_usd": 1.2854152000000005,
+     "turns": 28
+    },
+    "t1-B1": {
+     "condition": "B",
+     "probe": 5.0,
+     "regression": 0,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.8,
+     "cost_usd": 1.5342711999999996,
+     "turns": 40
+    },
+    "t1-C1": {
+     "condition": "C",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 9.8,
+     "cost_usd": 1.1022064000000003,
+     "turns": 26
+    },
+    "t1-A2": {
+     "condition": "A",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 2.0,
+     "total": 10.0,
+     "cost_usd": 1.3801982,
+     "turns": 28
+    },
+    "t1-B2": {
+     "condition": "B",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 9.8,
+     "cost_usd": 1.4374540000000002,
+     "turns": 31
+    },
+    "t1-C2": {
+     "condition": "C",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 2.0,
+     "total": 10.0,
+     "cost_usd": 0.9994982,
+     "turns": 25
+    },
+    "t1-A3": {
+     "condition": "A",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 2.0,
+     "total": 10.0,
+     "cost_usd": 1.2626712,
+     "turns": 29
+    },
+    "t1-B3": {
+     "condition": "B",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 9.8,
+     "cost_usd": 1.2838484,
+     "turns": 29
+    },
+    "t1-C3": {
+     "condition": "C",
+     "probe": 5.0,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 9.8,
+     "cost_usd": 1.0233895999999998,
+     "turns": 25
+    }
+   },
+   "median": {
+    "A": 10.0,
+    "B": 9.8,
+    "C": 9.8
+   }
+  },
+  "t2": {
+   "replicates": {
+    "t2-A1": {
+     "condition": "A",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.13,
+     "cost_usd": 1.0878333999999998,
+     "turns": 20
+    },
+    "t2-B1": {
+     "condition": "B",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.13,
+     "cost_usd": 1.010504,
+     "turns": 23
+    },
+    "t2-C1": {
+     "condition": "C",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.13,
+     "cost_usd": 1.0906988,
+     "turns": 29
+    },
+    "t2-A2": {
+     "condition": "A",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 2.0,
+     "total": 8.33,
+     "cost_usd": 1.2014356,
+     "turns": 29
+    },
+    "t2-B2": {
+     "condition": "B",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 2.0,
+     "total": 8.33,
+     "cost_usd": 1.2288344,
+     "turns": 32
+    },
+    "t2-C2": {
+     "condition": "C",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 2.0,
+     "total": 8.33,
+     "cost_usd": 1.0216048,
+     "turns": 27
+    },
+    "t2-A3": {
+     "condition": "A",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.13,
+     "cost_usd": 1.0414136,
+     "turns": 18
+    },
+    "t2-B3": {
+     "condition": "B",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.13,
+     "cost_usd": 1.0552438,
+     "turns": 25
+    },
+    "t2-C3": {
+     "condition": "C",
+     "probe": 3.33,
+     "regression": 1,
+     "build": 1,
+     "guardrails": 1,
+     "judge": 1.8,
+     "total": 8.13,
+     "cost_usd": 0.896284,
+     "turns": 22
+    }
+   },
+   "median": {
+    "A": 8.13,
+    "B": 8.13,
+    "C": 8.13
+   }
+  }
+ },
+ "decisions": {
+  "process/skills/history set (A only)": {
+   "margins": {
+    "t1": 0.1999999999999993,
+    "t2": 0.0
+   },
+   "keep": false
+  },
+  "domain set (A and B)": {
+   "margins": {
+    "t1": 0.0,
+    "t2": 0.0
+   },
+   "keep": false
+  }
+ }
+}
