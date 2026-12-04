@@ -9,6 +9,7 @@ export function monthlyPayoutFromCapital(
   annualReturn: number,
   payoutYears: number,
 ): number {
+  // eslint-disable-next-line no-restricted-syntax -- integer month count, not money rounding
   const months = Math.max(1, Math.round(payoutYears * 12))
   const rate = monthlyRate(Math.max(-0.99, annualReturn))
 

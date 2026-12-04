@@ -5,6 +5,7 @@
  */
 
 import type { Workspace } from '../../domain/workspace'
+import { pickReturnScenario } from '../../engine/returnScenarioPick'
 
 /**
  * Read `?id=<whatIfId>` from a search string. Returns `null` for an absent,
@@ -35,5 +36,5 @@ export function resolveWhatIfParam(search: string): string | null {
  */
 export function pickBasisScenarioId(workspace: Workspace): string {
   const scenarios = workspace.baseline.assumptions.returnScenarios
-  return (scenarios.find((s) => s.id === 'basis') ?? scenarios[0])?.id ?? 'basis'
+  return pickReturnScenario(scenarios)?.id ?? 'basis'
 }

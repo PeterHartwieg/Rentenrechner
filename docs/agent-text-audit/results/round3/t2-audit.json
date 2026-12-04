@@ -1,0 +1,226 @@
+{
+ "t2-A1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 24
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 25,
+   "duration_ms": 909898,
+   "total_cost_usd": 1.2940612000000002,
+   "segments": 1
+  }
+ },
+ "t2-B1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 16,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 19,
+   "duration_ms": 298846,
+   "total_cost_usd": 0.8986793999999999,
+   "segments": 2
+  }
+ },
+ "t2-C1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 14,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 17,
+   "duration_ms": 290150,
+   "total_cost_usd": 0.7320889999999999,
+   "segments": 2
+  }
+ },
+ "t2-A2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 19
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 20,
+   "duration_ms": 652065,
+   "total_cost_usd": 1.0771448,
+   "segments": 1
+  }
+ },
+ "t2-B2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {
+   "CLAUDE.md": 1
+  },
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 28,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 31,
+   "duration_ms": 471506,
+   "total_cost_usd": 1.2953936,
+   "segments": 2
+  }
+ },
+ "t2-C2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 16,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 19,
+   "duration_ms": 308734,
+   "total_cost_usd": 0.8489896000000002,
+   "segments": 2
+  }
+ },
+ "t2-A3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {
+   "CLAUDE.md": 2
+  },
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 18
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 19,
+   "duration_ms": 634112,
+   "total_cost_usd": 1.0425974,
+   "segments": 1
+  }
+ },
+ "t2-B3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 19
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 20,
+   "duration_ms": 630798,
+   "total_cost_usd": 0.9404416000000003,
+   "segments": 1
+  }
+ },
+ "t2-C3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 24
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 26,
+   "duration_ms": 561182,
+   "total_cost_usd": 0.9803234000000001,
+   "segments": 2
+  }
+ }
+}

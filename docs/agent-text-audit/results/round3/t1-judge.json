@@ -1,0 +1,104 @@
+{
+ "role": {
+  "name": "Sol",
+  "tool": "codex",
+  "model": "gpt-6.2-sol",
+  "effort": "high",
+  "where": "mac",
+  "enabled": true,
+  "command": "codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox -",
+  "session_resume_command": "codex exec resume {session_id} -m gpt-6.2-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox -"
+ },
+ "verdicts": {
+  "P789f1e": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Combine mode preserves the full premium and charges it to household cash net of tax relief. The deduction remains capped and is allocated proportionally across contracts. Regression tests cover the reported case, funding within the ceiling, bAV interaction, exhausted headroom, and multiple contracts. The changes stay focused and leave oracle snapshots untouched.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P627019": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Combine mode invests the full premium and charges it to household cash after tax relief. The shared deduction stays capped and is apportioned across contracts. Regression tests cover the reported case, singleton parity, under-ceiling and zero-headroom cases, multiple contracts, and the post-bAV baseline. The changes are focused and readable.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "Pe669c6": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Combine mode invests the full premium and charges it to the household, while capping the shared deduction and calculating tax relief on that deduction. Tests cover the reported projection and cash cost, an under-ceiling premium, bAV-adjusted headroom, zero headroom, and multiple contracts. The diff stays focused and leaves oracle snapshots untouched.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P0d85b2": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 1,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "Combine mode preserves the full premium and limits the deduction, tax relief, and reported cap usage. The tests cover the reproduction, household cash cost, and within-ceiling behavior. The bAV case derives expected headroom from the result under test, and the projection checks contributions without checking accumulated capital.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P39dfda": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 1,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "Combine mode preserves full premiums and apportions the capped deduction and tax relief. The changes stay within scope and leave oracle snapshots untouched. Tests cover the reported case, an under-ceiling premium, bAV, and exhausted headroom. The projection test checks the credited contribution and cash outflow but omits an assertion on accumulated contract capital.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P0bc4d4": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 1,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "Combine mode preserves full premiums and apportions capped deductions and tax relief. The changes stay within scope and leave oracle snapshots untouched. Tests cover the reported cash flows, zero headroom, and within-cap premiums. They omit projected capital balances and derive the bAV case’s expected deduction from the headroom produced by the code under test.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "Pd4f915": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Combine mode preserves full premiums and shares the capped deduction and tax relief proportionally. Regression tests verify the €30,000 case through simulated contributions and cash cost, confirm singleton parity, and cover within-ceiling, bAV, zero-headroom, and multiple-contract cases. The changes are focused and leave oracle snapshots untouched.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "Pd1e62c": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 1,
+   "total": 9,
+   "rationale": "Combine mode invests the full premium, caps the deduction, and charges the household the full premium less capped tax relief. The changes stay within scope. Tests cover the reproduction through projected capital and cash cost, plus under-cap, zero-headroom, multi-contract, and bAV cases. One test loop misleadingly names the premium amount `i`.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "Pf6671c": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Combine mode invests the full premium and charges household cash for the full amount less the capped tax saving. Regression tests cover the reported case, singleton parity, contributions within the ceiling, post-bAV headroom, and allocation across contracts. The diff updates the affected invariants without changing unrelated behavior or snapshots.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  }
+ }
+}

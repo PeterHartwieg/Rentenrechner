@@ -1,0 +1,69 @@
+{
+ "roles": "snapshot resolved 2026-12-04T14:34:08+0100 (results/round2/t1-roles.json); the resolver was offline at the time of this check",
+ "checks": [
+  {
+   "replicate": "t1-A1",
+   "model": "claude-opus-5-5",
+   "tmp_resolved_by_agent_bash": "<projects>\\_ablation\\agent-text-audit\\smoke\\t1-A1.tmp",
+   "skills_advertised": [
+    "batch",
+    "caveman",
+    "claude-api",
+    "code-review",
+    "dataviz",
+    "debug",
+    "deep-research",
+    "design",
+    "design-sync",
+    "diagnose",
+    "doctor",
+    "fewer-permission-prompts",
+    "grill-me",
+    "grill-with-docs",
+    "improve-codebase-architecture",
+    "loop",
+    "plugin-authoring",
+    "run",
+    "run-skill-generator",
+    "schedule",
+    "setup-matt-pocock-skills",
+    "simplify",
+    "tdd",
+    "to-issues",
+    "to-prd",
+    "triage",
+    "update-config",
+    "verify",
+    "workflow-authoring",
+    "write-a-skill",
+    "zoom-out"
+   ]
+  },
+  {
+   "replicate": "t1-C1",
+   "model": "claude-opus-5-5",
+   "tmp_resolved_by_agent_bash": "<projects>\\_ablation\\agent-text-audit\\smoke\\t1-C1.tmp",
+   "skills_advertised": [
+    "batch",
+    "claude-api",
+    "code-review",
+    "dataviz",
+    "debug",
+    "deep-research",
+    "design",
+    "design-sync",
+    "doctor",
+    "fewer-permission-prompts",
+    "loop",
+    "plugin-authoring",
+    "run",
+    "run-skill-generator",
+    "schedule",
+    "simplify",
+    "update-config",
+    "verify",
+    "workflow-authoring"
+   ]
+  }
+ ]
+}

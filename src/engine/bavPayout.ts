@@ -30,7 +30,7 @@ import { calculateIncomeTax2026, calculateSolidarityTax } from './tax'
  * benefits use §20 Abs. 1 Nr. 6. §19 applies to direct employer commitments.
  * The narrow Satz 11 grandfather rule for already-paying §3 Nr. 66 transfers
  * into Pensionsfonds is not represented by pensionsfonds_3_63.
- * Sources and model limits: docs/context/rules-and-tax.md → bAV monthly classification.
+ * Sources and model limits: docs/model-decisions.md → bAV monthly classification.
  */
 export function classifyBavMonthlyIncome(input: {
   grossMonthlyPayout: number

@@ -57,6 +57,7 @@ import {
   setQaWorkspaceContext,
   useFeedbackTarget,
 } from './features/qa-feedback'
+import { pickReturnScenario } from './engine/returnScenarioPick'
 
 // PR 6: PORTFOLIO_COLOR / PORTFOLIO_LIFECYCLE_ID / buildPortfolioLifecycleViews
 // were tied to the removed combine-mode lifecycle pane. PR 8 (Kapital &
@@ -285,9 +286,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // are found and the pill highlights correctly. (#25 round 2)
   const combineEffectiveScenarioId = (() => {
     const scenarios = portfolioState.workspace.baseline.assumptions.returnScenarios
-    return scenarios.some((s) => s.id === ui.selectedScenarioId)
-      ? ui.selectedScenarioId
-      : (scenarios.find((s) => s.id === 'basis')?.id ?? scenarios[0]?.id ?? 'basis')
+    return pickReturnScenario(scenarios, ui.selectedScenarioId)?.id ?? 'basis'
   })()
   // In combine mode the CSV / print exports must consume portfolio output
   // rather than singleton-compare data (Group G issue 11). The bundle is
@@ -468,9 +467,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // assumptions so custom scenarios are visible here too (#25 round 2).
   const combineSelectedScenarioId = combineSimulation.combinedByScenarioId[combineEffectiveScenarioId]
     ? combineEffectiveScenarioId
-    : (portfolioState.workspace.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')?.id ??
-       portfolioState.workspace.baseline.assumptions.returnScenarios[0]?.id ??
-       'basis')
+    : (pickReturnScenario(portfolioState.workspace.baseline.assumptions.returnScenarios)?.id ?? 'basis')
   const combineBasisScenarioId = combineSelectedScenarioId
   const combineBasisResult = combineSimulation.combinedByScenarioId[combineBasisScenarioId]
   const combineBasisLabel =

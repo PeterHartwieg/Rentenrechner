@@ -31,6 +31,7 @@ import { runCombineSimulation } from './useCombineSimulation'
 import { runRules, type Atom } from './recommendations'
 import { planDeflator } from './planSummary'
 import { householdAtRetirementNominal } from '../engine/moneyBasis'
+import { pickReturnScenario } from '../engine/returnScenarioPick'
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -119,7 +120,7 @@ export function simulateContractDecision(
   const appliedCombined =
     bundle.combinedByScenarioId[scenarioId] ??
     bundle.combinedByScenarioId['basis'] ??
-    bundle.combinedByScenarioId[applied.baseline.assumptions.returnScenarios[0]?.id ?? '']
+    bundle.combinedByScenarioId[pickReturnScenario(applied.baseline.assumptions.returnScenarios)?.id ?? '']
   if (!appliedCombined) {
     return { deltaMonthlyNetEUR: null, unavailableReason: 'Für dieses Szenario liegt kein Ergebnis vor.' }
   }

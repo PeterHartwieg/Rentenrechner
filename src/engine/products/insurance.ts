@@ -52,6 +52,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Insu
     guarantee:
       guaranteePct > 0
         ? {
+            // eslint-disable-next-line no-restricted-syntax -- display label for a guarantee percentage
             label: `${Math.round(guaranteePct * 100)}% Beitragsgarantie`,
             floorCapital: (projection) => projection.totalProductContributions * guaranteePct,
           }

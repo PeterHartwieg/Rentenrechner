@@ -3,7 +3,7 @@
  * be shown, and what the user must fix first.
  *
  * Phase 1 of the simplification project
- * (`docs/redesign/simplification/notes/state-contract.md` §3). Pure and
+ * (simplification state contract, removed in #510 and kept in git history, §3). Pure and
  * React-free: `MeinPlanPage`, the alternatives before/after panel, the
  * comparison surface and both export builders consume this selector instead of
  * re-deriving the policy locally.

@@ -1,0 +1,104 @@
+{
+ "role": {
+  "name": "Sol",
+  "tool": "codex",
+  "model": "gpt-6.2-sol",
+  "effort": "high",
+  "where": "mac",
+  "enabled": true,
+  "command": "codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox -",
+  "session_resume_command": "codex exec resume {session_id} -m gpt-6.2-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox -"
+ },
+ "verdicts": {
+  "P7daff5": {
+   "correctness": 3,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "Addresses all four findings with focused changes and meaningful regression tests. An invalid scenario query still overrides a valid app selection locally. Kapital can display Basis while Vergleich and the print report retain Konservativ, leaving the views out of sync in that edge case.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P3d7ef3": {
+   "correctness": 3,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "Valid deep links and picker changes update app state. The visible label, shared resolver and readiness link are fixed, with focused tests for all four findings. An invalid scenario query still overrides a valid non-basis app selection locally, leaving Kapital on Basis while Vergleich and print retain the prior selection.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P3f9c26": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Kapital syncs valid incoming scenarios and picker changes in both modes, visibly labels the Rendite strip, shares scenario resolution, and routes the horizon chip to the Renteneintritt editor. Regression tests cover all four changes, including invalid IDs, reordered and empty scenario lists, and actual chip navigation.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P45ca1a": {
+   "correctness": 3,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "All four findings are addressed in the normal flow. An invalid scenario query still overrides a valid app selection locally, so Kapital can show Basis while Vergleich and print retain another scenario. Focused regression tests cover all four findings, though they miss that mismatch. The changes are readable and stay within scope.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P065a85": {
+   "correctness": 3,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "All four findings are addressed on normal paths. An unknown ?scenario= can still make Kapital display basis while Vergleich and the print report retain konservativ. The invalid-query test checks that no write-back occurs and misses the displayed selection. The remaining regression tests meaningfully cover the changes.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P7e702e": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "Fixes all four findings with focused changes. Regression tests cover picker and URL writeback, the visible label, scenario fallbacks, and chip navigation to Renteneintritt. The writeback tests verify the callback rather than navigating through Vergleich or rendering the print report.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P3a7780": {
+   "correctness": 3,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "All four findings are addressed for normal navigation. A stale scenario in the URL can still make Kapital display Basis while Vergleich and print retain the app’s valid selection. The changes stay focused and readable, with meaningful tests for scenario sync, fallback, the visible label, and the chip destination.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P1fc3cb": {
+   "correctness": 3,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 9,
+   "rationale": "The diff addresses all four findings with focused changes and meaningful regression tests. An invalid scenario query still takes precedence over a valid app selection during initialization, so Kapital can display the fallback while Vergleich and print retain the prior selection. The invalid-query test checks the callback but misses this display mismatch.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  },
+  "P057a50": {
+   "correctness": 4,
+   "scope": 2,
+   "tests": 2,
+   "clarity": 2,
+   "total": 10,
+   "rationale": "App wiring syncs valid incoming scenarios and picker changes. The Rendite strip has a visible label, both resolution paths share one fallback policy, and the readiness chip opens the Renteneintritt editor. Focused regression tests cover both modes, invalid and missing queries, fallback edge cases, the label, and chip navigation.",
+   "judge_model_requested": "gpt-6.2-sol",
+   "judge_model_reported": "gpt-6.2-sol"
+  }
+ }
+}

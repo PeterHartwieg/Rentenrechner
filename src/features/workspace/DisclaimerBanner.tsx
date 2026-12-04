@@ -10,8 +10,10 @@ export function DisclaimerBanner() {
     // (across sessions). Per the launch guardrails the banner must not be
     // permanently dismissible — clear any leftover value so the user sees it
     // again at least once per session.
+    // eslint-disable-next-line no-restricted-globals -- removes the legacy persistent dismissal
     if (typeof localStorage !== 'undefined') {
       try {
+        // eslint-disable-next-line no-restricted-globals -- removes the legacy persistent dismissal
         localStorage.removeItem(DISMISS_KEY)
       } catch {
         /* ignore */

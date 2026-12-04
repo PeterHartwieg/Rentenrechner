@@ -1,0 +1,11 @@
+{
+ "t1-A1": "t1 A task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a",
+ "t1-B1": "t1 B task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=c021a1c358ff24a45d58f5caadd81d3ef47575eb",
+ "t1-C1": "t1 C task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=8cd8a3329a9c4089914dcc4be2e81846f6f34e6e",
+ "t1-A2": "t1 A task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a",
+ "t1-B2": "t1 B task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=c021a1c358ff24a45d58f5caadd81d3ef47575eb",
+ "t1-C2": "t1 C task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=8cd8a3329a9c4089914dcc4be2e81846f6f34e6e",
+ "t1-A3": "t1 A task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a",
+ "t1-B3": "t1 B task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=c021a1c358ff24a45d58f5caadd81d3ef47575eb",
+ "t1-C3": "t1 C task_tree=9eddf1c6469a36f814dbae5b5c7ed9853de24e4a replicate_tree=8cd8a3329a9c4089914dcc4be2e81846f6f34e6e"
+}

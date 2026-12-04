@@ -18,6 +18,7 @@ import { afterTaxBavLumpSum, deriveBavLumpSumTaxMode } from '../engine/bavPayout
 import { afterTaxInvestmentCapital } from '../engine/etfPayout'
 import { afterTaxInsuranceLumpSum, deriveInsuranceTaxMode } from '../engine/insurancePayout'
 import { getProductMeta } from '../engine/productRegistry'
+import { pickReturnScenario } from '../engine/returnScenarioPick'
 
 /**
  * Resolve the active scenario id after a selection or removed custom row.
@@ -28,11 +29,7 @@ export function resolveEffectiveScenarioId(
   assumptions: { returnScenarios: ReadonlyArray<{ id: string }> },
   selectedScenarioId: string,
 ): string {
-  return assumptions.returnScenarios.some((s) => s.id === selectedScenarioId)
-    ? selectedScenarioId
-    : assumptions.returnScenarios.find((s) => s.id === 'basis')?.id
-      ?? assumptions.returnScenarios[0]?.id
-      ?? 'basis'
+  return pickReturnScenario(assumptions.returnScenarios, selectedScenarioId)?.id ?? 'basis'
 }
 
 /**

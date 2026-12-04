@@ -1,0 +1,240 @@
+{
+ "t1-A1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 27
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 28,
+   "duration_ms": 1293222,
+   "total_cost_usd": 1.2854152000000005,
+   "segments": 1
+  }
+ },
+ "t1-B1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 30,
+   "ToolSearch": 1,
+   "Monitor": 1,
+   "Read": 1,
+   "Edit": 5
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 40,
+   "duration_ms": 958776,
+   "total_cost_usd": 1.5342711999999996,
+   "segments": 2
+  }
+ },
+ "t1-C1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 25
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 26,
+   "duration_ms": 1050081,
+   "total_cost_usd": 1.1022064000000003,
+   "segments": 1
+  }
+ },
+ "t1-A2": {
+  "confirmed": {},
+  "excerpt": {
+   "docs/context/products.md": 1,
+   "CLAUDE.md": 1,
+   "docs/context/rules-and-tax.md": 1
+  },
+  "searched": {
+   "CONTEXT.md": 1
+  },
+  "incidental": {},
+  "root_reread": [
+   "CLAUDE.md"
+  ],
+  "opened_by_set": {
+   "process": [],
+   "domain": [
+    "docs/context/products.md",
+    "docs/context/rules-and-tax.md"
+   ],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 27
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 28,
+   "duration_ms": 1358340,
+   "total_cost_usd": 1.3801982,
+   "segments": 1
+  }
+ },
+ "t1-B2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {
+   "CONTEXT.md": 1
+  },
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 27,
+   "Read": 1,
+   "Edit": 2
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 31,
+   "duration_ms": 1068986,
+   "total_cost_usd": 1.4374540000000002,
+   "segments": 1
+  }
+ },
+ "t1-C2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 24
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 25,
+   "duration_ms": 1342175,
+   "total_cost_usd": 0.9994982,
+   "segments": 1
+  }
+ },
+ "t1-A3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 25,
+   "ToolSearch": 1,
+   "TaskStop": 2
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 29,
+   "duration_ms": 1384177,
+   "total_cost_usd": 1.2626712,
+   "segments": 1
+  }
+ },
+ "t1-B3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 28
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 29,
+   "duration_ms": 1392182,
+   "total_cost_usd": 1.2838484,
+   "segments": 1
+  }
+ },
+ "t1-C3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 23,
+   "Monitor": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 25,
+   "duration_ms": 941110,
+   "total_cost_usd": 1.0233895999999998,
+   "segments": 1
+  }
+ }
+}

@@ -1,0 +1,47 @@
+[
+ {
+  "replicate": "t1-A1",
+  "exit": 0,
+  "seconds": 1295
+ },
+ {
+  "replicate": "t1-B1",
+  "exit": 0,
+  "seconds": 1349
+ },
+ {
+  "replicate": "t1-C1",
+  "exit": 0,
+  "seconds": 1052
+ },
+ {
+  "replicate": "t1-A2",
+  "exit": 0,
+  "seconds": 1361
+ },
+ {
+  "replicate": "t1-B2",
+  "exit": 0,
+  "seconds": 1071
+ },
+ {
+  "replicate": "t1-C2",
+  "exit": 0,
+  "seconds": 1344
+ },
+ {
+  "replicate": "t1-A3",
+  "exit": 0,
+  "seconds": 1386
+ },
+ {
+  "replicate": "t1-B3",
+  "exit": 0,
+  "seconds": 1394
+ },
+ {
+  "replicate": "t1-C3",
+  "exit": 0,
+  "seconds": 943
+ }
+]

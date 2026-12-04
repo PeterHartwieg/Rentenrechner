@@ -1,0 +1,238 @@
+{
+ "t1-A1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {
+   "CONTEXT.md": 1
+  },
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 23,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 26,
+   "duration_ms": 818622,
+   "total_cost_usd": 1.3171546000000003,
+   "segments": 2
+  }
+ },
+ "t1-B1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 26,
+   "Monitor": 1,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 30,
+   "duration_ms": 747460,
+   "total_cost_usd": 1.2051146,
+   "segments": 2
+  }
+ },
+ "t1-C1": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 31,
+   "Read": 1,
+   "Edit": 3,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 39,
+   "duration_ms": 1239359,
+   "total_cost_usd": 1.4428143999999998,
+   "segments": 3
+  }
+ },
+ "t1-A2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 20,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 25,
+   "duration_ms": 427760,
+   "total_cost_usd": 1.2994165999999998,
+   "segments": 4
+  }
+ },
+ "t1-B2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 27,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 30,
+   "duration_ms": 1255762,
+   "total_cost_usd": 1.2504472,
+   "segments": 2
+  }
+ },
+ "t1-C2": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 35,
+   "ToolSearch": 1,
+   "Write": 1,
+   "Edit": 1,
+   "Monitor": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 40,
+   "duration_ms": 1185957,
+   "total_cost_usd": 1.4103565999999994,
+   "segments": 1
+  }
+ },
+ "t1-A3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {
+   "CONTEXT.md": 1
+  },
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 27,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 32,
+   "duration_ms": 423476,
+   "total_cost_usd": 1.505398,
+   "segments": 4
+  }
+ },
+ "t1-B3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 21,
+   "ToolSearch": 1,
+   "Monitor": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 26,
+   "duration_ms": 433971,
+   "total_cost_usd": 1.1542103999999997,
+   "segments": 3
+  }
+ },
+ "t1-C3": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
+  "opened_by_set": {
+   "process": [],
+   "domain": [],
+   "root": [],
+   "records": []
+  },
+  "tools": {
+   "Bash": 25,
+   "ToolSearch": 1
+  },
+  "result": {
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 28,
+   "duration_ms": 528778,
+   "total_cost_usd": 1.0723544,
+   "segments": 2
+  }
+ }
+}

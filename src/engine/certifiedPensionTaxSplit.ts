@@ -337,6 +337,7 @@ export function classifyCertifiedMonthlyIncome(input: {
   }
 
   const installment = grossMonthly * share
+  // eslint-disable-next-line no-restricted-syntax -- integer instalment count, not money rounding
   const installments = Math.min(12, Math.max(1, Math.round(input.payoutYears * 12)))
   const rate = monthlyRate(Math.max(-0.99, input.payoutReturn))
   let value = Math.max(0, input.monthlyCapital) * share

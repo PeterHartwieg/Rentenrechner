@@ -9,6 +9,7 @@ import {
 import {
   afterTaxAvdLumpSum,
   avdFirstContributionYearIndex,
+  // eslint-disable-next-line no-restricted-imports -- known exception: per-year fallback when ctx has no funding schedule (docs/agent-text-audit/REPORT.md, finding F1)
   calculateAvdFunding,
   computeAvdGlidepathReturn,
 } from '../altersvorsorgedepot'
@@ -165,6 +166,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Alte
     guarantee:
       guaranteePct > 0
         ? {
+            // eslint-disable-next-line no-restricted-syntax -- display label for a guarantee percentage
             label: `${Math.round(guaranteePct * 100)}% Garantie`,
             floorCapital: (projection) =>
               guaranteePrincipalAfterTransfers(

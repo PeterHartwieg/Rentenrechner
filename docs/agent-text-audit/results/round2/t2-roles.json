@@ -1,0 +1,22 @@
+{
+ "replicate": {
+  "tool": "claude",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "where": "mac",
+  "command": "claude -p --model claude-opus-5-5 --effort medium --dangerously-skip-permissions",
+  "session_new_command": "claude -p --model claude-opus-5-5 --effort medium --session-id {session_id} --dangerously-skip-permissions",
+  "session_resume_command": "claude -p --resume {session_id} --model claude-opus-5-5 --effort medium --dangerously-skip-permissions"
+ },
+ "judge": {
+  "name": "Sol",
+  "tool": "codex",
+  "model": "gpt-6.2-sol",
+  "effort": "high",
+  "where": "mac",
+  "enabled": true,
+  "command": "codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox -",
+  "session_resume_command": "codex exec resume {session_id} -m gpt-6.2-sol -c model_reasoning_effort=high --dangerously-bypass-approvals-and-sandbox -"
+ },
+ "resolved_at": "2026-12-04T14:34:09+0100"
+}

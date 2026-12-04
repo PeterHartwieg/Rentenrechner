@@ -19,6 +19,7 @@ import type {
   ProductId,
   ProductResult,
 } from '../../domain'
+import type { BaseProductResult, EtfProductResult } from '../../domain/results'
 import type { PortfolioFunding, Workspace } from '../../domain/workspace'
 import type {
   InstanceCommon,
@@ -196,7 +197,10 @@ export function synthesizeProductResult(args: {
   afterTaxLumpSum: number | null
   label: string
 }): ProductResult {
-  return {
+  // `satisfies` (not a bare cast) makes tsc flag a field added to
+  // BaseProductResult but missing here; the final cast only narrows the
+  // product-specific union members, which carry no extra required fields here.
+  const base = {
     productId: args.productId,
     label: args.label,
     scenarioId: args.scenarioId as ProductResult['scenarioId'],
@@ -225,5 +229,6 @@ export function synthesizeProductResult(args: {
     rows: [],
     etfPayoutRows: [],
     instanceId: args.instanceId,
-  } as ProductResult
+  } satisfies BaseProductResult & { productId: ProductId } & Pick<EtfProductResult, 'etfPayoutRows'>
+  return base as ProductResult
 }

@@ -110,3 +110,14 @@ describe('getAvailabilityEntry', () => {
     },
   )
 })
+
+// The card footer and its PrintReport mirror both prepend "Verfügbar ab ", so
+// a label starting with "ab " renders "Verfügbar ab ab …" (was CLAUDE.md prose).
+describe('availability labels do not repeat the footer prefix', () => {
+  it.each(PRODUCT_REGISTRY.map((entry) => entry.metadata.id))('%s', (productId) => {
+    for (const insuranceContractStartYear of [2000, 2011, 2012, 2026]) {
+      const { label } = getAvailabilityEntry(productId, { insuranceContractStartYear })
+      expect(label).not.toMatch(/^\s*ab\s/i)
+    }
+  })
+})
