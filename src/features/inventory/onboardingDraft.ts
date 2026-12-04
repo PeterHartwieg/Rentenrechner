@@ -2,7 +2,7 @@
  * Onboarding draft state — profile step and pension step.
  *
  * Pure, React-free. Package 2A-mechanical of the simplification project
- * (simplification state contract, removed in #510 and kept in git history, §2, §7, §11).
+ * (`docs/redesign/simplification/notes/state-contract.md` §2, §7, §11).
  *
  * The two short onboarding steps ("Über dich", "Deine Rente") and the two
  * editors reachable from the plan all edit the same drafts. A draft holds
