@@ -70,6 +70,12 @@ interface NumberFieldBaseProps {
    * Inert when QA mode is disabled — the attribute is harmless on the label.
    */
   feedbackSensitive?: boolean
+  /**
+   * Read a lone dot followed by three digits as a German thousands separator
+   * (`50.000` → 50000). Opt in only for whole-euro amounts such as a salary;
+   * left off, `2.950` stays 2.95 as in a percentage field (QA-03).
+   */
+  groupingDot?: boolean
 }
 
 type NumberFieldProps = NumberFieldBaseProps & (
@@ -102,6 +108,7 @@ export function NumberField({
   onCommit,
   feedbackTargetId,
   feedbackSensitive,
+  groupingDot = false,
 }: NumberFieldProps) {
   const id = useId()
   const { targetProps } = useFeedbackTarget({
@@ -122,9 +129,9 @@ export function NumberField({
     : '0'
   const displayValue = draft ?? canonical
   // QA-03: German notation (`50.000,50`, `45,5`) is parsed, not dropped. A
-  // lone `50.000` reads as thousands only where the field never shows three
-  // decimals itself, so a displayed value always parses back unchanged.
-  const parse = (raw: string) => parseNumberInput(raw, { groupingDot: effectiveDecimals < 3 })
+  // lone `50.000` reads as thousands only where the caller opts in
+  // (`groupingDot`), so a dot-decimal percentage like `2.950` keeps its meaning.
+  const parse = (raw: string) => parseNumberInput(raw, { groupingDot })
 
   const commit = () => {
     if (draft === null) return

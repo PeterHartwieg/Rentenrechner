@@ -56,6 +56,7 @@ export function ProfileInputs({ profile, onProfileChange, pkv257SubsidyMonthly, 
           value={profile.grossSalaryYear}
           min={0}
           step={500}
+          groupingDot
           suffix="EUR"
           onChange={(value) => updateNumber(onProfileChange, 'grossSalaryYear', String(value))}
         />

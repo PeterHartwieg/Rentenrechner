@@ -16,11 +16,13 @@ export interface UnknownNumberFieldProps {
   unit?: string
   placeholder?: string
   disabled?: boolean
+  /** See `NumberField.groupingDot`: opt in for whole-euro amounts such as a salary. */
+  groupingDot?: boolean
 }
 
 /** The parent retains the previous numeric value when status becomes unknown. */
 export function UnknownNumberField({
-  label, value, status, onChange, decimals, step = 1, min, max, unit, disabled, placeholder,
+  label, value, status, onChange, decimals, step = 1, min, max, unit, disabled, placeholder, groupingDot = false,
 }: UnknownNumberFieldProps) {
   const id = useId()
   const [draft, setDraft] = useState<string | null>(null)
@@ -35,7 +37,7 @@ export function UnknownNumberField({
     : ''
   const text = unknown ? '' : draft ?? canonical
   // QA-03: German notation is parsed, never dropped (see parseNumberInput).
-  const parse = (raw: string) => parseNumberInput(raw, { groupingDot: precision < 3 })
+  const parse = (raw: string) => parseNumberInput(raw, { groupingDot })
   const number = text.trim() === '' ? null : parse(text)
   const unreadable = text.trim() !== '' && number === null
   const outOfRange = number !== null && (

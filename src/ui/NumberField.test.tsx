@@ -212,7 +212,7 @@ describe('NumberField — German notation (QA-03, #506)', () => {
   ])('emits %s as %d and commits the parsed number', (typed, expected) => {
     const onChange = vi.fn()
     const onCommit = vi.fn()
-    render(<NumberField label="Bruttogehalt" value={60_000} onChange={onChange} onCommit={onCommit} />)
+    render(<NumberField label="Bruttogehalt" value={60_000} groupingDot onChange={onChange} onCommit={onCommit} />)
     const input = screen.getByRole('spinbutton', { name: 'Bruttogehalt' })
     fireEvent.change(input, { target: { value: typed } })
     expect(onChange).toHaveBeenLastCalledWith(expected)
@@ -252,6 +252,13 @@ describe('NumberField — German notation (QA-03, #506)', () => {
     fireEvent.change(input, { target: { value: '1.235' } })
     fireEvent.blur(input)
     expect(onCommit).toHaveBeenCalledWith('1.235')
+  })
+
+  it('keeps a lone dot as a decimal point unless the field opts in to grouping', () => {
+    const onChange = vi.fn()
+    render(<NumberField label="GKV-Zusatzbeitrag" value={2.5} min={0} max={5} step={0.1} decimals={1} onChange={onChange} />)
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'GKV-Zusatzbeitrag' }), { target: { value: '2.950' } })
+    expect(onChange).toHaveBeenLastCalledWith(2.95)
   })
 
   it('steps with the arrow keys within the bounds', () => {

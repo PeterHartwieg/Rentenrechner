@@ -88,7 +88,7 @@ describe('UnknownNumberField — German notation (QA-03, #506)', () => {
     ['50000', 50_000],
   ])('reads %s as %d', (typed, expected) => {
     const onChange = vi.fn()
-    render(<UnknownNumberField label="Jahreseinkommen" value={null} status="entered" onChange={onChange} />)
+    render(<UnknownNumberField label="Jahreseinkommen" value={null} status="entered" groupingDot onChange={onChange} />)
     fireEvent.change(screen.getByLabelText('Jahreseinkommen'), { target: { value: typed } })
     expect(onChange).toHaveBeenLastCalledWith(expected, 'entered')
     cleanup()

@@ -15,7 +15,7 @@ export function OnboardingDisclosure({ title, children }: { title: string; child
 }
 
 export function OnboardingNumberField({
-  label, field, onValue, onUnknown, error, showErrors, hint, step = 1, hideAssumed = false, placeholder,
+  label, field, onValue, onUnknown, error, showErrors, hint, step = 1, hideAssumed = false, placeholder, groupingDot = false,
 }: {
   label: string
   field: Field<number>
@@ -27,6 +27,8 @@ export function OnboardingNumberField({
   step?: number
   hideAssumed?: boolean
   placeholder?: string
+  /** German thousands dot for whole-euro amounts (see `NumberField.groupingDot`). */
+  groupingDot?: boolean
 }) {
   const id = useId()
   const [blurredWithValue, setBlurredWithValue] = useState(false)
@@ -48,7 +50,7 @@ export function OnboardingNumberField({
       }}
       aria-invalid={!!shownError || undefined} aria-describedby={description}>
       {hideAssumed ? <div className="unknown-number-field" data-qa-sensitive="true">
-        <NumberField label={label} value={onboardingValue} allowEmpty step={step} placeholder={placeholder}
+        <NumberField label={label} value={onboardingValue} allowEmpty step={step} placeholder={placeholder} groupingDot={groupingDot}
           onChange={(next) => onValue(next ?? Number.NaN)} />
         <label className="unknown-number-field__unknown" htmlFor={`${id}-unknown`}>
           <input id={`${id}-unknown`} type="checkbox" checked={unknown}
@@ -66,6 +68,7 @@ export function OnboardingNumberField({
         placeholder={placeholder}
         status={field.status}
         step={step}
+        groupingDot={groupingDot}
         onChange={(value, status) => {
           if (status === 'unknown') onUnknown()
           // An empty input stays invalid and editable. It is never confirmed as zero.

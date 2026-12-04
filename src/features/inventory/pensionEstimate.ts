@@ -27,7 +27,10 @@ export function estimateEntgeltpunkteForMethod(
   rules: GermanRules = de2026Rules,
 ): number | null {
   const { age, grossSalaryYear: salary } = answers
-  if (salary === null) return null
+  // No salary and a zero salary are the same case: the preview
+  // (`estimateFromPensionDraft`) answers both with "no-salary", so neither
+  // path derives points from them and the stored points stay as they were.
+  if (salary === null || !(salary > 0)) return null
   if (method?.kind === 'career') {
     if (age === null) return null
     const result = estimateCareerPension(

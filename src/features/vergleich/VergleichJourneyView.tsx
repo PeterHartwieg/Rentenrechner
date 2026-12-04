@@ -134,7 +134,7 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
                         age: clampNumber(Math.floor(Number(value)), 18, current.retirementAge - 1),
                       }))} />
                     <NumberField label="Jahreseinkommen brutto (€)" feedbackTargetId="inputs.profile.grossSalary"
-                      value={profile.grossSalaryYear} min={0} step={1}
+                      value={profile.grossSalaryYear} min={0} step={1} groupingDot
                       onCommit={(value) => setProfile((current) => ({ ...current,
                         grossSalaryYear: Math.max(0, Number(value)),
                       }))} />
