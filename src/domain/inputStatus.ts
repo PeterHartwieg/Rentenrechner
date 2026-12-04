@@ -73,6 +73,8 @@ export const PROFILE_INPUT_STATUS_KEYS = [
   'profile.pkvMonthlyPremium',
   'profile.pPVMonthlyPremium',
   'profile.desiredNetMonthlyPension',
+  // QA-11: `assumed` when birth years were filled in from a children count.
+  'profile.childBirthYears',
 ] as const
 
 /** Reserved scenario-level keys for `statutoryPension.*`. */

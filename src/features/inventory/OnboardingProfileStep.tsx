@@ -112,8 +112,11 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         </div>
         <div>
           <p>Kinder-Geburtsjahre</p>
-          <p className="onboarding-hint">{profile.childBirthYears.length
-            ? profile.childBirthYears.join(', ') : 'Keine Kinder angegeben.'}</p>
+          <p className="onboarding-hint" data-testid="onboarding-child-birth-years">{profile.childBirthYears.length
+            ? profile.childBirthYears.join(', ') : 'Keine Kinder angegeben.'}
+            {/* QA-11: years filled in from a children count are a model default. */}
+            {profile.childBirthYearsAssumed && <> · <strong>Angenommen</strong>, nicht von dir angegeben. Du kannst die Geburtsjahre unter Deine Angaben eintragen.</>}
+          </p>
         </div>
         <a href="/eingaben/">Weitere Angaben unter Deine Angaben</a>
       </OnboardingDisclosure>

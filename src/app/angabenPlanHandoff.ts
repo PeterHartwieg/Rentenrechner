@@ -77,6 +77,12 @@ export function planScenarioFromComparison(
     if (recorded || given !== defaultProfile[key]) status[statusKey] = 'entered'
   }
 
+  // QA-11: birth years filled in from a children count stay "Angenommen".
+  const childYearsStatus = assumptions.inputStatus?.['profile.childBirthYears']
+  if (profile.childBirthYears.length > 0 && childYearsStatus !== undefined) {
+    status['profile.childBirthYears'] = childYearsStatus
+  }
+
   const statutoryPension = { ...assumptions.statutoryPension }
   if (comparisonHasPensionAnswer(assumptions)) {
     if ((statutoryPension.pensionBaselineType ?? 'grv') === 'none') {

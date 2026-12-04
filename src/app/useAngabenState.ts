@@ -1,3 +1,4 @@
+import type { InputStatus } from '../domain/inputStatus'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { PersonalProfile, ScenarioAssumptions } from '../domain'
@@ -96,6 +97,13 @@ export interface UseAngabenStateApi {
   setSalary: (grossSalaryYear: number) => void
   /** Combine mode: the stored age is a declined "Weiß ich nicht" (QA-02). */
   ageUnknown: boolean
+  /**
+   * QA-11: write the children's birth years with their provenance. Years
+   * added from a children count are `assumed`; typed years are `entered`.
+   */
+  setChildBirthYears: (years: number[], status: 'assumed' | 'entered') => void
+  /** The stored birth years include model defaults nobody entered (QA-11). */
+  childBirthYearsAssumed: boolean
   assumptions: ScenarioAssumptions
   setAssumptions: Dispatch<SetStateAction<ScenarioAssumptions>>
   mode: AngabenStateMode
@@ -499,7 +507,11 @@ export function useAngabenState(): UseAngabenStateApi {
   // typed age replaces a declined one, so its status becomes `entered` in the
   // same update that refreshes the career estimate.
   const updateProfile = useCallback(
-    (action: SetStateAction<PersonalProfile>, enteredKeys: readonly string[] = []) => {
+    (
+      action: SetStateAction<PersonalProfile>,
+      enteredKeys: readonly string[] = [],
+      statusUpdates: Readonly<Record<string, InputStatus>> = {},
+    ) => {
       if (isCombine) {
         setWorkspaceState((prev) => {
           if (!prev) return prev
@@ -511,13 +523,14 @@ export function useAngabenState(): UseAngabenStateApi {
           // QA-07: a career / years estimate derives the Entgeltpunkte from age
           // and salary. Re-derive them here exactly like the wizard's
           // "Angaben übernehmen" does, so both edit paths store the same plan.
-          const prevAssumptions = enteredKeys.length === 0
+          const prevAssumptions = enteredKeys.length === 0 && Object.keys(statusUpdates).length === 0
             ? prev.baseline.assumptions
             : {
                 ...prev.baseline.assumptions,
                 inputStatus: {
                   ...(prev.baseline.assumptions.inputStatus ?? {}),
                   ...Object.fromEntries(enteredKeys.map((key) => [key, 'entered' as const])),
+                  ...statusUpdates,
                 },
               }
           const refreshed = refreshEstimatedEntgeltpunkte(
@@ -558,12 +571,13 @@ export function useAngabenState(): UseAngabenStateApi {
         ...enteredKeys,
       ]
       setCompareProfile(nextProfile)
-      if (edited.length > 0) {
+      if (edited.length > 0 || Object.keys(statusUpdates).length > 0) {
         setCompareAssumptions((current) => ({
           ...current,
           inputStatus: {
             ...(current.inputStatus ?? {}),
             ...Object.fromEntries(edited.map((key) => [key, 'entered' as const])),
+            ...statusUpdates,
           },
         }))
       }
@@ -585,6 +599,15 @@ export function useAngabenState(): UseAngabenStateApi {
       updateProfile((p) => ({ ...p, grossSalaryYear }), ['profile.grossSalaryYear']),
     [updateProfile],
   )
+  // QA-11: birth years carry their own provenance. A count adds model
+  // defaults, which must read as "Angenommen", never as entered data.
+  const setChildBirthYears = useCallback(
+    (years: number[], status: 'assumed' | 'entered') =>
+      updateProfile((p) => ({ ...p, childBirthYears: years }), [], { 'profile.childBirthYears': status }),
+    [updateProfile],
+  )
+  const childBirthYearsAssumed = assumptions.inputStatus?.['profile.childBirthYears'] === 'assumed' &&
+    profile.childBirthYears.length > 0
   // QA-02: a declined age keeps only a model fallback in `profile.age`.
   const ageUnknown = isCombine && workspace?.baseline.assumptions.inputStatus?.['profile.age'] === 'unknown'
 
@@ -789,6 +812,8 @@ export function useAngabenState(): UseAngabenStateApi {
     setAge,
     setSalary,
     ageUnknown,
+    setChildBirthYears,
+    childBirthYearsAssumed,
     assumptions,
     setAssumptions,
     mode: initial.mode,

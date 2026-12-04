@@ -56,6 +56,8 @@ describe('QA-06: "Angaben" → plan handoff', () => {
     expect(saved.baseline.assumptions.inputStatus).toMatchObject({
       'profile.age': 'entered',
       'profile.grossSalaryYear': 'entered',
+      // QA-11: a children count supplies model birth years, never entered ones.
+      'profile.childBirthYears': 'assumed',
     })
     expect(saved.baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
     // Contracts are only what the user entered: none.
@@ -184,5 +186,35 @@ describe('#506 review round 2', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Meine Rente einschätzen' }, { timeout: 8000 }))
     expect((screen.getByLabelText('Jahreseinkommen brutto (€)') as HTMLInputElement).value.replace(/\D/g, '')).toBe('75000')
+  })
+})
+
+describe('QA-11: children entered by count only', () => {
+  it('labels the filled-in birth years "Angenommen" in Angaben and in the plan editor', async () => {
+    await fillAngaben()
+    expect(screen.getByTestId('angaben-child-birth-years-assumed')).toHaveTextContent('Angenommen')
+    expect(screen.getByRole('spinbutton', { name: 'Geburtsjahr Kind 1' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und weiter zu Verträgen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Speichern und Plan ansehen' }, { timeout: 8000 }))
+    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Persönliche Angaben' }))
+    const details = screen.getByText('Rentenalter & weitere Angaben').closest('details')!
+    details.open = true
+    fireEvent(details, new Event('toggle'))
+    expect((await screen.findByTestId('onboarding-child-birth-years'))).toHaveTextContent(/Angenommen, nicht von dir angegeben/)
+  })
+
+  it('treats typed birth years as entered and drops the marker', async () => {
+    await fillAngaben()
+    setNumber('Geburtsjahr Kind 1', '2015')
+    setNumber('Geburtsjahr Kind 2', '2018')
+    expect(screen.queryByTestId('angaben-child-birth-years-assumed')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und weiter zu Verträgen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Speichern und Plan ansehen' }, { timeout: 8000 }))
+    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.profile.childBirthYears).toEqual([2015, 2018])
+    expect(saved.baseline.assumptions.inputStatus?.['profile.childBirthYears']).toBe('entered')
   })
 })

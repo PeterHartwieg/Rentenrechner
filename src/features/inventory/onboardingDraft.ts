@@ -220,6 +220,8 @@ export interface ProfileDraft {
   // --- carried through untouched ---
   taxClass: PersonalProfile['taxClass']
   childBirthYears: number[]
+  /** QA-11: the birth years include model defaults from a children count. */
+  childBirthYearsAssumed?: boolean
   churchTax: boolean
   healthAdditionalContributionPct: number
   partner?: PersonalProfile
@@ -950,6 +952,7 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
     ),
     taxClass: p.taxClass,
     childBirthYears: [...p.childBirthYears],
+    childBirthYearsAssumed: map?.['profile.childBirthYears'] === 'assumed' && p.childBirthYears.length > 0,
     churchTax: p.churchTax,
     healthAdditionalContributionPct: p.healthAdditionalContributionPct,
     partner: scenario.partner,
