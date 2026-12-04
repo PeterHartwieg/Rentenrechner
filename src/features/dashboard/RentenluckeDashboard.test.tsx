@@ -47,7 +47,7 @@ describe('RentenluckeDashboard', () => {
       />,
     )
 
-    const input = container.querySelector('input[type="number"]') as HTMLInputElement | null
+    const input = container.querySelector('input[type="number"], input[data-number-input]') as HTMLInputElement | null
     expect(input?.value).toBe('3500')
     expect(container.textContent).toMatch(/Voreinstellung:\s*70/)
   })

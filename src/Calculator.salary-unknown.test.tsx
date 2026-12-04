@@ -86,7 +86,7 @@ describe('Mein Plan with a declined salary (#504)', () => {
 
     const salaryLabel = 'Jahreseinkommen brutto (€)'
     fireEvent.click(await screen.findByLabelText(`${salaryLabel}: Weiß ich nicht`))
-    expect(screen.getByLabelText(salaryLabel)).toHaveValue(null)
+    expect(screen.getByLabelText(salaryLabel)).toHaveValue('')
     fireEvent.click(screen.getByRole('button', { name: 'Angaben übernehmen' }))
 
     // The editor stays open with an error; nothing was committed.

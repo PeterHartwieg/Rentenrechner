@@ -1002,7 +1002,7 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     labels.forEach((labelEl) => {
       if (labelEl.textContent?.includes('Brutto-Umwandlung')) {
         const el = labelEl.querySelector(
-          'input[type="number"]',
+          'input[type="number"], input[data-number-input]',
         ) as HTMLInputElement | null
         if (el) target = el
       }

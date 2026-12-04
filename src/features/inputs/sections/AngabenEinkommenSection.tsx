@@ -104,8 +104,12 @@ export function AngabenEinkommenSection({
             value={profile.grossSalaryYear}
             min={0}
             step={500}
+            groupingDot
             suffix="EUR p.a."
-            onChange={(value) =>
+            // Commit, not per keystroke: a valid prefix of a longer amount
+            // (`50.00` of `50.000,50`) must never reach the plan, and the
+            // pension-point re-estimate must run on the finished salary only.
+            onCommit={(value) =>
               setProfile((p) => ({
                 ...p,
                 grossSalaryYear: Math.max(0, Number(value)),

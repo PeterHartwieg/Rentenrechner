@@ -23,7 +23,7 @@
 .alternativen__muted { color: var(--rw-ink-soft); font-size: .85rem; }
 .alternativen__form { display: flex; flex-direction: column; gap: 16px; max-width: 520px; }
 .alternativen__field { display: flex; flex-direction: column; gap: 6px; }
-.alternativen-page select, .alternativen-page input[type=number] { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--rw-ink); background: var(--rw-bg-paper); border: 1px solid var(--rw-rule); border-radius: 0; font: inherit; }
+.alternativen-page select, .alternativen-page input[type=number], .alternativen-page input[data-number-input] { width: 100%; min-height: 44px; padding: 10px 12px; color: var(--rw-ink); background: var(--rw-bg-paper); border: 1px solid var(--rw-rule); border-radius: 0; font: inherit; }
 .alternativen-page button { max-width: 100%; font: inherit; cursor: pointer; white-space: normal; }
 .alternativen-page :is(button, input, select, [tabindex]):focus-visible { outline: 2px solid var(--rw-accent); outline-offset: 4px; }
 .alternativen-page button:disabled { cursor: default; opacity: .55; }

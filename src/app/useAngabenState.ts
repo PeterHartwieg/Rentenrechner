@@ -41,6 +41,7 @@ import {
   syncMonthlyContributions,
 } from './syncContributions'
 import { detectSavedMode } from './useRoute'
+import { refreshEstimatedEntgeltpunkte } from '../features/inventory/pensionEstimate'
 
 /**
  * Active state-binding mode for `AngabenPage`. Captured once at mount via
@@ -469,11 +470,25 @@ export function useAngabenState(): UseAngabenStateApi {
               ? (action as (p: PersonalProfile) => PersonalProfile)(prev.baseline.profile)
               : action
           if (nextProfile === prev.baseline.profile) return prev
+          // QA-07: a career / years estimate derives the Entgeltpunkte from age
+          // and salary. Re-derive them here exactly like the wizard's
+          // "Angaben übernehmen" does, so both edit paths store the same plan.
+          const prevAssumptions = prev.baseline.assumptions
+          const refreshed = refreshEstimatedEntgeltpunkte(
+            prevAssumptions.statutoryPension,
+            nextProfile,
+            prevAssumptions.inputStatus,
+            de2026Rules,
+          )
           return {
             ...prev,
             baseline: {
               ...prev.baseline,
               profile: nextProfile,
+              assumptions: refreshed.statutoryPension === prevAssumptions.statutoryPension &&
+                refreshed.inputStatus === prevAssumptions.inputStatus
+                ? prevAssumptions
+                : { ...prevAssumptions, ...refreshed },
               lastEditedAt: Date.now(),
             },
           }

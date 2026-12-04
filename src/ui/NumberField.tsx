@@ -1,6 +1,7 @@
 import './forms.css'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { formatNumber } from '../utils/format'
+import { NUMBER_INPUT_FORMAT_MESSAGE, parseNumberInput } from '../utils/parseNumberInput'
 import { useFeedbackTarget } from '../features/qa-feedback'
 
 /**
@@ -69,6 +70,12 @@ interface NumberFieldBaseProps {
    * Inert when QA mode is disabled — the attribute is harmless on the label.
    */
   feedbackSensitive?: boolean
+  /**
+   * Read a lone dot followed by three digits as a German thousands separator
+   * (`50.000` → 50000). Opt in only for whole-euro amounts such as a salary;
+   * left off, `2.950` stays 2.95 as in a percentage field (QA-03).
+   */
+  groupingDot?: boolean
 }
 
 type NumberFieldProps = NumberFieldBaseProps & (
@@ -101,6 +108,7 @@ export function NumberField({
   onCommit,
   feedbackTargetId,
   feedbackSensitive,
+  groupingDot = false,
 }: NumberFieldProps) {
   const id = useId()
   const { targetProps } = useFeedbackTarget({
@@ -120,21 +128,30 @@ export function NumberField({
     ? Number(value.toFixed(effectiveDecimals)).toString()
     : '0'
   const displayValue = draft ?? canonical
+  // QA-03: German notation (`50.000,50`, `45,5`) is parsed, not dropped. A
+  // lone `50.000` reads as thousands only where the caller opts in
+  // (`groupingDot`), so a dot-decimal percentage like `2.950` keeps its meaning.
+  const parse = (raw: string) => parseNumberInput(raw, { groupingDot })
 
   const commit = () => {
     if (draft === null) return
     const raw = draft
+    const parsed = parse(raw)
+    // Empty or unreadable text is not a valid number — discard without calling
+    // onCommit so the engine value is preserved (the field reverts to
+    // `canonical`). Unreadable text keeps the draft and its format message so
+    // the user sees why it was not taken.
+    if (raw.trim() !== '' && parsed === null) return
     setDraft(null)
-    // Empty string is not a valid number — discard without calling onCommit so
-    // the engine value is preserved (the field will revert to `canonical`).
-    if (raw.trim() === '' || !Number.isFinite(Number(raw))) return
-    onCommit?.(raw)
+    if (parsed === null) return
+    onCommit?.(String(parsed))
   }
 
   // Show a recovery hint while the user is typing a value that lies outside
   // the allowed range. Without this, callers' clampNumber would silently
   // overwrite the value on commit and the user would not understand why.
-  const draftNum = draft !== null && draft.trim() !== '' ? Number(draft) : null
+  const draftNum = draft !== null && draft.trim() !== '' ? parse(draft) : null
+  const unreadable = draft !== null && draft.trim() !== '' && draftNum === null
   const outOfRange =
     draftNum !== null && Number.isFinite(draftNum)
       ? (min !== undefined && draftNum < min) ||
@@ -144,7 +161,7 @@ export function NumberField({
   const formatBound = (v: number) =>
     Number.isInteger(v) ? String(v) : formatNumber(v, 2)
 
-  let recovery: string | null = null
+  let recovery: string | null = unreadable ? NUMBER_INPUT_FORMAT_MESSAGE : null
   if (outOfRange && draftNum !== null) {
     if (min !== undefined && draftNum < min) {
       recovery = `Wert wird auf ${formatBound(min)}${suffix ? ' ' + suffix : ''} angehoben (Minimum).`
@@ -153,16 +170,43 @@ export function NumberField({
     }
   }
 
+  // Keep native constraint validation (form submit blocking) that
+  // `type="number"` gave us through min/max: a text input needs it explicitly.
+  const inputRef = useRef<HTMLInputElement>(null)
+  const shown = displayValue.trim() === '' ? null : parse(displayValue)
+  const shownOutOfRange = shown !== null &&
+    ((min !== undefined && shown < min) || (max !== undefined && shown > max))
+  const validity = unreadable ? NUMBER_INPUT_FORMAT_MESSAGE
+    : shownOutOfRange ? `Bitte gib einen Wert${min !== undefined ? ` ab ${formatBound(min)}` : ''}${max !== undefined ? ` bis ${formatBound(max)}` : ''} ein.`
+      : ''
+  useLayoutEffect(() => {
+    inputRef.current?.setCustomValidity(validity)
+  }, [validity])
+
   return (
     <label htmlFor={id} className="field" {...qaProps}>
       <span>{label}{labelSuffix}</span>
       <div className="input-shell">
         <input
           id={id}
-          type="number"
-          min={min}
-          max={max}
-          step={step}
+          ref={inputRef}
+          // Text, not `type="number"`: browsers silently drop a German decimal
+          // comma from number inputs before the app sees it (QA-03).
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          data-number-input=""
+          // Number-field semantics on a text input (the React Aria pattern):
+          // announced as a spin button, with arrow-key stepping below.
+          role="spinbutton"
+          aria-valuenow={value !== null && Number.isFinite(value) ? value : undefined}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          // Replaces the native min/max constraint state of `type="number"`.
+          aria-invalid={unreadable || shownOutOfRange || undefined}
+          // Marks an unresolved edit: text the user typed that is not a number.
+          // Save actions block on this, never on an untouched stored value.
+          data-number-unreadable={unreadable ? '' : undefined}
           disabled={disabled}
           required={required}
           placeholder={placeholder}
@@ -172,8 +216,12 @@ export function NumberField({
             setDraft(raw)
             if (raw.trim() === '') {
               if (allowEmpty) onChange?.(null)
-            } else if (Number.isFinite(Number(raw))) {
-              onChange?.(Number(raw))
+            } else {
+              const parsed = parse(raw)
+              if (parsed !== null) onChange?.(parsed)
+              // Unreadable text must not leave a stale number behind as a
+              // confirmed answer for optional fields.
+              else if (allowEmpty) onChange?.(null)
             }
           }}
           onBlur={commit}
@@ -181,6 +229,15 @@ export function NumberField({
             if (event.key === 'Enter') {
               commit()
               event.currentTarget.blur()
+            } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+              const current = parse(displayValue) ?? min ?? 0
+              let next = current + (event.key === 'ArrowUp' ? step : -step)
+              if (min !== undefined) next = Math.max(min, next)
+              if (max !== undefined) next = Math.min(max, next)
+              next = Number(next.toFixed(Math.max(effectiveDecimals, decimalsFromStep(step))))
+              event.preventDefault()
+              setDraft(String(next))
+              onChange?.(next)
             }
           }}
         />

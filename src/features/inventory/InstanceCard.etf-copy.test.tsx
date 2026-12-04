@@ -99,7 +99,7 @@ describe('EtfCard — Depot/Sparplan-flavored copy', () => {
     )
     const labelNode = screen.getByText(/Aktueller Depotwert/i)
     const field = labelNode.closest('.inventory-field')
-    const input = field?.querySelector<HTMLInputElement>('input[type="number"]')
+    const input = field?.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')
     expect(input).toBeTruthy()
 
     fireEvent.change(input!, { target: { value: '' } })

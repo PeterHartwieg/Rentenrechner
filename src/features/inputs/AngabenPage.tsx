@@ -475,7 +475,20 @@ export function AngabenPage({ navigate }: Props) {
               <button
                 type="button"
                 className="angaben-footer__btn angaben-footer__btn--primary"
-                onClick={() => {
+                onClick={(event) => {
+                  // A number field whose typed text cannot be read keeps its
+                  // draft; saving now would persist the last valid value
+                  // instead of what the user sees. Stay and point at it.
+                  // Untouched stored values are never a reason to block, even
+                  // when this editor's range is narrower than the wizard's.
+                  const invalid = event.currentTarget
+                    .closest('.angaben-main')
+                    ?.querySelector<HTMLInputElement>('input[data-number-unreadable]')
+                  if (invalid) {
+                    invalid.focus()
+                    invalid.reportValidity()
+                    return
+                  }
                   // "Speichern" should mean saved: persist before navigating so
                   // a first-time visitor who later reaches `/` lands on the
                   // dashboard, not the landing page (Codex P2, PR #344). The

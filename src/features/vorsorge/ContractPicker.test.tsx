@@ -33,7 +33,7 @@ describe('contract picker container', () => {
     window.history.replaceState(null, '', '/vorsorge/neu?produkt=etf')
     const navigate = vi.fn()
     render(<VorsorgeNeuPage navigate={navigate} />)
-    expect(screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' })).toHaveValue(null)
+    expect(screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' })).toHaveValue('')
     fireEvent.click(screen.getByRole('button', { name: '← Andere Sparform' }))
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
@@ -47,12 +47,12 @@ describe('contract picker container', () => {
     render(<VorsorgeNeuPage navigate={vi.fn()} />)
     const rate = () => screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' })
     fireEvent.change(rate(), { target: { value: '250' } })
-    expect(rate()).toHaveValue(250)
+    expect(rate()).toHaveValue('250')
     for (const path of ['/vorsorge/neu', '/vorsorge/neu?produkt=etf']) {
       window.history.replaceState(null, '', path)
       fireEvent(window, new Event('rentenwiki:navigated'))
     }
-    expect(rate()).toHaveValue(null)
+    expect(rate()).toHaveValue('')
   })
 
   it('uses the availability registry copy for AVD', () => {

@@ -79,7 +79,7 @@ const cards: Array<{ name: string; testId: string; make: (feeDetails?: FeeModel)
 
 function mainCostInput(): HTMLInputElement {
   const label = screen.getByText(/^(Effektivkosten p\.a\. laut PIB\/KID \(all-in\)|Laufende Kapitalgebühr p\.a\. \(Mantel \+ Fonds\))$/)
-  const input = label.closest('.inventory-field')?.querySelector<HTMLInputElement>('input[type="number"]')
+  const input = label.closest('.inventory-field')?.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')
   expect(input).toBeTruthy()
   return input!
 }

@@ -99,7 +99,7 @@ describe('NumberField — nullable values', () => {
   it('renders null as empty and forwards required and placeholder', () => {
     render(<NumberField label="Beitrag" value={null} required placeholder="Beitrag eingeben" />)
     const input = screen.getByRole('spinbutton', { name: 'Beitrag' })
-    expect(input).toHaveValue(null)
+    expect(input).toHaveValue('')
     expect(input).toBeRequired()
     expect(input).toHaveAttribute('placeholder', 'Beitrag eingeben')
     expect(input).toBeInvalid()
@@ -125,7 +125,7 @@ describe('NumberField — nullable values', () => {
     expect(screen.queryByText(/Minimum/)).not.toBeInTheDocument()
     rerender(<NumberField label="Beitrag" value={null} min={1} allowEmpty onChange={onChange} onCommit={onCommit} />)
     fireEvent.blur(input)
-    expect(input).toHaveValue(null)
+    expect(input).toHaveValue('')
     expect(onCommit).not.toHaveBeenCalled()
     fireEvent.change(input, { target: { value: '0' } })
     expect(onChange).toHaveBeenLastCalledWith(0)
@@ -197,5 +197,77 @@ describe('NumberField — disabled prop', () => {
     render(<NumberField label="Beitrag" value={100} />)
     const input = screen.getByRole('spinbutton') as HTMLInputElement
     expect(input.disabled).toBe(false)
+  })
+})
+
+describe('NumberField — German notation (QA-03, #506)', () => {
+  afterEach(() => cleanup())
+
+  it.each([
+    ['50.000,50', 50_000.5],
+    ['50.000', 50_000],
+    ['50000,50', 50_000.5],
+    ['50000.50', 50_000.5],
+    ['50000', 50_000],
+  ])('emits %s as %d and commits the parsed number', (typed, expected) => {
+    const onChange = vi.fn()
+    const onCommit = vi.fn()
+    render(<NumberField label="Bruttogehalt" value={60_000} groupingDot onChange={onChange} onCommit={onCommit} />)
+    const input = screen.getByRole('spinbutton', { name: 'Bruttogehalt' })
+    fireEvent.change(input, { target: { value: typed } })
+    expect(onChange).toHaveBeenLastCalledWith(expected)
+    fireEvent.blur(input)
+    expect(onCommit).toHaveBeenCalledWith(String(expected))
+  })
+
+  it('reads an age typed with a decimal comma like one typed with a point', () => {
+    const onChange = vi.fn()
+    render(<NumberField label="Alter" value={40} min={18} max={80} onChange={onChange} />)
+    const input = screen.getByRole('spinbutton', { name: 'Alter' })
+    fireEvent.change(input, { target: { value: '45,5' } })
+    expect(onChange).toHaveBeenLastCalledWith(45.5)
+    expect(input).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('rejects unreadable notation with the German instruction and keeps the text', () => {
+    const onChange = vi.fn()
+    const onCommit = vi.fn()
+    render(<NumberField label="Bruttogehalt" value={60_000} onChange={onChange} onCommit={onCommit} />)
+    const input = screen.getByRole('spinbutton', { name: /^Bruttogehalt/ })
+    fireEvent.change(input, { target: { value: '50,000,50' } })
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByText('Bitte gib eine Zahl ein, z. B. 50000 oder 50.000,50.')).toBeVisible()
+    expect(input).toBeInvalid()
+    fireEvent.blur(input)
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(input).toHaveValue('50,000,50')
+  })
+
+  it('shows a stored dot-decimal value unchanged and parses it back to the same number', () => {
+    const onCommit = vi.fn()
+    render(<NumberField label="Rate" value={1.234} step={0.001} onCommit={onCommit} />)
+    const input = screen.getByRole('spinbutton', { name: 'Rate' })
+    expect(input).toHaveValue('1.234')
+    // A three-decimal field reads a lone dot as its own decimal point.
+    fireEvent.change(input, { target: { value: '1.235' } })
+    fireEvent.blur(input)
+    expect(onCommit).toHaveBeenCalledWith('1.235')
+  })
+
+  it('keeps a lone dot as a decimal point unless the field opts in to grouping', () => {
+    const onChange = vi.fn()
+    render(<NumberField label="GKV-Zusatzbeitrag" value={2.5} min={0} max={5} step={0.1} decimals={1} onChange={onChange} />)
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'GKV-Zusatzbeitrag' }), { target: { value: '2.950' } })
+    expect(onChange).toHaveBeenLastCalledWith(2.95)
+  })
+
+  it('steps with the arrow keys within the bounds', () => {
+    const onChange = vi.fn()
+    render(<NumberField label="Alter" value={79} min={18} max={80} onChange={onChange} />)
+    const input = screen.getByRole('spinbutton', { name: 'Alter' })
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(onChange).toHaveBeenLastCalledWith(80)
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(onChange).toHaveBeenLastCalledWith(80)
   })
 })

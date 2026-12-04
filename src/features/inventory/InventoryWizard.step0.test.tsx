@@ -39,8 +39,8 @@ describe('two-step onboarding', () => {
 
   it('requires fresh profile answers and a career start before completing onboarding', () => {
     const props = setup()
-    expect(screen.getByPlaceholderText('z. B. 35')).toHaveValue(null)
-    expect(screen.getByPlaceholderText('z. B. 60000')).toHaveValue(null)
+    expect(screen.getByPlaceholderText('z. B. 35')).toHaveValue('')
+    expect(screen.getByPlaceholderText('z. B. 60000')).toHaveValue('')
     expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
     expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
     next()
@@ -54,7 +54,7 @@ describe('two-step onboarding', () => {
     change('Dein Alter', '35')
     change('Jahreseinkommen brutto (€)', '60000')
     next()
-    expect(screen.getByPlaceholderText('z. B. 22')).toHaveValue(null)
+    expect(screen.getByPlaceholderText('z. B. 22')).toHaveValue('')
     expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
     expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
     complete()
@@ -108,8 +108,8 @@ describe('two-step onboarding', () => {
 
   it('shows stored assumed values in edit mode', () => {
     const { scenario } = setup({ mode: 'edit' })
-    expect(screen.getByLabelText('Dein Alter')).toHaveValue(scenario.profile.age)
-    expect(screen.getByLabelText('Jahreseinkommen brutto (€)')).toHaveValue(scenario.profile.grossSalaryYear)
+    expect(screen.getByLabelText('Dein Alter')).toHaveValue(String(scenario.profile.age))
+    expect(screen.getByLabelText('Jahreseinkommen brutto (€)')).toHaveValue(String(scenario.profile.grossSalaryYear))
   })
 
   it('skipped pension keeps engine values and marks the pension inputs unknown', () => {

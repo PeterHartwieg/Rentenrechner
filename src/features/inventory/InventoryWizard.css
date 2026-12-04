@@ -916,6 +916,7 @@ details[open] .inv-layer3-summary::before {
 }
 
 .combine-field input[type="number"],
+.combine-field input[data-number-input],
 .combine-field select {
   border: 1px solid var(--rw-rule-soft);
   border-radius: 5px;
@@ -928,6 +929,7 @@ details[open] .inv-layer3-summary::before {
 }
 
 .combine-field input[type="number"]:focus,
+.combine-field input[data-number-input]:focus,
 .combine-field select:focus {
   border-color: var(--rw-accent);
   box-shadow: 0 0 0 2px rgba(138, 46, 46, 0.12);

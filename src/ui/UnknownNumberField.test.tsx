@@ -21,14 +21,14 @@ describe('UnknownNumberField', () => {
     render(<ControlledField />)
     const input = screen.getByRole('spinbutton', { name: 'Monatsbeitrag' })
     const checkbox = screen.getByRole('checkbox', { name: 'Monatsbeitrag: Weiß ich nicht' })
-    expect(input).toHaveValue(125)
+    expect(input).toHaveValue('125')
     expect(input).toHaveAccessibleDescription('Angenommen')
     fireEvent.click(checkbox)
-    expect(input).toHaveValue(null)
+    expect(input).toHaveValue('')
     expect(input).toBeEnabled()
     expect(input).toHaveAccessibleDescription('Unbekannt')
     fireEvent.click(checkbox)
-    expect(input).toHaveValue(125)
+    expect(input).toHaveValue('125')
   })
 
   it('typing zero clears unknown, and clearing the input never becomes zero', () => {
@@ -38,10 +38,10 @@ describe('UnknownNumberField', () => {
     fireEvent.click(checkbox)
     fireEvent.change(input, { target: { value: '0' } })
     expect(checkbox).not.toBeChecked()
-    expect(input).toHaveValue(0)
+    expect(input).toHaveValue('0')
     fireEvent.change(input, { target: { value: '' } })
     fireEvent.blur(input)
-    expect(input).toHaveValue(null)
+    expect(input).toHaveValue('')
     expect(checkbox).not.toBeChecked()
   })
 
@@ -49,7 +49,7 @@ describe('UnknownNumberField', () => {
     const onChange = vi.fn()
     render(<UnknownNumberField label="Kosten" value={1.234567} status="document" step={0.01} onChange={onChange} />)
     const input = screen.getByRole('spinbutton')
-    expect(input).toHaveValue(1.23)
+    expect(input).toHaveValue('1.23')
     expect(input).toHaveAccessibleDescription('lt. Beleg')
     fireEvent.change(input, { target: { value: '2.34567' } })
     expect(onChange).toHaveBeenLastCalledWith(2.34567, 'entered')
@@ -70,11 +70,39 @@ describe('UnknownNumberField', () => {
   it('supports precision overrides, units, bounds and an accessible range hint', () => {
     render(<UnknownNumberField label="Beitrag" value={12.345} status="entered" decimals={2} min={0} max={100} unit="€" onChange={vi.fn()} />)
     const input = screen.getByRole('spinbutton')
-    expect(input).toHaveValue(12.35)
-    expect(input).toHaveAttribute('min', '0')
-    expect(input).toHaveAttribute('max', '100')
+    expect(input).toHaveValue('12.35')
+    expect(input).toHaveAttribute('aria-valuemin', '0')
+    expect(input).toHaveAttribute('aria-valuemax', '100')
     fireEvent.change(input, { target: { value: '150' } })
     expect(input).toHaveAttribute('aria-invalid', 'true')
     expect(input).toHaveAccessibleDescription('Von dir angegeben Bitte höchstens 100 € eingeben.')
+  })
+})
+
+describe('UnknownNumberField — German notation (QA-03, #506)', () => {
+  it.each([
+    ['50.000,50', 50_000.5],
+    ['50.000', 50_000],
+    ['50000,50', 50_000.5],
+    ['50000.50', 50_000.5],
+    ['50000', 50_000],
+  ])('reads %s as %d', (typed, expected) => {
+    const onChange = vi.fn()
+    render(<UnknownNumberField label="Jahreseinkommen" value={null} status="entered" groupingDot onChange={onChange} />)
+    fireEvent.change(screen.getByLabelText('Jahreseinkommen'), { target: { value: typed } })
+    expect(onChange).toHaveBeenLastCalledWith(expected, 'entered')
+    cleanup()
+  })
+
+  it('reports unreadable notation as no number with the German instruction', () => {
+    const onChange = vi.fn()
+    render(<UnknownNumberField label="Jahreseinkommen" value={null} status="entered" onChange={onChange} />)
+    const input = screen.getByLabelText('Jahreseinkommen')
+    fireEvent.change(input, { target: { value: '50,000,50' } })
+    expect(onChange).toHaveBeenLastCalledWith(null, 'entered')
+    expect(screen.getByText('Bitte gib eine Zahl ein, z. B. 50000 oder 50.000,50.')).toBeVisible()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.blur(input)
+    expect(input).toHaveValue('50,000,50')
   })
 })

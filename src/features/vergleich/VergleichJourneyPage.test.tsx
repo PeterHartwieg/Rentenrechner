@@ -73,7 +73,7 @@ describe('comparison journey with real compare-state handlers', () => {
     expect(within(card).getByText(/42 Jahre · 81.000.*PKV/)).toBeInTheDocument()
     expect(localStorage.getItem(STORAGE_KEY_V2)).toBeNull()
     edit()
-    expect(screen.getByRole('spinbutton', { name: 'Alter' })).toHaveValue(42)
+    expect(screen.getByRole('spinbutton', { name: 'Alter' })).toHaveValue('42')
     expect(screen.getByRole('radio', { name: 'Privat (PKV)' })).toBeChecked()
   })
 
