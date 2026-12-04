@@ -172,7 +172,10 @@ describe('QA-08: Rentenbeginn before the earliest statutory pension', () => {
     change('Rentenbeginn mit', '61')
     const hint = screen.getByTestId('onboarding-retirement-before-grv').textContent?.replace(/\s+/g, ' ')
     // Review Sol-r3-1: both routes, each with its own condition, and the start left open.
-    expect(hint).toMatch(/frühestens mit 63, und nur mit 35 Jahren Wartezeit \(oder ab dem späteren Alter, in dem du sie erreichst\)/)
+    // Review Sol-r4-1: the 35 years are tied to the named langjährig route,
+    // never stated as a condition for every statutory pension.
+    expect(hint).toContain('Die Altersrente für langjährig Versicherte beginnt frühestens mit 63, wenn du 35 Jahre Wartezeit hast (oder ab dem späteren Alter, in dem du sie erreichst).')
+    expect(hint).not.toMatch(/gesetzliche Rente beginnt[^.]*nur mit 35/)
     expect(hint).toContain('Die Regelaltersrente gibt es ab der Regelaltersgrenze, wenn die allgemeine Wartezeit erfüllt ist.')
     expect(hint).toContain('Welcher Beginn für dich gilt, lässt sich aus deinen Angaben nicht bestimmen.')
     expect(hint).toContain('mit 61 auf zu arbeiten')

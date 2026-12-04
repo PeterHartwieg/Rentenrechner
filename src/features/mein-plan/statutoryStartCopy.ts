@@ -13,8 +13,10 @@ export function statutoryNotPayableRowText(info: NotPayable): string {
 
 /** Bold lead of the plan note (QA-08): 63 is a conditional earliest age, never a start date. */
 export function statutoryNotPayableHeadline(info: NotPayable, retirementAge: number): string {
-  return `Arbeit endet mit ${Math.floor(retirementAge)}. Die gesetzliche Rente beginnt frühestens mit ` +
-    `${info.earliestClaimAgeYears}, und nur mit ${WARTEZEIT_EARLY} Jahren Wartezeit.`
+  // Review Sol-r4-1: the 35 years belong to the langjährig route, not to
+  // every statutory pension.
+  return `Arbeit endet mit ${Math.floor(retirementAge)}. Eine gesetzliche Altersrente gibt es frühestens mit ` +
+    `${info.earliestClaimAgeYears}: die Altersrente für langjährig Versicherte, mit ${WARTEZEIT_EARLY} Jahren Wartezeit.`
 }
 
 /** One line for "Angaben & Annahmen prüfen" (QA-08). */
