@@ -19,8 +19,9 @@ export function statutoryNotPayableHeadline(info: NotPayable, retirementAge: num
 
 /** One line for "Angaben & Annahmen prüfen" (QA-08). */
 export function statutoryNotPayableAssumption(info: NotPayable, retirementAge: number): string {
-  return `Gesetzliche Rente: frühestens ab ${info.earliestClaimAgeYears} möglich, wenn bis dahin ${WARTEZEIT_EARLY} Jahre Wartezeit erreicht sind; ` +
-    'sonst ab dem Alter, in dem du sie erreichst, oder ab der Regelaltersgrenze. Den Beginn können wir aus deinen Angaben nicht bestimmen. ' +
+  return `Gesetzliche Rente: mit ${WARTEZEIT_EARLY} Jahren Wartezeit frühestens ab ${info.earliestClaimAgeYears} ` +
+    'oder ab dem späteren Alter, in dem du sie erreichst. Die Regelaltersrente gibt es ab der Regelaltersgrenze, ' +
+    'nur wenn die allgemeine Wartezeit erfüllt ist. Ob und wann das bei dir zutrifft, können wir aus deinen Angaben nicht bestimmen. ' +
     `Bei Rentenbeginn mit ${Math.floor(retirementAge)} ist sie nicht eingerechnet.`
 }
 

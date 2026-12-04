@@ -94,8 +94,9 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
       <OnboardingDisclosure title="Rentenalter & weitere Angaben">
         {numberField('retirementAge', 'Rentenbeginn mit')}
         {beforeEarliestGrv && <p className="onboarding-hint" data-testid="onboarding-retirement-before-grv">
-          Die gesetzliche Rente beginnt frühestens mit {EARLIEST_GRV_CLAIM_AGE}, und nur mit {WARTEZEIT_EARLY} Jahren Wartezeit.
-          Wann sie bei dir beginnt, hängt davon ab, wann du diese Zeiten erreichst. Bei einem früheren Rentenbeginn
+          Die gesetzliche Rente beginnt frühestens mit {EARLIEST_GRV_CLAIM_AGE}, und nur mit {WARTEZEIT_EARLY} Jahren Wartezeit
+          (oder ab dem späteren Alter, in dem du sie erreichst). Die Regelaltersrente gibt es ab der Regelaltersgrenze, wenn
+          die allgemeine Wartezeit erfüllt ist. Welcher Beginn für dich gilt, lässt sich aus deinen Angaben nicht bestimmen. Bei einem früheren Rentenbeginn
           hörst du mit {enteredRetirementAge} auf zu arbeiten, und wir rechnen die gesetzliche Rente nicht ein.
         </p>}
         <div>

@@ -129,7 +129,12 @@ describe('PlanOverview', () => {
     expect(note).not.toHaveTextContent('21 Jahre')
     expect(note).not.toHaveTextContent('sonst erst ab der Regelaltersgrenze')
     const assumption = screen.getByTestId('plan-statutory-start-assumption')
-    expect(assumption).toHaveTextContent('sonst ab dem Alter, in dem du sie erreichst, oder ab der Regelaltersgrenze. Den Beginn können wir aus deinen Angaben nicht bestimmen.')
+    // Review Sol-r3-1: the 35-year route and the Regelaltersrente are separate,
+    // and the regular pension is conditional on the allgemeine Wartezeit.
+    expect(assumption).toHaveTextContent('mit 35 Jahren Wartezeit frühestens ab 63 oder ab dem späteren Alter, in dem du sie erreichst.')
+    expect(assumption).toHaveTextContent('Die Regelaltersrente gibt es ab der Regelaltersgrenze, nur wenn die allgemeine Wartezeit erfüllt ist.')
+    expect(assumption).toHaveTextContent('Ob und wann das bei dir zutrifft, können wir aus deinen Angaben nicht bestimmen.')
+    expect(assumption).not.toHaveTextContent('oder ab der Regelaltersgrenze')
   })
 
   it('QA-08: shows no start-date note when the statutory pension is payable', () => {
