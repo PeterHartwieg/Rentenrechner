@@ -2,8 +2,11 @@ import { describe, it, expect } from 'vitest'
 import type { Scenario } from '../../domain/workspace'
 import { de2026Rules } from '../../rules/de2026'
 import { estimateEpFromYears } from './inventoryHelpers'
-import { migrateV1ToV2 } from '../../storage'
+import { defaultWorkspace, migrateV1ToV2 } from '../../storage'
 import { validateWorkspace } from '../../utils/scenarioSchema'
+import { defaultAssumptions } from '../../data/defaultScenario'
+import { selectResultReadiness } from '../../app/resultReadiness'
+import { leaveManualMonthlyGross } from '../inputs/grvManualAmount'
 import {
   activePensionFields,
   applyOnboardingToScenario,
@@ -1010,9 +1013,9 @@ describe('unknown answers in onboarding (QA-02, QA-04)', () => {
 })
 
 describe('manual override over an estimate (#506 review, Sol-r3-1)', () => {
-  it('a profile-only save keeps the manual amount and the estimate beneath it', () => {
+  function overriddenCareer() {
     const base = baseScenario()
-    const scenario = {
+    return {
       ...base,
       profile: { ...base.profile, age: 45, grossSalaryYear: 50_000 },
       assumptions: {
@@ -1031,6 +1034,10 @@ describe('manual override over an estimate (#506 review, Sol-r3-1)', () => {
         },
       },
     }
+  }
+
+  it('a profile-only save keeps the manual amount and the estimate beneath it', () => {
+    const scenario = overriddenCareer()
     const { profile, pension } = draftsOf(scenario)
     // The editor opens on the active answer: the manual amount.
     expect(pension.method).toBe('projected-gross')
@@ -1044,5 +1051,47 @@ describe('manual override over an estimate (#506 review, Sol-r3-1)', () => {
       'statutoryPension.manualMonthlyGross': 'entered',
       'statutoryPension.currentEntgeltpunkte': 'assumed',
     })
+  })
+})
+
+describe('editing an active manual override in the editor (#506 review, Sol-r4-1)', () => {
+  it('keeps the estimate beneath an edited amount, so removing the override restores it', () => {
+    const base = baseScenario()
+    const careerMethod = { kind: 'career' as const, careerStartAge: 22, pauseYears: 0 }
+    const scenario = {
+      ...base,
+      profile: { ...base.profile, age: 45, grossSalaryYear: 50_000 },
+      assumptions: {
+        ...base.assumptions,
+        statutoryPension: {
+          ...base.assumptions.statutoryPension,
+          pensionEntryMethod: careerMethod,
+          currentEntgeltpunkte: 22.14,
+          manualMonthlyGross: 1_500,
+        },
+        inputStatus: {
+          'profile.age': 'entered' as const,
+          'profile.grossSalaryYear': 'entered' as const,
+          'statutoryPension.currentEntgeltpunkte': 'assumed' as const,
+          'statutoryPension.manualMonthlyGross': 'entered' as const,
+        },
+      },
+    }
+    const { profile, pension } = draftsOf(scenario)
+    const edited = setDraftFieldValue(pension, 'monthlyGrossEUR', 1_600)
+    const next = applyOnboardingToScenario(scenario, profile, edited)
+    expect(next.assumptions.statutoryPension.manualMonthlyGross).toBe(1_600)
+    expect(next.assumptions.statutoryPension.pensionEntryMethod).toEqual(careerMethod)
+    expect(next.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('assumed')
+
+    // Removing the override in Verträge brings the career estimate back.
+    const removed = leaveManualMonthlyGross(
+      { ...defaultAssumptions, statutoryPension: { ...next.assumptions.statutoryPension, manualMonthlyGross: null }, inputStatus: next.assumptions.inputStatus },
+      next.profile,
+    )
+    expect(removed.statutoryPension.pensionEntryMethod).toEqual(careerMethod)
+    expect(selectResultReadiness({ ...defaultWorkspace, mode: 'combine', baseline: { ...next, assumptions: { ...next.assumptions, statutoryPension: removed.statutoryPension, inputStatus: removed.inputStatus } } }, null)
+      .blocking.map((r) => r.code)).not.toContain('pension-entry-skipped')
+    expect(removed.inputStatus?.['statutoryPension.currentEntgeltpunkte']).not.toBe('unknown')
   })
 })

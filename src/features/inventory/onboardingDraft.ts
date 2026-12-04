@@ -1230,10 +1230,14 @@ function applyPensionDraft(
       next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross }
       status[KEY_MANUAL_GROSS] =
         method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)
-      // #506 review: an unchanged override amount keeps the estimate beneath
-      // it, so removing the override later can still restore the estimate.
+      // #506 review: saving an already-active override (unchanged or edited
+      // amount, same pension system) keeps the estimate beneath it, so
+      // removing the override later can still restore the estimate. This
+      // matches editing the amount in Verträge (`answerManualMonthlyGross`).
       const beneath = prev.pensionEntryMethod?.kind
-      if (method === 'projected-gross' && gross === prev.manualMonthlyGross &&
+      const overrideWasActive = prev.manualMonthlyGross !== null && prev.manualMonthlyGross !== undefined &&
+        (prev.pensionBaselineType ?? 'grv') === draft.system
+      if (method === 'projected-gross' && overrideWasActive &&
           (beneath === 'career' || beneath === 'years' || beneath === 'points')) {
         next.pensionEntryMethod = prev.pensionEntryMethod
         if (prevEpStatus !== undefined) status[KEY_EP] = prevEpStatus
