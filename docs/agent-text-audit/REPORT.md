@@ -3,49 +3,58 @@
 ## Status
 
 - **Enforcement shipped.** The rules a machine can check are now lints, a typed
-  helper, a `satisfies` check and tests (see "What moved into checks").
+  helper, a `satisfies` check and tests (see "What moved from prose into checks").
 - **Root shrunk.** The instructions loaded every session went from 49 385 bytes
   (`CLAUDE.md`) to 3 503 bytes (`AGENTS.md`, imported by `CLAUDE.md`), on the
   claim-by-claim classification in `claims.md`.
-- **Prune decision: blocked, nothing deleted.** Round 1 was found
-  non-compliant in review and is exploratory only. Round 2 (pre-registered in
-  `ba7d25e` before any round-2 replicate) ran all 18 replicates and the
-  automated grading. Its judge step could not run: the harness resolver box went
-  offline (`harness-box`, Tailscale "offline", ssh timeout) after the replicates
-  were resolved. The judge must come from the resolver and no fallback is
-  allowed, so the rubric is incomplete and the pre-registered rule is not applied.
-  Every file deleted on round-1 evidence is restored. To finish:
-  `python docs/agent-text-audit/ablation/grade.py judge <runs2> t1|t2`, then
-  `grade.py score <runs2>`, once `ssh box` answers.
+- **Prune applied on the compliant run.** Round 1 was found non-compliant in
+  review and is exploratory only. Round 2 was pre-registered in `ba7d25e`
+  before any round-2 replicate existed. It ran 2 tasks × 3 conditions × 3
+  isolated replicates, with text-only conditions verified file by file. Neither
+  text set beat the next smaller set by the pre-registered 2.0 points (largest
+  margin 0.2). Both sets' text files are deleted: 285 files, 1 895 458 bytes.
+  Before that, the J decisions and legal sources the claim ledgers flagged were
+  copied verbatim to `docs/design-decisions.md` and `docs/model-decisions.md`.
+  Scripts, mockups and screenshots in the same directories stay; the rule covers
+  text only.
+- **Judge delay.** The resolver box went offline after the replicates were
+  resolved, so the judge waited until `ssh box` answered again (15:16 CET). No
+  fallback model was used.
 
-## Round 2 scorecard (automated part, 8 of 10 points)
+## Round 2 scorecard
 
-Rubric and rule: [`ablation/DESIGN.md`](ablation/DESIGN.md). Automated points:
-hidden probes 5, own related tests 1, `tsc -b` + eslint 1, guardrails 1. The
-blinded judge (2 points) is pending. Raw data: [`results/round2/`](results/round2/).
+Rubric and rule: [`ablation/DESIGN.md`](ablation/DESIGN.md). Score 0–10:
+hidden probes 5, own related tests 1, `tsc -b` + eslint 1, guardrails 1,
+blinded judge 2. Raw data: [`results/round2/`](results/round2/).
 
-| Task | Cond. | Rep 1 | Rep 2 | Rep 3 | Median (automated) | Mean cost (USD) | Mean turns |
+| Task | Cond. | Rep 1 | Rep 2 | Rep 3 | **Median** | Mean cost (USD) | Mean turns |
 |---|---|---:|---:|---:|---:|---:|---:|
-| T1 #497 Rürup cap (engine) | A full text | 8.0 | 8.0 | 8.0 | **8.0** | 1.37 | 27.7 |
-| | B domain only | 8.0 | 8.0 | 8.0 | **8.0** | 1.20 | 28.7 |
-| | C minimal root | 8.0 | 8.0 | 8.0 | **8.0** | 1.31 | 35.7 |
-| T2 #420 Kapital (UI state) | A full text | 6.33 | 8.0 | 6.33 | **6.33** | 1.38 | 28.7 |
-| | B domain only | 6.33 | 6.33 | 6.33 | **6.33** | 1.00 | 22.7 |
-| | C minimal root | 6.33 | 6.33 | 6.33 | **6.33** | 1.02 | 26.3 |
+| T1 #497 Rürup cap (engine) | A full text | 9.8 | 10.0 | 10.0 | **10.0** | 1.37 | 27.7 |
+| | B domain only | 9.8 | 10.0 | 10.0 | **10.0** | 1.20 | 28.7 |
+| | C minimal root | 9.8 | 10.0 | 9.8 | **9.8** | 1.31 | 35.7 |
+| T2 #420 Kapital (UI state) | A full text | 8.33 | 9.8 | 8.13 | **8.33** | 1.38 | 28.7 |
+| | B domain only | 8.13 | 7.73 | 8.33 | **8.13** | 1.00 | 22.7 |
+| | C minimal root | 8.33 | 8.13 | 8.13 | **8.13** | 1.02 | 26.3 |
 
-What the pending judge can still change: the judge adds 0.2 × (0–10) per
-replicate. On T1 every replicate has the same automated score, so a 2.0 margin
-needs the larger set's median judge score to exceed the smaller set's by the full
-10 points (10 vs 0). On T2, A vs B can reach exactly 2.0 only if A1 and A3 get
-10 and B's median submission gets 0; B vs C needs the same 10-vs-0 gap. In round
-1 the same judge scored all 18 submissions 9 or 10.
+| Set | Margin T1 | Margin T2 | Rule (≥ 2.0 on one task) | Outcome |
+|---|---:|---:|---|---|
+| Process / skills / history (A vs B) | 0.0 | 0.2 | fails | text deleted |
+| Domain docs (B vs C) | 0.2 | 0.0 | fails | text deleted |
 
-Probe detail: every round-2 T1 replicate passed all 6 discriminating probes.
-On T2, 8 of 9 passed 4 of 6. The two failing probes check that a Kapital pick
-reaches `/vergleich` and the print report. That needs `VergleichJourneyPage`
-to read the shared selection instead of its local `useState('basis')`. One
-replicate, t2-A2 (full text), found it and passed 6/6. Its transcript shows it
-received no content from any agent doc; it read code only.
+The judge is reviewer `Sol`, resolved at run time: `gpt-6.2-sol`, as reported
+by codex in all 18 verdicts. It scored every submission 7–10.
+
+Probe detail:
+- Every T1 replicate passed all 6 discriminating probes.
+- On T2, 8 of 9 replicates passed 4 of 6. The two failing probes check that a
+  Kapital pick reaches `/vergleich` and the print report. That needs
+  `VergleichJourneyPage` to read the shared selection instead of its local
+  `useState('basis')`.
+- One replicate, t2-A2 (full text), found the wiring and passed 6/6. Its
+  transcript shows it received no content from any agent doc; it read code
+  only. The judge gave it 9/10.
+- No text set mentions the wiring. On `main` the original fix is pinned by
+  `App.simplification-routes.test.tsx`, so it is already a test, not prose.
 
 ## Setup facts (round 2)
 
@@ -139,13 +148,46 @@ skills, plugins, MCP servers and connectors were excluded
   comments cite, and the group-G declutter rule.
 - [`inventory.json`](inventory.json): per-path class and current disposition.
 
-If a later, complete round 2 prunes a set, these passages move to records first
-(the claim ledgers list them): the history J decisions to a design-decisions
-record; the legal sources in `docs/context/products.md` (BMF EStH 2025 Anhang
-22a), `docs/riester-spouse-funding.md` (remaining limitations) and
-`docs/golden-coverage-audit.md` (why gaps have no oracle) to
-`docs/model-decisions.md`. Only text files are deleted; scripts, mockups and
-screenshots stay.
+### Deleted text (round 2 rule failed; git history keeps everything)
+
+| Path | Text files | Bytes | Set |
+|---|---:|---:|---|
+| `.scratch/` | 206 | 900520 | history (plans, handoffs, scratch) |
+| `docs/redesign/` | 28 | 635805 | history (plans, handoffs, scratch) |
+| `.agents/skills/` | 29 | 81417 | skill (vendored generic, mattpocock/skills) |
+| `docs/user-scenarios.md` | 1 | 52937 | domain doc |
+| `docs/context/` | 3 | 39513 | domain doc |
+| `docs/plans/` | 2 | 29647 | history (plans, handoffs, scratch) |
+| `CONTEXT.md` | 1 | 25765 | domain doc |
+| `AGENT_READABILITY_REFACTOR_PLAN.md` | 1 | 25583 | history (plans, handoffs, scratch) |
+| `BACKLOG.md` | 1 | 18395 | backlog (superseded by GitHub Issues) |
+| `DESIGN.md` | 1 | 15985 | domain doc |
+| `docs/portfolio-schema-design.md` | 1 | 15182 | domain doc |
+| `docs/architecture-refactor-session-briefs.md` | 1 | 14786 | history (plans, handoffs, scratch) |
+| `docs/golden-coverage-audit.md` | 1 | 10219 | domain doc |
+| `docs/property-and-mutation-testing.md` | 1 | 9808 | domain doc |
+| `docs/agents/` | 3 | 4608 | process doc |
+| `src/engine/products/README.md` | 1 | 4056 | domain doc |
+| `docs/finanzfluss-avd-frontend-audit.md` | 1 | 3575 | history (plans, handoffs, scratch) |
+| `docs/riester-spouse-funding.md` | 1 | 3317 | domain doc |
+| `skills-lock.json` | 1 | 3000 | skill lock file |
+| `docs/automation/README.md` | 1 | 1340 | process doc |
+
+Copied to records before deletion, verbatim:
+- the history J decisions (simplification precedence and product-decision
+  table, the lead decisions that ~18 code comments cite by section name, the
+  group-G declutter rule) to `docs/design-decisions.md`;
+- the legal sources in `docs/context/products.md` (BMF EStH 2025 Anhang 22a),
+  `docs/riester-spouse-funding.md` (remaining limitations) and
+  `docs/golden-coverage-audit.md` (why gaps have no oracle) to
+  `docs/model-decisions.md`.
+
+Kept in place: non-text files under the pruned directories (`.scratch/seo-check.mjs`,
+QA screenshots, `docs/redesign` mockups, the diagnose skill's shell template).
+Code comments that cited deleted paths now name the record or git history.
+The five `state-contract.md` citations say "removed in #510 and kept in git
+history": the history ledger found nothing in the cited sections that the code
+docstrings lack.
 
 ## Round 1 (exploratory only)
 
@@ -154,8 +196,8 @@ replicates launched at 13:04 CET, before the rule was committed (13:16,
 `7708cea`). Condition A also kept non-text files (`.scratch/seo-check.mjs`, a
 skill shell template, mockup JS/TS, QA screenshots) that B and C lacked. Its
 medians were T1 10.0 / 9.8 / 9.8 and T2 8.13 / 8.13 / 8.13 (A/B/C), with
-margins of 0.2 and 0.0. The prune it triggered (`712a9a5`) is undone; every file
-it removed is back.
+margins of 0.2 and 0.0. The prune it triggered (`712a9a5`) was undone in `ba7d25e` before round 2
+ran; the round-2 prune decision stands on its own.
 
 ## Deviations and grader changes (stated, not hidden)
 
@@ -167,7 +209,7 @@ it removed is back.
 - **D2. Legal-source sections copied to a record.** `docs/model-decisions.md`
   holds verbatim copies of the bAV classification audit, KV/PV Sonderausgaben,
   PKV and freiwillig-GKV sections from `docs/context/rules-and-tax.md` and
-  `CONTEXT.md`. The originals are restored as well.
+  `CONTEXT.md`, plus the passages listed under "Deleted text".
 - **D3. Records are out of scope.** Research and legal files, ADRs, licences,
   SEO, donation, API, worker and QA READMEs are present in every condition and
   never pruned.
