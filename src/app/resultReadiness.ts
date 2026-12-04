@@ -162,6 +162,23 @@ function instanceLabel(instance: AnyWorkspaceInstance, productId: ProductId): st
   return label && label.length > 0 ? label : productId
 }
 
+/**
+ * `true` when the statutory pension is still open: "Später ergänzen", a
+ * "Weiß ich nicht" deferral, or unknown points / amount. The stored engine
+ * figures are then model fallbacks and must not be shown as an estimate
+ * (#506 review). Same rule as the `pension-entry-skipped` /
+ * `statutory-pension-unknown` blockers below.
+ */
+export function isStatutoryPensionOpen(
+  wsa: Pick<WorkspaceAssumptionsV2, 'statutoryPension' | 'inputStatus'>,
+): boolean {
+  if ((wsa.statutoryPension.pensionBaselineType ?? 'grv') === 'none') return false
+  if (wsa.statutoryPension.pensionEntryMethod?.kind === 'skipped') return true
+  const status = (key: string) => resolveInputStatus(wsa.inputStatus, undefined, key)
+  return status('statutoryPension.currentEntgeltpunkte') === 'unknown' ||
+    status('statutoryPension.manualMonthlyGross') === 'unknown'
+}
+
 // ---------------------------------------------------------------------------
 // selectResultReadiness
 // ---------------------------------------------------------------------------

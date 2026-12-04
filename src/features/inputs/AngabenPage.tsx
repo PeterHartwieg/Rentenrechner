@@ -402,6 +402,8 @@ export function AngabenPage({ navigate }: Props) {
             <AngabenPersonSection
               profile={profile}
               setProfile={setProfile}
+              setAge={angabenState.setAge}
+              ageUnknown={angabenState.ageUnknown}
               num={SECTIONS[0].n}
               id={SECTIONS[0].id}
               title={SECTIONS[0].title}

@@ -52,6 +52,13 @@ const KV_OPTIONS = [
 interface Props {
   profile: PersonalProfile
   setProfile: Dispatch<SetStateAction<PersonalProfile>>
+  /**
+   * Writes a typed age. Combine mode also marks a declined age as entered
+   * (QA-02); defaults to a plain `setProfile` age write.
+   */
+  setAge?: (age: number) => void
+  /** The stored age is a declined "Weiß ich nicht": show it empty, never the fallback. */
+  ageUnknown?: boolean
   /** Section heading + § kicker — provided by the parent so the SECTIONS
    *  array stays the single source of truth for ordering and slug ids. */
   num: string
@@ -62,6 +69,8 @@ interface Props {
 export function AngabenPersonSection({
   profile,
   setProfile,
+  setAge,
+  ageUnknown = false,
   num,
   id,
   title,
@@ -83,24 +92,28 @@ export function AngabenPersonSection({
         <div className="angaben-field">
           <NumberField
             label="Alter"
-            value={profile.age}
+            value={ageUnknown ? null : profile.age}
             min={18}
             max={profile.retirementAge - 1}
             step={1}
             suffix="Jahre"
-            onChange={(value) =>
-              setProfile((p) => ({
-                ...p,
-                // Clamp so validateState's `retirementAge >= age` invariant
-                // (scenarioSchema.ts:32) is never violated — otherwise the
-                // next-load reader silently falls back to defaults.
-                age: clampNumber(Math.floor(Number(value)), 18, p.retirementAge - 1),
-              }))
-            }
+            allowEmpty
+            onChange={(value) => {
+              // Clearing keeps the stored value (and a declined age declined).
+              if (value === null) return
+              // Clamp so validateState's `retirementAge >= age` invariant
+              // (scenarioSchema.ts:32) is never violated — otherwise the
+              // next-load reader silently falls back to defaults.
+              const age = clampNumber(Math.floor(Number(value)), 18, profile.retirementAge - 1)
+              if (setAge) setAge(age)
+              else setProfile((p) => ({ ...p, age }))
+            }}
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              So viele Jahre bist du heute alt.
+              {ageUnknown
+                ? 'Unbekannt: Du hast „Weiß ich nicht“ angegeben. Trag dein Alter ein, damit wir rechnen können.'
+                : 'So viele Jahre bist du heute alt.'}
             </span>
           </span>
         </div>

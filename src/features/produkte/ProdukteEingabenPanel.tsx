@@ -1,4 +1,5 @@
 import { getCurrentYear } from '../../rules/currentYear'
+import { isStatutoryPensionOpen } from '../../app/resultReadiness'
 import { useState } from 'react'
 import type React from 'react'
 import './ProdukteEingabenPanel.css'
@@ -561,6 +562,7 @@ function CombinePanel({
                 statementNeedsUpdate: statutoryPensionResult?.grvClaim?.manualStatementNeedsUpdate,
                 retirementAge: baseline.profile.retirementAge,
                 age: baseline.profile.age,
+                pensionOpen: isStatutoryPensionOpen(assumptions),
               })}
               primary={
                 canOverrideGrv

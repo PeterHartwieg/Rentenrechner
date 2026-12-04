@@ -11,9 +11,10 @@
  * Pure and React-free. What it carries and how it labels it:
  *
  *  - The whole personal profile (age, salary, Steuerklasse, children, …).
- *    A core value counts as `entered` only when it differs from the model
- *    default; an untouched default stays `assumed`, so nothing the visitor
- *    never gave is presented as their answer.
+ *    A core value counts as `entered` when the visitor edited it on the
+ *    Angaben pages (or it differs from the model default); an untouched
+ *    default stays `assumed`, so nothing the visitor never gave is presented
+ *    as their answer.
  *  - The workspace-level assumptions the Angaben pages edit (statutory pension
  *    parameters, Rentenbezugsende, return scenarios, Monte Carlo, inflation).
  *  - **No contracts.** Compare-mode product slots are a comparison, not
@@ -67,8 +68,13 @@ export function planScenarioFromComparison(
   const fresh = createFreshOnboardingScenario(options.now)
   const status: InputStatusMap = { ...(fresh.assumptions.inputStatus ?? {}) }
   for (const key of TRACKED_PROFILE_FIELDS) {
+    const statusKey = `profile.${key}`
+    // Edited on the Angaben pages (recorded by `useAngabenState`), or — for
+    // states that predate that record, e.g. a share link — a value other than
+    // the model default. An untouched default stays `assumed`.
+    const recorded = assumptions.inputStatus?.[statusKey] === 'entered'
     const given = profile[key] ?? defaultProfile[key]
-    if (given !== defaultProfile[key]) status[`profile.${key}`] = 'entered'
+    if (recorded || given !== defaultProfile[key]) status[statusKey] = 'entered'
   }
 
   const statutoryPension = { ...assumptions.statutoryPension }

@@ -66,6 +66,53 @@ function patchSp(
   }
 }
 
+/**
+ * A typed gross amount answers the pension (#506 review): it replaces a
+ * deferral ("Später ergänzen" / "Weiß ich nicht") or an estimate method in the
+ * same update, so the plan no longer shows the pension as „Noch offen“. A 0 is
+ * what the "Manuell eingegeben" switch seeds, not an answer, and is left alone.
+ */
+export function answerManualMonthlyGross(current: ScenarioAssumptions): ScenarioAssumptions {
+  const sp = current.statutoryPension
+  const gross = sp.manualMonthlyGross
+  if (gross === null || gross === undefined || !(gross > 0)) return current
+  const kind = sp.pensionEntryMethod?.kind === 'document' ? 'document' : 'projected-gross'
+  const inputStatus = { ...(current.inputStatus ?? {}) }
+  inputStatus['statutoryPension.manualMonthlyGross'] = kind === 'document' ? 'document' : 'entered'
+  if (inputStatus['statutoryPension.currentEntgeltpunkte'] === 'unknown') {
+    delete inputStatus['statutoryPension.currentEntgeltpunkte']
+  }
+  return {
+    ...current,
+    statutoryPension: { ...sp, pensionEntryMethod: { kind, monthlyGrossEUR: gross } },
+    inputStatus,
+  }
+}
+
+/**
+ * Back from a manual amount to the Entgeltpunkte: the amount no longer answers
+ * the pension. Points the user gave keep it answered; otherwise it is open
+ * again ("Später ergänzen") instead of silently using the default points.
+ */
+export function leaveManualMonthlyGross(current: ScenarioAssumptions): ScenarioAssumptions {
+  const sp = current.statutoryPension
+  const kind = sp.pensionEntryMethod?.kind
+  if (kind !== 'document' && kind !== 'projected-gross') return current
+  const inputStatus = { ...(current.inputStatus ?? {}) }
+  delete inputStatus['statutoryPension.manualMonthlyGross']
+  const epStatus = inputStatus['statutoryPension.currentEntgeltpunkte']
+  if (epStatus === 'entered' || epStatus === 'document') {
+    return {
+      ...current,
+      statutoryPension: { ...sp, pensionEntryMethod: { kind: 'points', entgeltpunkte: sp.currentEntgeltpunkte } },
+      inputStatus,
+    }
+  }
+  inputStatus['statutoryPension.currentEntgeltpunkte'] = 'unknown'
+  inputStatus['statutoryPension.manualMonthlyGross'] = 'unknown'
+  return { ...current, statutoryPension: { ...sp, pensionEntryMethod: { kind: 'skipped' } }, inputStatus }
+}
+
 export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge }: Props) {
   const sp = assumptions.statutoryPension
   const baselineType: PensionBaselineType = sp.pensionBaselineType ?? 'grv'
@@ -157,11 +204,12 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               <select
                 value={isManual ? 'manual' : 'ep'}
                 onChange={(event) =>
-                  onAssumptionsChange((current) =>
-                    patchSp(current, {
+                  onAssumptionsChange((current) => {
+                    const next = patchSp(current, {
                       manualMonthlyGross: event.target.value === 'manual' ? 0 : null,
-                    }),
-                  )
+                    })
+                    return event.target.value === 'manual' ? next : leaveManualMonthlyGross(next)
+                  })
                 }
               >
                 <option value="ep">Schätzen (Entgeltpunkte)</option>
@@ -186,14 +234,14 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               suffix="EUR mtl."
               onChange={(value) =>
                 onAssumptionsChange((current) =>
-                  patchSp(current, {
+                  answerManualMonthlyGross(patchSp(current, {
                     // Same bound as the loader (scenarioSchema), so a saved value always reloads.
                     manualMonthlyGross: Math.min(MAX_MANUAL_MONTHLY_GROSS, Math.max(0, Number(value))),
                     // A claim-specific amount is entered for the Rentenbeginn selected now.
                     ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn'
                       ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
                       : {}),
-                  }),
+                  })),
                 )
               }
             />

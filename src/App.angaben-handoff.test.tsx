@@ -7,9 +7,11 @@
 // "Dein Plan beginnt hier." start screen.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
-import { STORAGE_KEY_V2 } from './storage'
+import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
+import { defaultProfile } from './data/defaultScenario'
+import { selectResultReadiness } from './app/resultReadiness'
 import type { Workspace } from './domain/workspace'
 
 vi.setConfig({ testTimeout: 20_000 })
@@ -82,5 +84,70 @@ describe('QA-06: Angaben values prefill the quick estimate', () => {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
     expect(saved.baseline.profile).toMatchObject({ age: 40, grossSalaryYear: 50000, taxClass: 4 })
     expect(saved.baseline.profile.childBirthYears).toHaveLength(2)
+  })
+})
+
+describe('#506 review: Angaben edits answer what was open', () => {
+  it('Sol-r1-1/2: the Verträge card shows no fallback figures, and a manual amount answers the pension', async () => {
+    await fillAngaben()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und weiter zu Verträgen' }))
+    await screen.findByRole('button', { name: 'Speichern und Plan ansehen' }, { timeout: 8000 })
+
+    // Deferred pension: no placeholder 8 EP and no estimated amount.
+    const panel = screen.getByTestId('produkte-eingaben-panel')
+    expect(panel.textContent).not.toContain('8,00 EP')
+    expect(panel.textContent).not.toMatch(/€\/Mon\./)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manuell überschreiben' }))
+    const disclosure = await screen.findByTestId('produkte-grv-disclosure')
+    fireEvent.change(within(disclosure).getByRole('combobox', { name: 'Grundlage' }), { target: { value: 'manual' } })
+    const amount = within(disclosure).getByRole('spinbutton', { name: /Progn\. Bruttorente/ })
+    fireEvent.change(amount, { target: { value: '1500' } })
+    fireEvent.blur(amount)
+
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.assumptions.statutoryPension.manualMonthlyGross).toBe(1500)
+    expect(saved.baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'projected-gross', monthlyGrossEUR: 1500 })
+    expect(saved.baseline.assumptions.inputStatus?.['statutoryPension.manualMonthlyGross']).toBe('entered')
+    const readiness = selectResultReadiness(saved, null)
+    expect(readiness.blocking.map((r) => r.code)).not.toContain('pension-entry-skipped')
+    expect(readiness.blocking.map((r) => r.code)).not.toContain('statutory-pension-unknown')
+  })
+
+  it('Sol-r1-3: a declined age shows as unknown in Angaben and a typed age clears the blocker', async () => {
+    const workspace = JSON.parse(JSON.stringify(defaultWorkspace)) as Workspace
+    workspace.mode = 'combine'
+    workspace.baseline.lastEditedAt = Date.now()
+    workspace.baseline.profile = { ...workspace.baseline.profile, age: 28 }
+    workspace.baseline.assumptions.inputStatus = { 'profile.age': 'unknown' }
+    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(workspace))
+
+    window.history.pushState(null, '', '/eingaben/')
+    render(<App />)
+    await screen.findByRole('button', { name: 'Speichern und weiter zu Verträgen' }, { timeout: 8000 })
+    const age = screen.getByRole('spinbutton', { name: 'Alter Jahre' })
+    expect(age).toHaveValue('')
+    expect(screen.getByText(/Unbekannt: Du hast „Weiß ich nicht“ angegeben/)).toBeInTheDocument()
+
+    setNumber('Alter Jahre', '41')
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.profile.age).toBe(41)
+    expect(saved.baseline.assumptions.inputStatus?.['profile.age']).toBe('entered')
+    expect(selectResultReadiness(saved, null).blocking.map((r) => r.code)).not.toContain('age-unknown')
+  })
+
+  it('Sol-r1-4: an explicitly entered default age prefills the quick estimate; an untouched one stays blank', async () => {
+    window.history.pushState(null, '', '/eingaben/')
+    render(<App />)
+    await screen.findByRole('button', { name: 'Speichern und weiter zu Verträgen' }, { timeout: 8000 })
+    setNumber('Alter Jahre', '29')
+    setNumber('Alter Jahre', String(defaultProfile.age))
+    cleanup()
+    window.history.pushState(null, '', '/')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Meine Rente einschätzen' }, { timeout: 8000 }))
+    expect(screen.getByLabelText('Dein Alter')).toHaveValue(String(defaultProfile.age))
+    // The salary was never touched: it stays an unanswered default.
+    expect(screen.getByLabelText('Jahreseinkommen brutto (€)')).toHaveValue('')
   })
 })
