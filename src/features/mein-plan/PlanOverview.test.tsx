@@ -71,6 +71,27 @@ describe('PlanOverview', () => {
     expect(p.onNavigateReason).toHaveBeenCalledWith(reason)
   })
 
+  it('QA-10: keeps the statutory amount visible as a labelled partial result while an ETF blocks the total', () => {
+    const etfReason: ReadinessReason = {
+      code: 'instance-tax-basis-unknown', severity: 'blocking', instanceId: 'etf-1',
+      label: 'Historische Steuerdaten von „Mein Depot“ fehlen (Anschaffungskosten / Beiträge und Vorabpauschalen).',
+      target: { route: { kind: 'home' } },
+    }
+    const blocked: PlanSummary = { ...summary, readiness: { status: 'incomplete', canShowHouseholdTotal: false, reasons: [etfReason], blocking: [etfReason], assumptions: [] } }
+    const partialSummary: PlanSummary = {
+      ...summary, netMonthlyTotalReal: 1513, netMonthlyTotalNominal: 2101,
+      rows: [{ ...summary.rows[0], netMonthlyReal: 1513, netMonthlyNominal: 2101 }],
+    }
+    render(<PlanOverview {...props({ summary: blocked, partial: { summary: partialSummary, excluded: [{ instanceId: 'etf-1', label: 'Mein Depot', reasons: [etfReason.label] }] } })} />)
+    expect(screen.getAllByText('Noch offen')).toHaveLength(2)
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent(`Teilergebnis ohne „Mein Depot“: ${money(1513)}`)
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent('Die Gesamtrente bleibt offen')
+    expect(within(screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })).getByText(money(1513))).toBeVisible()
+    expect(within(screen.getByRole('button', { name: 'Mein Depot bearbeiten' })).getByText('Noch offen')).toBeVisible()
+    expect(screen.queryByText(blockedSourcesHint)).toBeNull()
+    expect(screen.getByRole('button', { name: etfReason.label })).toBeVisible()
+  })
+
   it('QA-08: explains a Rentenbeginn before 63 instead of a lifelong 0 € statutory pension', () => {
     const notPayable = { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 }
     const rows = summary.rows.map((row) => row.key === 'statutory'

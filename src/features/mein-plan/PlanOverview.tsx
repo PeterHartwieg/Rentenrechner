@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import type { PlanSummary, PlanSourceRow } from '../../app/planSummary'
 import type { ReadinessReason } from '../../app/resultReadiness'
+import type { PartialPlanSummary } from '../../app/partialPlanSummary'
 import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { MoneyBasisSelector } from '../../ui/MoneyBasisSelector'
 import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../../ui/moneyBasis'
@@ -79,6 +80,11 @@ export interface PlanOverviewAssumptions {
 
 export interface PlanOverviewProps {
   summary: PlanSummary | null
+  /**
+   * QA-10: the plan without the contracts that block the total. Rendered only
+   * while the total is blocked, and always labelled as a partial result.
+   */
+  partial?: PartialPlanSummary
   retirementAge: number
   hasStarted: boolean
   hasContracts: boolean
@@ -141,6 +147,9 @@ export function PlanOverview(props: PlanOverviewProps) {
   const targetGap = gap && (moneyBasis === 'real' ? gap.gapReal : gap.gapNominal)
   const targetBasis = moneyBasis === 'real' ? 'in heutigen Euro' : 'zum Rentenbeginn (nominal)'
   const ownReturnNote = ownReturnAnnotation(assumptions.ownReturnContractCount ?? 0)
+  const partial = !canShow && summary?.readiness.status !== 'error' ? props.partial : undefined
+  const partialTotal = partial && (moneyBasis === 'real' ? partial.summary.netMonthlyTotalReal : partial.summary.netMonthlyTotalNominal)
+  const partialNames = partial?.excluded.map((entry) => `„${entry.label}“`).join(', ')
   return (
     <section className="plan-overview">
       {notification && <div className="plan-overview__notice" role="status">
@@ -200,6 +209,11 @@ export function PlanOverview(props: PlanOverviewProps) {
             </li>)}
           </ul>
         </div>}
+        {partial && partialTotal !== undefined && Number.isFinite(partialTotal) && <div className="plan-overview__notice" role="note" data-testid="plan-partial">
+          <p><strong>Teilergebnis ohne {partialNames}: {formatCurrency(partialTotal)}</strong> netto pro Monat ab {retirementAge} · {planMoneyBasisLabel(hasInflation, moneyBasis)}</p>
+          <p>Das ist schon berechenbar. Für {partialNames} fehlen noch Angaben, deshalb ist {partial.excluded.length === 1 ? 'dieser Vertrag' : 'sind diese Verträge'} nicht enthalten.
+            {' '}Steuern und Krankenversicherung sind hier ohne {partial.excluded.length === 1 ? 'ihn' : 'sie'} gerechnet. Die Gesamtrente bleibt offen, bis du die Angaben ergänzt.</p>
+        </div>}
         {!!summary?.readiness.assumptions.length && <ul className="plan-overview__assumptions" aria-label="Verwendete Annahmen">
           {summary.readiness.assumptions.map((reason, index) => <li key={`${reason.code}-${reason.instanceId ?? index}`}>
             <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
@@ -214,7 +228,8 @@ export function PlanOverview(props: PlanOverviewProps) {
           <p>{limited.length === 1 ? <>{limited[0].label}: <PlanDurationText duration={limited[0].duration} />.</> : <>{limited.length} Auszahlungen enden zeitlich.</>} Danach fällt dieser Teil weg.</p>
           <button type="button" className="plan-overview__link" onClick={props.onOpenDuration}>Dauer ansehen →</button>
         </div>}
-        {!canShow && summary?.readiness.status !== 'error' && <p className="plan-overview__muted">Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.</p>}
+        {!canShow && !partial && summary?.readiness.status !== 'error' && <p className="plan-overview__muted">Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.</p>}
+        {partial && <p className="plan-overview__muted">Die Einzelbeträge unten sind das Teilergebnis ohne {partialNames}.</p>}
         {summary && summary.pkvRetirementMonthlyCost > 0 && <p className="plan-overview__notice">
           Private Kranken- und Pflegeversicherung, abzgl. Zuschuss § 106 SGB VI:
           {' '}{canShow ? `−${formatCurrency(moneyBasis === 'real' ? summary.pkvRetirementMonthlyCost : summary.pkvRetirementMonthlyCost / summary.deflator)} / Monat` : '—'}
@@ -222,7 +237,11 @@ export function PlanOverview(props: PlanOverviewProps) {
         </p>}
         <ul className="plan-overview__sources" aria-label="Deine Rentenquellen">
           {summary?.rows.map((row) => {
-            const amount = moneyBasis === 'real' ? row.netMonthlyReal : row.netMonthlyNominal
+            // QA-10: while the total is blocked, rows the partial view could
+            // calculate show its amount; the blocked contracts stay open.
+            const partialRow = partial?.summary.rows.find((candidate) => candidate.key === row.key)
+            const shownRow = canShow ? row : partialRow
+            const amount = shownRow ? (moneyBasis === 'real' ? shownRow.netMonthlyReal : shownRow.netMonthlyNominal) : Number.NaN
             return <li key={row.key}>
               <button type="button" className="plan-overview__source" aria-label={`${row.label} bearbeiten`} onClick={() => props.onEditSource(row)}>
                 <span>
@@ -233,7 +252,8 @@ export function PlanOverview(props: PlanOverviewProps) {
                     : row.contributionMonthly != null && <small>{row.contributionLabel}: {formatCurrency(row.contributionMonthly)} / Monat</small>}
                   <small>{row.provenanceLabel ?? (row.status === 'assumed' ? 'Angenommen' : formatInputStatusForExport(row.status))}</small>
                 </span>
-                <span className="plan-overview__amount">{canShow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount) : '—'}</span>
+                <span className="plan-overview__amount">{shownRow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount)
+                  : partial && !partialRow ? 'Noch offen' : '—'}</span>
                 <span aria-hidden="true">›</span>
               </button>
             </li>
