@@ -167,6 +167,14 @@ describe('validateProfileDraft', () => {
     expect(validateProfileDraft(d).retirementAge).toMatch(/90/)
   })
 
+  it('QA-09: a negative retirement age names the valid range, not only the upper limit', () => {
+    const { profile } = draftsOf(baseScenario())
+    const d = setDraftFieldValue(setDraftFieldValue(profile, 'age', 60), 'retirementAge', -5)
+    const message = validateProfileDraft(d).retirementAge
+    expect(message).toBe('Bitte gib einen Rentenbeginn zwischen 61 und 90 Jahren an.')
+    expect(message).not.toMatch(/höchstens/)
+  })
+
   it('requires an age, accepts a declined one (QA-02), and allows an unknown PKV premium', () => {
     const { profile } = draftsOf(baseScenario())
     const emptyAge = setDraftFieldValue(profile, 'age', Number.NaN)

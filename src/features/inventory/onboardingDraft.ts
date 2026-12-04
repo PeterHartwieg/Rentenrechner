@@ -435,7 +435,11 @@ export function validateProfileDraft(
   if (retirementAge === null) {
     errors.retirementAge = 'Bitte gib an, mit welchem Alter du in Rente gehen möchtest.'
   } else if (outOfRange(retirementAge, 0, MAX_RETIREMENT_AGE)) {
-    errors.retirementAge = `Der Rentenbeginn darf höchstens bei ${MAX_RETIREMENT_AGE} Jahren liegen.`
+    // QA-09: one message for both ends of the range. A negative entry used to
+    // get the upper-limit text ("höchstens bei 90"), which did not say what
+    // was wrong. The lower bound is the next whole year after today's age.
+    const minRetirementAge = (age !== null && !outOfRange(age, MIN_AGE, MAX_AGE) ? Math.floor(age) : MIN_AGE) + 1
+    errors.retirementAge = `Bitte gib einen Rentenbeginn zwischen ${minRetirementAge} und ${MAX_RETIREMENT_AGE} Jahren an.`
   } else if (age !== null && Math.floor(retirementAge) <= Math.floor(age)) {
     // Compared as stored (floored whole years, see applyOnboardingToScenario).
     errors.retirementAge = isUnknown(draft.retirementAge)
