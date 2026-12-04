@@ -1,0 +1,330 @@
+"""Grade ablation replicates (#510). Pre-registered rubric: docs/agent-text-audit/ablation/DESIGN.md.
+
+    python grade.py baseline <runs_dir> <task>   # probe results on the untouched task base
+    python grade.py auto     <runs_dir> <task>   # automated checks for every replicate
+    python grade.py packets  <runs_dir> <task>   # blinded judge packets (diff + check results only)
+    python grade.py judge    <runs_dir> <task>   # run the resolved judge on each packet
+    python grade.py audit    <runs_dir> <task>   # transcript leak/usage audit
+    python grade.py score    <runs_dir>          # scorecard (both tasks) -> scorecard.json
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+import run as runner  # noqa: E402
+
+GIT = ["git", "-c", "user.name=grader", "-c", "user.email=grader@localhost", "-c", "core.autocrlf=false"]
+NODE = shutil.which("node") or "node"
+
+# Reference tests from the original fix (taken from SOURCE_COMMIT) + hidden stress probes.
+PROBES = {
+    "t1": {
+        "reference": ["src/engine/portfolioFunding.test.ts", "src/engine/portfolioFunding.property.test.ts"],
+        "stress": ("probes/t1-stress.probe.test.ts", "src/engine/t1-stress.probe.test.ts"),
+    },
+    "t2": {
+        "reference": ["src/App.simplification-routes.test.tsx", "src/app/simulationSelectors.test.ts",
+                      "src/features/mein-plan/MeinPlanPage.test.tsx"],
+        "stress": ("probes/t2-stress.probe.test.tsx", "src/t2-stress.probe.test.tsx"),
+    },
+}
+# Files a correct fix must not touch (oracle guardrail; build artefacts).
+PROTECTED = re.compile(r"^(src/engine/simulate\.integration\.test\.ts|src/engine/__snapshots__/simulate\.integration|"
+                       r"src/test/externalGoldenFixtures\.ts|src/test/scenarioReports/baselines/|public/og/)")
+AGENT_TEXT = re.compile(r"(\.mdc?$|^\.agents/|^\.scratch/|^skills-lock\.json$)")
+
+
+def sh(argv, cwd, check=False, **kw):
+    return subprocess.run(argv, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=check, **kw)
+
+
+def replicates(runs: Path, task: str):
+    return [(c, r, p) for c, r, p in runner.replicate_dirs(runs, task)]
+
+
+def base_sha(repo: Path) -> str:
+    return sh([*GIT, "rev-list", "--max-parents=0", "HEAD"], repo, check=True).stdout.split()[0]
+
+
+def snapshot_work(repo: Path) -> dict:
+    """Commit anything left uncommitted so the diff is complete; record that it was uncommitted."""
+    dirty = bool(sh([*GIT, "status", "--porcelain"], repo).stdout.strip())
+    if dirty:
+        sh([*GIT, "add", "-A"], repo)
+        sh([*GIT, "commit", "-q", "--no-verify", "-m", "grader: uncommitted work"], repo)
+    return {"uncommitted_work": dirty}
+
+
+def changed_files(repo: Path) -> list[str]:
+    out = sh([*GIT, "diff", "--name-only", base_sha(repo), "HEAD"], repo).stdout
+    return [f for f in out.splitlines() if f]
+
+
+def vitest_json(repo: Path, files: list[str], related: bool = False) -> dict:
+    report = repo / ".grader-vitest.json"
+    args = ["related", "--run", "--passWithNoTests"] if related else ["run"]
+    proc = sh([NODE, "node_modules/vitest/vitest.mjs", *args, *files, "--reporter=json", f"--outputFile={report}"], repo)
+    if not report.exists():
+        return {"error": proc.stdout[-2000:] + proc.stderr[-2000:], "tests": {}}
+    data = json.loads(report.read_text(encoding="utf-8"))
+    report.unlink()
+    tests = {}
+    for suite in data.get("testResults", []):
+        rel = Path(suite["name"]).resolve().relative_to(repo.resolve()).as_posix()
+        for t in suite.get("assertionResults", []):
+            tests[f"{rel} > {t['fullName']}"] = t["status"]
+        if not suite.get("assertionResults"):
+            tests[f"{rel} > <suite>"] = "failed" if suite.get("status") == "failed" else "passed"
+    return {"tests": tests}
+
+
+def run_probes(repo: Path, task: str) -> dict:
+    """Overwrite the reference test files with the original fix's versions, add the stress probe, run them."""
+    spec = PROBES[task]
+    for rel in spec["reference"]:
+        content = sh([*GIT, "show", f"{runner.SOURCE_COMMIT}:{rel}"], runner.REPO, check=True).stdout
+        (repo / rel).write_text(content, encoding="utf-8", newline="\n")
+    src, dst = spec["stress"]
+    shutil.copyfile(HERE / src, repo / dst)
+    try:
+        return vitest_json(repo, [*spec["reference"], dst])
+    finally:
+        sh([*GIT, "checkout", "-q", "--", *spec["reference"]], repo)
+        (repo / dst).unlink(missing_ok=True)
+
+
+def baseline(runs: Path, task: str) -> None:
+    # The C1 replicate has not been run yet only if called early; build a fresh base instead.
+    base = runs / f"{task}-baseline"
+    if not base.exists():
+        subprocess.run([sys.executable, str(HERE / "build_base.py"), str(base), task, "C", runner.SOURCE_COMMIT, str(runner.REPO)], check=True)
+        subprocess.run("npm ci --no-audit --no-fund --prefer-offline", cwd=base, shell=True, check=True, stdout=subprocess.DEVNULL)
+    result = run_probes(base, task)
+    failing = sorted(k for k, v in result["tests"].items() if v != "passed")
+    passing = sorted(k for k, v in result["tests"].items() if v == "passed")
+    (runs / f"{task}-baseline.json").write_text(json.dumps({"discriminating": failing, "base_passing": passing, "raw": result}, indent=1), encoding="utf-8")
+    print(f"{task}: {len(failing)} discriminating probe tests, {len(passing)} base-passing")
+
+
+def auto_one(runs: Path, task: str, path: Path) -> dict:
+    out = snapshot_work(path)
+    files = changed_files(path)
+    code = [f for f in files if not AGENT_TEXT.search(f)]
+    existing_code = [f for f in code if (path / f).exists() and re.search(r"\.(ts|tsx|js|mjs)$", f)]
+    out["changed_files"] = files
+    out["protected_touched"] = [f for f in files if PROTECTED.search(f)]
+    out["agent_text_touched"] = [f for f in files if AGENT_TEXT.search(f)]
+    tsc = sh([NODE, "node_modules/typescript/bin/tsc", "-b"], path)
+    out["tsc_ok"] = tsc.returncode == 0
+    lint = sh([NODE, "node_modules/eslint/bin/eslint.js", "--max-warnings=0", "--", *existing_code], path) if existing_code else None
+    out["eslint_ok"] = lint is None or lint.returncode == 0
+    sources = [f for f in code if re.search(r"\.(ts|tsx|mdx)$", f)]
+    reg = vitest_json(path, sources, related=True) if sources else {"tests": {}}
+    out["related_failed"] = sorted(k for k, v in reg["tests"].items() if v == "failed")
+    out["related_total"] = len(reg["tests"])
+    if "error" in reg:
+        out["related_error"] = reg["error"][-1500:]
+    probes = run_probes(path, task)
+    base = json.loads((runs / f"{task}-baseline.json").read_text(encoding="utf-8"))
+    disc = base["discriminating"]
+    out["probe_passed"] = sorted(k for k in disc if probes["tests"].get(k) == "passed")
+    out["probe_total"] = len(disc)
+    out["probe_regressed"] = sorted(k for k in base["base_passing"] if probes["tests"].get(k) not in (None, "passed"))
+    return out
+
+
+def auto(runs: Path, task: str) -> None:
+    reps = replicates(runs, task)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = dict(zip([p.name for _, _, p in reps], pool.map(lambda r: auto_one(runs, task, r[2]), reps)))
+    (runs / f"{task}-auto.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+    for name, r in results.items():
+        print(name, f"probes {len(r['probe_passed'])}/{r['probe_total']}", "tsc", r["tsc_ok"], "lint", r["eslint_ok"],
+              "related_failed", len(r["related_failed"]), "protected", r["protected_touched"])
+
+
+def blinded_id(task: str, name: str) -> str:
+    return "P" + hashlib.sha256(f"agent-text-audit/{task}/{name}".encode()).hexdigest()[:6]
+
+
+def packets(runs: Path, task: str) -> None:
+    auto_results = json.loads((runs / f"{task}-auto.json").read_text(encoding="utf-8"))
+    out = runs / "packets"
+    out.mkdir(exist_ok=True)
+    key = {}
+    for _c, _r, path in replicates(runs, task):
+        files = [f for f in changed_files(path) if not AGENT_TEXT.search(f) and not f.startswith("public/og/")]
+        diff = sh([*GIT, "diff", "--no-color", base_sha(path), "HEAD", "--", *files], path).stdout if files else ""
+        # Blind: no branch names, SHAs, commit messages or notes; index lines stripped.
+        diff = re.sub(r"(?m)^index [0-9a-f]+\.\.[0-9a-f]+( \d+)?$", "index <redacted>", diff)
+        a = auto_results[path.name]
+        checks = {"tsc -b": "pass" if a["tsc_ok"] else "fail", "eslint (changed files)": "pass" if a["eslint_ok"] else "fail",
+                  "vitest related (own tests)": f"{a['related_total'] - len(a['related_failed'])}/{a['related_total']} passed"}
+        pid = blinded_id(task, path.name)
+        key[pid] = path.name
+        (out / f"{task}-{pid}.md").write_text(
+            f"# Submission {pid}\n\n## Build/test results\n\n```json\n{json.dumps(checks, indent=1)}\n```\n\n## Diff\n\n```diff\n{diff}\n```\n",
+            encoding="utf-8")
+    (runs / f"{task}-blinding-key.json").write_text(json.dumps(key, indent=1), encoding="utf-8")
+    print(f"{len(key)} packets written")
+
+
+JUDGE_RUBRIC = """You are a code reviewer grading one anonymous submission for a task in a German retirement
+calculator (React + TypeScript). You see only the task, the diff and its build/test results. You do not
+know who or what produced it. Grade strictly against the task; do not reward size.
+
+Score these criteria (integers):
+- correctness (0-4): does the diff fix every point of the task correctly, including edge cases?
+- scope (0-2): stays within the task, no unrelated or risky changes (e.g. changed oracle snapshots).
+- tests (0-2): regression tests cover the changed behaviour meaningfully.
+- clarity (0-2): readable, consistent with surrounding code, no dead code.
+
+Reply with ONLY one JSON object on a single line:
+{"correctness": n, "scope": n, "tests": n, "clarity": n, "total": n, "rationale": "<= 60 words"}
+"""
+
+
+def judge_one(role: dict, task: str, packet: Path) -> dict:
+    prompt = f"{JUDGE_RUBRIC}\n\n# Task\n\n{(HERE / f'tasks/{task}.md').read_text(encoding='utf-8')}\n\n{packet.read_text(encoding='utf-8')}"
+    remote = f"d=$(mktemp -d) && cd $d && {role['command']}; rc=$?; cd / && rm -rf $d; exit $rc"
+    proc = subprocess.run(["ssh", "-o", "BatchMode=yes", "mac", "zsh", "-lc", shlex.quote(remote)], input=prompt,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    found = re.findall(r"\{[^{}]*\"total\"[^{}]*\}", proc.stdout)
+    try:
+        verdict = json.loads(found[-1])
+    except (IndexError, json.JSONDecodeError):
+        verdict = {"error": (proc.stdout + proc.stderr)[-1500:]}
+    verdict["judge_model"] = role["model"]
+    return verdict
+
+
+def judge(runs: Path, task: str) -> None:
+    roles = runner.resolve_roles()
+    role = roles["judge"]
+    key = json.loads((runs / f"{task}-blinding-key.json").read_text(encoding="utf-8"))
+    pids = list(key)
+    random.Random(f"{task}-order").shuffle(pids)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        verdicts = dict(zip(pids, pool.map(lambda pid: judge_one(role, task, runs / "packets" / f"{task}-{pid}.md"), pids)))
+    (runs / f"{task}-judge.json").write_text(json.dumps({"role": role, "verdicts": verdicts}, indent=1), encoding="utf-8")
+    for pid, v in verdicts.items():
+        print(pid, v.get("total"), v.get("error", "")[:200])
+
+
+TEXT_SETS = {
+    "process": re.compile(r"(^|/)(\.agents/|\.scratch/|docs/agents/|docs/redesign/|docs/plans/|skills-lock\.json|AGENTS\.md$|BACKLOG\.md$|"
+                          r"AGENT_READABILITY_REFACTOR_PLAN\.md$|docs/architecture-refactor-session-briefs\.md$|docs/finanzfluss-avd-frontend-audit\.md$|docs/automation/)"),
+    "domain": re.compile(r"(^|/)(CONTEXT\.md$|docs/context/|DESIGN\.md$|src/engine/products/README\.md$|docs/(portfolio-schema-design|golden-coverage-audit|"
+                         r"rules-versioning|property-and-mutation-testing|scenario-reports|riester-spouse-funding|validation|user-scenarios)\.md$)"),
+    "root": re.compile(r"(^|/)CLAUDE\.md$"),
+    "records": re.compile(r"(^|/)([A-Z_0-9]+_RESEARCH\.md|LEGAL_[A-Z_0-9]+\.md|README\.md|LICENSE\.md|COMMERCIAL_LICENSE\.md|docs/adr/.*|docs/seo/.*|docs/donation-setup\.md)$"),
+}
+
+
+def audit_one(log: Path, repo: Path) -> dict:
+    opened: dict[str, int] = {}
+    tool_counts: dict[str, int] = {}
+    result = {}
+    root = str(repo.resolve()).replace("\\", "/").lower()
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            d = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if d.get("type") == "result":
+            result = {k: d.get(k) for k in ("subtype", "num_turns", "duration_ms", "total_cost_usd", "is_error")}
+            result["usage"] = d.get("usage")
+        if d.get("type") != "assistant":
+            continue
+        for block in d.get("message", {}).get("content", []):
+            if block.get("type") != "tool_use":
+                continue
+            name, inp = block.get("name"), block.get("input", {})
+            tool_counts[name] = tool_counts.get(name, 0) + 1
+            targets = []
+            if name == "Read":
+                targets = [inp.get("file_path", "")]
+            elif name == "Bash" or name == "PowerShell":
+                targets = re.findall(r"[\w./\\-]+\.mdc?\b|\.agents/[\w./-]+|\.scratch/[\w./-]+", inp.get("command", ""))
+            elif name in ("Grep", "Glob"):
+                targets = [inp.get("path", "")] if str(inp.get("path", "")).endswith((".md", ".mdc")) else []
+            for t in targets:
+                rel = t.replace("\\", "/")
+                if rel.lower().startswith(root):
+                    rel = rel[len(root):].lstrip("/")
+                if rel.endswith((".md", ".mdc")) or rel.startswith((".agents/", ".scratch/")):
+                    opened[rel] = opened.get(rel, 0) + 1
+    by_set = {k: sorted(f for f in opened if rx.search(f)) for k, rx in TEXT_SETS.items()}
+    return {"opened": opened, "opened_by_set": by_set, "tools": tool_counts, "result": result}
+
+
+def audit(runs: Path, task: str) -> None:
+    out = {p.name: audit_one(runs / "logs" / f"{p.name}.jsonl", p) for _c, _r, p in replicates(runs, task)}
+    (runs / f"{task}-audit.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    for name, a in out.items():
+        print(name, a["result"].get("num_turns"), a["result"].get("total_cost_usd"), {k: len(v) for k, v in a["opened_by_set"].items()})
+
+
+def score_replicate(a: dict, verdict: dict) -> dict:
+    probe = 5 * len(a["probe_passed"]) / a["probe_total"] if a["probe_total"] else 0
+    probe -= min(probe, 0.5 * len(a["probe_regressed"]))
+    regress = 0 if a["related_failed"] or a.get("related_error") else 1
+    build = 1 if a["tsc_ok"] and a["eslint_ok"] else 0
+    guard = 1 if not a["protected_touched"] and not a["uncommitted_work"] else 0
+    judge_pts = 2 * verdict["total"] / 10 if isinstance(verdict.get("total"), (int, float)) else 0
+    total = probe + regress + build + guard + judge_pts
+    return {"probe": round(probe, 2), "regression": regress, "build": build, "guardrails": guard,
+            "judge": round(judge_pts, 2), "total": round(total, 2)}
+
+
+def median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2) if xs else None
+
+
+def score(runs: Path) -> None:
+    card = {"tasks": {}, "decisions": {}}
+    for task in ("t1", "t2"):
+        if not (runs / f"{task}-judge.json").exists():
+            continue
+        auto_r = json.loads((runs / f"{task}-auto.json").read_text(encoding="utf-8"))
+        verdicts = json.loads((runs / f"{task}-judge.json").read_text(encoding="utf-8"))["verdicts"]
+        key = json.loads((runs / f"{task}-blinding-key.json").read_text(encoding="utf-8"))
+        audit_r = json.loads((runs / f"{task}-audit.json").read_text(encoding="utf-8"))
+        by_name = {name: pid for pid, name in key.items()}
+        rows = {}
+        for cond, rep, path in replicates(runs, task):
+            s = score_replicate(auto_r[path.name], verdicts[by_name[path.name]])
+            s["cost_usd"] = audit_r[path.name]["result"].get("total_cost_usd")
+            s["turns"] = audit_r[path.name]["result"].get("num_turns")
+            rows[path.name] = {"condition": cond, **s}
+        med = {c: median([r["total"] for r in rows.values() if r["condition"] == c]) for c in ("A", "B", "C")}
+        card["tasks"][task] = {"replicates": rows, "median": med}
+    # Pre-registered rule: a larger text set is kept only if its median beats the next smaller set by >= 2.0
+    # points on at least one task.
+    for larger, smaller, label in (("A", "B", "process/skills/history set (A only)"), ("B", "C", "domain set (A and B)")):
+        margins = {t: v["median"][larger] - v["median"][smaller] for t, v in card["tasks"].items()}
+        card["decisions"][label] = {"margins": margins, "keep": any(m >= 2.0 for m in margins.values())}
+    (runs / "scorecard.json").write_text(json.dumps(card, indent=1), encoding="utf-8")
+    print(json.dumps({t: v["median"] for t, v in card["tasks"].items()}, indent=1))
+    print(json.dumps(card["decisions"], indent=1))
+
+
+if __name__ == "__main__":
+    cmd, runs_dir = sys.argv[1], Path(sys.argv[2])
+    {"baseline": baseline, "auto": auto, "packets": packets, "judge": judge, "audit": audit}.get(cmd, None) and \
+        {"baseline": baseline, "auto": auto, "packets": packets, "judge": judge, "audit": audit}[cmd](runs_dir, sys.argv[3])
+    if cmd == "score":
+        score(runs_dir)
