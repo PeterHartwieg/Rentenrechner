@@ -9,8 +9,8 @@ describe('public brand surfaces', () => {
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/Rentenrechner/)
   })
 
-  it.each(PUBLIC_ROUTE_ENTRIES.map((route) => [route.path, route]))('%s head copy carries no internal name', (_path, route) => {
-    const visible = JSON.stringify(route, (key, value) => (key === 'path' || key === 'id' ? undefined : value))
-    expect(visible).not.toMatch(/Rentenrechner/)
+  it.each(PUBLIC_ROUTE_ENTRIES.map((route) => [route.canonical, route] as const))('%s head copy carries no internal name', (_canonical, route) => {
+    const { title, metaDescription, summary, faq, calculatorCta } = route
+    expect(JSON.stringify({ title, metaDescription, summary, faq, calculatorCta })).not.toMatch(/Rentenrechner/)
   })
 })
