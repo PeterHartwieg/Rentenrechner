@@ -139,14 +139,18 @@ it('keeps the capital-page scenario on return to comparison and print (#420)', a
   window.history.pushState(null, '', '/kapital?quelle=vergleich&scenario=konservativ')
   render(<App />)
   // Like the other route tests, allow the lazy page chunk to load under the
-  // full suite's concurrent workload before querying its controls.
+  // full suite's concurrent workload before querying its controls. /kapital
+  // mounts the whole calculator chunk plus the lifecycle chart; under a full
+  // verify run it was measured at 6–10 s on a loaded machine (on main too),
+  // so it gets more headroom than the 8 s used for lighter routes. Both waits
+  // stay inside the file's 20 s test timeout.
   await waitFor(() => expect(document.querySelector('.kapital-shell')).not.toBeNull(), {
-    timeout: 8000,
+    timeout: 12_000,
   })
   const optimistic = screen.getByRole('button', { name: /Rendite-Annahme: Optimistisch/ })
   fireEvent.click(optimistic)
   fireEvent.click(screen.getByRole('link', { name: /Zurück zum Vergleich/ }))
-  await waitFor(() => expect(document.querySelector('.vergleich-journey')).not.toBeNull())
+  await waitFor(() => expect(document.querySelector('.vergleich-journey')).not.toBeNull(), { timeout: 6000 })
   expect(screen.getByRole('button', { name: /Rendite-Annahme: Optimistisch/ })).toHaveAttribute('aria-pressed', 'true')
   expect(document.querySelector('#print-report')?.textContent).toContain('Optimistisch-Szenario')
 })
