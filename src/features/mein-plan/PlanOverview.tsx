@@ -7,6 +7,7 @@ import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../
 import { formatInputStatusForExport } from '../results/provenanceHelpers'
 import { ownReturnAnnotation } from '../../app/contractReturns'
 import { PlanDurationText } from './PlanDurationSummary'
+import { statutoryNotPayableExplanation, statutoryNotPayableRowText } from './statutoryStartCopy'
 import { ONBOARDING_LAUNCHER_PROPS } from '../inventory/onboardingLauncher'
 import './PlanOverview.css'
 
@@ -120,6 +121,7 @@ export function PlanOverview(props: PlanOverviewProps) {
   const hasInflation = assumptions.inflationRate !== 0
   const canSwitchBasis = hasInflation && (summary?.deflator ?? 1) !== 1
   const statutoryRow = summary?.rows.find((row) => row.key === 'statutory')
+  const statutoryNotPayable = statutoryRow?.notPayableAtRetirement
   const openAssumptions = () => {
     const details = detailsRef.current
     if (!details) return
@@ -130,7 +132,7 @@ export function PlanOverview(props: PlanOverviewProps) {
   const canShow = !!summary?.readiness.canShowHouseholdTotal
     && summary.readiness.status !== 'error' && summary.readiness.status !== 'incomplete'
   const total = summary && (moneyBasis === 'real' ? summary.netMonthlyTotalReal : summary.netMonthlyTotalNominal)
-  const limited = summary?.rows.filter((row) => row.duration.kind !== 'lifelong') ?? []
+  const limited = summary?.rows.filter((row) => row.duration.kind !== 'lifelong' && !row.notPayableAtRetirement) ?? []
   const gap = canShow ? summary?.gap : undefined
   const targetMonthly = gap
     ? moneyBasis === 'real' ? gap.targetMonthly
@@ -203,6 +205,11 @@ export function PlanOverview(props: PlanOverviewProps) {
             <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
           </li>)}
         </ul>}
+        {statutoryNotPayable && <div className="plan-overview__notice" role="note" data-testid="plan-statutory-start">
+          <p><strong>Arbeit endet mit {retirementAge}, die gesetzliche Rente frühestens mit {statutoryNotPayable.earliestClaimAgeYears}.</strong></p>
+          {statutoryNotPayableExplanation(statutoryNotPayable, retirementAge).map((line) => <p key={line}>{line}</p>)}
+          <button type="button" className="plan-overview__link" onClick={props.onEditProfile}>Rentenbeginn ändern</button>
+        </div>}
         {limited.length > 0 && <div className="plan-overview__notice">
           <p>{limited.length === 1 ? <>{limited[0].label}: <PlanDurationText duration={limited[0].duration} />.</> : <>{limited.length} Auszahlungen enden zeitlich.</>} Danach fällt dieser Teil weg.</p>
           <button type="button" className="plan-overview__link" onClick={props.onOpenDuration}>Dauer ansehen →</button>
@@ -220,13 +227,13 @@ export function PlanOverview(props: PlanOverviewProps) {
               <button type="button" className="plan-overview__source" aria-label={`${row.label} bearbeiten`} onClick={() => props.onEditSource(row)}>
                 <span>
                   <strong>{row.label}</strong>
-                  <small><PlanDurationText duration={row.duration} /></small>
+                  <small>{row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}</small>
                   {row.contributionStatus === 'unknown'
                     ? <small>{row.contributionLabel}: unbekannt</small>
                     : row.contributionMonthly != null && <small>{row.contributionLabel}: {formatCurrency(row.contributionMonthly)} / Monat</small>}
                   <small>{row.provenanceLabel ?? (row.status === 'assumed' ? 'Angenommen' : formatInputStatusForExport(row.status))}</small>
                 </span>
-                <span className="plan-overview__amount">{canShow && row.status !== 'unknown' && Number.isFinite(amount) ? formatCurrency(amount) : '—'}</span>
+                <span className="plan-overview__amount">{canShow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount) : '—'}</span>
                 <span aria-hidden="true">›</span>
               </button>
             </li>
@@ -267,6 +274,9 @@ export function PlanOverview(props: PlanOverviewProps) {
           <summary>Angaben &amp; Annahmen prüfen</summary>
           <p>{assumptions.ageUnknown ? 'Alter: unbekannt' : `${assumptions.age} Jahre`} · {assumptions.grossSalaryUnknown ? 'Jahreseinkommen vor Steuern: unbekannt' : `${formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern`} · Rente ab {assumptions.retirementAge}{assumptions.retirementAgeAssumed ? ' (angenommen, nicht von dir angegeben)' : ''}.</p>
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
+          {statutoryNotPayable && <p data-testid="plan-statutory-start-assumption">
+            Gesetzliche Rente: frühestens ab {statutoryNotPayable.earliestClaimAgeYears} möglich. Bei Rentenbeginn mit {retirementAge} ist sie nicht eingerechnet.
+          </p>}
           {assumptions.careerPauseYears !== undefined && <p data-testid="plan-career-pauses">
             Jahre ohne Arbeit: {formatNumber(assumptions.careerPauseYears, 1)}
             {assumptions.careerPauseYears === 0 ? ' · Ohne Angaben rechnen wir mit 0 Jahren Pause.' : ''}

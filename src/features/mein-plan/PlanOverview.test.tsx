@@ -71,6 +71,31 @@ describe('PlanOverview', () => {
     expect(p.onNavigateReason).toHaveBeenCalledWith(reason)
   })
 
+  it('QA-08: explains a Rentenbeginn before 63 instead of a lifelong 0 € statutory pension', () => {
+    const notPayable = { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 }
+    const rows = summary.rows.map((row) => row.key === 'statutory'
+      ? { ...row, netMonthlyNominal: 0, netMonthlyReal: 0, notPayableAtRetirement: notPayable }
+      : row)
+    const p = props({ retirementAge: 61, summary: { ...summary, rows } })
+    render(<PlanOverview {...p} />)
+    const source = screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })
+    expect(source).not.toHaveTextContent('Lebenslang')
+    expect(source).toHaveTextContent('Frühestens ab 63 · hier nicht eingerechnet')
+    expect(within(source).getByText('—')).toBeVisible()
+    const note = screen.getByTestId('plan-statutory-start')
+    expect(note).toHaveTextContent('Arbeit endet mit 61, die gesetzliche Rente frühestens mit 63.')
+    expect(note).toHaveTextContent('Ohne Abschlag gibt es sie ab der Regelaltersgrenze mit 67 Jahre')
+    expect(note).toHaveTextContent('Die 2 Jahre bis 63 deckst du aus Erspartem')
+    expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('Bei Rentenbeginn mit 61 ist sie nicht eingerechnet.')
+    fireEvent.click(within(note).getByRole('button', { name: 'Rentenbeginn ändern' }))
+    expect(p.onEditProfile).toHaveBeenCalledOnce()
+  })
+
+  it('QA-08: shows no start-date note when the statutory pension is payable', () => {
+    render(<PlanOverview {...props()} />)
+    expect(screen.queryByTestId('plan-statutory-start')).toBeNull()
+  })
+
   it('QA-13: states the work-gap years a career estimate used in the assumptions', () => {
     const base = props().assumptions
     const { unmount } = render(<PlanOverview {...props({ assumptions: { ...base, careerPauseYears: 0 } })} />)

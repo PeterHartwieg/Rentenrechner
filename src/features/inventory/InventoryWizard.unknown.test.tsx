@@ -163,3 +163,16 @@ describe('QA-04: "Weiß ich nicht" on step 2 defers the pension', () => {
     expect(props.onComplete).not.toHaveBeenCalled()
   })
 })
+
+describe('QA-08: Rentenbeginn before the earliest statutory pension', () => {
+  it('says on step 1 that work stops but the statutory pension starts at 63 at the earliest', () => {
+    setup()
+    change('Dein Alter', '45')
+    openDisclosure('Rentenalter & weitere Angaben')
+    change('Rentenbeginn mit', '61')
+    expect(screen.getByTestId('onboarding-retirement-before-grv').textContent)
+      .toMatch(/frühestens mit 63.*mit 61 auf zu arbeiten/s)
+    change('Rentenbeginn mit', '63')
+    expect(screen.queryByTestId('onboarding-retirement-before-grv')).toBeNull()
+  })
+})

@@ -2,6 +2,9 @@ import { useId } from 'react'
 import type { UseOnboardingDraftApi } from './useOnboardingDraft'
 import { ASSUMED_RETIREMENT_AGE, type EmploymentKind, type ProfileDraftErrors } from './onboardingDraft'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
+import { legalConstants } from '../../rules/legalConstants'
+
+const EARLIEST_GRV_CLAIM_AGE = legalConstants.grvAltersrente.earliestClaimAgeYears
 
 export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
   mode: 'onboarding' | 'edit'
@@ -23,6 +26,11 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
   // The Rentenbeginn the commit will use when the user has not given one.
   const assumedRetirementAge = profile.retirementAge.status === 'unknown' ? ASSUMED_RETIREMENT_AGE
     : profile.retirementAge.status === 'assumed' ? profile.retirementAge.value : null
+  // QA-08: a Rentenbeginn before the earliest GRV claiming age stops work, but
+  // the statutory pension cannot start then. Say so before the plan does.
+  const enteredRetirementAge = profile.retirementAge.status === 'unknown' ? null : profile.retirementAge.value
+  const beforeEarliestGrv = pension.system === 'grv' && enteredRetirementAge !== null &&
+    Number.isFinite(enteredRetirementAge) && enteredRetirementAge > 0 && enteredRetirementAge < EARLIEST_GRV_CLAIM_AGE
   return (
     <div className="onboarding-step" data-testid="onboarding-profile-step">
       <div className="onboarding-grid">
@@ -83,6 +91,10 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         </p>}
       <OnboardingDisclosure title="Rentenalter & weitere Angaben">
         {numberField('retirementAge', 'Rentenbeginn mit')}
+        {beforeEarliestGrv && <p className="onboarding-hint" data-testid="onboarding-retirement-before-grv">
+          Die gesetzliche Rente beginnt frühestens mit {EARLIEST_GRV_CLAIM_AGE}. Bei einem früheren Rentenbeginn
+          hörst du mit {enteredRetirementAge} auf zu arbeiten, und wir rechnen die gesetzliche Rente nicht ein.
+        </p>}
         <div>
           <label className="onboarding-choice">
             <input type="checkbox" checked={profile.churchTax}
