@@ -48,6 +48,7 @@ export type ReadinessCode =
   | 'pkv-premium-unknown'
   | 'pkv-retirement-premium-assumed'
   | 'salary-unknown'
+  | 'age-unknown'
   | 'retirement-age-unknown'
   | 'simulation-error'
   | 'assumed-fees'
@@ -203,6 +204,17 @@ export function selectResultReadiness(
   }
 
   // 2. Profile-level blockers.
+  // QA-02: a declined age is a blocker. Saving years, the retirement year, the
+  // cohort tax tables and the career estimate all depend on it; the engine
+  // field only holds a model fallback that must not count as a result.
+  if (scenarioStatus('profile.age') === 'unknown') {
+    reasons.push({
+      code: 'age-unknown',
+      severity: 'blocking',
+      label: 'Dein Alter ist als „weiß ich nicht" markiert.',
+      target: { route: ROUTES.eingaben, anchor: 'profile-age' },
+    })
+  }
   if (scenarioStatus('profile.retirementAge') === 'unknown') {
     reasons.push({
       code: 'retirement-age-unknown',

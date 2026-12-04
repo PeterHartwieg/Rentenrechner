@@ -45,7 +45,7 @@ import { AssumptionsPanel } from './features/assumptions/AssumptionsPanel'
 import { ScenarioToolbar } from './features/workspace/ScenarioToolbar'
 import type { LandingChoice } from './features/landing/LandingPage'
 import { InventoryWizard } from './features/inventory/InventoryWizard'
-import { createFreshOnboardingScenario } from './features/inventory/onboardingDraft'
+import { planScenarioFromComparison } from './app/angabenPlanHandoff'
 import { useCombineSimulation } from './app/useCombineSimulation'
 import { LueckeSchliessenModal } from './features/dashboard/LueckeSchliessenModal'
 import { buildOfferActivationWhatIf } from './app/whatIfPreview'
@@ -103,7 +103,6 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // Which onboarding step the wizard should open on when it is used as the
   // profile / pension editor from the plan.
   const [wizardInitialStep, setWizardInitialStep] = useState<'profile' | 'pension' | null>(null)
-  const [freshOnboardingScenario] = useState(createFreshOnboardingScenario)
   const [showLueckeModal, setShowLueckeModal] = useState(false)
   // PR 6: combine-mode Mein-Plan pane switcher removed — the Sober D
   // `MeinPlanPage` renders all sections inline. PR 9: compare-mode Vergleich
@@ -119,6 +118,11 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     dismissInvalidLink,
   } = useCalculatorState()
   const portfolioState = usePortfolioState()
+  // QA-06: the quick estimate starts from what the visitor already gave on the
+  // Angaben pages (compare singleton). Untouched defaults stay `assumed`, so
+  // they still open empty and must be answered.
+  const [freshOnboardingScenario] = useState(() =>
+    planScenarioFromComparison(profile, assumptions, { deferMissingPension: false }))
 
   // `?topic=<slug>` on an existing plan. `LandingPage` only auto-fires the
   // preselection for first-time visitors, so a returning user who clicked a
@@ -363,6 +367,9 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // Riester caps, Entgeltpunkte) all depend on the salary. With a declined
   // salary they would rest on the model fallback, so they are withheld.
   const salaryUnknown = readiness.blocking.some((reason) => reason.code === 'salary-unknown')
+  // QA-02: the same holds for a declined age (saving horizon, cohort rules).
+  const ageUnknown = readiness.blocking.some((reason) => reason.code === 'age-unknown')
+  const recommenderWithheld = salaryUnknown || ageUnknown
   const printSensitivityRows = usePrintSensitivityRows({
     isCombineMode,
     workspace: portfolioState.workspace,
@@ -620,6 +627,14 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             <details className="rw-plan-disclosure">
               <summary>Empfehlung: Wo geht mein nächster Euro hin?</summary>
               <div className="rw-plan-disclosure__body">
+                {combineBasisResult && recommenderWithheld && !salaryUnknown && (
+                  <div className="mein-plan-cta-row" data-testid="recommender-age-unknown">
+                    <p>Für Empfehlungen brauchen wir dein Alter. Ohne es wären Sparzeit und Rentenwirkung nur geraten.</p>
+                    <button type="button" className="mein-plan-cta" onClick={handleEditProfile}>
+                      Alter ergänzen
+                    </button>
+                  </div>
+                )}
                 {combineBasisResult && salaryUnknown && (
                   <div className="mein-plan-cta-row" data-testid="recommender-salary-unknown">
                     <p>Für Empfehlungen brauchen wir dein Jahreseinkommen. Ohne es wären Förderung und Rentenwirkung nur geraten.</p>
@@ -628,7 +643,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
                     </button>
                   </div>
                 )}
-                {combineBasisResult && !salaryUnknown && (
+                {combineBasisResult && !recommenderWithheld && (
                   <div className="mein-plan-cta-row" role="group" aria-label="Plan anpassen">
                     <button
                       type="button"
@@ -643,7 +658,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             </details>
           </div>
 
-          {showLueckeModal && combineBasisResult && !salaryUnknown && (
+          {showLueckeModal && combineBasisResult && !recommenderWithheld && (
             <LueckeSchliessenModal
               workspace={portfolioState.workspace}
               baselineCombined={combineBasisResult}

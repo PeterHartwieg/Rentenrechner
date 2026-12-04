@@ -493,8 +493,10 @@ export function AngabenPage({ navigate }: Props) {
                   // a first-time visitor who later reaches `/` lands on the
                   // dashboard, not the landing page (Codex P2, PR #344). The
                   // critical path is the Schritt-2 "Plan ansehen" CTA; this is
-                  // the consistency mirror on Schritt 1.
-                  angabenState.persistNow()
+                  // the consistency mirror on Schritt 1. QA-06: without a plan
+                  // yet, these Angaben start it, so Schritt 2 edits the plan's
+                  // own contracts and "Plan ansehen" opens that plan.
+                  angabenState.saveAndStartPlan()
                   navigate?.(ROUTES.eingabenProdukte)
                 }}
               >

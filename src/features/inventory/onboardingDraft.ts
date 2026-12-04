@@ -400,15 +400,16 @@ function isUnanswered(field: Field<unknown>): boolean {
  * Validate the profile step. Impossible values are **rejected with a message**,
  * never clipped to the nearest bound — the user has to see what went wrong.
  *
- * Age and retirement age must be answered; everything else may stay explicitly
- * unknown (an unknown PKV premium is what later blocks the household total via
+ * Age may be declined (QA-02: committed as `unknown`, the result stays open);
+ * an unknown retirement age means `ASSUMED_RETIREMENT_AGE`. Everything else may
+ * stay explicitly unknown (an unknown PKV premium is what later blocks the household total via
  * `selectResultReadiness`, not what blocks saving).
  *
  * With `requireEntered` (onboarding mode) the two core fields — `age` and
  * `grossSalaryYear` — must additionally carry a real answer: a value still
  * marked `assumed` is a prefilled default nobody looked at, and committing it
  * would produce a plan built on numbers the user never gave. An explicit
- * "Weiß ich nicht" on the salary counts as an answer (#504); it is committed
+ * "Weiß ich nicht" on either counts as an answer (#504, QA-02); it is committed
  * as `unknown` and keeps the household total open.
  */
 export function validateProfileDraft(
@@ -418,20 +419,32 @@ export function validateProfileDraft(
   const errors: ProfileDraftErrors = {}
 
   const age = fieldValue(draft.age)
+  // QA-02: an explicit "Weiß ich nicht" on the age is an answer. It is
+  // committed as `unknown` and keeps the result open (`age-unknown`); no age
+  // is invented. Only an empty, un-declined field asks for the number.
+  const ageDeclined = isUnknown(draft.age)
   if (age === null) {
-    errors.age = 'Bitte gib dein Alter an.'
+    if (!ageDeclined) errors.age = 'Bitte gib dein Alter an.'
   } else if (outOfRange(age, MIN_AGE, MAX_AGE)) {
     errors.age = `Bitte gib ein Alter zwischen ${MIN_AGE} und ${MAX_AGE} Jahren an.`
   }
 
-  const retirementAge = fieldValue(draft.retirementAge)
+  // QA-02: "Weiß ich nicht" on the Rentenbeginn means the stated default
+  // (`effectiveRetirementAge`), exactly like leaving the field untouched.
+  const retirementAge = effectiveRetirementAge(draft)
   if (retirementAge === null) {
     errors.retirementAge = 'Bitte gib an, mit welchem Alter du in Rente gehen möchtest.'
   } else if (outOfRange(retirementAge, 0, MAX_RETIREMENT_AGE)) {
     errors.retirementAge = `Der Rentenbeginn darf höchstens bei ${MAX_RETIREMENT_AGE} Jahren liegen.`
   } else if (age !== null && Math.floor(retirementAge) <= Math.floor(age)) {
     // Compared as stored (floored whole years, see applyOnboardingToScenario).
-    errors.retirementAge = 'Der Rentenbeginn muss nach deinem heutigen Alter liegen.'
+    errors.retirementAge = isUnknown(draft.retirementAge)
+      ? `Wir rechnen ohne Angabe mit Rentenbeginn mit ${ASSUMED_RETIREMENT_AGE} Jahren. Du bist schon so alt oder älter. Bitte gib deinen Rentenbeginn an.`
+      : 'Der Rentenbeginn muss nach deinem heutigen Alter liegen.'
+  } else if (ageDeclined && Math.floor(retirementAge) <= MIN_AGE) {
+    // Without an age the stored fallback age must still sit below the
+    // Rentenbeginn, or the saved plan would not reload (validateProfile).
+    errors.retirementAge = `Der Rentenbeginn muss nach ${MIN_AGE} Jahren liegen.`
   } else if (
     options.retirementEndAge !== undefined &&
     Math.floor(retirementAge) >= options.retirementEndAge
@@ -488,7 +501,35 @@ const REQUIRED_PROFILE_FIELDS = ['age', 'grossSalaryYear'] as const satisfies re
  * value is committed as `unknown` and blocks the household total via
  * `selectResultReadiness` until it is filled in.
  */
-const DECLINABLE_PROFILE_FIELDS: ReadonlySet<ProfileFieldKey> = new Set(['grossSalaryYear'])
+const DECLINABLE_PROFILE_FIELDS: ReadonlySet<ProfileFieldKey> = new Set(['age', 'grossSalaryYear'])
+
+/**
+ * The Rentenbeginn used when the user has not given one (QA-02): the untouched
+ * field and an explicit "Weiß ich nicht" both mean this stated default. It is
+ * committed as `assumed` and shown to the user before they continue.
+ */
+export const ASSUMED_RETIREMENT_AGE = defaultProfile.retirementAge
+
+/**
+ * The Rentenbeginn a profile draft commits: the given value, or
+ * `ASSUMED_RETIREMENT_AGE` for an explicit "Weiß ich nicht".
+ */
+export function effectiveRetirementAge(draft: ProfileDraft): number | null {
+  return isUnknown(draft.retirementAge) ? ASSUMED_RETIREMENT_AGE : fieldValue(draft.retirementAge)
+}
+
+/**
+ * `true` when the pension draft's primary input for the chosen method is an
+ * explicit "Weiß ich nicht" (QA-04).
+ *
+ * That answer means the same as "Später ergänzen": the commit stores
+ * `{ kind: 'skipped' }` and the plan shows the pension as „Noch offen“. No
+ * pension figure is invented — not even from a default career start.
+ */
+export function isPensionDeferredByUnknown(draft: PensionDraft): boolean {
+  if (draft.system === 'none' || draft.method === 'skipped') return false
+  return REQUIRED_PENSION_FIELDS_BY_METHOD[draft.method].some((key) => isUnknown<unknown>(draft[key]))
+}
 
 /**
  * The pension fields onboarding mode insists on, per entry method. Methods not
@@ -554,9 +595,10 @@ export function activePensionFields(
  * surfaces exactly that method's errors, and "Später ergänzen" (`skipped`) as
  * well as `system === 'none'` always validate clean.
  *
- * Each active method still requires its own primary input: a user who does not
- * know the answer picks `skipped` rather than leaving the method's field
- * unknown.
+ * Each active method still requires its own primary input. An explicit
+ * "Weiß ich nicht" on it is the same answer as `skipped` (QA-04,
+ * `isPensionDeferredByUnknown`) and validates like the skip; only an empty,
+ * un-declined field asks for the number.
  */
 export function validatePensionDraft(
   draft: PensionDraft,
@@ -565,6 +607,11 @@ export function validatePensionDraft(
 ): PensionDraftErrors {
   const errors: PensionDraftErrors = {}
   const age = fieldValue(profile.age)
+  // QA-04: "Weiß ich nicht" on the method's primary input defers the pension
+  // exactly like "Später ergänzen", so it validates like the skip does.
+  if (isPensionDeferredByUnknown(draft)) {
+    return validatePensionDraft({ ...draft, method: 'skipped' }, profile, options)
+  }
 
   if (draft.system !== 'none') {
     const allowed = pensionMethodsForSystem(draft.system)
@@ -761,6 +808,9 @@ export function estimateFromPensionDraft(
       const age = fieldValue(profile.age)
       const start = fieldValue(draft.careerStartAge)
       const salary = fieldValue(profile.grossSalaryYear)
+      if (age === null && start !== null) {
+        return { ok: false, code: 'invalid-input', message: 'Für die Schätzung brauchen wir dein Alter.' }
+      }
       if (age === null || start === null) {
         return { ok: false, code: 'invalid-input', message: 'Es fehlen noch Alter und Berufsstart.' }
       }
@@ -868,7 +918,11 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
   const system: PensionSystem = scenario.assumptions.statutoryPension.pensionBaselineType ?? 'grv'
 
   return {
-    age: fieldFromStatus(p.age, statusOf(map, KEY_AGE)),
+    // QA-02: like the salary below, a declined age is only an engine fallback;
+    // it must not come back as an entered age when "Weiß ich nicht" is unticked.
+    age: statusOf(map, KEY_AGE) === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(p.age, statusOf(map, KEY_AGE)),
     // #504: under a stored unknown the engine salary is a model fallback the
     // user never gave. Remembering it would let "Weiß ich nicht" be unticked
     // straight back into it as an entered salary; the field opens empty and
@@ -1023,8 +1077,11 @@ export function applyOnboardingToScenario(
     // months), floored exactly like `scenarioSchema.validateProfile` on load,
     // so the stored profile matches what the engine and a reload see.
     age: Math.floor(applyField(profileDraft.age, prev.age, KEY_AGE, status)),
+    // QA-02: an unknown Rentenbeginn is the stated default, marked `assumed`.
     retirementAge: Math.floor(
-      applyField(profileDraft.retirementAge, prev.retirementAge, KEY_RETIREMENT_AGE, status),
+      isUnknown(profileDraft.retirementAge)
+        ? applyField(assumed(ASSUMED_RETIREMENT_AGE), prev.retirementAge, KEY_RETIREMENT_AGE, status)
+        : applyField(profileDraft.retirementAge, prev.retirementAge, KEY_RETIREMENT_AGE, status),
     ),
     grossSalaryYear: applyField(
       profileDraft.grossSalaryYear,
@@ -1061,6 +1118,13 @@ export function applyOnboardingToScenario(
     childBirthYears: [...profileDraft.childBirthYears],
     churchTax: profileDraft.churchTax,
     healthAdditionalContributionPct: profileDraft.healthAdditionalContributionPct,
+  }
+  // QA-02: an unknown age keeps the engine fallback (status `unknown`, never
+  // shown as the user's age). It must still sit below the Rentenbeginn so the
+  // saved plan reloads (`validateProfile`); `validateProfileDraft` guarantees
+  // a Rentenbeginn above MIN_AGE for this case.
+  if (isUnknown(profileDraft.age) && profile.age >= profile.retirementAge) {
+    profile.age = Math.max(MIN_AGE, profile.retirementAge - 1)
   }
 
   const pension = applyPensionDraft(
@@ -1122,7 +1186,9 @@ function applyPensionDraft(
   // "Keine Pflichtversorgung" is a complete answer, not a missing one.
   if (draft.system === 'none') return { statutoryPension: next, inputStatus: status }
 
-  switch (draft.method) {
+  // QA-04: an unknown primary input is committed as the "Später ergänzen" skip.
+  const method: PensionMethod = isPensionDeferredByUnknown(draft) ? 'skipped' : draft.method
+  switch (method) {
     case 'skipped': {
       next.pensionEntryMethod = { kind: 'skipped' }
       status[KEY_EP] = 'unknown'
@@ -1150,9 +1216,9 @@ function applyPensionDraft(
         delete next.manualMonthlyGrossClaimAge
       }
       next.manualMonthlyGross = gross
-      next.pensionEntryMethod = { kind: draft.method, monthlyGrossEUR: gross }
+      next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross }
       status[KEY_MANUAL_GROSS] =
-        draft.method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)
+        method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)
       return { statutoryPension: next, inputStatus: status }
     }
     case 'career': {

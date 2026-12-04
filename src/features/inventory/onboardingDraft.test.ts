@@ -26,6 +26,7 @@ import {
   unknownField,
   validatePensionDraft,
   validateProfileDraft,
+  ASSUMED_RETIREMENT_AGE,
   FRESH_ONBOARDING_INFLATION_RATE,
   REQUIRE_ENTERED_MESSAGE,
   type PensionDraft,
@@ -163,10 +164,11 @@ describe('validateProfileDraft', () => {
     expect(validateProfileDraft(d).retirementAge).toMatch(/90/)
   })
 
-  it('requires age and retirement age but allows an unknown PKV premium', () => {
+  it('requires an age, accepts a declined one (QA-02), and allows an unknown PKV premium', () => {
     const { profile } = draftsOf(baseScenario())
-    const noAge = markFieldUnknown(profile, 'age')
-    expect(validateProfileDraft(noAge).age).toBeDefined()
+    const emptyAge = setDraftFieldValue(profile, 'age', Number.NaN)
+    expect(validateProfileDraft(emptyAge).age).toBeDefined()
+    expect(validateProfileDraft(markFieldUnknown(profile, 'age'))).toEqual({})
 
     const pkv = markFieldUnknown(
       setDraftFieldValue(profile, 'publicHealthInsurance', false),
@@ -214,10 +216,12 @@ describe('validatePensionDraft', () => {
     expect(validatePensionDraft(d, p).pauseYears).toBeUndefined()
   })
 
-  it('requires each method its own primary input', () => {
+  it('requires each method its own primary input; "Weiß ich nicht" defers it (QA-04)', () => {
     const { profile, pension } = draftsOf(baseScenario())
+    const empty = setDraftFieldValue({ ...pension, method: 'document' as const }, 'monthlyGrossEUR', Number.NaN)
+    expect(validatePensionDraft(empty, profile).monthlyGrossEUR).toBeDefined()
     const doc = markFieldUnknown({ ...pension, method: 'document' as const }, 'monthlyGrossEUR')
-    expect(validatePensionDraft(doc, profile).monthlyGrossEUR).toBeDefined()
+    expect(validatePensionDraft(doc, profile)).toEqual({})
 
     const skipped: PensionDraft = { ...doc, method: 'skipped' as const }
     expect(validatePensionDraft(skipped, profile)).toEqual({})
@@ -711,10 +715,12 @@ describe('requireEntered', () => {
     expect(validateProfileDraft(declined, { requireEntered: true })).toEqual({})
   })
 
-  it('still rejects an explicitly unknown age', () => {
+  it('accepts an explicitly unknown age but not an untouched one (QA-02)', () => {
     const { profile } = draftsOf(baseScenario())
-    const declined = markFieldUnknown(setDraftFieldValue(profile, 'grossSalaryYear', 50_000), 'age')
-    expect(validateProfileDraft(declined, { requireEntered: true }).age).toBeDefined()
+    const withSalary = setDraftFieldValue(profile, 'grossSalaryYear', 50_000)
+    expect(validateProfileDraft(withSalary, { requireEntered: true }).age).toBe(REQUIRE_ENTERED_MESSAGE)
+    const declined = markFieldUnknown(withSalary, 'age')
+    expect(validateProfileDraft(declined, { requireEntered: true })).toEqual({})
   })
 
   it('marks career/years Entgeltpunkte unknown when no salary allows an estimate (#504)', () => {
@@ -918,5 +924,87 @@ describe('#494 GRV claim inputs from onboarding', () => {
     expect(sp.manualMonthlyGross).toBe(1_600)
     expect(sp.manualMonthlyGrossBasis).toBe('rentenbeginn')
     expect(sp.manualMonthlyGrossClaimAge).toBe(63)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// QA-02 / QA-04: "Weiß ich nicht" leads somewhere
+// ---------------------------------------------------------------------------
+
+describe('unknown answers in onboarding (QA-02, QA-04)', () => {
+  it('commits a declined age as unknown and keeps a reloadable engine fallback', () => {
+    const scenario = baseScenario()
+    const { profile, pension } = draftsOf(scenario)
+    const declined = markFieldUnknown(
+      setDraftFieldValue(setDraftFieldValue(profile, 'grossSalaryYear', 50_000), 'retirementAge', 25),
+      'age',
+    )
+    expect(validateProfileDraft(declined, { requireEntered: true })).toEqual({})
+    const next = applyOnboardingToScenario(scenario, declined, { ...pension, method: 'skipped' })
+    expect(next.assumptions.inputStatus?.['profile.age']).toBe('unknown')
+    // Fallback stays below the Rentenbeginn so validateProfile accepts the save.
+    expect(next.profile.age).toBeLessThan(next.profile.retirementAge)
+    // Reopening never offers the fallback back as an entered age.
+    expect(profileDraftFromScenario(next).age).toEqual(unknownField())
+  })
+
+  it('rejects a Rentenbeginn the fallback age cannot sit below when the age is declined', () => {
+    const { profile } = draftsOf(baseScenario())
+    const declined = markFieldUnknown(setDraftFieldValue(profile, 'retirementAge', 18), 'age')
+    expect(validateProfileDraft(declined).retirementAge).toBeDefined()
+  })
+
+  it('commits an unknown Rentenbeginn as the stated default, marked assumed', () => {
+    const scenario = baseScenario()
+    const { profile, pension } = draftsOf(scenario)
+    const answered = setDraftFieldValue(setDraftFieldValue(profile, 'age', 45), 'grossSalaryYear', 50_000)
+    const declined = markFieldUnknown(setDraftFieldValue(answered, 'retirementAge', 63), 'retirementAge')
+    expect(validateProfileDraft(declined, { requireEntered: true })).toEqual({})
+    const next = applyOnboardingToScenario(scenario, declined, { ...pension, method: 'skipped' })
+    expect(next.profile.retirementAge).toBe(ASSUMED_RETIREMENT_AGE)
+    expect(next.assumptions.inputStatus?.['profile.retirementAge']).toBe('assumed')
+    // Same result as the untouched field.
+    const untouched = applyOnboardingToScenario(scenario, answered, { ...pension, method: 'skipped' })
+    expect(untouched.profile.retirementAge).toBe(next.profile.retirementAge)
+    expect(untouched.assumptions.inputStatus?.['profile.retirementAge']).toBe('assumed')
+  })
+
+  it('still rejects an unknown Rentenbeginn that would lie before today', () => {
+    const { profile } = draftsOf(baseScenario())
+    const old = markFieldUnknown(setDraftFieldValue(profile, 'age', 70), 'retirementAge')
+    expect(validateProfileDraft(old).retirementAge).toContain(String(ASSUMED_RETIREMENT_AGE))
+  })
+
+  const deferrable: Array<[string, PensionDraft['system'], PensionDraft['method'], keyof PensionDraft]> = [
+    ['work start', 'grv', 'career', 'careerStartAge'],
+    ['statement amount', 'grv', 'document', 'monthlyGrossEUR'],
+    ['contribution years', 'grv', 'years', 'contributionYears'],
+    ['pension points', 'grv', 'points', 'entgeltpunkte'],
+    ['Beamtenversorgung amount', 'beamtenpension', 'projected-gross', 'monthlyGrossEUR'],
+    ['Versorgungswerk amount', 'versorgungswerk', 'projected-gross', 'monthlyGrossEUR'],
+  ]
+  it.each(deferrable)('an unknown %s defers the pension like "Später ergänzen"', (_name, system, method, key) => {
+    const scenario = baseScenario()
+    const { profile, pension } = draftsOf(scenario)
+    const answered = setDraftFieldValue(setDraftFieldValue(profile, 'age', 45), 'grossSalaryYear', 50_000)
+    const draft = markFieldUnknown({ ...pension, system, method }, key)
+    expect(validatePensionDraft(draft, answered, { requireEntered: true })).toEqual({})
+    const next = applyOnboardingToScenario(scenario, answered, draft)
+    const skipped = applyOnboardingToScenario(scenario, answered, { ...pension, system, method: 'skipped' })
+    expect(next.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
+    expect(next.assumptions.statutoryPension).toEqual(skipped.assumptions.statutoryPension)
+    expect(next.assumptions.inputStatus).toEqual(skipped.assumptions.inputStatus)
+  })
+
+  it('an unknown pause count is not a deferral: the estimate runs without pauses', () => {
+    const scenario = baseScenario()
+    const { profile, pension } = draftsOf(scenario)
+    const answered = setDraftFieldValue(setDraftFieldValue(profile, 'age', 45), 'grossSalaryYear', 50_000)
+    const career = markFieldUnknown(
+      setDraftFieldValue({ ...pension, system: 'grv' as const, method: 'career' as const }, 'careerStartAge', 22),
+      'pauseYears',
+    )
+    const next = applyOnboardingToScenario(scenario, answered, career)
+    expect(next.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'career', careerStartAge: 22, pauseYears: 0 })
   })
 })

@@ -687,7 +687,12 @@ function CombinePrintReport({
               <div className="pr-section-title">Persönliches Profil</div>
               <table className="pr-kv">
                 <tbody>
-                  <KvRow label="Alter">{profile.age} Jahre</KvRow>
+                  <KvRow label="Alter">
+                    {/* QA-02: a declined age is a model fallback, not the user's age. */}
+                    {workspace?.baseline.assumptions.inputStatus?.['profile.age'] === 'unknown'
+                      ? formatInputStatusForExport('unknown')
+                      : `${profile.age} Jahre`}
+                  </KvRow>
                   <KvRow label="Rentenbeginn">{profile.retirementAge} Jahre</KvRow>
                   <KvRow label="Jahresbrutto">
                     {/* #504: a declined salary is a model fallback, not the user's income. */}

@@ -18,6 +18,7 @@ import { householdMonthlyAtRetirementNominal, splitHouseholdMonthly } from '../.
 import type { ResultReadiness } from '../../app/resultReadiness'
 import { countContractsWithOwnReturn, ownReturnAnnotation } from '../../app/contractReturns'
 import { ROUTES, routeToHref } from '../../app/useRoute'
+import { resolveInputStatus } from '../results/provenanceHelpers'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 import { getProductMeta } from '../../app/productPresentation'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
@@ -235,7 +236,9 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       onMoneyBasisChange={setMoneyBasis}
       targetMonthly={profile.desiredNetMonthlyPension}
       assumptions={{ age: profile.age, grossSalaryYear: profile.grossSalaryYear,
+        ageUnknown: assumptions.inputStatus?.['profile.age'] === 'unknown',
         grossSalaryUnknown: assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown',
+        retirementAgeAssumed: resolveInputStatus(assumptions.inputStatus, undefined, 'profile.retirementAge') === 'assumed',
         retirementAge: profile.retirementAge, inflationRate: assumptions.inflationRate, pensionMethodLabel,
         returnRate: selectedScenario?.annualReturn, returnScenarioLabel: selectedScenario?.label,
         ownReturnContractCount: countContractsWithOwnReturn(assumptions),
@@ -289,10 +292,11 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       onOpenEingaben={() => navigate?.(ROUTES.eingaben)}
       onTryAlternative={openAlternatives}
       onOpenSavedAlternatives={openAlternatives}
-      onNavigateReason={(reason) => reason.code === 'salary-unknown'
-        // #504: the profile editor updates the salary's provenance and
-        // re-runs the career / years pension estimate in the same save;
-        // a plain /eingaben edit changes the amount but leaves both unknown.
+      onNavigateReason={(reason) => reason.code === 'salary-unknown' || reason.code === 'age-unknown'
+        // #504 / QA-02: the profile editor updates the salary's or age's
+        // provenance and re-runs the career / years pension estimate in the
+        // same save; a plain /eingaben edit changes the amount but leaves both
+        // unknown.
         ? editProfile()
         : navigate?.(
         reason.target.route,
@@ -728,7 +732,9 @@ function MeinPlanReceiptAside({ profile, assumptions, navigate }: MeinPlanReceip
   const ownReturnNote = ownReturnAnnotation(countContractsWithOwnReturn(assumptions))
 
   const rows: ReceiptRow[] = []
-  rows.push({ key: 'alter', label: 'Alter', value: `${profile.age} Jahre` })
+  // QA-02: a declined age keeps a model fallback in the engine field.
+  rows.push({ key: 'alter', label: 'Alter', value: assumptions.inputStatus?.['profile.age'] === 'unknown'
+    ? 'Unbekannt' : `${profile.age} Jahre` })
   rows.push({ key: 'renteneintritt', label: 'Renteneintritt', value: `${profile.retirementAge} Jahre` })
   rows.push({
     key: 'brutto',

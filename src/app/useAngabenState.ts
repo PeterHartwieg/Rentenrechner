@@ -32,6 +32,7 @@ import {
   commitWorkspace,
   getWorkspaceSnapshot,
   rebaseWhatIf as rebaseWhatIfPure,
+  setWorkspaceStore,
   updateWorkspaceStore,
   useWorkspaceValue,
 } from './portfolioState'
@@ -42,6 +43,7 @@ import {
 } from './syncContributions'
 import { detectSavedMode } from './useRoute'
 import { refreshEstimatedEntgeltpunkte } from '../features/inventory/pensionEstimate'
+import { startPlanFromComparison } from './angabenPlanHandoff'
 
 /**
  * Active state-binding mode for `AngabenPage`. Captured once at mount via
@@ -102,6 +104,12 @@ export interface UseAngabenStateApi {
    * does not stamp `lastEditedAt`).
    */
   persistNow: () => void
+  /**
+   * QA-06: persist, and when no plan exists yet start one from these Angaben
+   * (`startPlanFromComparison`), so "Speichern und …" ends in the same saved
+   * plan as the quick estimate. Available in both modes.
+   */
+  saveAndStartPlan: () => void
   // ------- Compare-mode-only convenience setters (mirror `useCalculatorState`) -------
   /** Reset profile + assumptions to defaults (compare-mode only). `undefined` in combine-mode. */
   resetToDefaults: (() => void) | undefined
@@ -428,6 +436,13 @@ export function useAngabenState(): UseAngabenStateApi {
     safeSetItem(STORAGE_KEY_V1, buildStateJson(compareProfile, compareAssumptions))
   }, [isCombine, workspace, compareProfile, compareAssumptions])
 
+  const saveAndStartPlan = useCallback(() => {
+    persistNow()
+    const current = getWorkspaceSnapshot()
+    const started = startPlanFromComparison(current, profile, assumptions)
+    if (started) setWorkspaceStore(started)
+  }, [persistNow, profile, assumptions])
+
   // Persistence effect — compare-mode only. It writes the v1 envelope to
   // STORAGE_KEY_V1, which has no other writer while this hook is mounted.
   //
@@ -702,6 +717,7 @@ export function useAngabenState(): UseAngabenStateApi {
     setAssumptions,
     mode: initial.mode,
     persistNow,
+    saveAndStartPlan,
     // Compare-mode-only convenience setters
     resetToDefaults: isCombine ? undefined : resetToDefaults,
     setSyncedMonthlyContribution: isCombine ? undefined : setSyncedMonthlyContribution,

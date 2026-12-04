@@ -41,11 +41,14 @@ export function InventoryWizard({ scenario, initialStep = 'profile', mode, onCom
     if (initializedScenario.current === scenario.id) return
     initializedScenario.current = scenario.id
     const pension = scenario.assumptions.statutoryPension
-    if (mode === 'onboarding' && !pension.pensionEntryMethod &&
+    // Entgeltpunkte carried over from the Angaben pages (QA-06) keep their
+    // points method; only an unanswered pension starts on the rough estimate.
+    const pointsGiven = scenario.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte'] === 'entered'
+    if (mode === 'onboarding' && !pension.pensionEntryMethod && !pointsGiven &&
         (pension.pensionBaselineType ?? 'grv') === 'grv' && pension.manualMonthlyGross == null) {
       patchPension('method', 'career')
     }
-  }, [mode, scenario.id, scenario.assumptions.statutoryPension, patchPension])
+  }, [mode, scenario.id, scenario.assumptions.statutoryPension, scenario.assumptions.inputStatus, patchPension])
 
   useEffect(() => {
     // Focus the new step, while ModalSlot keeps the original opener for restore.
