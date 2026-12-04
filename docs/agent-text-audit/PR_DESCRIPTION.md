@@ -27,6 +27,38 @@ Refs #510. Merge stays disabled; this is for Peter's review.
   - the state-contract schema-version decision as the `CURRENT_VERSION_V2`
     docstring in `src/storage.ts`.
 
+## Round 3 scorecard (the decision)
+
+Rubric and rule: [`ablation/DESIGN.md`](ablation/DESIGN.md). Score 0–10: hidden
+probes 5, own related tests 1, `tsc -b` + eslint 1, guardrails 1, blinded judge 2.
+Raw data and preflights: [`results/round3/`](results/round3/).
+
+| Task | Cond. | Rep 1 | Rep 2 | Rep 3 | **Median** | Mean cost (USD) | Mean turns |
+|---|---|---:|---:|---:|---:|---:|---:|
+| T1 #497 Rürup cap (engine) | A full text + skills exposed | 9 | 10 | 9.8 | **9.8** | 1.28 | 25.7 |
+|  | B domain only | 10 | 10 | 9.8 | **10** | 1.16 | 28.7 |
+|  | C minimal root | 10 | 9.8 | 9.8 | **9.8** | 1.07 | 27.0 |
+| T2 #420 Kapital (UI state) | A full text + skills exposed | 8.77 | 8.13 | 8.13 | **8.13** | 1.14 | 21.3 |
+|  | B domain only | 8.33 | 9.6 | 8.13 | **8.33** | 1.04 | 23.3 |
+|  | C minimal root | 8.33 | 8.33 | 6.47 | **8.33** | 0.85 | 20.7 |
+
+| Set | Margin T1 | Margin T2 | Rule (≥ 2.0 on one task) | Outcome |
+|---|---:|---:|---|---|
+| Process / skills / history (A vs B) | -0.2 | -0.2 | fails | text deleted |
+| Domain docs (B vs C) | +0.2 | +0.0 | fails | text deleted |
+
+The judge is reviewer `Sol`, resolved at run time; codex reported `gpt-6.2-sol`
+in all 18 verdicts. Replicates are role `implementer`, `claude-opus-5-5`.
+
+Notes:
+- No condition-A replicate invoked the Skill tool, although all 12 skills were
+  advertised.
+- Doc content was received once: t1-A1 got grep excerpts from `CONTEXT.md` and
+  `docs/context/products.md`. It lost a point for leaving its work uncommitted.
+- t2-B2 was the only replicate to fix the Vergleich wiring this round (6/6
+  probes). It received no doc content.
+- t2-C3 fixed fewer of the four items (2/6 probes).
+
 ## Round 2 scorecard (exploratory: shared /tmp, skills not exposed)
 
 Kept for comparison; no decision rests on it.

@@ -115,6 +115,7 @@ def private_shell(path: Path) -> dict:
     replicate's private dir, and Claude Code is pointed at it with
     CLAUDE_CODE_GIT_BASH_PATH. Native tools (node, vitest) get TEMP/TMP/TMPDIR.
     """
+    path = path.resolve()  # children run with cwd=path; Bash path and fstab source must be absolute
     tmp = path.with_name(path.name + ".tmp")
     git = path.with_name(path.name + ".git-bash")
     tmp.mkdir(exist_ok=True)
@@ -204,6 +205,6 @@ if __name__ == "__main__":
     if cmd == "resolve":
         print(json.dumps(resolve_roles(), indent=1))
     elif cmd == "build":
-        build(Path(sys.argv[2]), sys.argv[3])
+        build(Path(sys.argv[2]).resolve(), sys.argv[3])
     elif cmd == "launch":
-        launch(Path(sys.argv[2]), sys.argv[3])
+        launch(Path(sys.argv[2]).resolve(), sys.argv[3])
