@@ -191,7 +191,7 @@ describe('BreakEvenChart – GRV contribution series', () => {
         grvContributionTimeline={sampleGrvContribTimeline}
       />,
     )
-    expect(getByText('GRV Netto-Einzahlung kumuliert')).toBeTruthy()
+    expect(getByText('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')).toBeTruthy()
   })
 
   it('does not render the GRV contribution legend entry when grvContributionTimeline is empty', () => {
@@ -206,7 +206,7 @@ describe('BreakEvenChart – GRV contribution series', () => {
         grvContributionTimeline={[]}
       />,
     )
-    expect(queryByText('GRV Netto-Einzahlung kumuliert')).toBeNull()
+    expect(queryByText('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')).toBeNull()
   })
 
   it('does not render the GRV contribution series when grvContributionTimeline is absent', () => {
@@ -220,7 +220,7 @@ describe('BreakEvenChart – GRV contribution series', () => {
         pensionBaselineType="versorgungswerk"
       />,
     )
-    expect(queryByText('GRV Netto-Einzahlung kumuliert')).toBeNull()
+    expect(queryByText('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')).toBeNull()
   })
 })
 
@@ -259,7 +259,7 @@ describe('BreakEvenChart – GRV legend baseline styling', () => {
     // not as a product-series line. Currently it only has lifecycle-legend__item.
     const grvItem = legend!.querySelector('.lifecycle-legend__item--baseline')
     expect(grvItem).not.toBeNull()
-    expect(grvItem!.textContent).toContain('GRV')
+    expect(grvItem!.textContent).toContain('Gesetzliche Rente (zum Vergleich)')
   })
 
   it('product-series legend entries (Netto eingezahlt, Restkapital, Netto ausgezahlt) do not carry the --baseline modifier', () => {
@@ -278,5 +278,46 @@ describe('BreakEvenChart – GRV legend baseline styling', () => {
     const baselineItems = legend.querySelectorAll('.lifecycle-legend__item--baseline')
     // Only the GRV entry should be baseline-marked; product-series entries should not.
     expect(baselineItems.length).toBe(1)
+  })
+})
+
+describe('BreakEvenChart – statutory pension reference (QA-14)', () => {
+  it('names the statutory pension in full, marks it as a reference and explains it', () => {
+    const { container, getByTestId } = render(
+      <BreakEvenChart
+        selectedResults={[minimalEtfResult]}
+        productColors={PRODUCT_COLORS}
+        startAge={40}
+        retirementAge={67}
+        retirementEndAge={85}
+        singleSelection
+        pensionBaselineType="grv"
+        grvNetMonthlyPension={1200}
+        grvContributionTimeline={sampleGrvContribTimeline}
+      />,
+    )
+    const legend = container.querySelector('.lifecycle-legend--overlay')!
+    expect(legend.textContent).not.toMatch(/GRV/)
+    expect(legend.textContent).toContain('Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert')
+    expect(legend.textContent).toContain('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')
+    expect(getByTestId('lifecycle-baseline-note').textContent).toBe(
+      'Die grauen Linien zeigen nur zum Vergleich deine eigenen Beiträge zur gesetzlichen Rentenversicherung bis zum Rentenbeginn '
+      + 'und die Netto-Auszahlungen deiner gesetzlichen Rente ab Rentenbeginn. '
+      + 'Sie gehören nicht zum ausgewählten Produkt und sind in dessen Beträgen nicht enthalten.',
+    )
+  })
+
+  it('shows no reference note when no statutory pension line is drawn', () => {
+    const { queryByTestId } = render(
+      <BreakEvenChart
+        selectedResults={[minimalEtfResult]}
+        productColors={PRODUCT_COLORS}
+        startAge={40}
+        retirementAge={67}
+        retirementEndAge={85}
+        pensionBaselineType="grv"
+      />,
+    )
+    expect(queryByTestId('lifecycle-baseline-note')).toBeNull()
   })
 })
