@@ -7,6 +7,7 @@ import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../
 import { formatInputStatusForExport } from '../results/provenanceHelpers'
 import { ownReturnAnnotation } from '../../app/contractReturns'
 import { PlanDurationText } from './PlanDurationSummary'
+import { ONBOARDING_LAUNCHER_PROPS } from '../inventory/onboardingLauncher'
 import './PlanOverview.css'
 
 /**
@@ -159,7 +160,7 @@ export function PlanOverview(props: PlanOverviewProps) {
       {!hasStarted ? <>
         <h1>Dein Plan beginnt hier.</h1>
         <p>Zwei kurze Schritte. Bestehende Verträge sind optional.</p>
-        <button type="button" className="plan-overview__primary" onClick={props.onStart}>Meine Rente einschätzen</button>
+        <button type="button" className="plan-overview__primary" {...ONBOARDING_LAUNCHER_PROPS} onClick={props.onStart}>Meine Rente einschätzen</button>
       </> : <>
         <h1>Deine Rente im Überblick</h1>
         {canSwitchBasis && <MoneyBasisSelector value={moneyBasis} onChange={props.onMoneyBasisChange} />}

@@ -24,6 +24,7 @@ import {
 import { RULES_YEAR } from '../../rules'
 import { copy, resolveLang, DEFAULT_LANG } from '../../content/copy'
 import type { CopyLang } from '../../content/copy'
+import { ONBOARDING_LAUNCHER_PROPS } from '../inventory/onboardingLauncher'
 
 /**
  * LandingChoice — payload fired by the two CTA buttons (and by the
@@ -165,6 +166,7 @@ export function LandingPage({ onChoice, navigate }: Props) {
               <button
                 type="button"
                 className="landing-btn landing-btn--primary"
+                {...ONBOARDING_LAUNCHER_PROPS}
                 onClick={() => onChoice({ kind: 'combine' })}
               >
                 <span>{t(hasSavedPlan ? 'landing.cta.resume' : 'landing.cta.combine')}</span>

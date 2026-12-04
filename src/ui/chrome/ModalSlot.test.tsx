@@ -133,9 +133,23 @@ describe('ModalSlot — accessibility wiring', () => {
         <p>Body</p>
       </ModalSlot>,
     )
-    // Both the backdrop button and the close button share the same
-    // dismiss semantics, so they both wear the custom label.
-    expect(screen.getAllByLabelText('Bestandsaufnahme schließen').length).toBe(2)
+    // QA-05: only the visible close button carries the label; the backdrop is
+    // a mouse-only surface and no longer a separate (invisible) Tab stop.
+    expect(screen.getAllByLabelText('Bestandsaufnahme schließen').length).toBe(1)
+  })
+
+  it('keeps the backdrop out of the Tab order and the accessibility tree (QA-05)', () => {
+    const { container } = render(
+      <ModalSlot open onClose={() => {}} title="Backdrop a11y">
+        <p>Body</p>
+      </ModalSlot>,
+    )
+    const backdrop = container.querySelector<HTMLElement>('.rw-modal-slot__backdrop')!
+    expect(backdrop.tagName).toBe('DIV')
+    expect(backdrop.getAttribute('aria-hidden')).toBe('true')
+    expect(backdrop.tabIndex).toBe(-1)
+    // First Tab stop on open is the visible close button.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dialog schließen' }))
   })
 })
 
@@ -147,7 +161,7 @@ describe('ModalSlot — close handlers', () => {
         <p>Body</p>
       </ModalSlot>,
     )
-    const closeBtn = screen.getAllByLabelText('Dialog schließen')[1]
+    const closeBtn = screen.getByRole('button', { name: 'Dialog schließen' })
     fireEvent.click(closeBtn)
     expect(onClose).toHaveBeenCalledOnce()
   })
@@ -159,7 +173,7 @@ describe('ModalSlot — close handlers', () => {
         <p>Body</p>
       </ModalSlot>,
     )
-    const backdrop = container.querySelector<HTMLButtonElement>('.rw-modal-slot__backdrop')
+    const backdrop = container.querySelector<HTMLElement>('.rw-modal-slot__backdrop')
     expect(backdrop).not.toBeNull()
     fireEvent.click(backdrop!)
     expect(onClose).toHaveBeenCalledOnce()

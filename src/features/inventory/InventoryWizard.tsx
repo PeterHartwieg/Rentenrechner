@@ -5,6 +5,7 @@ import { useFeedbackTarget } from '../qa-feedback'
 import { useOnboardingDraft } from './useOnboardingDraft'
 import { OnboardingProfileStep } from './OnboardingProfileStep'
 import { OnboardingPensionStep } from './OnboardingPensionStep'
+import { ONBOARDING_LAUNCHER_SELECTOR } from './onboardingLauncher'
 import './InventoryWizard.css'
 
 export interface InventoryWizardProps {
@@ -51,8 +52,12 @@ export function InventoryWizard({ scenario, initialStep = 'profile', mode, onCom
   }, [mode, scenario.id, scenario.assumptions.statutoryPension, scenario.assumptions.inputStatus, patchPension])
 
   useEffect(() => {
-    // Focus the new step, while ModalSlot keeps the original opener for restore.
-    contentRef.current?.focus()
+    // QA-05: put focus on the step's first field, while ModalSlot keeps the
+    // original opener for restore. The step container is the fallback.
+    const content = contentRef.current
+    const firstField = content?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled]), textarea:not([disabled])')
+    if (firstField) firstField.focus()
+    else content?.focus()
   }, [step])
   useEffect(() => {
     if (attempt > 0) summaryRef.current?.focus()
@@ -77,7 +82,9 @@ export function InventoryWizard({ scenario, initialStep = 'profile', mode, onCom
       title={profileStep ? 'Ein paar Angaben reichen.' : 'Was weißt du schon?'}
       eyebrow={mode === 'edit' ? profileStep ? 'Deine Angaben' : 'Deine Rentenangabe'
         : profileStep ? '1 von 2 · Über dich' : '2 von 2 · Deine Rente'}
-      closeLabel="Angaben schließen">
+      closeLabel="Angaben schließen"
+      // The landing launch button unmounts when the plan view takes over.
+      returnFocusFallback={ONBOARDING_LAUNCHER_SELECTOR}>
       <div className="inventory-step-content" {...dialogTargetProps}>
         <form noValidate onSubmit={submit}>
           <div className="inventory-body" ref={contentRef} tabIndex={-1} {...stepTargetProps}>
