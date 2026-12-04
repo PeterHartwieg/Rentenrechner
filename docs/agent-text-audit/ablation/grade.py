@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import random
 import re
@@ -147,7 +148,7 @@ def auto_one(runs: Path, task: str, path: Path) -> dict:
 def auto(runs: Path, task: str) -> None:
     reps = replicates(runs, task)
     # One at a time: graded tests include jsdom suites whose timeouts flake under load.
-    with ThreadPoolExecutor(max_workers=1) as pool:
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("GRADE_WORKERS", "1"))) as pool:
         results = dict(zip([p.name for _, _, p in reps], pool.map(lambda r: auto_one(runs, task, r[2]), reps)))
     (runs / f"{task}-auto.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     for name, r in results.items():

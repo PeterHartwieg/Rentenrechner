@@ -1,14 +1,16 @@
 {
  "t2-A1": {
-  "opened": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {
    "CLAUDE.md": 1
   },
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
-   "root": [
-    "CLAUDE.md"
-   ],
+   "root": [],
    "records": []
   },
   "tools": {
@@ -25,7 +27,11 @@
   }
  },
  "t2-B1": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -46,7 +52,11 @@
   }
  },
  "t2-C1": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -67,7 +77,11 @@
   }
  },
  "t2-A2": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -89,7 +103,11 @@
   }
  },
  "t2-B2": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -112,7 +130,11 @@
   }
  },
  "t2-C2": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -135,7 +157,11 @@
   }
  },
  "t2-A3": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -156,15 +182,17 @@
   }
  },
  "t2-B3": {
-  "opened": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {
    "CLAUDE.md": 1
   },
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
-   "root": [
-    "CLAUDE.md"
-   ],
+   "root": [],
    "records": []
   },
   "tools": {
@@ -183,7 +211,11 @@
   }
  },
  "t2-C3": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],

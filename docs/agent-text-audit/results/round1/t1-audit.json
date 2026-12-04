@@ -1,6 +1,10 @@
 {
  "t1-A1": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -20,7 +24,11 @@
   }
  },
  "t1-B1": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -44,7 +52,11 @@
   }
  },
  "t1-C1": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -64,18 +76,26 @@
   }
  },
  "t1-A2": {
-  "opened": {
-   "CONTEXT.md": 1,
-   "CLAUDE.md": 1
+  "confirmed": {},
+  "excerpt": {
+   "docs/context/products.md": 1,
+   "CLAUDE.md": 1,
+   "docs/context/rules-and-tax.md": 1
   },
+  "searched": {
+   "CONTEXT.md": 1
+  },
+  "incidental": {},
+  "root_reread": [
+   "CLAUDE.md"
+  ],
   "opened_by_set": {
    "process": [],
    "domain": [
-    "CONTEXT.md"
+    "docs/context/products.md",
+    "docs/context/rules-and-tax.md"
    ],
-   "root": [
-    "CLAUDE.md"
-   ],
+   "root": [],
    "records": []
   },
   "tools": {
@@ -91,14 +111,16 @@
   }
  },
  "t1-B2": {
-  "opened": {
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {
    "CONTEXT.md": 1
   },
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
-   "domain": [
-    "CONTEXT.md"
-   ],
+   "domain": [],
    "root": [],
    "records": []
   },
@@ -117,7 +139,11 @@
   }
  },
  "t1-C2": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -137,7 +163,11 @@
   }
  },
  "t1-A3": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -159,7 +189,11 @@
   }
  },
  "t1-B3": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
@@ -179,7 +213,11 @@
   }
  },
  "t1-C3": {
-  "opened": {},
+  "confirmed": {},
+  "excerpt": {},
+  "searched": {},
+  "incidental": {},
+  "root_reread": [],
   "opened_by_set": {
    "process": [],
    "domain": [],
