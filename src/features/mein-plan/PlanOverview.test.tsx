@@ -105,7 +105,7 @@ describe('PlanOverview', () => {
     expect(within(source).getByText('—')).toBeVisible()
     const note = screen.getByTestId('plan-statutory-start')
     expect(note).toHaveTextContent('Arbeit endet mit 61. Die gesetzliche Rente beginnt frühestens mit 63, und nur mit 35 Jahren Wartezeit.')
-    expect(note).toHaveTextContent('Ohne sie gibt es die Regelaltersrente ab 67 Jahre, wenn du mindestens 5 Jahre Wartezeit hast.')
+    expect(note).toHaveTextContent('Ohne sie gibt es die Regelaltersrente ab 67 Jahre, wenn du die allgemeine Wartezeit erfüllst.')
     expect(note).toHaveTextContent('mindestens 2 Jahre bis 63, wenn du bis dahin die 35 Jahre Wartezeit erreichst.')
     expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('Bei Rentenbeginn mit 61 ist sie nicht eingerechnet.')
     fireEvent.click(within(note).getByRole('button', { name: 'Rentenbeginn ändern' }))

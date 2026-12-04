@@ -293,11 +293,6 @@ export const legalConstants = {
      * for the early Altersrente für langjährig Versicherte.
      */
     wartezeitLangjaehrigYears: 35,
-    /**
-     * §35 Satz 1 Nr. 2 / §50 Abs. 1 SGB VI: allgemeine Wartezeit for the
-     * Regelaltersrente. Shown in copy only; the engine does not check it.
-     */
-    allgemeineWartezeitYears: 5,
     /** §38 Nr. 2 / §236b SGB VI: Wartezeit for besonders langjährig Versicherte. */
     wartezeitBesondersLangjaehrigYears: 45,
     /** §35 Satz 2 SGB VI: Regelaltersgrenze for cohorts born 1964 or later (67 years). */

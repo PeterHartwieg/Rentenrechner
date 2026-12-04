@@ -5,7 +5,6 @@ import { formatAgeMonths } from '../inputs/grvClaimHint'
 type NotPayable = NonNullable<PlanSourceRow['notPayableAtRetirement']>
 
 const WARTEZEIT_EARLY = legalConstants.grvAltersrente.wartezeitLangjaehrigYears
-const WARTEZEIT_GENERAL = legalConstants.grvAltersrente.allgemeineWartezeitYears
 
 /** Short row text instead of "Lebenslang" (QA-08). */
 export function statutoryNotPayableRowText(info: NotPayable): string {
@@ -35,7 +34,8 @@ export function statutoryNotPayableAssumption(info: NotPayable, retirementAge: n
  * The model checks only the claiming age, not the Wartezeit, so it cannot
  * tell when this person's pension actually starts. The 35 years (§36 SGB VI)
  * may be reached at 63 or at any later age (then the pension can start from
- * that age); without them the Regelaltersrente needs 5 years (§35, §50 SGB VI).
+ * that age); without them the Regelaltersrente needs the allgemeine Wartezeit
+ * (§35, §50 SGB VI).
  * Only the gap to 63 is stated as a number, and as the shortest possible one;
  * the actual gap stays open.
  */
@@ -48,7 +48,7 @@ export function statutoryNotPayableExplanation(info: NotPayable, retirementAge: 
     `Die gesetzliche Altersrente kann frühestens mit ${info.earliestClaimAgeYears} beginnen, wenn du bis dahin ` +
       `${WARTEZEIT_EARLY} Jahre Wartezeit erreichst (dann mit Abschlag). Erreichst du die ${WARTEZEIT_EARLY} Jahre erst später, ` +
       'zum Beispiel durch weitere Beiträge, kann sie ab dann beginnen. Ohne sie gibt es die Regelaltersrente ab ' +
-      `${rag}, wenn du mindestens ${WARTEZEIT_GENERAL} Jahre Wartezeit hast. ` +
+      `${rag}, wenn du die allgemeine Wartezeit erfüllst. ` +
       'Ob und wann du diese Zeiten erreichst, können wir aus deinen Angaben nicht prüfen, also auch nicht, wann deine gesetzliche Rente tatsächlich beginnt.',
     'Dein bisher erworbener Anspruch geht nicht verloren. Diese Rechnung kann einen späteren Beginn der gesetzlichen Rente aber nicht abbilden: ' +
       'Sie ist im Gesamtbetrag nicht enthalten (0 €). Bis sie beginnt, deckst du die Zeit aus Erspartem, anderen Renten oder Einkommen: ' +
