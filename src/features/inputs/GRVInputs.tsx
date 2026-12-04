@@ -4,6 +4,7 @@ import type {
   GrvClaimInfo,
   ManualMonthlyGrossBasis,
   PensionBaselineType,
+  PersonalProfile,
   ScenarioAssumptions,
   StatutoryPensionAssumptions,
 } from '../../domain';
@@ -11,6 +12,7 @@ import { NumberField } from '../../ui/NumberField';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { useFeedbackTarget } from '../qa-feedback';
 import { applyPensionPoints } from '../inventory/pensionPoints';
+import { answerManualMonthlyGross, leaveManualMonthlyGross } from './grvManualAmount';
 import { grvClaimHint } from './grvClaimHint';
 import {
   MAX_MANUAL_MONTHLY_GROSS,
@@ -40,6 +42,11 @@ type Props = {
    * discards it (scenarioSchema.sanitizeManualPension).
    */
   retirementAge: number;
+  /**
+   * Current age and salary: removing a manual override re-estimates a career /
+   * years estimate kept underneath it (#506 review).
+   */
+  profile?: Pick<PersonalProfile, 'age' | 'grossSalaryYear'>;
 };
 
 const BASELINE_LABELS: Record<PensionBaselineType, string> = {
@@ -66,7 +73,7 @@ function patchSp(
   }
 }
 
-export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge }: Props) {
+export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge, profile }: Props) {
   const sp = assumptions.statutoryPension
   const baselineType: PensionBaselineType = sp.pensionBaselineType ?? 'grv'
   const isManual = sp.manualMonthlyGross !== null
@@ -157,11 +164,12 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               <select
                 value={isManual ? 'manual' : 'ep'}
                 onChange={(event) =>
-                  onAssumptionsChange((current) =>
-                    patchSp(current, {
+                  onAssumptionsChange((current) => {
+                    const next = patchSp(current, {
                       manualMonthlyGross: event.target.value === 'manual' ? 0 : null,
-                    }),
-                  )
+                    })
+                    return event.target.value === 'manual' ? next : leaveManualMonthlyGross(next, profile)
+                  })
                 }
               >
                 <option value="ep">Schätzen (Entgeltpunkte)</option>
@@ -186,14 +194,14 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
               suffix="EUR mtl."
               onChange={(value) =>
                 onAssumptionsChange((current) =>
-                  patchSp(current, {
+                  answerManualMonthlyGross(patchSp(current, {
                     // Same bound as the loader (scenarioSchema), so a saved value always reloads.
                     manualMonthlyGross: Math.min(MAX_MANUAL_MONTHLY_GROSS, Math.max(0, Number(value))),
                     // A claim-specific amount is entered for the Rentenbeginn selected now.
                     ...(current.statutoryPension.manualMonthlyGrossBasis === 'rentenbeginn'
                       ? { manualMonthlyGrossClaimAge: Math.floor(retirementAge) }
                       : {}),
-                  }),
+                  })),
                 )
               }
             />

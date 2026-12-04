@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { UseOnboardingDraftApi } from './useOnboardingDraft'
-import { type EmploymentKind, type ProfileDraftErrors } from './onboardingDraft'
+import { ASSUMED_RETIREMENT_AGE, type EmploymentKind, type ProfileDraftErrors } from './onboardingDraft'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
 
 export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
@@ -20,6 +20,9 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         // #494: ages are whole years, floored like on load (scenarioSchema.validateProfile).
         setProfileValue(key, key === 'age' || key === 'retirementAge' ? Math.floor(value) : value)} onUnknown={() => setFieldUnknown('profile', key)} />
   )
+  // The Rentenbeginn the commit will use when the user has not given one.
+  const assumedRetirementAge = profile.retirementAge.status === 'unknown' ? ASSUMED_RETIREMENT_AGE
+    : profile.retirementAge.status === 'assumed' ? profile.retirementAge.value : null
   return (
     <div className="onboarding-step" data-testid="onboarding-profile-step">
       <div className="onboarding-grid">
@@ -27,6 +30,10 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         {numberField('grossSalaryYear', profile.employment.value === 'self_employed'
           ? 'Gewinn vor Steuern pro Jahr (€)' : 'Jahreseinkommen brutto (€)')}
       </div>
+      {profile.age.status === 'unknown' && <p className="onboarding-hint" data-testid="onboarding-age-unknown-hint">
+        Kein Problem, du kannst trotzdem weitermachen. Wir setzen kein Alter ein:
+        Ohne dein Alter bleibt dein Ergebnis „Noch offen“, bis du es ergänzt.
+      </p>}
       {profile.grossSalaryYear.status === 'unknown' && <p className="onboarding-hint">
         Kein Problem, du kannst trotzdem weitermachen. Ohne Einkommen bleibt dein
         Ergebnis offen, bis du es unter Deine Angaben ergänzt.
@@ -67,6 +74,13 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         </div>
         <p className="onboarding-hint">Ohne Beitrag bleibt dein Netto-Ergebnis offen.</p>
       </section>}
+      {/* QA-02: an untouched or "Weiß ich nicht" Rentenbeginn is the stated
+          default. Say so outside the closed disclosure, before "Weiter". */}
+      {assumedRetirementAge !== null &&
+        <p className="onboarding-hint" data-testid="onboarding-retirement-age-assumed">
+          Ohne eigene Angabe rechnen wir mit Rentenbeginn mit {assumedRetirementAge} Jahren.
+          Ändern kannst du das unter „Rentenalter &amp; weitere Angaben“.
+        </p>}
       <OnboardingDisclosure title="Rentenalter & weitere Angaben">
         {numberField('retirementAge', 'Rentenbeginn mit')}
         <div>

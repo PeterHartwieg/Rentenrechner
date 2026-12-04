@@ -32,6 +32,7 @@ import {
   commitWorkspace,
   getWorkspaceSnapshot,
   rebaseWhatIf as rebaseWhatIfPure,
+  setWorkspaceStore,
   updateWorkspaceStore,
   useWorkspaceValue,
 } from './portfolioState'
@@ -42,6 +43,7 @@ import {
 } from './syncContributions'
 import { detectSavedMode } from './useRoute'
 import { refreshEstimatedEntgeltpunkte } from '../features/inventory/pensionEstimate'
+import { startPlanFromComparison } from './angabenPlanHandoff'
 
 /**
  * Active state-binding mode for `AngabenPage`. Captured once at mount via
@@ -88,6 +90,12 @@ export type AngabenStateMode = 'compare' | 'combine'
 export interface UseAngabenStateApi {
   profile: PersonalProfile
   setProfile: Dispatch<SetStateAction<PersonalProfile>>
+  /** Set the age as typed by the user; marks a declined age `entered` (combine). */
+  setAge: (age: number) => void
+  /** Commit a typed salary; records it as `entered` even when unchanged. */
+  setSalary: (grossSalaryYear: number) => void
+  /** Combine mode: the stored age is a declined "Weiß ich nicht" (QA-02). */
+  ageUnknown: boolean
   assumptions: ScenarioAssumptions
   setAssumptions: Dispatch<SetStateAction<ScenarioAssumptions>>
   mode: AngabenStateMode
@@ -102,6 +110,12 @@ export interface UseAngabenStateApi {
    * does not stamp `lastEditedAt`).
    */
   persistNow: () => void
+  /**
+   * QA-06: persist, and when no plan exists yet start one from these Angaben
+   * (`startPlanFromComparison`), so "Speichern und …" ends in the same saved
+   * plan as the quick estimate. Available in both modes.
+   */
+  saveAndStartPlan: () => void
   // ------- Compare-mode-only convenience setters (mirror `useCalculatorState`) -------
   /** Reset profile + assumptions to defaults (compare-mode only). `undefined` in combine-mode. */
   resetToDefaults: (() => void) | undefined
@@ -197,6 +211,17 @@ function projectSingletonAssumptionsToWorkspace(
     contributionInput: next.contributionInput ?? wsa.contributionInput,
   }
 }
+
+/** Core profile fields whose provenance a compare-mode edit records (QA-06). */
+const TRACKED_PROFILE_STATUS_FIELDS = [
+  'age',
+  'retirementAge',
+  'grossSalaryYear',
+  'publicHealthInsurance',
+  'pkvMonthlyPremium',
+  'pPVMonthlyPremium',
+  'desiredNetMonthlyPension',
+] as const satisfies readonly (keyof PersonalProfile)[]
 
 /**
  * Computed initial state for `useAngabenState`. Captures:
@@ -354,6 +379,9 @@ export function useAngabenState(): UseAngabenStateApi {
   // below) but we keep them allocated unconditionally so React hooks order is
   // stable across renders.
   const [compareProfile, setCompareProfile] = useState<PersonalProfile>(initial.profile)
+  // Latest compare profile for synchronous diffs in `updateProfile`.
+  const compareProfileRef = useRef(compareProfile)
+  useEffect(() => { compareProfileRef.current = compareProfile }, [compareProfile])
   const [compareAssumptions, setCompareAssumptions] = useState<ScenarioAssumptions>(
     initial.assumptions,
   )
@@ -428,6 +456,13 @@ export function useAngabenState(): UseAngabenStateApi {
     safeSetItem(STORAGE_KEY_V1, buildStateJson(compareProfile, compareAssumptions))
   }, [isCombine, workspace, compareProfile, compareAssumptions])
 
+  const saveAndStartPlan = useCallback(() => {
+    persistNow()
+    const current = getWorkspaceSnapshot()
+    const started = startPlanFromComparison(current, profile, assumptions)
+    if (started) setWorkspaceStore(started)
+  }, [persistNow, profile, assumptions])
+
   // Persistence effect — compare-mode only. It writes the v1 envelope to
   // STORAGE_KEY_V1, which has no other writer while this hook is mounted.
   //
@@ -460,8 +495,11 @@ export function useAngabenState(): UseAngabenStateApi {
   // change. In combine-mode they route through `setWorkspaceState` with the
   // singleton-view projection so the workspace stays the single source of
   // truth; in compare-mode they update the React-state directly.
-  const setProfile: Dispatch<SetStateAction<PersonalProfile>> = useCallback(
-    (action) => {
+  // `enteredKeys`: profile status keys the edit answers (QA-06 follow-up). A
+  // typed age replaces a declined one, so its status becomes `entered` in the
+  // same update that refreshes the career estimate.
+  const updateProfile = useCallback(
+    (action: SetStateAction<PersonalProfile>, enteredKeys: readonly string[] = []) => {
       if (isCombine) {
         setWorkspaceState((prev) => {
           if (!prev) return prev
@@ -473,7 +511,15 @@ export function useAngabenState(): UseAngabenStateApi {
           // QA-07: a career / years estimate derives the Entgeltpunkte from age
           // and salary. Re-derive them here exactly like the wizard's
           // "Angaben übernehmen" does, so both edit paths store the same plan.
-          const prevAssumptions = prev.baseline.assumptions
+          const prevAssumptions = enteredKeys.length === 0
+            ? prev.baseline.assumptions
+            : {
+                ...prev.baseline.assumptions,
+                inputStatus: {
+                  ...(prev.baseline.assumptions.inputStatus ?? {}),
+                  ...Object.fromEntries(enteredKeys.map((key) => [key, 'entered' as const])),
+                },
+              }
           const refreshed = refreshEstimatedEntgeltpunkte(
             prevAssumptions.statutoryPension,
             nextProfile,
@@ -495,10 +541,52 @@ export function useAngabenState(): UseAngabenStateApi {
         })
         return
       }
-      setCompareProfile(action)
+      // QA-06 follow-up: record which core fields the visitor actually edited
+      // here, so the plan hand-off (`planScenarioFromComparison`) carries an
+      // explicitly entered value even when it equals the model default.
+      const prevProfile = compareProfileRef.current
+      const nextProfile =
+        typeof action === 'function'
+          ? (action as (p: PersonalProfile) => PersonalProfile)(prevProfile)
+          : action
+      if (nextProfile === prevProfile) return
+      compareProfileRef.current = nextProfile
+      const edited = [
+        ...TRACKED_PROFILE_STATUS_FIELDS
+          .filter((key) => nextProfile[key] !== prevProfile[key])
+          .map((key) => `profile.${key}`),
+        ...enteredKeys,
+      ]
+      setCompareProfile(nextProfile)
+      if (edited.length > 0) {
+        setCompareAssumptions((current) => ({
+          ...current,
+          inputStatus: {
+            ...(current.inputStatus ?? {}),
+            ...Object.fromEntries(edited.map((key) => [key, 'entered' as const])),
+          },
+        }))
+      }
     },
     [isCombine],
   )
+  const setProfile: Dispatch<SetStateAction<PersonalProfile>> = useCallback(
+    (action) => updateProfile(action),
+    [updateProfile],
+  )
+  const setAge = useCallback(
+    (age: number) => updateProfile((p) => ({ ...p, age }), ['profile.age']),
+    [updateProfile],
+  )
+  // A committed salary is an answer even when it parses to the stored value
+  // (e.g. typing the default 75.000), so it records `entered` explicitly.
+  const setSalary = useCallback(
+    (grossSalaryYear: number) =>
+      updateProfile((p) => ({ ...p, grossSalaryYear }), ['profile.grossSalaryYear']),
+    [updateProfile],
+  )
+  // QA-02: a declined age keeps only a model fallback in `profile.age`.
+  const ageUnknown = isCombine && workspace?.baseline.assumptions.inputStatus?.['profile.age'] === 'unknown'
 
   const setAssumptions: Dispatch<SetStateAction<ScenarioAssumptions>> = useCallback(
     (action) => {
@@ -698,10 +786,14 @@ export function useAngabenState(): UseAngabenStateApi {
   return {
     profile,
     setProfile,
+    setAge,
+    setSalary,
+    ageUnknown,
     assumptions,
     setAssumptions,
     mode: initial.mode,
     persistNow,
+    saveAndStartPlan,
     // Compare-mode-only convenience setters
     resetToDefaults: isCombine ? undefined : resetToDefaults,
     setSyncedMonthlyContribution: isCombine ? undefined : setSyncedMonthlyContribution,

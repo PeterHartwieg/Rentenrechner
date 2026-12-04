@@ -78,6 +78,12 @@ export interface GrvCardFieldsInput {
   retirementAge: number
   /** Profile current age (drives the Besteuerungsanteil year). */
   age: number
+  /**
+   * The pension is still open ("Später ergänzen" / "Weiß ich nicht"): the
+   * stored points and projections are model fallbacks, so the card shows
+   * „Noch offen“ instead of numbers (#506 review).
+   */
+  pensionOpen?: boolean
 }
 
 /**
@@ -96,12 +102,13 @@ export function buildGrvCardFields(
     { key: 'Berechnungsstand', value: `Wertejahr ${activeRules.year}` },
     {
       key: 'Bisherige Entgeltpunkte',
-      value: `${formatNumber(input.currentEntgeltpunkte, 2)} EP`,
+      value: input.pensionOpen ? 'Noch offen' : `${formatNumber(input.currentEntgeltpunkte, 2)} EP`,
     },
     {
       key: `Voraussichtlich mit ${input.retirementAge}`,
       value:
-        input.projectedEntgeltpunkte !== undefined
+        input.pensionOpen ? 'Noch offen'
+        : input.projectedEntgeltpunkte !== undefined
           ? `${formatNumber(input.projectedEntgeltpunkte, 2)} EP`
           : '—',
     },
@@ -109,7 +116,7 @@ export function buildGrvCardFields(
       key: 'Heutiger Rentenwert (West)',
       value: formatCurrency(rentenwert, 2),
     },
-    ...(input.zugangsfaktor !== undefined
+    ...(input.zugangsfaktor !== undefined && !input.pensionOpen
       ? [
           {
             key: 'Zugangsfaktor',
@@ -129,7 +136,8 @@ export function buildGrvCardFields(
     {
       key: 'Brutto-Rente, geschätzt',
       value:
-        input.grossMonthlyPension !== undefined
+        input.pensionOpen ? 'Noch offen'
+        : input.grossMonthlyPension !== undefined
           ? `${formatCurrency(input.grossMonthlyPension, 0)}/Mon.`
           : '—',
     },

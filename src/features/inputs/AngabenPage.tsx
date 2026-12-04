@@ -402,6 +402,8 @@ export function AngabenPage({ navigate }: Props) {
             <AngabenPersonSection
               profile={profile}
               setProfile={setProfile}
+              setAge={angabenState.setAge}
+              ageUnknown={angabenState.ageUnknown}
               num={SECTIONS[0].n}
               id={SECTIONS[0].id}
               title={SECTIONS[0].title}
@@ -411,6 +413,7 @@ export function AngabenPage({ navigate }: Props) {
               mode={mode}
               profile={profile}
               setProfile={setProfile}
+              setSalary={angabenState.setSalary}
               assumptions={assumptions}
               num={SECTIONS[1].n}
               id={SECTIONS[1].id}
@@ -493,8 +496,10 @@ export function AngabenPage({ navigate }: Props) {
                   // a first-time visitor who later reaches `/` lands on the
                   // dashboard, not the landing page (Codex P2, PR #344). The
                   // critical path is the Schritt-2 "Plan ansehen" CTA; this is
-                  // the consistency mirror on Schritt 1.
-                  angabenState.persistNow()
+                  // the consistency mirror on Schritt 1. QA-06: without a plan
+                  // yet, these Angaben start it, so Schritt 2 edits the plan's
+                  // own contracts and "Plan ansehen" opens that plan.
+                  angabenState.saveAndStartPlan()
                   navigate?.(ROUTES.eingabenProdukte)
                 }}
               >

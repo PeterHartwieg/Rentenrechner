@@ -271,7 +271,9 @@ describe('AngabenPage — /eingaben route content', () => {
 
     // "Speichern" wrote the v1 snapshot, so detectSavedMode now resolves.
     expect(localStorage.getItem(STORAGE_KEY_V1)).not.toBeNull()
-    expect(detectSavedMode()).toBe('compare')
+    // QA-06: with no plan yet, "Speichern" also starts the plan from these
+    // Angaben, so `/` opens it (combine) instead of the empty start screen.
+    expect(detectSavedMode()).toBe('combine')
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingabenProdukte)
   })
 

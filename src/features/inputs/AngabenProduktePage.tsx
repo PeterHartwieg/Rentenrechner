@@ -136,7 +136,8 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                 type="button"
                 className="angaben-footer__btn angaben-footer__btn--primary"
                 onClick={() => {
-                  angabenState.persistNow()
+                  // QA-06: open the same saved plan the quick estimate ends in.
+                  angabenState.saveAndStartPlan()
                   navigate?.(ROUTES.home)
                 }}
               >

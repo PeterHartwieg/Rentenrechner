@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { UseOnboardingDraftApi } from './useOnboardingDraft'
-import { pensionMethodsForSystem, type PensionDraftErrors, type PensionSystem, type RetirementHealthStatusValue } from './onboardingDraft'
+import { isPensionDeferredByUnknown, pensionMethodsForSystem, type PensionDraftErrors, type PensionSystem, type RetirementHealthStatusValue } from './onboardingDraft'
 import { formatCurrency, formatNumber } from '../../utils/format'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
 
@@ -26,6 +26,10 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
     }
   }, [method, system])
   const estimating = method === 'career' || method === 'years' || method === 'points'
+  // QA-04: "Weiß ich nicht" on the method's main number defers the pension
+  // exactly like "Später ergänzen".
+  const deferred = isPensionDeferredByUnknown(pension)
+  const pausesUnknown = pension.pauseYears.status === 'unknown'
   const numberField = (
     key: 'monthlyGrossEUR' | 'careerStartAge' | 'pauseYears' | 'contributionYears' | 'entgeltpunkte' | 'versorgungswerkMonthlyContribution' | 'versorgungswerkEmployerMonthly',
     label: string, hint?: string, step = key === 'monthlyGrossEUR' || key === 'versorgungswerkMonthlyContribution' || key === 'versorgungswerkEmployerMonthly' ? 0.01 : 1,
@@ -76,7 +80,9 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
           {method === 'career' && <>
             {numberField('careerStartAge', 'Mit welchem Alter hast du angefangen zu arbeiten?', 'Ungefähr reicht. Eine bezahlte Ausbildung kannst du als Start nehmen.')}
             <OnboardingDisclosure title="Pausen berücksichtigen">
-              {numberField('pauseYears', 'Jahre ohne Arbeit (grob)', 'Nur eine Arbeitshilfe. Die tatsächlich angerechneten Zeiten können abweichen.', 0.5)}
+              {numberField('pauseYears', 'Jahre ohne Arbeit (grob)', pausesUnknown
+                ? 'Ohne Angabe rechnen wir ohne Pausen.'
+                : 'Nur eine Arbeitshilfe. Die tatsächlich angerechneten Zeiten können abweichen.', 0.5)}
             </OnboardingDisclosure>
           </>}
           {method === 'years' && numberField('contributionYears', 'Bisherige Beitragsjahre', 'Falls du die Zahl kennst, etwa aus deinem Versicherungsverlauf.', 0.5)}
@@ -106,8 +112,13 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
       </>}
       {showErrors && errors.method && <p id={`${id}-method-error`} className="inventory-field-error">{errors.method}</p>}
       {system !== 'none' && method === 'skipped' && <p className="onboarding-hint">Das ist okay. Ergänze zuerst, was du schon weißt. Die Gesamtrente bleibt offen.</p>}
+      {deferred && <p className="onboarding-hint" data-testid="onboarding-pension-deferred">
+        Kein Problem. Wir behandeln das wie „Später ergänzen“: Wir setzen keine
+        geschätzte Zahl ein, und {system === 'grv' ? 'deine gesetzliche Rente' : 'deine Versorgung'} steht
+        in deinem Plan als „Noch offen“, bis du den Wert ergänzt.
+      </p>}
       {system === 'none' && <p className="onboarding-hint">Du hast keine Pflichtversorgung angegeben. Weitere Vorsorge kannst du in deinem Plan ergänzen.</p>}
-      {system !== 'none' && method !== 'skipped' && Object.keys(errors).length === 0 && (
+      {system !== 'none' && method !== 'skipped' && !deferred && Object.keys(errors).length === 0 && (
         estimate.ok ? <section className="onboarding-estimate" aria-label="Deine Rentenangabe">
           <dl>
             {estimate.contributionYears !== null && <div><dt>Bisherige Beitragsjahre · geschätzt</dt><dd>{formatNumber(estimate.contributionYears, 1)}</dd></div>}
