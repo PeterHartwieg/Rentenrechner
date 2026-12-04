@@ -77,3 +77,19 @@ describe('check-dist', () => {
     await expect(check()).rejects.toThrow(`${file}: missing noindex`)
   })
 })
+
+describe('check-dist app shells (QA-12)', () => {
+  it('requires every app shell the build emits, so refreshing an in-app URL never hits the 404 page', async () => {
+    const { NOINDEX_SHELL_FILES } = await import('../src/seo/appShellRoutes.ts')
+    expect(NOINDEX_SHELL_FILES).toEqual(expect.arrayContaining(['vorsorge/neu/index.html', 'alternativen/index.html']))
+    const checkShells = () => checkDist({ distDir, publicRouteRegistry, buildCanonicalUrl, shellFiles: NOINDEX_SHELL_FILES })
+    await expect(checkShells()).rejects.toThrow('ENOENT')
+    for (const file of NOINDEX_SHELL_FILES) await put(file, '<meta name="robots" content="noindex,follow">')
+    await expect(checkShells()).resolves.toBe(2)
+  })
+
+  it('rejects an app shell that would be hydrated (React #418)', async () => {
+    await put('app-shell/index.html', '<meta name="robots" content="noindex,follow"><div id="root" data-rentenwiki-prerendered="1"></div>')
+    await expect(check()).rejects.toThrow('app-shell/index.html: app shell must not carry the hydration marker')
+  })
+})
