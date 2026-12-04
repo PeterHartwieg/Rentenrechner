@@ -4,6 +4,7 @@ import type {
   GrvClaimInfo,
   ManualMonthlyGrossBasis,
   PensionBaselineType,
+  PersonalProfile,
   ScenarioAssumptions,
   StatutoryPensionAssumptions,
 } from '../../domain';
@@ -41,6 +42,11 @@ type Props = {
    * discards it (scenarioSchema.sanitizeManualPension).
    */
   retirementAge: number;
+  /**
+   * Current age and salary: removing a manual override re-estimates a career /
+   * years estimate kept underneath it (#506 review).
+   */
+  profile?: Pick<PersonalProfile, 'age' | 'grossSalaryYear'>;
 };
 
 const BASELINE_LABELS: Record<PensionBaselineType, string> = {
@@ -67,7 +73,7 @@ function patchSp(
   }
 }
 
-export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge }: Props) {
+export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionResult, retirementAge, profile }: Props) {
   const sp = assumptions.statutoryPension
   const baselineType: PensionBaselineType = sp.pensionBaselineType ?? 'grv'
   const isManual = sp.manualMonthlyGross !== null
@@ -162,7 +168,7 @@ export function GRVInputs({ assumptions, onAssumptionsChange, statutoryPensionRe
                     const next = patchSp(current, {
                       manualMonthlyGross: event.target.value === 'manual' ? 0 : null,
                     })
-                    return event.target.value === 'manual' ? next : leaveManualMonthlyGross(next)
+                    return event.target.value === 'manual' ? next : leaveManualMonthlyGross(next, profile)
                   })
                 }
               >

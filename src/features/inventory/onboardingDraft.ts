@@ -975,8 +975,17 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
   const epStatus = statusOf(map, KEY_EP)
   const grossStatus = statusOf(map, KEY_MANUAL_GROSS)
 
+  // #506 review: a manual amount typed over a career / years / points
+  // estimate (`answerManualMonthlyGross`) keeps that estimate as the method
+  // underneath. The amount is the active answer, so the editor opens on it and
+  // a save that only touches the profile keeps it.
+  const overrideActive = (method?.kind === 'career' || method?.kind === 'years' || method?.kind === 'points') &&
+    manualGross !== null && manualGross !== undefined &&
+    (grossStatus === 'entered' || grossStatus === 'document')
+
   let resolvedMethod: PensionMethod
-  if (method) resolvedMethod = method.kind
+  if (overrideActive) resolvedMethod = 'projected-gross'
+  else if (method) resolvedMethod = method.kind
   else if (system === 'none') resolvedMethod = 'skipped'
   else if (manualGross !== null && manualGross !== undefined) resolvedMethod = 'projected-gross'
   else resolvedMethod = 'points'
@@ -1162,6 +1171,8 @@ function applyPensionDraft(
   next.pensionBaselineType = draft.system
   status[KEY_BASELINE_TYPE] = 'entered'
 
+  // Kept for an unchanged manual override over an estimate (see below).
+  const prevEpStatus = status[KEY_EP]
   // Rebuild the two statutory statuses from scratch on every commit so a stale
   // 'unknown' from an earlier "Später ergänzen" cannot survive a real answer.
   delete status[KEY_EP]
@@ -1219,6 +1230,14 @@ function applyPensionDraft(
       next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross }
       status[KEY_MANUAL_GROSS] =
         method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)
+      // #506 review: an unchanged override amount keeps the estimate beneath
+      // it, so removing the override later can still restore the estimate.
+      const beneath = prev.pensionEntryMethod?.kind
+      if (method === 'projected-gross' && gross === prev.manualMonthlyGross &&
+          (beneath === 'career' || beneath === 'years' || beneath === 'points')) {
+        next.pensionEntryMethod = prev.pensionEntryMethod
+        if (prevEpStatus !== undefined) status[KEY_EP] = prevEpStatus
+      }
       return { statutoryPension: next, inputStatus: status }
     }
     case 'career': {

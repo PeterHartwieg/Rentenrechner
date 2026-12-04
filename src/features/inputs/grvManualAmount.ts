@@ -1,4 +1,5 @@
-import type { ScenarioAssumptions } from '../../domain'
+import type { PersonalProfile, ScenarioAssumptions } from '../../domain'
+import { refreshEstimatedEntgeltpunkte } from '../inventory/pensionEstimate'
 
 /**
  * A typed gross amount answers the pension (#506 review). Called only from the
@@ -39,14 +40,23 @@ export function answerManualMonthlyGross(current: ScenarioAssumptions): Scenario
  * the pension. Points the user gave keep it answered; otherwise it is open
  * again ("Später ergänzen") instead of silently using the default points.
  */
-export function leaveManualMonthlyGross(current: ScenarioAssumptions): ScenarioAssumptions {
+export function leaveManualMonthlyGross(
+  current: ScenarioAssumptions,
+  profile?: Pick<PersonalProfile, 'age' | 'grossSalaryYear'>,
+): ScenarioAssumptions {
   const sp = current.statutoryPension
   const kind = sp.pensionEntryMethod?.kind
   const inputStatus = { ...(current.inputStatus ?? {}) }
   delete inputStatus['statutoryPension.manualMonthlyGross']
   // A career / years / points estimate kept underneath the override is back.
+  // Profile edits skipped the re-estimate while the override was active, so a
+  // career / years estimate is refreshed against today's profile with the
+  // shared estimator; points the user typed stay as saved.
   if (kind !== 'document' && kind !== 'projected-gross') {
-    return kind === undefined || kind === 'skipped' ? current : { ...current, inputStatus }
+    if (kind === undefined || kind === 'skipped') return current
+    if (!profile) return { ...current, inputStatus }
+    const refreshed = refreshEstimatedEntgeltpunkte(sp, profile, inputStatus)
+    return { ...current, statutoryPension: refreshed.statutoryPension, inputStatus: refreshed.inputStatus ?? inputStatus }
   }
   const epStatus = inputStatus['statutoryPension.currentEntgeltpunkte']
   if (epStatus === 'entered' || epStatus === 'document') {

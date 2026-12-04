@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ScenarioAssumptions } from '../../domain'
 import { defaultAssumptions } from '../../data/defaultScenario'
 import { answerManualMonthlyGross, leaveManualMonthlyGross } from './grvManualAmount'
+import { estimateEntgeltpunkteForMethod } from '../inventory/pensionEstimate'
 
 function withPension(
   sp: Partial<ScenarioAssumptions['statutoryPension']>,
@@ -61,5 +62,34 @@ describe('manual GRV amount (#506 review)', () => {
       { 'statutoryPension.currentEntgeltpunkte': 'unknown' },
     )
     expect(typed(noSalary, 1_200).statutoryPension.pensionEntryMethod).toEqual({ kind: 'projected-gross', monthlyGrossEUR: 1_200 })
+  })
+})
+
+describe('manual GRV amount, round 3 (#506 review)', () => {
+  const careerMethod = { kind: 'career' as const, careerStartAge: 22, pauseYears: 0 }
+
+  it('Sol-r3-2: removing an override re-estimates a career estimate against the current profile', () => {
+    const career = withPension(
+      { pensionEntryMethod: careerMethod, currentEntgeltpunkte: 22.14, manualMonthlyGross: 1_500 },
+      { 'statutoryPension.currentEntgeltpunkte': 'assumed', 'statutoryPension.manualMonthlyGross': 'entered' },
+    )
+    const profile = { age: 45, grossSalaryYear: 55_000 }
+    const restored = leaveManualMonthlyGross(
+      { ...career, statutoryPension: { ...career.statutoryPension, manualMonthlyGross: null } },
+      profile,
+    )
+    expect(restored.statutoryPension.currentEntgeltpunkte)
+      .toBeCloseTo(estimateEntgeltpunkteForMethod(careerMethod, profile)!, 10)
+    expect(restored.statutoryPension.currentEntgeltpunkte).not.toBeCloseTo(22.14, 2)
+    expect(restored.statutoryPension.pensionEntryMethod).toEqual(careerMethod)
+  })
+
+  it('Sol-r3-2: typed points stay as saved', () => {
+    const points = withPension(
+      { pensionEntryMethod: { kind: 'points', entgeltpunkte: 12.3 }, currentEntgeltpunkte: 12.3, manualMonthlyGross: null },
+      { 'statutoryPension.currentEntgeltpunkte': 'entered' },
+    )
+    const restored = leaveManualMonthlyGross(points, { age: 45, grossSalaryYear: 55_000 })
+    expect(restored.statutoryPension.currentEntgeltpunkte).toBe(12.3)
   })
 })

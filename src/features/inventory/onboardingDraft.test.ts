@@ -1008,3 +1008,41 @@ describe('unknown answers in onboarding (QA-02, QA-04)', () => {
     expect(next.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'career', careerStartAge: 22, pauseYears: 0 })
   })
 })
+
+describe('manual override over an estimate (#506 review, Sol-r3-1)', () => {
+  it('a profile-only save keeps the manual amount and the estimate beneath it', () => {
+    const base = baseScenario()
+    const scenario = {
+      ...base,
+      profile: { ...base.profile, age: 45, grossSalaryYear: 50_000 },
+      assumptions: {
+        ...base.assumptions,
+        statutoryPension: {
+          ...base.assumptions.statutoryPension,
+          pensionEntryMethod: { kind: 'career' as const, careerStartAge: 22, pauseYears: 0 },
+          currentEntgeltpunkte: 22.14,
+          manualMonthlyGross: 1_500,
+        },
+        inputStatus: {
+          'profile.age': 'entered' as const,
+          'profile.grossSalaryYear': 'entered' as const,
+          'statutoryPension.currentEntgeltpunkte': 'assumed' as const,
+          'statutoryPension.manualMonthlyGross': 'entered' as const,
+        },
+      },
+    }
+    const { profile, pension } = draftsOf(scenario)
+    // The editor opens on the active answer: the manual amount.
+    expect(pension.method).toBe('projected-gross')
+    expect(fieldValue(pension.monthlyGrossEUR)).toBe(1_500)
+
+    const next = applyOnboardingToScenario(scenario, setDraftFieldValue(profile, 'grossSalaryYear', 55_000), pension)
+    expect(next.profile.grossSalaryYear).toBe(55_000)
+    expect(next.assumptions.statutoryPension.manualMonthlyGross).toBe(1_500)
+    expect(next.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'career', careerStartAge: 22, pauseYears: 0 })
+    expect(next.assumptions.inputStatus).toMatchObject({
+      'statutoryPension.manualMonthlyGross': 'entered',
+      'statutoryPension.currentEntgeltpunkte': 'assumed',
+    })
+  })
+})

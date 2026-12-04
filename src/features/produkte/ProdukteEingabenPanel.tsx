@@ -295,6 +295,7 @@ function ComparePanel({
               onAssumptionsChange={onAssumptionsChange}
               statutoryPensionResult={simulation.statutoryPension}
               retirementAge={profile.retirementAge}
+              profile={profile}
             />
           </div>
         )}
@@ -641,6 +642,7 @@ function CombinePanel({
               }}
               statutoryPensionResult={statutoryPensionResult}
               retirementAge={baseline.profile.retirementAge}
+              profile={baseline.profile}
             />
           </div>
         )}
