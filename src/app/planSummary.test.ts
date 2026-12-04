@@ -357,6 +357,37 @@ describe('selectPlanSummary', () => {
 })
 
 
+describe('selectPlanSummary — Rentenbeginn before the earliest GRV claiming age (QA-08)', () => {
+  function workspaceRetiringAt(retirementAge: number): Workspace {
+    const ws = makeWorkspace()
+    ws.baseline.profile = { ...ws.baseline.profile, age: 45, grossSalaryYear: 50_000, retirementAge }
+    return ws
+  }
+
+  it.each([61, 46])('flags the statutory row as not payable at %i instead of a lifelong 0', (retirementAge) => {
+    const ws = workspaceRetiringAt(retirementAge)
+    const bundle = runCombineSimulation(ws, de2026Rules)
+    // Engine truth: no GRV before 63 (§236 SGB VI), the number itself stays 0.
+    expect(bundle.statutoryPension.grvClaim?.claimable).toBe(false)
+    const statutoryRow = selectPlanSummary(ws, bundle, 'basis').rows.find((r) => r.key === 'statutory')
+    expect(statutoryRow?.netMonthlyReal).toBe(0)
+    expect(statutoryRow?.notPayableAtRetirement).toEqual({
+      earliestClaimAgeYears: 63,
+      regelaltersgrenzeMonths: bundle.statutoryPension.grvClaim?.regelaltersgrenzeMonths,
+    })
+  })
+
+  it('leaves a claimable statutory pension unflagged (63 with Abschlag, 67)', () => {
+    for (const retirementAge of [63, 67]) {
+      const ws = workspaceRetiringAt(retirementAge)
+      const bundle = runCombineSimulation(ws, de2026Rules)
+      const statutoryRow = selectPlanSummary(ws, bundle, 'basis').rows.find((r) => r.key === 'statutory')
+      expect(statutoryRow?.notPayableAtRetirement).toBeUndefined()
+      expect(statutoryRow?.netMonthlyReal).toBeGreaterThan(0)
+    }
+  })
+})
+
 describe('plan monthly saving cost', () => {
   it('uses net funding cost for bAV and excludes unsigned and paid-up direct savings', () => {
     const ws = makeWorkspace()

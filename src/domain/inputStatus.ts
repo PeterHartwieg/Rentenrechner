@@ -75,6 +75,34 @@ export const PROFILE_INPUT_STATUS_KEYS = [
   'profile.desiredNetMonthlyPension',
 ] as const
 
+/**
+ * QA-11: one status per child birth year, `profile.childBirthYears.<index>`.
+ * `assumed` marks a model default filled in from a children count; a year the
+ * user typed is `entered`. Per child, so correcting one year never relabels
+ * another child's default as entered. Indices follow the UI's 10-child cap.
+ */
+export const MAX_CHILD_BIRTH_YEAR_STATUSES = 10
+export type ChildBirthYearInputStatusKey = `profile.childBirthYears.${number}`
+export const CHILD_BIRTH_YEAR_INPUT_STATUS_KEYS: readonly ChildBirthYearInputStatusKey[] = Array.from(
+  { length: MAX_CHILD_BIRTH_YEAR_STATUSES },
+  (_, index) => childBirthYearStatusKey(index),
+)
+
+/** Status key of the birth year at `index` in `profile.childBirthYears`. */
+export function childBirthYearStatusKey(index: number): ChildBirthYearInputStatusKey {
+  return `profile.childBirthYears.${index}`
+}
+
+/** Indices of the stored birth years that are model defaults nobody entered. */
+export function assumedChildBirthYearIndices(
+  childBirthYears: readonly number[],
+  map: InputStatusMap | undefined,
+): number[] {
+  return childBirthYears
+    .map((_, index) => index)
+    .filter((index) => map?.[childBirthYearStatusKey(index)] === 'assumed')
+}
+
 /** Reserved scenario-level keys for `statutoryPension.*`. */
 export const STATUTORY_PENSION_INPUT_STATUS_KEYS = [
   'statutoryPension.pensionBaselineType',
@@ -93,6 +121,7 @@ export const ASSUMPTION_INPUT_STATUS_KEYS = ['assumptions.inflationRate'] as con
 /** Every reserved scenario-level key. Per-instance maps are NOT restricted. */
 export const RESERVED_INPUT_STATUS_KEYS = [
   ...PROFILE_INPUT_STATUS_KEYS,
+  ...CHILD_BIRTH_YEAR_INPUT_STATUS_KEYS,
   ...STATUTORY_PENSION_INPUT_STATUS_KEYS,
   ...ASSUMPTION_INPUT_STATUS_KEYS,
 ] as const

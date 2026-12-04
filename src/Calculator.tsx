@@ -29,6 +29,7 @@ import { buildCombinePortfolioCsv, buildExportCsv, downloadCsv } from './utils/c
 import { hasShareStateInUrl } from './utils/urlShareDetect'
 import { householdTotalBlockedLabels, selectResultReadiness } from './app/resultReadiness'
 import { selectPlanSummary } from './app/planSummary'
+import { selectPartialPlanSummary } from './app/partialPlanSummary'
 import type { PlanSourceRow } from './app/planSummary'
 import { useCalculatorState } from './app/useCalculatorState'
 import { useDerivedViews } from './app/useDerivedViews'
@@ -494,6 +495,16 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
       }),
     [planWorkspace, combineSimulation, combineBasisScenarioId],
   )
+  // QA-10: what the plan pays without the contracts that still lack data.
+  // Only computed while the household total is blocked.
+  const partialPlanSummary = useMemo(
+    () => planSummary.readiness.canShowHouseholdTotal ? null
+      : selectPartialPlanSummary(planWorkspace, combineSimulation, combineBasisScenarioId, {
+        simulationError: combineSimulation.error,
+        rules: de2026Rules,
+      }),
+    [planSummary, planWorkspace, combineSimulation, combineBasisScenarioId],
+  )
   const householdTotalBlocked = useMemo(() => {
     if (readiness.canShowHouseholdTotal) return undefined
     return { reasonLabels: householdTotalBlockedLabels(readiness) }
@@ -586,6 +597,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             rules={de2026Rules}
             navigate={navigate}
             summary={planSummary}
+            partialSummary={partialPlanSummary ?? undefined}
             readiness={readiness}
             planNotStarted={planNotStarted}
             notification={planNotification}

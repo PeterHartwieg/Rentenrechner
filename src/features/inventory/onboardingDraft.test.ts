@@ -167,6 +167,14 @@ describe('validateProfileDraft', () => {
     expect(validateProfileDraft(d).retirementAge).toMatch(/90/)
   })
 
+  it('QA-09: a negative retirement age names the valid range, not only the upper limit', () => {
+    const { profile } = draftsOf(baseScenario())
+    const d = setDraftFieldValue(setDraftFieldValue(profile, 'age', 60), 'retirementAge', -5)
+    const message = validateProfileDraft(d).retirementAge
+    expect(message).toBe('Bitte gib einen Rentenbeginn zwischen 61 und 90 Jahren an.')
+    expect(message).not.toMatch(/höchstens/)
+  })
+
   it('requires an age, accepts a declined one (QA-02), and allows an unknown PKV premium', () => {
     const { profile } = draftsOf(baseScenario())
     const emptyAge = setDraftFieldValue(profile, 'age', Number.NaN)
@@ -1093,5 +1101,34 @@ describe('editing an active manual override in the editor (#506 review, Sol-r4-1
     expect(selectResultReadiness({ ...defaultWorkspace, mode: 'combine', baseline: { ...next, assumptions: { ...next.assumptions, statutoryPension: removed.statutoryPension, inputStatus: removed.inputStatus } } }, null)
       .blocking.map((r) => r.code)).not.toContain('pension-entry-skipped')
     expect(removed.inputStatus?.['statutoryPension.currentEntgeltpunkte']).not.toBe('unknown')
+  })
+})
+
+describe('children birth years from a count (QA-11)', () => {
+  it('flags model birth years per child and keeps that through a wizard commit', () => {
+    const scenario = baseScenario()
+    scenario.profile = { ...scenario.profile, age: 45, grossSalaryYear: 50_000, childBirthYears: [2015, 2021] }
+    scenario.assumptions.inputStatus = {
+      ...scenario.assumptions.inputStatus,
+      'profile.childBirthYears.0': 'entered',
+      'profile.childBirthYears.1': 'assumed',
+    }
+    const { profile, pension } = draftsOf(scenario)
+    expect(profile.assumedChildBirthYearIndices).toEqual([1])
+    const next = applyOnboardingToScenario(scenario, profile, pension)
+    expect(next.profile.childBirthYears).toEqual([2015, 2021])
+    expect(next.assumptions.inputStatus?.['profile.childBirthYears.0']).toBe('entered')
+    expect(next.assumptions.inputStatus?.['profile.childBirthYears.1']).toBe('assumed')
+  })
+
+  it('does not flag entered birth years or statuses beyond the stored list', () => {
+    const scenario = baseScenario()
+    scenario.profile = { ...scenario.profile, childBirthYears: [2015] }
+    scenario.assumptions.inputStatus = {
+      ...scenario.assumptions.inputStatus,
+      'profile.childBirthYears.0': 'entered',
+      'profile.childBirthYears.1': 'assumed',
+    }
+    expect(draftsOf(scenario).profile.assumedChildBirthYearIndices).toEqual([])
   })
 })

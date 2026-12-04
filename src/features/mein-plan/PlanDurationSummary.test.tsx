@@ -117,3 +117,20 @@ describe('later-life checkpoints (audit F13)', () => {
     expect(isPayingAt({ kind: 'fixed-term', years: 10, endAge: 77 }, 76)).toBe(true)
   })
 })
+
+describe('statutory pension not payable at the Rentenbeginn (QA-08)', () => {
+  it('never marks it as lifelong or paying', () => {
+    const rows: PlanSourceRow[] = [{
+      key: 'statutory', label: 'Gesetzliche Rente', status: 'assumed', netMonthlyNominal: 0, netMonthlyReal: 0,
+      duration: { kind: 'lifelong' }, notPayableAtRetirement: { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 },
+      contributionMonthly: null, contributionStatus: null, contributionLabel: '', provenanceLabel: 'Grob geschätzt',
+    }]
+    render(<PlanDurationSummary rows={rows} canShowAmounts retirementAge={61} onEditSharedHorizon={vi.fn()} onOpenKapital={vi.fn()} />)
+    expect(screen.queryByText('Lebenslang')).toBeNull()
+    expect(screen.getByText('Frühestens ab 63, nur mit 35 Jahren Wartezeit · hier nicht eingerechnet')).toBeVisible()
+    expect(screen.queryByTestId('plan-duration-cutoff')).toBeNull()
+    const table = screen.getByTestId('plan-duration-checkpoints')
+    expect(table.querySelectorAll('td[data-paying="true"]')).toHaveLength(0)
+    expect(within(table).getAllByText('nicht eingerechnet').length).toBeGreaterThan(0)
+  })
+})

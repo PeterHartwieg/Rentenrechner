@@ -335,3 +335,23 @@ it('drops a stale unknown status for a cleared contract return on save', () => {
   expect(saved).not.toHaveProperty('expectedReturn')
   expect(saved.inputStatus ?? {}).not.toHaveProperty('expectedReturn')
 })
+
+describe('ETF tax history before saving (QA-10)', () => {
+  afterEach(cleanup)
+  it('names the missing tax fields before "Zum Plan hinzufügen" and clears once they are entered', () => {
+    render(<Harness />)
+    expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+    type(capital(), '10000')
+    type(monthly(), '150')
+    const note = screen.getByTestId('contract-editor-tax-basis-note')
+    expect(note).toHaveTextContent('„Bisherige Anschaffungskosten / Beiträge“ und „Bisher angesetzte Vorabpauschalen“')
+    expect(note).toHaveTextContent('Deine übrigen Renten zeigt der Plan weiter, als Teilergebnis ohne dieses Depot.')
+    fireEvent.click(within(note).getByRole('button', { name: 'Jetzt ergänzen' }))
+    const field = (id: string) => document.querySelector<HTMLElement>(`[data-contract-field="${id}"]`)!
+    expect(field('historicalCostBasisEUR').contains(document.activeElement)).toBe(true)
+    type(within(field('historicalCostBasisEUR')).getByRole('spinbutton'), '8000')
+    expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent('„Bisher angesetzte Vorabpauschalen“')
+    type(within(field('historicalVorabpauschaleEUR')).getByRole('spinbutton'), '0')
+    expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+  })
+})

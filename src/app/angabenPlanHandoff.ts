@@ -25,7 +25,7 @@
  */
 
 import type { PersonalProfile, ScenarioAssumptions } from '../domain'
-import type { InputStatusMap } from '../domain/inputStatus'
+import { childBirthYearStatusKey, type InputStatusMap } from '../domain/inputStatus'
 import type { Scenario, Workspace } from '../domain/workspace'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { createFreshOnboardingScenario } from '../features/inventory/onboardingDraft'
@@ -76,6 +76,14 @@ export function planScenarioFromComparison(
     const given = profile[key] ?? defaultProfile[key]
     if (recorded || given !== defaultProfile[key]) status[statusKey] = 'entered'
   }
+
+  // QA-11: birth years filled in from a children count stay "Angenommen",
+  // per child.
+  profile.childBirthYears.forEach((_, index) => {
+    const key = childBirthYearStatusKey(index)
+    const childStatus = assumptions.inputStatus?.[key]
+    if (childStatus !== undefined) status[key] = childStatus
+  })
 
   const statutoryPension = { ...assumptions.statutoryPension }
   if (comparisonHasPensionAnswer(assumptions)) {

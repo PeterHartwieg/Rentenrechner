@@ -30,7 +30,7 @@ import type { GermanRules } from '../../domain'
 import type { PersonalProfile } from '../../domain/profile'
 import type { Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { StatutoryPensionAssumptions, PensionBaselineType } from '../../domain/products/grv'
-import type { InputStatus, InputStatusMap, PensionEntryMethod } from '../../domain/inputStatus'
+import { assumedChildBirthYearIndices, type InputStatus, type InputStatusMap, type PensionEntryMethod } from '../../domain/inputStatus'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { de2026Rules } from '../../rules/de2026'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
@@ -220,6 +220,8 @@ export interface ProfileDraft {
   // --- carried through untouched ---
   taxClass: PersonalProfile['taxClass']
   childBirthYears: number[]
+  /** QA-11: indices of birth years that are model defaults from a children count. */
+  assumedChildBirthYearIndices?: number[]
   churchTax: boolean
   healthAdditionalContributionPct: number
   partner?: PersonalProfile
@@ -435,7 +437,11 @@ export function validateProfileDraft(
   if (retirementAge === null) {
     errors.retirementAge = 'Bitte gib an, mit welchem Alter du in Rente gehen möchtest.'
   } else if (outOfRange(retirementAge, 0, MAX_RETIREMENT_AGE)) {
-    errors.retirementAge = `Der Rentenbeginn darf höchstens bei ${MAX_RETIREMENT_AGE} Jahren liegen.`
+    // QA-09: one message for both ends of the range. A negative entry used to
+    // get the upper-limit text ("höchstens bei 90"), which did not say what
+    // was wrong. The lower bound is the next whole year after today's age.
+    const minRetirementAge = (age !== null && !outOfRange(age, MIN_AGE, MAX_AGE) ? Math.floor(age) : MIN_AGE) + 1
+    errors.retirementAge = `Bitte gib einen Rentenbeginn zwischen ${minRetirementAge} und ${MAX_RETIREMENT_AGE} Jahren an.`
   } else if (age !== null && Math.floor(retirementAge) <= Math.floor(age)) {
     // Compared as stored (floored whole years, see applyOnboardingToScenario).
     errors.retirementAge = isUnknown(draft.retirementAge)
@@ -946,6 +952,7 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
     ),
     taxClass: p.taxClass,
     childBirthYears: [...p.childBirthYears],
+    assumedChildBirthYearIndices: assumedChildBirthYearIndices(p.childBirthYears, map),
     churchTax: p.churchTax,
     healthAdditionalContributionPct: p.healthAdditionalContributionPct,
     partner: scenario.partner,

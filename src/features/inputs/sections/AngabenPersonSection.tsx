@@ -44,6 +44,10 @@ const TAX_CLASS_OPTIONS: ReadonlyArray<{
   { value: 6, label: 'Steuerklasse VI' },
 ]
 
+/** Model default for a child added by count only, labelled "Angenommen" (QA-11). */
+const ASSUMED_CHILD_BIRTH_YEAR = RULES_YEAR - 5
+const MIN_CHILD_BIRTH_YEAR = RULES_YEAR - 60
+
 const KV_OPTIONS = [
   { value: 'gkv', label: 'Gesetzlich (GKV)' },
   { value: 'pkv', label: 'Privat (PKV)' },
@@ -59,6 +63,14 @@ interface Props {
   setAge?: (age: number) => void
   /** The stored age is a declined "Weiß ich nicht": show it empty, never the fallback. */
   ageUnknown?: boolean
+  /**
+   * QA-11: writes birth years with per-child provenance (`assumed` when filled
+   * in from the children count, `entered` when typed). Indices not listed keep
+   * their status. Falls back to a plain `setProfile` write.
+   */
+  setChildBirthYears?: (years: number[], statuses: Readonly<Record<number, 'assumed' | 'entered'>>) => void
+  /** Indices of stored birth years that are model defaults nobody entered. */
+  assumedChildBirthYearIndices?: readonly number[]
   /** Section heading + § kicker — provided by the parent so the SECTIONS
    *  array stays the single source of truth for ordering and slug ids. */
   num: string
@@ -71,10 +83,17 @@ export function AngabenPersonSection({
   setProfile,
   setAge,
   ageUnknown = false,
+  setChildBirthYears,
+  assumedChildBirthYearIndices = [],
   num,
   id,
   title,
 }: Props) {
+  const writeChildBirthYears = (years: number[], statuses: Readonly<Record<number, 'assumed' | 'entered'>>) => {
+    if (setChildBirthYears) setChildBirthYears(years, statuses)
+    else setProfile((p) => ({ ...p, childBirthYears: years }))
+  }
+  const assumedChildren = new Set(assumedChildBirthYearIndices)
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
@@ -180,19 +199,18 @@ export function AngabenPersonSection({
             suffix="Kinder"
             onChange={(value) => {
               const n = Math.max(0, Math.min(10, Number(value)))
-              setProfile((p) => {
-                const current = p.childBirthYears
-                if (n === current.length) return p
-                if (n > current.length) {
-                  // Default to 5 years before RULES_YEAR for new entries.
-                  const extra = Array.from(
-                    { length: n - current.length },
-                    () => RULES_YEAR - 5,
-                  )
-                  return { ...p, childBirthYears: [...current, ...extra] }
-                }
-                return { ...p, childBirthYears: current.slice(0, n) }
-              })
+              const current = profile.childBirthYears
+              if (n === current.length) return
+              // A count alone has no birth years. New entries get a model
+              // default that is labelled "Angenommen" and editable below
+              // (QA-11), never presented as entered data.
+              const years = n > current.length
+                ? [...current, ...Array.from({ length: n - current.length }, () => ASSUMED_CHILD_BIRTH_YEAR)]
+                : current.slice(0, n)
+              // Only the added children are assumed; existing years keep theirs.
+              const statuses: Record<number, 'assumed'> = {}
+              for (let index = current.length; index < n; index++) statuses[index] = 'assumed'
+              writeChildBirthYears(years, statuses)
             }}
           />
           <span className="angaben-field-meta">
@@ -202,6 +220,39 @@ export function AngabenPersonSection({
           </span>
         </div>
       </div>
+
+      {profile.childBirthYears.length > 0 && <div className="angaben-field-group" data-testid="angaben-child-birth-years">
+        {assumedChildren.size > 0 && <p className="angaben-field-hint" data-testid="angaben-child-birth-years-assumed">
+          <strong>Angenommen:</strong> Für {[...assumedChildren].map((index) => `Kind ${index + 1}`).join(', ')} rechnen wir
+          {' '}ohne Angabe mit dem Geburtsjahr {ASSUMED_CHILD_BIRTH_YEAR}.
+          {' '}Bitte trag die echten Geburtsjahre ein. Sie bestimmen, wie lange Kinderzulagen (Riester, AV-Depot) laufen
+          und welcher Pflegeversicherungsbeitrag gilt. Nur die Anzahl reicht dafür nicht.
+        </p>}
+        <div className="angaben-grid">
+          {profile.childBirthYears.map((year, index) => (
+            <div className="angaben-field" key={index}>
+              <NumberField
+                label={`Geburtsjahr Kind ${index + 1}`}
+                value={year}
+                min={MIN_CHILD_BIRTH_YEAR}
+                max={RULES_YEAR + 1}
+                step={1}
+                decimals={0}
+                // Commit on blur: a half-typed year must not be clamped.
+                onCommit={(value) => {
+                  if (value === null || !Number.isFinite(Number(value))) return
+                  const nextYear = clampNumber(Math.round(Number(value)), MIN_CHILD_BIRTH_YEAR, RULES_YEAR + 1)
+                  // Confirms this child only; other defaults stay assumed.
+                  writeChildBirthYears(profile.childBirthYears.map((y, j) => (j === index ? nextYear : y)), { [index]: 'entered' })
+                }}
+              />
+              {assumedChildren.has(index) && <span className="angaben-field-meta">
+                <span className="angaben-field-hint" data-testid={`angaben-child-birth-year-assumed-${index}`}>Angenommen, nicht von dir angegeben.</span>
+              </span>}
+            </div>
+          ))}
+        </div>
+      </div>}
 
       {/* Honest-scope note (input-followups plan 1 + review correction): one
           concise line instead of the removed Familienstand/Bundesland/

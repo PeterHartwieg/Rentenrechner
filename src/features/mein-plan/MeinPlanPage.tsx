@@ -16,6 +16,7 @@ import type { Route } from '../../app/useRoute'
 import { householdMonthlyReal, realDeflator, type PlanSourceRow, type PlanSummary } from '../../app/planSummary'
 import { householdMonthlyAtRetirementNominal, splitHouseholdMonthly } from '../../engine/moneyBasis'
 import type { ResultReadiness } from '../../app/resultReadiness'
+import type { PartialPlanSummary } from '../../app/partialPlanSummary'
 import { countContractsWithOwnReturn, ownReturnAnnotation } from '../../app/contractReturns'
 import { ROUTES, routeToHref } from '../../app/useRoute'
 import { resolveInputStatus } from '../results/provenanceHelpers'
@@ -87,6 +88,11 @@ export interface MeinPlanPageProps {
    * so a consumer that has `summary` does not need the separate prop.
    */
   summary?: PlanSummary
+  /**
+   * QA-10: the plan without the contracts that block the total, when only
+   * contract data is missing. Shown as an explicitly partial result.
+   */
+  partialSummary?: PartialPlanSummary
   /**
    * Whether the household total may be shown at all, and why not. Blocking
    * reasons must suppress the total — never approximate it.
@@ -227,6 +233,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
   return <div className="mein-plan-shell mein-plan-overview-host" ref={overviewRef} tabIndex={-1}>
     <PlanOverview
       summary={summary}
+      partial={props.partialSummary}
       retirementAge={profile.retirementAge}
       hasStarted={!planNotStarted}
       hasContracts={hasContracts}
@@ -240,6 +247,9 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
         grossSalaryUnknown: assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown',
         retirementAgeAssumed: resolveInputStatus(assumptions.inputStatus, undefined, 'profile.retirementAge') === 'assumed',
         retirementAge: profile.retirementAge, inflationRate: assumptions.inflationRate, pensionMethodLabel,
+        careerPauseYears: assumptions.statutoryPension.pensionBaselineType !== 'none'
+          && assumptions.statutoryPension.pensionEntryMethod?.kind === 'career'
+          ? assumptions.statutoryPension.pensionEntryMethod.pauseYears : undefined,
         returnRate: selectedScenario?.annualReturn, returnScenarioLabel: selectedScenario?.label,
         ownReturnContractCount: countContractsWithOwnReturn(assumptions),
         retirementEndAge: assumptions.retirementEndAge,

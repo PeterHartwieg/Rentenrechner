@@ -101,19 +101,18 @@ describe('LueckeSchliessenModal', () => {
     const { container, getAllByLabelText } = render(
       <LueckeSchliessenModal {...ctx} onClose={onClose} onSaveAsPlan={onSave} />,
     )
-    // ModalSlot mounts two elements with the close label (backdrop button +
-    // X button). Click the X (the header close button, identified by the
+    // Click the X (the header close button, identified by the
     // `.rw-modal-slot__close` class) so we exercise the explicit dismiss
-    // affordance rather than the backdrop fallback.
+    // affordance rather than the mouse-only backdrop.
     const closeBtn = container.querySelector<HTMLButtonElement>('.rw-modal-slot__close')
     expect(closeBtn).not.toBeNull()
     fireEvent.click(closeBtn!)
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onSave).not.toHaveBeenCalled()
     expect(JSON.stringify(ctx.workspace)).toBe(before)
-    // Sanity: both labelled elements (backdrop + X) carry the same dismiss
-    // label, mirroring the ModalSlot primitive contract.
-    expect(getAllByLabelText('Dialog schließen').length).toBe(2)
+    // Sanity: only the X carries the dismiss label; the backdrop is
+    // aria-hidden and not a Tab stop (QA-05, ModalSlot primitive contract).
+    expect(getAllByLabelText('Dialog schließen').length).toBe(1)
   })
 
   it('accepts a custom budget and carries it to the result step', () => {

@@ -1,3 +1,4 @@
+import { assumedChildBirthYearIndices, childBirthYearStatusKey, type InputStatus } from '../domain/inputStatus'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { PersonalProfile, ScenarioAssumptions } from '../domain'
@@ -96,6 +97,15 @@ export interface UseAngabenStateApi {
   setSalary: (grossSalaryYear: number) => void
   /** Combine mode: the stored age is a declined "Weiß ich nicht" (QA-02). */
   ageUnknown: boolean
+  /**
+   * QA-11: write the children's birth years with per-child provenance.
+   * `statuses` maps a child index to its new status: years added from a
+   * children count are `assumed`, a typed year is `entered`. Indices not
+   * listed keep their status.
+   */
+  setChildBirthYears: (years: number[], statuses: Readonly<Record<number, 'assumed' | 'entered'>>) => void
+  /** Indices of stored birth years that are model defaults nobody entered (QA-11). */
+  assumedChildBirthYearIndices: number[]
   assumptions: ScenarioAssumptions
   setAssumptions: Dispatch<SetStateAction<ScenarioAssumptions>>
   mode: AngabenStateMode
@@ -499,7 +509,11 @@ export function useAngabenState(): UseAngabenStateApi {
   // typed age replaces a declined one, so its status becomes `entered` in the
   // same update that refreshes the career estimate.
   const updateProfile = useCallback(
-    (action: SetStateAction<PersonalProfile>, enteredKeys: readonly string[] = []) => {
+    (
+      action: SetStateAction<PersonalProfile>,
+      enteredKeys: readonly string[] = [],
+      statusUpdates: Readonly<Record<string, InputStatus>> = {},
+    ) => {
       if (isCombine) {
         setWorkspaceState((prev) => {
           if (!prev) return prev
@@ -511,13 +525,14 @@ export function useAngabenState(): UseAngabenStateApi {
           // QA-07: a career / years estimate derives the Entgeltpunkte from age
           // and salary. Re-derive them here exactly like the wizard's
           // "Angaben übernehmen" does, so both edit paths store the same plan.
-          const prevAssumptions = enteredKeys.length === 0
+          const prevAssumptions = enteredKeys.length === 0 && Object.keys(statusUpdates).length === 0
             ? prev.baseline.assumptions
             : {
                 ...prev.baseline.assumptions,
                 inputStatus: {
                   ...(prev.baseline.assumptions.inputStatus ?? {}),
                   ...Object.fromEntries(enteredKeys.map((key) => [key, 'entered' as const])),
+                  ...statusUpdates,
                 },
               }
           const refreshed = refreshEstimatedEntgeltpunkte(
@@ -558,12 +573,13 @@ export function useAngabenState(): UseAngabenStateApi {
         ...enteredKeys,
       ]
       setCompareProfile(nextProfile)
-      if (edited.length > 0) {
+      if (edited.length > 0 || Object.keys(statusUpdates).length > 0) {
         setCompareAssumptions((current) => ({
           ...current,
           inputStatus: {
             ...(current.inputStatus ?? {}),
             ...Object.fromEntries(edited.map((key) => [key, 'entered' as const])),
+            ...statusUpdates,
           },
         }))
       }
@@ -585,6 +601,15 @@ export function useAngabenState(): UseAngabenStateApi {
       updateProfile((p) => ({ ...p, grossSalaryYear }), ['profile.grossSalaryYear']),
     [updateProfile],
   )
+  // QA-11: birth years carry their own provenance. A count adds model
+  // defaults, which must read as "Angenommen", never as entered data.
+  const setChildBirthYears = useCallback(
+    (years: number[], statuses: Readonly<Record<number, 'assumed' | 'entered'>>) =>
+      updateProfile((p) => ({ ...p, childBirthYears: years }), [], Object.fromEntries(
+        Object.entries(statuses).map(([index, status]) => [childBirthYearStatusKey(Number(index)), status]))),
+    [updateProfile],
+  )
+  const assumedChildIndices = assumedChildBirthYearIndices(profile.childBirthYears, assumptions.inputStatus)
   // QA-02: a declined age keeps only a model fallback in `profile.age`.
   const ageUnknown = isCombine && workspace?.baseline.assumptions.inputStatus?.['profile.age'] === 'unknown'
 
@@ -789,6 +814,8 @@ export function useAngabenState(): UseAngabenStateApi {
     setAge,
     setSalary,
     ageUnknown,
+    setChildBirthYears,
+    assumedChildBirthYearIndices: assumedChildIndices,
     assumptions,
     setAssumptions,
     mode: initial.mode,

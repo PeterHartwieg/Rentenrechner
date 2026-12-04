@@ -1,6 +1,7 @@
 import type { DurationDescriptor, PlanSourceRow } from '../../app/planSummary'
 import { formatCurrency } from '../../utils/format'
 import { checkpointAges, isPayingAt } from './durationCheckpoints'
+import { statutoryNotPayableRowText } from './statutoryStartCopy'
 import './PlanOverview.css'
 
 /** Shared copy component: duration is supplied by state, never inferred from product. */
@@ -47,12 +48,12 @@ export function PlanDurationSummary({ rows, onEditSharedHorizon, onOpenKapital, 
   const sharedRows = rows.filter((row) => row.duration.kind === 'drawdown-shared-horizon')
   const ages = checkpointAges(retirementAge)
   const ending = rows
-    .filter((row) => row.duration.kind !== 'lifelong')
+    .filter((row) => row.duration.kind !== 'lifelong' && !row.notPayableAtRetirement)
     .map((row) => ({ row, endAge: (row.duration as Exclude<DurationDescriptor, { kind: 'lifelong' }>).endAge }))
     .sort((a, b) => a.endAge - b.endAge)
   const firstEnding = ending[0]
   const rowAmount = (row: PlanSourceRow): number | null =>
-    canShowAmounts && row.status !== 'unknown' && Number.isFinite(row.netMonthlyReal) ? row.netMonthlyReal : null
+    canShowAmounts && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(row.netMonthlyReal) ? row.netMonthlyReal : null
   const firstEndingAmount = firstEnding ? rowAmount(firstEnding.row) : null
   return (
     <section className="plan-overview plan-duration-summary">
@@ -61,8 +62,10 @@ export function PlanDurationSummary({ rows, onEditSharedHorizon, onOpenKapital, 
       <ul className="plan-overview__sources">
         {rows.map((row) => <li key={row.key} className="plan-duration-summary__row">
           <strong>{row.label}</strong>
-          <span><PlanDurationText duration={row.duration} /></span>
-          <small>{row.duration.kind === 'lifelong'
+          <span>{row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}</span>
+          <small>{row.notPayableAtRetirement
+            ? 'Bei diesem Rentenbeginn rechnen wir ohne gesetzliche Rente.'
+            : row.duration.kind === 'lifelong'
             ? 'Eine lebenslange Auszahlung ist hier angenommen.'
             : 'Danach endet diese Auszahlung.'}</small>
         </li>)}
@@ -91,10 +94,11 @@ export function PlanDurationSummary({ rows, onEditSharedHorizon, onOpenKapital, 
               <th scope="row">{row.label}</th>
               <td className="plan-duration-summary__num">{amount !== null ? formatCurrency(amount) : '—'}</td>
               {ages.map((age) => {
-                const paying = isPayingAt(row.duration, age)
+                // QA-08: a statutory pension the model cannot start is never "zahlt".
+                const paying = !row.notPayableAtRetirement && isPayingAt(row.duration, age)
                 return <td key={age} className="plan-duration-summary__num" data-paying={paying ? 'true' : 'false'}>
                   <span aria-hidden="true">{paying ? '●' : '–'}</span>
-                  <span className="plan-duration-summary__sr">{paying ? 'zahlt' : 'endet vorher'}</span>
+                  <span className="plan-duration-summary__sr">{paying ? 'zahlt' : row.notPayableAtRetirement ? 'nicht eingerechnet' : 'endet vorher'}</span>
                 </td>
               })}
               </tr>

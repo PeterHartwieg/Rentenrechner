@@ -45,6 +45,11 @@ interface ModalSlotProps {
    * over inline styles.
    */
   panelClassName?: string
+  /**
+   * CSS selector focused on close when the element that opened the modal has
+   * since been unmounted (see `FocusTrap`).
+   */
+  returnFocusFallback?: string
   children: ReactNode
 }
 
@@ -94,6 +99,7 @@ export function ModalSlot({
   eyebrow,
   closeLabel = 'Dialog schließen',
   panelClassName,
+  returnFocusFallback,
   children,
 }: ModalSlotProps) {
   // useId provides a stable, render-safe unique id we can pass to
@@ -204,7 +210,7 @@ export function ModalSlot({
 
   if (!open) return null
 
-  function handleBackdropClick(event: MouseEvent<HTMLButtonElement>) {
+  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
     // Stop the click from bubbling to anything underneath (e.g. the page
     // body) — the backdrop's job is to dismiss the modal and nothing else.
     event.stopPropagation()
@@ -216,12 +222,14 @@ export function ModalSlot({
   if (isDragging) panelClassNames.push('is-dragging')
 
   return (
-    <FocusTrap onEscape={onClose}>
+    <FocusTrap onEscape={onClose} returnFocusFallback={returnFocusFallback}>
       <div className="rw-modal-slot" role="presentation">
-        <button
-          type="button"
+        {/* QA-05: mouse-only dismiss surface. It used to be a full-screen
+            <button>, an extra Tab stop before the visible close button.
+            Keyboard users close with the X button or Escape. */}
+        <div
           className="rw-modal-slot__backdrop"
-          aria-label={closeLabel}
+          aria-hidden="true"
           onClick={handleBackdropClick}
         />
         <div

@@ -34,31 +34,53 @@ const GRV_CONTRIBUTION_KEY = 'grv__cumContribution'
 const GRV_COLOR = '#475569'
 const GRV_CONTRIBUTION_COLOR = '#475569'
 
+// QA-14: the baseline pension is a reference line, not part of the selected
+// product. Name it in full (no bare "GRV") and say it is only for comparison.
 const BASELINE_PENSION_LABELS: Record<Exclude<PensionBaselineType, 'none'>, {
   legend: string
   tooltipName: string
   tooltipGroup: string
+  /** Genitive name used in the explanatory note below the chart. */
+  noteName: string
 }> = {
   grv: {
-    legend: 'GRV Netto-Auszahlung kumuliert',
-    tooltipName: 'GRV Netto-Auszahlung kumuliert',
-    tooltipGroup: 'Gesetzliche Rente',
+    legend: 'Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert',
+    tooltipName: 'Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert',
+    tooltipGroup: 'Gesetzliche Rente (zum Vergleich)',
+    noteName: 'deiner gesetzlichen Rente',
   },
   versorgungswerk: {
-    legend: 'Versorgungswerk Netto-Auszahlung kumuliert',
-    tooltipName: 'Versorgungswerk Netto-Auszahlung kumuliert',
-    tooltipGroup: 'Versorgungswerk',
+    legend: 'Versorgungswerk (zum Vergleich): Netto-Auszahlung kumuliert',
+    tooltipName: 'Versorgungswerk (zum Vergleich): Netto-Auszahlung kumuliert',
+    tooltipGroup: 'Versorgungswerk (zum Vergleich)',
+    noteName: 'deiner Versorgungswerk-Rente',
   },
   beamtenpension: {
-    legend: 'Beamtenpension Netto-Auszahlung kumuliert',
-    tooltipName: 'Beamtenpension Netto-Auszahlung kumuliert',
-    tooltipGroup: 'Beamtenpension',
+    legend: 'Beamtenpension (zum Vergleich): Netto-Auszahlung kumuliert',
+    tooltipName: 'Beamtenpension (zum Vergleich): Netto-Auszahlung kumuliert',
+    tooltipGroup: 'Beamtenpension (zum Vergleich)',
+    noteName: 'deiner Beamtenpension',
   },
 }
+
+/** Legend / tooltip name of the statutory-pension contribution reference line. */
+export const GRV_CONTRIBUTION_LABEL = 'Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert'
 
 function baselineLabels(type: PensionBaselineType | undefined) {
   if (!type || type === 'none') return BASELINE_PENSION_LABELS.grv
   return BASELINE_PENSION_LABELS[type]
+}
+
+/**
+ * QA-14: one plain-German sentence that explains the grey reference lines.
+ * `payoutName` is null when only the contribution line is drawn.
+ */
+function baselineNote(payoutName: string | null, withContributions: boolean): string {
+  const parts: string[] = []
+  if (withContributions) parts.push('deine eigenen Beiträge zur gesetzlichen Rentenversicherung bis zum Rentenbeginn')
+  if (payoutName) parts.push(`die Netto-Auszahlungen ${payoutName} ab Rentenbeginn`)
+  return `Die grauen Linien zeigen nur zum Vergleich ${parts.join(' und ')}. `
+    + 'Sie gehören nicht zum ausgewählten Produkt und sind in dessen Beträgen nicht enthalten.'
 }
 
 interface Props {
@@ -398,7 +420,7 @@ export function BreakEvenChart({
               {showGrvContribution && (
                 <Line
                   type="monotone"
-                  name="GRV Netto-Einzahlung kumuliert"
+                  name={GRV_CONTRIBUTION_LABEL}
                   dataKey={GRV_CONTRIBUTION_KEY}
                   stroke={GRV_CONTRIBUTION_COLOR}
                   strokeWidth={2}
@@ -503,7 +525,7 @@ export function BreakEvenChart({
                 className="lifecycle-legend__line"
                 style={{ borderTopStyle: 'dashed', borderTopColor: GRV_CONTRIBUTION_COLOR }}
               />
-              GRV Netto-Einzahlung kumuliert
+              {GRV_CONTRIBUTION_LABEL}
             </span>
           )}
           {/* Marker entries only when the marker is actually drawn, so a
@@ -528,6 +550,11 @@ export function BreakEvenChart({
           )}
         </div>
       </div>
+      {(showGrv || showGrvContribution) && (
+        <p className="lifecycle-baseline-note" data-testid="lifecycle-baseline-note">
+          {baselineNote(showGrv ? baselineLabel.noteName : null, showGrvContribution)}
+        </p>
+      )}
       {leibrenteCrossovers.length > 0 && (
         <ul className="lifecycle-crossovers" aria-label="Leibrente überholt Kapitalverzehr">
           {leibrenteCrossovers.map((cross) => {
@@ -567,7 +594,7 @@ interface BreakEvenTooltipProps extends TooltipContentProps {
   retirementAge: number
   showGrv?: boolean
   showGrvContribution?: boolean
-  baselineLabel: { legend: string; tooltipName: string; tooltipGroup: string }
+  baselineLabel: { legend: string; tooltipName: string; tooltipGroup: string; noteName: string }
 }
 
 function BreakEvenTooltip({
@@ -600,7 +627,7 @@ function BreakEvenTooltip({
       {showGrvContribRow && (
         <div className="break-even-tooltip__row break-even-tooltip__benchmark">
           <span className="break-even-tooltip__name" style={{ color: GRV_CONTRIBUTION_COLOR }}>
-            GRV Netto-Einzahlung kumuliert
+            {GRV_CONTRIBUTION_LABEL}
           </span>
           <span className="break-even-tooltip__value">{formatCurrency(grvCumContrib ?? 0, 0)}</span>
         </div>

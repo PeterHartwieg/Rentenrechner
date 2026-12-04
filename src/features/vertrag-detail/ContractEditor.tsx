@@ -1,6 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ContractEditorHostProps } from './VertragBearbeitenPage'
-import { draftFieldValue } from '../inventory/contractDraft'
+import { draftFieldValue, draftToCandidateInstance } from '../inventory/contractDraft'
+import { capitalTaxReadinessForInstance } from '../../engine/capitalTaxReadiness'
+import { activeRules } from '../../rules'
+import type { InstanceCommon } from '../../domain/instances'
 import { ContractEditorEvidence, ContractEditorField } from './ContractEditorField'
 import './ContractEditor.css'
 
@@ -30,6 +33,19 @@ export function ContractEditor(props: ContractEditorProps) {
   const extra = fieldSpecs.filter((spec) => !minimum.includes(spec))
   const costs = extra.filter((spec) => spec.section === 'fees' || spec.id === 'annualAssetFee')
   const sharedHorizon = draft.productId === 'etf' || draftFieldValue(draft, 'payoutMode') === 'kapitalverzehr'
+  // QA-10: say before saving that an ETF with a current value needs its tax
+  // history for a net estimate, using the same rule as the plan readiness.
+  const missingTaxFields = draft.productId === 'etf'
+    ? capitalTaxReadinessForInstance('etf', draftToCandidateInstance(draft) as unknown as InstanceCommon, undefined, activeRules)
+      .missingFields.filter((key) => key !== 'currentValueEUR')
+    : []
+  const missingTaxSpecs = fieldSpecs.filter((spec) => missingTaxFields.includes(spec.id))
+  const focusField = (specId: string) => {
+    if (details.current) details.current.open = true
+    const field = Array.from(form.current?.querySelectorAll<HTMLElement>('[data-contract-field]') ?? [])
+      .find((element) => element.dataset.contractField === specId)
+    field?.querySelector<HTMLElement>('input, select')?.focus()
+  }
   const renderField = (spec: (typeof fieldSpecs)[number]) => (
     <ContractEditorField key={spec.id} draft={draft} spec={spec}
       patchField={props.patchField} setFieldUnknown={props.setFieldUnknown}
@@ -102,6 +118,11 @@ export function ContractEditor(props: ContractEditorProps) {
           </p>}
           <button type="button" className="contract-editor__link" onClick={props.onOpenFurtherInputs}>Weitere Angaben & Produktdetails</button>
         </details>
+        {missingTaxSpecs.length > 0 && <div className="contract-editor__note" role="note" data-testid="contract-editor-tax-basis-note">
+          <p>Für eine Netto-Schätzung dieses Depots fehlen noch: {missingTaxSpecs.map((spec) => `„${spec.label}“`).join(' und ')} (unter „Kosten &amp; Auszahlung“ → „Vertragsdetails“).</p>
+          <p>Du kannst das Depot trotzdem hinzufügen. Dann bleibt deine Gesamtrente „Noch offen“. Deine übrigen Renten zeigt der Plan weiter, als Teilergebnis ohne dieses Depot. Wir schätzen die fehlenden Steuerdaten nicht.</p>
+          <button type="button" className="contract-editor__link" onClick={() => focusField(missingTaxSpecs[0].id)}>Jetzt ergänzen</button>
+        </div>}
         <div className="contract-editor__actions">
           <button className="contract-editor__primary" type="submit">{props.mode === 'new' ? 'Zum Plan hinzufügen' : 'Änderungen übernehmen'}</button>
           <button className="contract-editor__secondary" type="button" onClick={props.cancel}>Abbrechen</button>

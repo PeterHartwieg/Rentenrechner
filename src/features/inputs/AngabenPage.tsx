@@ -404,6 +404,8 @@ export function AngabenPage({ navigate }: Props) {
               setProfile={setProfile}
               setAge={angabenState.setAge}
               ageUnknown={angabenState.ageUnknown}
+              setChildBirthYears={angabenState.setChildBirthYears}
+              assumedChildBirthYearIndices={angabenState.assumedChildBirthYearIndices}
               num={SECTIONS[0].n}
               id={SECTIONS[0].id}
               title={SECTIONS[0].title}

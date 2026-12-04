@@ -170,6 +170,17 @@ export interface PlanSourceRow {
   contributionLabel?: string
   /** One plain-German line saying where this row's number comes from. */
   provenanceLabel?: string
+  /**
+   * Statutory row only (QA-08): the selected Rentenbeginn lies before the
+   * earliest legal GRV claiming age (§236 SGB VI). The engine then counts no
+   * statutory pension at all (`grvClaim.claimable === false`), because the
+   * plan has one start age for every source and cannot start the GRV later.
+   * The row is 0, not "lebenslang", and the UI must say so.
+   */
+  notPayableAtRetirement?: {
+    earliestClaimAgeYears: number
+    regelaltersgrenzeMonths: number
+  }
 }
 
 export interface PlanSummary {
@@ -304,6 +315,21 @@ function monthlySavingCost(workspace: Workspace, bundle: CombineSimulationBundle
   return Number.isFinite(total) ? total : null
 }
 
+/** QA-08: the GRV is not claimable at the selected Rentenbeginn (engine `grvClaim`). */
+function statutoryNotPayable(
+  baselineType: string,
+  bundle: CombineSimulationBundle,
+): Pick<PlanSourceRow, 'notPayableAtRetirement'> {
+  const claim = baselineType === 'grv' ? bundle.statutoryPension?.grvClaim : undefined
+  if (!claim || claim.claimable) return {}
+  return {
+    notPayableAtRetirement: {
+      earliestClaimAgeYears: claim.earliestClaimAgeYears,
+      regelaltersgrenzeMonths: claim.regelaltersgrenzeMonths,
+    },
+  }
+}
+
 export function selectPlanSummary(
   workspace: Workspace,
   bundle: CombineSimulationBundle,
@@ -359,6 +385,7 @@ export function selectPlanSummary(
       wsa.statutoryPension.pensionEntryMethod,
       statutoryStatus,
     ),
+    ...statutoryNotPayable(baselineType, bundle),
   })
 
   // Contract rows — nets exclusively from the aggregate `byInstance` map.

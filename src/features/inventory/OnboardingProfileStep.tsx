@@ -2,6 +2,10 @@ import { useId } from 'react'
 import type { UseOnboardingDraftApi } from './useOnboardingDraft'
 import { ASSUMED_RETIREMENT_AGE, type EmploymentKind, type ProfileDraftErrors } from './onboardingDraft'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
+import { legalConstants } from '../../rules/legalConstants'
+
+const EARLIEST_GRV_CLAIM_AGE = legalConstants.grvAltersrente.earliestClaimAgeYears
+const WARTEZEIT_EARLY = legalConstants.grvAltersrente.wartezeitLangjaehrigYears
 
 export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
   mode: 'onboarding' | 'edit'
@@ -23,6 +27,12 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
   // The Rentenbeginn the commit will use when the user has not given one.
   const assumedRetirementAge = profile.retirementAge.status === 'unknown' ? ASSUMED_RETIREMENT_AGE
     : profile.retirementAge.status === 'assumed' ? profile.retirementAge.value : null
+  const assumedChildren = new Set(profile.assumedChildBirthYearIndices ?? [])
+  // QA-08: a Rentenbeginn before the earliest GRV claiming age stops work, but
+  // the statutory pension cannot start then. Say so before the plan does.
+  const enteredRetirementAge = profile.retirementAge.status === 'unknown' ? null : profile.retirementAge.value
+  const beforeEarliestGrv = pension.system === 'grv' && enteredRetirementAge !== null &&
+    Number.isFinite(enteredRetirementAge) && enteredRetirementAge > 0 && enteredRetirementAge < EARLIEST_GRV_CLAIM_AGE
   return (
     <div className="onboarding-step" data-testid="onboarding-profile-step">
       <div className="onboarding-grid">
@@ -83,6 +93,13 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         </p>}
       <OnboardingDisclosure title="Rentenalter & weitere Angaben">
         {numberField('retirementAge', 'Rentenbeginn mit')}
+        {beforeEarliestGrv && <p className="onboarding-hint" data-testid="onboarding-retirement-before-grv">
+          {/* Review Sol-r4-1: each condition is tied to its named route. */}
+          Die Altersrente für langjährig Versicherte beginnt frühestens mit {EARLIEST_GRV_CLAIM_AGE}, wenn du {WARTEZEIT_EARLY} Jahre
+          Wartezeit hast (oder ab dem späteren Alter, in dem du sie erreichst). Die Regelaltersrente gibt es ab der
+          Regelaltersgrenze, wenn die allgemeine Wartezeit erfüllt ist. Welcher Beginn für dich gilt, lässt sich aus deinen Angaben nicht bestimmen. Bei einem früheren Rentenbeginn
+          hörst du mit {enteredRetirementAge} auf zu arbeiten, und wir rechnen die gesetzliche Rente nicht ein.
+        </p>}
         <div>
           <label className="onboarding-choice">
             <input type="checkbox" checked={profile.churchTax}
@@ -100,8 +117,12 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         </div>
         <div>
           <p>Kinder-Geburtsjahre</p>
-          <p className="onboarding-hint">{profile.childBirthYears.length
-            ? profile.childBirthYears.join(', ') : 'Keine Kinder angegeben.'}</p>
+          <p className="onboarding-hint" data-testid="onboarding-child-birth-years">{profile.childBirthYears.length
+            // QA-11: a year filled in from a children count is a model default.
+            ? profile.childBirthYears.map((year, index) => assumedChildren.has(index) ? `${year} (angenommen)` : String(year)).join(', ')
+            : 'Keine Kinder angegeben.'}
+            {assumedChildren.size > 0 && <> · <strong>Angenommen</strong> heißt: nicht von dir angegeben. Du kannst die Geburtsjahre unter Deine Angaben eintragen.</>}
+          </p>
         </div>
         <a href="/eingaben/">Weitere Angaben unter Deine Angaben</a>
       </OnboardingDisclosure>

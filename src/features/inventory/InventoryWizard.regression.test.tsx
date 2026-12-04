@@ -58,6 +58,19 @@ describe('profile and pension editing', () => {
     expect(props.onComplete).toHaveBeenCalledOnce()
   })
 
+  it('QA-13: an unknown work gap states the 0 years it uses and commits 0 pause years', async () => {
+    const props = setup()
+    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    change('Mit welchem Alter hast du angefangen zu arbeiten?', '22')
+    await disclose('Pausen berücksichtigen', 'Jahre ohne Arbeit (grob)')
+    fireEvent.click(screen.getByLabelText('Jahre ohne Arbeit (grob): Weiß ich nicht'))
+    expect(screen.getByText('Ohne Angaben rechnen wir mit 0 Jahren Pause.')).toBeDefined()
+    save()
+    expect(props.onComplete).toHaveBeenCalledOnce()
+    expect(props.onComplete.mock.calls[0][0].assumptions.statutoryPension.pensionEntryMethod)
+      .toEqual({ kind: 'career', careerStartAge: 22, pauseYears: 0 })
+  })
+
   it('rejects a start after current age and negative direct years without clipping', async () => {
     const props = setup()
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))

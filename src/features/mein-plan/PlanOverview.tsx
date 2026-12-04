@@ -1,12 +1,15 @@
 import { useRef, type ReactNode } from 'react'
 import type { PlanSummary, PlanSourceRow } from '../../app/planSummary'
 import type { ReadinessReason } from '../../app/resultReadiness'
-import { formatCurrency, formatPercent } from '../../utils/format'
+import type { PartialPlanSummary } from '../../app/partialPlanSummary'
+import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { MoneyBasisSelector } from '../../ui/MoneyBasisSelector'
 import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../../ui/moneyBasis'
 import { formatInputStatusForExport } from '../results/provenanceHelpers'
 import { ownReturnAnnotation } from '../../app/contractReturns'
 import { PlanDurationText } from './PlanDurationSummary'
+import { statutoryNotPayableAssumption, statutoryNotPayableExplanation, statutoryNotPayableHeadline, statutoryNotPayableRowText } from './statutoryStartCopy'
+import { ONBOARDING_LAUNCHER_PROPS } from '../inventory/onboardingLauncher'
 import './PlanOverview.css'
 
 /**
@@ -47,6 +50,11 @@ export interface PlanOverviewAssumptions {
   /** The Rentenbeginn was not given; `retirementAge` is the stated default (QA-02). */
   retirementAgeAssumed?: boolean
   pensionMethodLabel: string
+  /**
+   * Work-gap years the rough career estimate used (QA-13). Only set for the
+   * `career` method; an unknown or untouched gap is stored as 0.
+   */
+  careerPauseYears?: number
   inflationRate: number
   /** Expected annual return of the scenario the total is computed on. */
   returnRate?: number
@@ -72,6 +80,11 @@ export interface PlanOverviewAssumptions {
 
 export interface PlanOverviewProps {
   summary: PlanSummary | null
+  /**
+   * QA-10: the plan without the contracts that block the total. Rendered only
+   * while the total is blocked, and always labelled as a partial result.
+   */
+  partial?: PartialPlanSummary
   retirementAge: number
   hasStarted: boolean
   hasContracts: boolean
@@ -114,6 +127,7 @@ export function PlanOverview(props: PlanOverviewProps) {
   const hasInflation = assumptions.inflationRate !== 0
   const canSwitchBasis = hasInflation && (summary?.deflator ?? 1) !== 1
   const statutoryRow = summary?.rows.find((row) => row.key === 'statutory')
+  const statutoryNotPayable = statutoryRow?.notPayableAtRetirement
   const openAssumptions = () => {
     const details = detailsRef.current
     if (!details) return
@@ -124,7 +138,7 @@ export function PlanOverview(props: PlanOverviewProps) {
   const canShow = !!summary?.readiness.canShowHouseholdTotal
     && summary.readiness.status !== 'error' && summary.readiness.status !== 'incomplete'
   const total = summary && (moneyBasis === 'real' ? summary.netMonthlyTotalReal : summary.netMonthlyTotalNominal)
-  const limited = summary?.rows.filter((row) => row.duration.kind !== 'lifelong') ?? []
+  const limited = summary?.rows.filter((row) => row.duration.kind !== 'lifelong' && !row.notPayableAtRetirement) ?? []
   const gap = canShow ? summary?.gap : undefined
   const targetMonthly = gap
     ? moneyBasis === 'real' ? gap.targetMonthly
@@ -133,6 +147,9 @@ export function PlanOverview(props: PlanOverviewProps) {
   const targetGap = gap && (moneyBasis === 'real' ? gap.gapReal : gap.gapNominal)
   const targetBasis = moneyBasis === 'real' ? 'in heutigen Euro' : 'zum Rentenbeginn (nominal)'
   const ownReturnNote = ownReturnAnnotation(assumptions.ownReturnContractCount ?? 0)
+  const partial = !canShow && summary?.readiness.status !== 'error' ? props.partial : undefined
+  const partialTotal = partial && (moneyBasis === 'real' ? partial.summary.netMonthlyTotalReal : partial.summary.netMonthlyTotalNominal)
+  const partialNames = partial?.excluded.map((entry) => `„${entry.label}“`).join(', ')
   return (
     <section className="plan-overview">
       {notification && <div className="plan-overview__notice" role="status">
@@ -154,7 +171,7 @@ export function PlanOverview(props: PlanOverviewProps) {
       {!hasStarted ? <>
         <h1>Dein Plan beginnt hier.</h1>
         <p>Zwei kurze Schritte. Bestehende Verträge sind optional.</p>
-        <button type="button" className="plan-overview__primary" onClick={props.onStart}>Meine Rente einschätzen</button>
+        <button type="button" className="plan-overview__primary" {...ONBOARDING_LAUNCHER_PROPS} onClick={props.onStart}>Meine Rente einschätzen</button>
       </> : <>
         <h1>Deine Rente im Überblick</h1>
         {canSwitchBasis && <MoneyBasisSelector value={moneyBasis} onChange={props.onMoneyBasisChange} />}
@@ -192,16 +209,27 @@ export function PlanOverview(props: PlanOverviewProps) {
             </li>)}
           </ul>
         </div>}
+        {partial && partialTotal !== undefined && Number.isFinite(partialTotal) && <div className="plan-overview__notice" role="note" data-testid="plan-partial">
+          <p><strong>Teilergebnis ohne {partialNames}: {formatCurrency(partialTotal)}</strong> netto pro Monat ab {retirementAge} · {planMoneyBasisLabel(hasInflation, moneyBasis)}</p>
+          <p>Das ist schon berechenbar. Für {partialNames} fehlen noch Angaben, deshalb ist {partial.excluded.length === 1 ? 'dieser Vertrag' : 'sind diese Verträge'} nicht enthalten.
+            {' '}Steuern und Krankenversicherung sind hier ohne {partial.excluded.length === 1 ? 'ihn' : 'sie'} gerechnet. Die Gesamtrente bleibt offen, bis du die Angaben ergänzt.</p>
+        </div>}
         {!!summary?.readiness.assumptions.length && <ul className="plan-overview__assumptions" aria-label="Verwendete Annahmen">
           {summary.readiness.assumptions.map((reason, index) => <li key={`${reason.code}-${reason.instanceId ?? index}`}>
             <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
           </li>)}
         </ul>}
+        {statutoryNotPayable && <div className="plan-overview__notice" role="note" data-testid="plan-statutory-start">
+          <p><strong>{statutoryNotPayableHeadline(statutoryNotPayable, retirementAge)}</strong></p>
+          {statutoryNotPayableExplanation(statutoryNotPayable, retirementAge).map((line) => <p key={line}>{line}</p>)}
+          <button type="button" className="plan-overview__link" onClick={props.onEditProfile}>Rentenbeginn ändern</button>
+        </div>}
         {limited.length > 0 && <div className="plan-overview__notice">
           <p>{limited.length === 1 ? <>{limited[0].label}: <PlanDurationText duration={limited[0].duration} />.</> : <>{limited.length} Auszahlungen enden zeitlich.</>} Danach fällt dieser Teil weg.</p>
           <button type="button" className="plan-overview__link" onClick={props.onOpenDuration}>Dauer ansehen →</button>
         </div>}
-        {!canShow && summary?.readiness.status !== 'error' && <p className="plan-overview__muted">Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.</p>}
+        {!canShow && !partial && summary?.readiness.status !== 'error' && <p className="plan-overview__muted">Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.</p>}
+        {partial && <p className="plan-overview__muted">Die Einzelbeträge unten sind das Teilergebnis ohne {partialNames}.</p>}
         {summary && summary.pkvRetirementMonthlyCost > 0 && <p className="plan-overview__notice">
           Private Kranken- und Pflegeversicherung, abzgl. Zuschuss § 106 SGB VI:
           {' '}{canShow ? `−${formatCurrency(moneyBasis === 'real' ? summary.pkvRetirementMonthlyCost : summary.pkvRetirementMonthlyCost / summary.deflator)} / Monat` : '—'}
@@ -209,18 +237,23 @@ export function PlanOverview(props: PlanOverviewProps) {
         </p>}
         <ul className="plan-overview__sources" aria-label="Deine Rentenquellen">
           {summary?.rows.map((row) => {
-            const amount = moneyBasis === 'real' ? row.netMonthlyReal : row.netMonthlyNominal
+            // QA-10: while the total is blocked, rows the partial view could
+            // calculate show its amount; the blocked contracts stay open.
+            const partialRow = partial?.summary.rows.find((candidate) => candidate.key === row.key)
+            const shownRow = canShow ? row : partialRow
+            const amount = shownRow ? (moneyBasis === 'real' ? shownRow.netMonthlyReal : shownRow.netMonthlyNominal) : Number.NaN
             return <li key={row.key}>
               <button type="button" className="plan-overview__source" aria-label={`${row.label} bearbeiten`} onClick={() => props.onEditSource(row)}>
                 <span>
                   <strong>{row.label}</strong>
-                  <small><PlanDurationText duration={row.duration} /></small>
+                  <small>{row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}</small>
                   {row.contributionStatus === 'unknown'
                     ? <small>{row.contributionLabel}: unbekannt</small>
                     : row.contributionMonthly != null && <small>{row.contributionLabel}: {formatCurrency(row.contributionMonthly)} / Monat</small>}
                   <small>{row.provenanceLabel ?? (row.status === 'assumed' ? 'Angenommen' : formatInputStatusForExport(row.status))}</small>
                 </span>
-                <span className="plan-overview__amount">{canShow && row.status !== 'unknown' && Number.isFinite(amount) ? formatCurrency(amount) : '—'}</span>
+                <span className="plan-overview__amount">{shownRow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount)
+                  : partial && !partialRow ? 'Noch offen' : '—'}</span>
                 <span aria-hidden="true">›</span>
               </button>
             </li>
@@ -261,6 +294,13 @@ export function PlanOverview(props: PlanOverviewProps) {
           <summary>Angaben &amp; Annahmen prüfen</summary>
           <p>{assumptions.ageUnknown ? 'Alter: unbekannt' : `${assumptions.age} Jahre`} · {assumptions.grossSalaryUnknown ? 'Jahreseinkommen vor Steuern: unbekannt' : `${formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern`} · Rente ab {assumptions.retirementAge}{assumptions.retirementAgeAssumed ? ' (angenommen, nicht von dir angegeben)' : ''}.</p>
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
+          {statutoryNotPayable && <p data-testid="plan-statutory-start-assumption">
+            {statutoryNotPayableAssumption(statutoryNotPayable, retirementAge)}
+          </p>}
+          {assumptions.careerPauseYears !== undefined && <p data-testid="plan-career-pauses">
+            Jahre ohne Arbeit: {formatNumber(assumptions.careerPauseYears, 1)}
+            {assumptions.careerPauseYears === 0 ? ' · Ohne Angaben rechnen wir mit 0 Jahren Pause.' : ''}
+          </p>}
           <p>Inflation: {formatPercent(assumptions.inflationRate)} pro Jahr</p>
           {assumptions.returnRate !== undefined && <p>Rendite: {formatPercent(assumptions.returnRate)} pro Jahr{assumptions.returnScenarioLabel ? ` (Szenario „${assumptions.returnScenarioLabel}“)` : ''}{ownReturnNote}</p>}
           <p>Einkommen bis zur Rente: {formatPercent(assumptions.salaryGrowthRate ?? 0)} pro Jahr über dem Durchschnittslohn · Rentenwert: {formatPercent(assumptions.pensionValueGrowthRate ?? 0)} pro Jahr über der Inflation{(assumptions.salaryGrowthRate ?? 0) === 0 && (assumptions.pensionValueGrowthRate ?? 0) === 0 ? ' (beides ohne Wachstum angesetzt)' : ''}</p>

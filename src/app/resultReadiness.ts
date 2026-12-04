@@ -157,7 +157,7 @@ function hasPayoutModeField(instance: AnyWorkspaceInstance): boolean {
   return Object.prototype.hasOwnProperty.call(instance, 'payoutMode')
 }
 
-function instanceLabel(instance: AnyWorkspaceInstance, productId: ProductId): string {
+export function instanceLabel(instance: AnyWorkspaceInstance, productId: ProductId): string {
   const label = instance.label?.trim()
   return label && label.length > 0 ? label : productId
 }

@@ -71,6 +71,88 @@ describe('PlanOverview', () => {
     expect(p.onNavigateReason).toHaveBeenCalledWith(reason)
   })
 
+  it('QA-10: keeps the statutory amount visible as a labelled partial result while an ETF blocks the total', () => {
+    const etfReason: ReadinessReason = {
+      code: 'instance-tax-basis-unknown', severity: 'blocking', instanceId: 'etf-1',
+      label: 'Historische Steuerdaten von „Mein Depot“ fehlen (Anschaffungskosten / Beiträge und Vorabpauschalen).',
+      target: { route: { kind: 'home' } },
+    }
+    const blocked: PlanSummary = { ...summary, readiness: { status: 'incomplete', canShowHouseholdTotal: false, reasons: [etfReason], blocking: [etfReason], assumptions: [] } }
+    const partialSummary: PlanSummary = {
+      ...summary, netMonthlyTotalReal: 1513, netMonthlyTotalNominal: 2101,
+      rows: [{ ...summary.rows[0], netMonthlyReal: 1513, netMonthlyNominal: 2101 }],
+    }
+    render(<PlanOverview {...props({ summary: blocked, partial: { summary: partialSummary, excluded: [{ instanceId: 'etf-1', label: 'Mein Depot', reasons: [etfReason.label] }] } })} />)
+    expect(screen.getAllByText('Noch offen')).toHaveLength(2)
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent(`Teilergebnis ohne „Mein Depot“: ${money(1513)}`)
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent('Die Gesamtrente bleibt offen')
+    expect(within(screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })).getByText(money(1513))).toBeVisible()
+    expect(within(screen.getByRole('button', { name: 'Mein Depot bearbeiten' })).getByText('Noch offen')).toBeVisible()
+    expect(screen.queryByText(blockedSourcesHint)).toBeNull()
+    expect(screen.getByRole('button', { name: etfReason.label })).toBeVisible()
+  })
+
+  it('QA-08: explains a Rentenbeginn before 63 instead of a lifelong 0 € statutory pension', () => {
+    const notPayable = { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 }
+    const rows = summary.rows.map((row) => row.key === 'statutory'
+      ? { ...row, netMonthlyNominal: 0, netMonthlyReal: 0, notPayableAtRetirement: notPayable }
+      : row)
+    const p = props({ retirementAge: 61, summary: { ...summary, rows } })
+    render(<PlanOverview {...p} />)
+    const source = screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })
+    expect(source).not.toHaveTextContent('Lebenslang')
+    expect(source).toHaveTextContent('Frühestens ab 63, nur mit 35 Jahren Wartezeit · hier nicht eingerechnet')
+    expect(within(source).getByText('—')).toBeVisible()
+    const note = screen.getByTestId('plan-statutory-start')
+    expect(note).toHaveTextContent('Arbeit endet mit 61. Eine gesetzliche Altersrente gibt es frühestens mit 63: die Altersrente für langjährig Versicherte, mit 35 Jahren Wartezeit.')
+    expect(note).not.toHaveTextContent('Die gesetzliche Rente beginnt frühestens mit 63, und nur mit 35')
+    expect(note).toHaveTextContent('Ohne sie gibt es die Regelaltersrente ab 67 Jahre, wenn du die allgemeine Wartezeit erfüllst.')
+    expect(note).toHaveTextContent('mindestens 2 Jahre bis 63, wenn du bis dahin die 35 Jahre Wartezeit erreichst.')
+    expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('Bei Rentenbeginn mit 61 ist sie nicht eingerechnet.')
+    fireEvent.click(within(note).getByRole('button', { name: 'Rentenbeginn ändern' }))
+    expect(p.onEditProfile).toHaveBeenCalledOnce()
+  })
+
+  it('QA-08: for a stop at 46 the start at 63 stays conditional on the Wartezeit (review Sol-r1-2)', () => {
+    // Work from 22 to 46 gives about 24 contribution years: the model cannot
+    // confirm the 35-year Wartezeit, so 63 must not read as the start date.
+    const notPayable = { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 }
+    const rows = summary.rows.map((row) => row.key === 'statutory'
+      ? { ...row, netMonthlyNominal: 0, netMonthlyReal: 0, notPayableAtRetirement: notPayable }
+      : row)
+    render(<PlanOverview {...props({ retirementAge: 46, summary: { ...summary, rows } })} />)
+    const note = screen.getByTestId('plan-statutory-start')
+    expect(note).toHaveTextContent('Ob und wann du diese Zeiten erreichst, können wir aus deinen Angaben nicht prüfen, also auch nicht, wann deine gesetzliche Rente tatsächlich beginnt.')
+    // 17 years is only the shortest gap; the 35 years may be reached later
+    // (review Sol-r2-1), so no definite fallback gap is stated.
+    expect(note).toHaveTextContent('mindestens 17 Jahre bis 63, wenn du bis dahin die 35 Jahre Wartezeit erreichst. Wie lang die Lücke bei dir tatsächlich ist, bleibt offen.')
+    expect(note).toHaveTextContent('Erreichst du die 35 Jahre erst später, zum Beispiel durch weitere Beiträge, kann sie ab dann beginnen.')
+    expect(note).not.toHaveTextContent('21 Jahre')
+    expect(note).not.toHaveTextContent('sonst erst ab der Regelaltersgrenze')
+    const assumption = screen.getByTestId('plan-statutory-start-assumption')
+    // Review Sol-r3-1: the 35-year route and the Regelaltersrente are separate,
+    // and the regular pension is conditional on the allgemeine Wartezeit.
+    expect(assumption).toHaveTextContent('mit 35 Jahren Wartezeit frühestens ab 63 oder ab dem späteren Alter, in dem du sie erreichst.')
+    expect(assumption).toHaveTextContent('Die Regelaltersrente gibt es ab der Regelaltersgrenze, nur wenn die allgemeine Wartezeit erfüllt ist.')
+    expect(assumption).toHaveTextContent('Ob und wann das bei dir zutrifft, können wir aus deinen Angaben nicht bestimmen.')
+    expect(assumption).not.toHaveTextContent('oder ab der Regelaltersgrenze')
+  })
+
+  it('QA-08: shows no start-date note when the statutory pension is payable', () => {
+    render(<PlanOverview {...props()} />)
+    expect(screen.queryByTestId('plan-statutory-start')).toBeNull()
+  })
+
+  it('QA-13: states the work-gap years a career estimate used in the assumptions', () => {
+    const base = props().assumptions
+    const { unmount } = render(<PlanOverview {...props({ assumptions: { ...base, careerPauseYears: 0 } })} />)
+    expect(screen.getByTestId('plan-career-pauses')).toHaveTextContent('Jahre ohne Arbeit: 0 · Ohne Angaben rechnen wir mit 0 Jahren Pause.')
+    unmount()
+    render(<PlanOverview {...props({ assumptions: { ...base, careerPauseYears: 2.5 } })} />)
+    expect(screen.getByTestId('plan-career-pauses')).toHaveTextContent('Jahre ohne Arbeit: 2,5')
+    expect(screen.getByTestId('plan-career-pauses')).not.toHaveTextContent('Ohne Angaben')
+  })
+
   it('renders an estimate, assumption cues, source provenance, duration and edit actions', () => {
     const p = props()
     render(<PlanOverview {...p} />)
