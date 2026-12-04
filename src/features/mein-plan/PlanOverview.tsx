@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import type { PlanSummary, PlanSourceRow } from '../../app/planSummary'
 import type { ReadinessReason } from '../../app/resultReadiness'
-import { formatCurrency, formatPercent } from '../../utils/format'
+import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { MoneyBasisSelector } from '../../ui/MoneyBasisSelector'
 import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../../ui/moneyBasis'
 import { formatInputStatusForExport } from '../results/provenanceHelpers'
@@ -47,6 +47,11 @@ export interface PlanOverviewAssumptions {
   /** The Rentenbeginn was not given; `retirementAge` is the stated default (QA-02). */
   retirementAgeAssumed?: boolean
   pensionMethodLabel: string
+  /**
+   * Work-gap years the rough career estimate used (QA-13). Only set for the
+   * `career` method; an unknown or untouched gap is stored as 0.
+   */
+  careerPauseYears?: number
   inflationRate: number
   /** Expected annual return of the scenario the total is computed on. */
   returnRate?: number
@@ -261,6 +266,10 @@ export function PlanOverview(props: PlanOverviewProps) {
           <summary>Angaben &amp; Annahmen prüfen</summary>
           <p>{assumptions.ageUnknown ? 'Alter: unbekannt' : `${assumptions.age} Jahre`} · {assumptions.grossSalaryUnknown ? 'Jahreseinkommen vor Steuern: unbekannt' : `${formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern`} · Rente ab {assumptions.retirementAge}{assumptions.retirementAgeAssumed ? ' (angenommen, nicht von dir angegeben)' : ''}.</p>
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
+          {assumptions.careerPauseYears !== undefined && <p data-testid="plan-career-pauses">
+            Jahre ohne Arbeit: {formatNumber(assumptions.careerPauseYears, 1)}
+            {assumptions.careerPauseYears === 0 ? ' · Ohne Angaben rechnen wir mit 0 Jahren Pause.' : ''}
+          </p>}
           <p>Inflation: {formatPercent(assumptions.inflationRate)} pro Jahr</p>
           {assumptions.returnRate !== undefined && <p>Rendite: {formatPercent(assumptions.returnRate)} pro Jahr{assumptions.returnScenarioLabel ? ` (Szenario „${assumptions.returnScenarioLabel}“)` : ''}{ownReturnNote}</p>}
           <p>Einkommen bis zur Rente: {formatPercent(assumptions.salaryGrowthRate ?? 0)} pro Jahr über dem Durchschnittslohn · Rentenwert: {formatPercent(assumptions.pensionValueGrowthRate ?? 0)} pro Jahr über der Inflation{(assumptions.salaryGrowthRate ?? 0) === 0 && (assumptions.pensionValueGrowthRate ?? 0) === 0 ? ' (beides ohne Wachstum angesetzt)' : ''}</p>

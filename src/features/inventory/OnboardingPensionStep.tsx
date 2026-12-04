@@ -81,7 +81,8 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
             {numberField('careerStartAge', 'Mit welchem Alter hast du angefangen zu arbeiten?', 'Ungefähr reicht. Eine bezahlte Ausbildung kannst du als Start nehmen.')}
             <OnboardingDisclosure title="Pausen berücksichtigen">
               {numberField('pauseYears', 'Jahre ohne Arbeit (grob)', pausesUnknown
-                ? 'Ohne Angabe rechnen wir ohne Pausen.'
+                // QA-13: say which number the estimate uses instead of "ohne Pausen".
+                ? 'Ohne Angaben rechnen wir mit 0 Jahren Pause.'
                 : 'Nur eine Arbeitshilfe. Die tatsächlich angerechneten Zeiten können abweichen.', 0.5)}
             </OnboardingDisclosure>
           </>}

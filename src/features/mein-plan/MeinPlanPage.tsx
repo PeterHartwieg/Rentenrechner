@@ -240,6 +240,9 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
         grossSalaryUnknown: assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown',
         retirementAgeAssumed: resolveInputStatus(assumptions.inputStatus, undefined, 'profile.retirementAge') === 'assumed',
         retirementAge: profile.retirementAge, inflationRate: assumptions.inflationRate, pensionMethodLabel,
+        careerPauseYears: assumptions.statutoryPension.pensionBaselineType !== 'none'
+          && assumptions.statutoryPension.pensionEntryMethod?.kind === 'career'
+          ? assumptions.statutoryPension.pensionEntryMethod.pauseYears : undefined,
         returnRate: selectedScenario?.annualReturn, returnScenarioLabel: selectedScenario?.label,
         ownReturnContractCount: countContractsWithOwnReturn(assumptions),
         retirementEndAge: assumptions.retirementEndAge,

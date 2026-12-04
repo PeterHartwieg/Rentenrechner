@@ -71,6 +71,16 @@ describe('PlanOverview', () => {
     expect(p.onNavigateReason).toHaveBeenCalledWith(reason)
   })
 
+  it('QA-13: states the work-gap years a career estimate used in the assumptions', () => {
+    const base = props().assumptions
+    const { unmount } = render(<PlanOverview {...props({ assumptions: { ...base, careerPauseYears: 0 } })} />)
+    expect(screen.getByTestId('plan-career-pauses')).toHaveTextContent('Jahre ohne Arbeit: 0 · Ohne Angaben rechnen wir mit 0 Jahren Pause.')
+    unmount()
+    render(<PlanOverview {...props({ assumptions: { ...base, careerPauseYears: 2.5 } })} />)
+    expect(screen.getByTestId('plan-career-pauses')).toHaveTextContent('Jahre ohne Arbeit: 2,5')
+    expect(screen.getByTestId('plan-career-pauses')).not.toHaveTextContent('Ohne Angaben')
+  })
+
   it('renders an estimate, assumption cues, source provenance, duration and edit actions', () => {
     const p = props()
     render(<PlanOverview {...p} />)
