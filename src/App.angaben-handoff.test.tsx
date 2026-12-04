@@ -151,3 +151,38 @@ describe('#506 review: Angaben edits answer what was open', () => {
     expect(screen.getByLabelText('Jahreseinkommen brutto (€)')).toHaveValue('')
   })
 })
+
+describe('#506 review round 2', () => {
+  it('Sol-r2-2: the 0 the "Manuell eingegeben" switch seeds keeps the pension pending', async () => {
+    await fillAngaben()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und weiter zu Verträgen' }))
+    await screen.findByRole('button', { name: 'Speichern und Plan ansehen' }, { timeout: 8000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Manuell überschreiben' }))
+    const disclosure = await screen.findByTestId('produkte-grv-disclosure')
+    fireEvent.change(within(disclosure).getByRole('combobox', { name: 'Grundlage' }), { target: { value: 'manual' } })
+    let saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
+
+    const amount = within(disclosure).getByRole('spinbutton', { name: /Progn\. Bruttorente/ })
+    fireEvent.change(amount, { target: { value: '' } })
+    fireEvent.change(amount, { target: { value: '0' } })
+    fireEvent.blur(amount)
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'projected-gross', monthlyGrossEUR: 0 })
+    expect(selectResultReadiness(saved, null).blocking.map((r) => r.code)).not.toContain('pension-entry-skipped')
+  })
+
+  it('Sol-r2-3: a typed salary equal to the default still prefills the quick estimate', async () => {
+    window.history.pushState(null, '', '/eingaben/')
+    render(<App />)
+    await screen.findByRole('button', { name: 'Speichern und weiter zu Verträgen' }, { timeout: 8000 })
+    setNumber('Alter Jahre', '40')
+    expect(defaultProfile.grossSalaryYear).toBe(75_000)
+    setNumber('Bruttoeinkommen pro Jahr EUR p.a.', '75.000')
+    cleanup()
+    window.history.pushState(null, '', '/')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Meine Rente einschätzen' }, { timeout: 8000 }))
+    expect((screen.getByLabelText('Jahreseinkommen brutto (€)') as HTMLInputElement).value.replace(/\D/g, '')).toBe('75000')
+  })
+})

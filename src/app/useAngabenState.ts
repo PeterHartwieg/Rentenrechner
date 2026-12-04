@@ -92,6 +92,8 @@ export interface UseAngabenStateApi {
   setProfile: Dispatch<SetStateAction<PersonalProfile>>
   /** Set the age as typed by the user; marks a declined age `entered` (combine). */
   setAge: (age: number) => void
+  /** Commit a typed salary; records it as `entered` even when unchanged. */
+  setSalary: (grossSalaryYear: number) => void
   /** Combine mode: the stored age is a declined "Weiß ich nicht" (QA-02). */
   ageUnknown: boolean
   assumptions: ScenarioAssumptions
@@ -576,6 +578,13 @@ export function useAngabenState(): UseAngabenStateApi {
     (age: number) => updateProfile((p) => ({ ...p, age }), ['profile.age']),
     [updateProfile],
   )
+  // A committed salary is an answer even when it parses to the stored value
+  // (e.g. typing the default 75.000), so it records `entered` explicitly.
+  const setSalary = useCallback(
+    (grossSalaryYear: number) =>
+      updateProfile((p) => ({ ...p, grossSalaryYear }), ['profile.grossSalaryYear']),
+    [updateProfile],
+  )
   // QA-02: a declined age keeps only a model fallback in `profile.age`.
   const ageUnknown = isCombine && workspace?.baseline.assumptions.inputStatus?.['profile.age'] === 'unknown'
 
@@ -778,6 +787,7 @@ export function useAngabenState(): UseAngabenStateApi {
     profile,
     setProfile,
     setAge,
+    setSalary,
     ageUnknown,
     assumptions,
     setAssumptions,

@@ -1,17 +1,28 @@
 import type { ScenarioAssumptions } from '../../domain'
 
 /**
- * A typed gross amount answers the pension (#506 review): it replaces a
- * deferral ("Später ergänzen" / "Weiß ich nicht") or an estimate method in the
- * same update, so the plan no longer shows the pension as „Noch offen“. A 0 is
- * what the "Manuell eingegeben" switch seeds, not an answer, and is left alone.
+ * A typed gross amount answers the pension (#506 review). Called only from the
+ * amount field, so every typed value counts, including an explicit 0; the 0
+ * the "Manuell eingegeben" switch seeds never reaches here and stays pending.
+ *
+ * A deferral ("Später ergänzen" / "Weiß ich nicht") is replaced by a
+ * projected-gross entry in the same update. A usable career / years / points
+ * estimate is kept as the method underneath the override, so removing the
+ * override restores it (`leaveManualMonthlyGross`).
  */
 export function answerManualMonthlyGross(current: ScenarioAssumptions): ScenarioAssumptions {
   const sp = current.statutoryPension
   const gross = sp.manualMonthlyGross
-  if (gross === null || gross === undefined || !(gross > 0)) return current
-  const kind = sp.pensionEntryMethod?.kind === 'document' ? 'document' : 'projected-gross'
+  if (gross === null || gross === undefined || !Number.isFinite(gross)) return current
   const inputStatus = { ...(current.inputStatus ?? {}) }
+  const priorKind = sp.pensionEntryMethod?.kind
+  const estimateUsable = (priorKind === 'career' || priorKind === 'years' || priorKind === 'points') &&
+    inputStatus['statutoryPension.currentEntgeltpunkte'] !== 'unknown'
+  if (estimateUsable) {
+    inputStatus['statutoryPension.manualMonthlyGross'] = 'entered'
+    return { ...current, inputStatus }
+  }
+  const kind = priorKind === 'document' ? 'document' : 'projected-gross'
   inputStatus['statutoryPension.manualMonthlyGross'] = kind === 'document' ? 'document' : 'entered'
   if (inputStatus['statutoryPension.currentEntgeltpunkte'] === 'unknown') {
     delete inputStatus['statutoryPension.currentEntgeltpunkte']
@@ -31,9 +42,12 @@ export function answerManualMonthlyGross(current: ScenarioAssumptions): Scenario
 export function leaveManualMonthlyGross(current: ScenarioAssumptions): ScenarioAssumptions {
   const sp = current.statutoryPension
   const kind = sp.pensionEntryMethod?.kind
-  if (kind !== 'document' && kind !== 'projected-gross') return current
   const inputStatus = { ...(current.inputStatus ?? {}) }
   delete inputStatus['statutoryPension.manualMonthlyGross']
+  // A career / years / points estimate kept underneath the override is back.
+  if (kind !== 'document' && kind !== 'projected-gross') {
+    return kind === undefined || kind === 'skipped' ? current : { ...current, inputStatus }
+  }
   const epStatus = inputStatus['statutoryPension.currentEntgeltpunkte']
   if (epStatus === 'entered' || epStatus === 'document') {
     return {

@@ -413,6 +413,7 @@ export function AngabenPage({ navigate }: Props) {
               mode={mode}
               profile={profile}
               setProfile={setProfile}
+              setSalary={angabenState.setSalary}
               assumptions={assumptions}
               num={SECTIONS[1].n}
               id={SECTIONS[1].id}

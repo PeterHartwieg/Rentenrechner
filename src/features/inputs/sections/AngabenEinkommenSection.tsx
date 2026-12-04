@@ -52,6 +52,8 @@ interface Props {
   mode: 'compare' | 'combine'
   profile: PersonalProfile
   setProfile: Dispatch<SetStateAction<PersonalProfile>>
+  /** Commits a typed salary and records it as entered; defaults to `setProfile`. */
+  setSalary?: (grossSalaryYear: number) => void
   /** Read-only view of the active singleton assumptions; supplies the
    *  contribution anchor for the compare-mode derived bAV gross. */
   assumptions: ScenarioAssumptions
@@ -64,6 +66,7 @@ export function AngabenEinkommenSection({
   mode,
   profile,
   setProfile,
+  setSalary,
   assumptions,
   num,
   id,
@@ -109,12 +112,13 @@ export function AngabenEinkommenSection({
             // Commit, not per keystroke: a valid prefix of a longer amount
             // (`50.00` of `50.000,50`) must never reach the plan, and the
             // pension-point re-estimate must run on the finished salary only.
-            onCommit={(value) =>
-              setProfile((p) => ({
-                ...p,
-                grossSalaryYear: Math.max(0, Number(value)),
-              }))
-            }
+            onCommit={(value) => {
+              const grossSalaryYear = Math.max(0, Number(value))
+              // QA-06 review: an explicit commit is an answer, even when it
+              // equals the stored (default) salary.
+              if (setSalary) setSalary(grossSalaryYear)
+              else setProfile((p) => ({ ...p, grossSalaryYear }))
+            }}
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
