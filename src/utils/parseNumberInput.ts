@@ -25,7 +25,7 @@ export function parseNumberInput(
   raw: string,
   options: { groupingDot?: boolean } = {},
 ): number | null {
-  const s = raw.replace(/[\s  ]/g, '')
+  const s = raw.replace(/[\s\u00a0\u202f]/g, '')
   if (s === '') return null
   const match = /^([+-]?)(.*)$/.exec(s)!
   const sign = match[1] === '-' ? -1 : 1
