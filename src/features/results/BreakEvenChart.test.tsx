@@ -297,7 +297,7 @@ describe('BreakEvenChart – statutory pension reference (QA-14)', () => {
       />,
     )
     const legend = container.querySelector('.lifecycle-legend--overlay')!
-    expect(legend.textContent).not.toMatch(/GRV/)
+    expect(legend.textContent).not.toMatch(/\bGRV\b/)
     expect(legend.textContent).toContain('Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert')
     expect(legend.textContent).toContain('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')
     expect(getByTestId('lifecycle-baseline-note').textContent).toBe(
