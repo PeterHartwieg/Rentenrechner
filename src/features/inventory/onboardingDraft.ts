@@ -30,7 +30,7 @@ import type { GermanRules } from '../../domain'
 import type { PersonalProfile } from '../../domain/profile'
 import type { Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { StatutoryPensionAssumptions, PensionBaselineType } from '../../domain/products/grv'
-import type { InputStatus, InputStatusMap, PensionEntryMethod } from '../../domain/inputStatus'
+import { assumedChildBirthYearIndices, type InputStatus, type InputStatusMap, type PensionEntryMethod } from '../../domain/inputStatus'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { de2026Rules } from '../../rules/de2026'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
@@ -220,8 +220,8 @@ export interface ProfileDraft {
   // --- carried through untouched ---
   taxClass: PersonalProfile['taxClass']
   childBirthYears: number[]
-  /** QA-11: the birth years include model defaults from a children count. */
-  childBirthYearsAssumed?: boolean
+  /** QA-11: indices of birth years that are model defaults from a children count. */
+  assumedChildBirthYearIndices?: number[]
   churchTax: boolean
   healthAdditionalContributionPct: number
   partner?: PersonalProfile
@@ -952,7 +952,7 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
     ),
     taxClass: p.taxClass,
     childBirthYears: [...p.childBirthYears],
-    childBirthYearsAssumed: map?.['profile.childBirthYears'] === 'assumed' && p.childBirthYears.length > 0,
+    assumedChildBirthYearIndices: assumedChildBirthYearIndices(p.childBirthYears, map),
     churchTax: p.churchTax,
     healthAdditionalContributionPct: p.healthAdditionalContributionPct,
     partner: scenario.partner,

@@ -26,6 +26,7 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
   // The Rentenbeginn the commit will use when the user has not given one.
   const assumedRetirementAge = profile.retirementAge.status === 'unknown' ? ASSUMED_RETIREMENT_AGE
     : profile.retirementAge.status === 'assumed' ? profile.retirementAge.value : null
+  const assumedChildren = new Set(profile.assumedChildBirthYearIndices ?? [])
   // QA-08: a Rentenbeginn before the earliest GRV claiming age stops work, but
   // the statutory pension cannot start then. Say so before the plan does.
   const enteredRetirementAge = profile.retirementAge.status === 'unknown' ? null : profile.retirementAge.value
@@ -113,9 +114,10 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         <div>
           <p>Kinder-Geburtsjahre</p>
           <p className="onboarding-hint" data-testid="onboarding-child-birth-years">{profile.childBirthYears.length
-            ? profile.childBirthYears.join(', ') : 'Keine Kinder angegeben.'}
-            {/* QA-11: years filled in from a children count are a model default. */}
-            {profile.childBirthYearsAssumed && <> · <strong>Angenommen</strong>, nicht von dir angegeben. Du kannst die Geburtsjahre unter Deine Angaben eintragen.</>}
+            // QA-11: a year filled in from a children count is a model default.
+            ? profile.childBirthYears.map((year, index) => assumedChildren.has(index) ? `${year} (angenommen)` : String(year)).join(', ')
+            : 'Keine Kinder angegeben.'}
+            {assumedChildren.size > 0 && <> · <strong>Angenommen</strong> heißt: nicht von dir angegeben. Du kannst die Geburtsjahre unter Deine Angaben eintragen.</>}
           </p>
         </div>
         <a href="/eingaben/">Weitere Angaben unter Deine Angaben</a>

@@ -1105,21 +1105,30 @@ describe('editing an active manual override in the editor (#506 review, Sol-r4-1
 })
 
 describe('children birth years from a count (QA-11)', () => {
-  it('flags model birth years as assumed and keeps that through a wizard commit', () => {
+  it('flags model birth years per child and keeps that through a wizard commit', () => {
     const scenario = baseScenario()
-    scenario.profile = { ...scenario.profile, age: 45, grossSalaryYear: 50_000, childBirthYears: [2021, 2021] }
-    scenario.assumptions.inputStatus = { ...scenario.assumptions.inputStatus, 'profile.childBirthYears': 'assumed' }
+    scenario.profile = { ...scenario.profile, age: 45, grossSalaryYear: 50_000, childBirthYears: [2015, 2021] }
+    scenario.assumptions.inputStatus = {
+      ...scenario.assumptions.inputStatus,
+      'profile.childBirthYears.0': 'entered',
+      'profile.childBirthYears.1': 'assumed',
+    }
     const { profile, pension } = draftsOf(scenario)
-    expect(profile.childBirthYearsAssumed).toBe(true)
+    expect(profile.assumedChildBirthYearIndices).toEqual([1])
     const next = applyOnboardingToScenario(scenario, profile, pension)
-    expect(next.profile.childBirthYears).toEqual([2021, 2021])
-    expect(next.assumptions.inputStatus?.['profile.childBirthYears']).toBe('assumed')
+    expect(next.profile.childBirthYears).toEqual([2015, 2021])
+    expect(next.assumptions.inputStatus?.['profile.childBirthYears.0']).toBe('entered')
+    expect(next.assumptions.inputStatus?.['profile.childBirthYears.1']).toBe('assumed')
   })
 
-  it('does not flag entered birth years', () => {
+  it('does not flag entered birth years or statuses beyond the stored list', () => {
     const scenario = baseScenario()
     scenario.profile = { ...scenario.profile, childBirthYears: [2015] }
-    scenario.assumptions.inputStatus = { ...scenario.assumptions.inputStatus, 'profile.childBirthYears': 'entered' }
-    expect(draftsOf(scenario).profile.childBirthYearsAssumed).toBe(false)
+    scenario.assumptions.inputStatus = {
+      ...scenario.assumptions.inputStatus,
+      'profile.childBirthYears.0': 'entered',
+      'profile.childBirthYears.1': 'assumed',
+    }
+    expect(draftsOf(scenario).profile.assumedChildBirthYearIndices).toEqual([])
   })
 })
