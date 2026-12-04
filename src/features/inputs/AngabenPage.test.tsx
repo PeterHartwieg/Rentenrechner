@@ -286,7 +286,7 @@ describe('AngabenPage — /eingaben route content', () => {
     // Sanity: the page hydrated from the seeded value.
     const ageInput = Array.from(container.querySelectorAll('label.field'))
       .filter((l) => (l.querySelector('span')?.textContent ?? '').startsWith('Alter'))
-      .map((l) => l.querySelector('input[type="number"]'))[0] as HTMLInputElement
+      .map((l) => l.querySelector('input[type="number"], input[data-number-input]'))[0] as HTMLInputElement
     expect(ageInput.value).toBe('47')
 
     fireEvent.click(getByRole('button', { name: 'Standardwerte wiederherstellen' }))
@@ -473,7 +473,7 @@ describe('AngabenPage — compare-mode state wiring (useCalculatorState)', () =>
     const contribution = page.getByRole('spinbutton', { name: 'Netto-Beitrag EUR mtl.' })
     fireEvent.change(contribution, { target: { value: '500' } })
     fireEvent.blur(contribution)
-    expect(contribution).toHaveValue(500)
+    expect(contribution).toHaveValue('500')
     fireEvent.click(page.getByRole('button', { name: 'Speichern und weiter zu Verträgen' }))
     page.unmount()
 
@@ -503,7 +503,7 @@ describe('AngabenPage — compare-mode state wiring (useCalculatorState)', () =>
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith('Alter')) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }
@@ -611,7 +611,7 @@ describe('AngabenPage — section setters clamp before persisting (round-4 P2)',
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith(prefix)) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }
@@ -765,7 +765,7 @@ describe('AngabenPage — compare-mode share-URL hydration (R2 P2 / Major)', () 
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith('Alter')) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }
@@ -858,7 +858,7 @@ describe('AngabenPage — combine-mode state wiring (useAngabenState)', () => {
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith(prefix)) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }
@@ -1091,7 +1091,7 @@ describe('AngabenPage — § 1 / § 4 shared-state contract (Codex R2 P1)', () =
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith(prefix)) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }
@@ -1326,7 +1326,7 @@ describe('AngabenPage — bAV-Brutto ownership (input-followups plan 2)', () => 
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith(prefix)) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }
@@ -1564,7 +1564,7 @@ describe('AngabenPage — § 1 Steuerklasse + unsupported controls removed (inpu
     for (const label of labels) {
       const span = label.querySelector('span')
       if (span && (span.textContent ?? '').trim().startsWith(prefix)) {
-        const input = label.querySelector('input[type="number"]')
+        const input = label.querySelector('input[type="number"], input[data-number-input]')
         if (input) return input as HTMLInputElement
       }
     }

@@ -121,7 +121,7 @@ describe('LueckeSchliessenModal', () => {
     const { container, getByText } = render(
       <LueckeSchliessenModal {...ctx} onClose={() => {}} onSaveAsPlan={() => {}} />,
     )
-    const budgetInput = container.querySelector('input[type="number"]') as HTMLInputElement
+    const budgetInput = container.querySelector('input[type="number"], input[data-number-input]') as HTMLInputElement
     fireEvent.change(budgetInput, { target: { value: '350' } })
     fireEvent.blur(budgetInput)
     fireEvent.click(getByText('Weiter'))
@@ -398,7 +398,7 @@ describe('LueckeSchliessenModal — target contribution solver (F07)', () => {
     const takeOver = getByRole('button', { name: /als Budget übernehmen$/ })
     expect(takeOver.textContent).toBe(`${formatCurrency(expected!.additionalMonthly)} als Budget übernehmen`)
     fireEvent.click(takeOver)
-    const budgetInput = container.querySelector('input[type="number"]') as HTMLInputElement
+    const budgetInput = container.querySelector('input[type="number"], input[data-number-input]') as HTMLInputElement
     expect(Number(budgetInput.value)).toBe(expected!.additionalMonthly)
     fireEvent.click(getByText('Weiter'))
     fireEvent.click(getByText('Nein, Standardannahmen nutzen'))
@@ -469,7 +469,7 @@ describe('LueckeSchliessenModal — viewport', () => {
       // The modal is rendered as a `role="dialog"` at every viewport.
       expect(getByRole('dialog')).not.toBeNull()
       // The intro / budget step always renders the budget input.
-      expect(container.querySelector('input[type="number"]')).not.toBeNull()
+      expect(container.querySelector('input[type="number"], input[data-number-input]')).not.toBeNull()
       unmount()
     })
   })

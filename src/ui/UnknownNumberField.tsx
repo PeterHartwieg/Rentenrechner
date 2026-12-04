@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { InputStatus } from '../domain'
 import { formatNumber } from '../utils/format'
+import { NUMBER_INPUT_FORMAT_MESSAGE, parseNumberInput } from '../utils/parseNumberInput'
 import './UnknownNumberField.css'
 
 export interface UnknownNumberFieldProps {
@@ -33,31 +34,50 @@ export function UnknownNumberField({
     ? Number(value.toFixed(Math.min(100, Math.max(0, precision)))).toString()
     : ''
   const text = unknown ? '' : draft ?? canonical
-  const number = text.trim() === '' ? null : Number(text)
-  const outOfRange = number !== null && Number.isFinite(number) && (
+  // QA-03: German notation is parsed, never dropped (see parseNumberInput).
+  const parse = (raw: string) => parseNumberInput(raw, { groupingDot: precision < 3 })
+  const number = text.trim() === '' ? null : parse(text)
+  const unreadable = text.trim() !== '' && number === null
+  const outOfRange = number !== null && (
     (min !== undefined && number < min) || (max !== undefined && number > max)
   )
   const hint = status === 'assumed' ? 'Angenommen'
     : status === 'unknown' ? 'Unbekannt'
       : status === 'document' ? 'lt. Beleg' : 'Von dir angegeben'
-  const description = `${id}-hint${outOfRange ? ` ${id}-range` : ''}`
+  const description = `${id}-hint${outOfRange || unreadable ? ` ${id}-range` : ''}`
 
   return (
     <div className="unknown-number-field" data-qa-sensitive="true">
       <label htmlFor={id}>{label}</label>
       <div className="unknown-number-field__input">
         <input
-          id={id} type="number" inputMode="decimal" value={text}
+          // Text, not `type="number"`: browsers silently drop a German decimal
+          // comma from number inputs before the app sees it (QA-03).
+          id={id} type="text" inputMode="decimal" autoComplete="off" data-number-input="" value={text}
+          role="spinbutton" aria-valuemin={min} aria-valuemax={max}
+          aria-valuenow={number !== null ? number : undefined}
           placeholder={placeholder}
-          step={step} min={min} max={max} disabled={disabled}
-          aria-describedby={description} aria-invalid={outOfRange || undefined}
+          disabled={disabled}
+          aria-describedby={description} aria-invalid={outOfRange || unreadable || undefined}
           onChange={(event) => {
             const raw = event.target.value
             setDraft(raw)
-            onChange(raw.trim() !== '' && Number.isFinite(Number(raw)) ? Number(raw) : null, 'entered')
+            onChange(raw.trim() !== '' ? parse(raw) : null, 'entered')
           }}
-          onBlur={() => setDraft(null)}
-          onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
+          // Unreadable text stays visible with its message instead of vanishing.
+          onBlur={() => { if (!unreadable) setDraft(null) }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.currentTarget.blur()
+            else if (!unknown && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+              let next = (number ?? min ?? 0) + (event.key === 'ArrowUp' ? step : -step)
+              if (min !== undefined) next = Math.max(min, next)
+              if (max !== undefined) next = Math.min(max, next)
+              next = Number(next.toFixed(Math.min(100, Math.max(0, precision))))
+              event.preventDefault()
+              setDraft(String(next))
+              onChange(next, 'entered')
+            }
+          }}
         />
         {unit && <span>{unit}</span>}
       </div>
@@ -73,6 +93,9 @@ export function UnknownNumberField({
         Weiß ich nicht
       </label>
       <small id={`${id}-hint`} className={`unknown-number-field__hint${unknown ? ' pec-prov--unknown' : ''}`}>{hint}</small>
+      {unreadable && <small id={`${id}-range`} className="unknown-number-field__range">
+        {NUMBER_INPUT_FORMAT_MESSAGE}
+      </small>}
       {outOfRange && <small id={`${id}-range`} className="unknown-number-field__range">
         {min !== undefined && number! < min
           ? `Bitte mindestens ${formatNumber(min, precision)}${unit ? ` ${unit}` : ''} eingeben.`

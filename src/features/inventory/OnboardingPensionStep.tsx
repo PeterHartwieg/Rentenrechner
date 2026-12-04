@@ -22,7 +22,7 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
     const changed = previousView.current !== view
     previousView.current = view
     if (changed && document.activeElement === document.body) {
-      stepRef.current?.querySelector<HTMLElement>('input[type="number"], select, input')?.focus()
+      stepRef.current?.querySelector<HTMLElement>('input[data-number-input], select, input')?.focus()
     }
   }, [method, system])
   const estimating = method === 'career' || method === 'years' || method === 'points'

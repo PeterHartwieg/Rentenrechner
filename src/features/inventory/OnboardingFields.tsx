@@ -42,7 +42,7 @@ export function OnboardingNumberField({
     <div className="onboarding-field" role="group" aria-label={`Angabe: ${label}`}
       onBlur={(event) => {
         // Unknown toggles and empty inputs do not reveal a pristine field's errors.
-        if (event.target instanceof HTMLInputElement && event.target.type === 'number' && event.target.value.trim() !== '') {
+        if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-number-input') && event.target.value.trim() !== '') {
           setBlurredWithValue(true)
         }
       }}

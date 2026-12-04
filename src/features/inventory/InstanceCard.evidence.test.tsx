@@ -165,7 +165,7 @@ function findFieldByLabel(label: RegExp): HTMLElement {
 
 function findNumberInputByLabel(label: RegExp): HTMLInputElement {
   const field = findFieldByLabel(label)
-  const input = field.querySelector('input[type="number"]') as HTMLInputElement | null
+  const input = field.querySelector('input[type="number"], input[data-number-input]') as HTMLInputElement | null
   if (!input) throw new Error(`No number input under field ${label}`)
   return input
 }
@@ -177,7 +177,7 @@ function findGenericNumberInputByLabel(label: RegExp): HTMLInputElement {
     parent = parent.parentElement
   }
   if (!parent) throw new Error(`No .field ancestor for label ${label}`)
-  const input = parent.querySelector('input[type="number"]') as HTMLInputElement | null
+  const input = parent.querySelector('input[type="number"], input[data-number-input]') as HTMLInputElement | null
   if (!input) throw new Error(`No number input under generic field ${label}`)
   return input
 }

@@ -52,7 +52,7 @@ describe('contract editor with real draft hook', () => {
   it('starts with empty required core fields, not unknown, and focuses the error summary on failed save', () => {
     const onSave = vi.fn()
     render(<Harness onSave={onSave} />)
-    expect(capital()).toHaveValue(null)
+    expect(capital()).toHaveValue('')
     expect(capital()).toBeRequired()
     expect(unknownCapital()).not.toBeChecked()
     submit()
@@ -66,7 +66,7 @@ describe('contract editor with real draft hook', () => {
     render(<Harness onSave={onSave} />)
     type(monthly(), '0')
     fireEvent.click(unknownCapital())
-    expect(monthly()).toHaveValue(0)
+    expect(monthly()).toHaveValue('0')
     expect(capital()).not.toBeRequired()
     submit()
     const saved = onSave.mock.calls[0][0] as ContractDraftPatch
@@ -83,7 +83,7 @@ describe('contract editor with real draft hook', () => {
     type(monthly(), '150')
     fireEvent.click(unknownCapital())
     fireEvent.click(unknownCapital())
-    expect(capital()).toHaveValue(1234.56)
+    expect(capital()).toHaveValue('1234.56')
     fireEvent.click(unknownCapital())
     type(capital(), '0')
     expect(unknownCapital()).not.toBeChecked()
@@ -99,7 +99,7 @@ describe('contract editor with real draft hook', () => {
     type(monthly(), '40')
     type(monthly(), '')
     fireEvent.blur(monthly())
-    expect(monthly()).toHaveValue(null)
+    expect(monthly()).toHaveValue('')
     submit()
     expect(onSave).not.toHaveBeenCalled()
   })
@@ -193,7 +193,7 @@ describe('contract editor with real draft hook', () => {
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onSave).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Editor öffnen' }))
-    expect(monthly()).toHaveValue(null)
+    expect(monthly()).toHaveValue('')
   })
 
   it('shows bAV classification and separate statutory and fixed employer support', () => {

@@ -172,7 +172,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
       (span.textContent ?? '').includes('Bruttoeinkommen pro Jahr'),
     )!
     const bruttoLabel = bruttoSpan.closest('label.field') as HTMLLabelElement
-    const bruttoInput = bruttoLabel.querySelector<HTMLInputElement>('input[type="number"]')!
+    const bruttoInput = bruttoLabel.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')!
 
     // NumberField (DraftNumberInput) commits on blur — fire change then blur.
     fireEvent.change(bruttoInput, { target: { value: '80000' } })
@@ -209,7 +209,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
       (span.textContent ?? '').includes('Renteneintrittsalter'),
     )!
     const renteneintrittLabel = renteneintrittSpan.closest('label.field') as HTMLLabelElement
-    const renteneintrittInput = renteneintrittLabel.querySelector<HTMLInputElement>('input[type="number"]')!
+    const renteneintrittInput = renteneintrittLabel.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')!
 
     fireEvent.change(renteneintrittInput, { target: { value: '63' } })
     fireEvent.blur(renteneintrittInput)
@@ -268,7 +268,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
       (span.textContent ?? '').includes('Bruttoeinkommen pro Jahr'),
     )!
     const bruttoLabel = bruttoSpan.closest('label.field') as HTMLLabelElement
-    const bruttoInput = bruttoLabel.querySelector<HTMLInputElement>('input[type="number"]')!
+    const bruttoInput = bruttoLabel.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')!
 
     // NumberField (DraftNumberInput) commits on blur — change + blur.
     fireEvent.change(bruttoInput, { target: { value: '60000' } })

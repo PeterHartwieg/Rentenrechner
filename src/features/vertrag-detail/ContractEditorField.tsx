@@ -41,7 +41,7 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
   // Extend only the rendered input's accessibility attributes in this adapter.
   useLayoutEffect(() => {
     if (!unknownNumber) return
-    const input = root.current?.querySelector<HTMLInputElement>('input[type="number"]')
+    const input = root.current?.querySelector<HTMLInputElement>('input[data-number-input]')
     if (!input) return
     input.required = Boolean(spec.core && state !== 'unknown')
     input.setAttribute('aria-describedby', description)

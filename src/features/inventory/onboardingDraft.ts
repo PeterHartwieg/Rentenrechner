@@ -36,6 +36,7 @@ import { de2026Rules } from '../../rules/de2026'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
 import { newScenarioId } from '../../app/workspaceIdentity'
 import { applyPensionPoints } from './pensionPoints'
+import { estimateEntgeltpunkteForMethod } from './pensionEstimate'
 import {
   estimateCareerPension,
   estimateEpFromYears,
@@ -1166,12 +1167,10 @@ function applyPensionDraft(
       }
       // EP-based estimation only; a stale manual override would silently win.
       next.manualMonthlyGross = null
-      if (start !== null && age !== null && salary !== null) {
-        const result = estimateCareerPension(
-          { currentAge: age, careerStartAge: start, pauseYears: pauses, grossSalaryYear: salary },
-          rules,
-        )
-        if (result.ok) next.currentEntgeltpunkte = result.entgeltpunkte
+      if (start !== null) {
+        // Shared with "Alle Eingaben" (`refreshEstimatedEntgeltpunkte`, QA-07).
+        const ep = estimateEntgeltpunkteForMethod(next.pensionEntryMethod, { age, grossSalaryYear: salary }, rules)
+        if (ep !== null) next.currentEntgeltpunkte = ep
       }
       // A career estimate is a model estimate, never a confirmed figure (§7).
       // Without a salary (#504) there is no estimate at all: the stored
@@ -1184,8 +1183,9 @@ function applyPensionDraft(
       const salary = fieldValue(profileDraft.grossSalaryYear)
       next.pensionEntryMethod = { kind: 'years', contributionYears: years ?? 0 }
       next.manualMonthlyGross = null
-      if (years !== null && salary !== null) {
-        next.currentEntgeltpunkte = estimateEpFromYears(years, salary, rules)
+      if (years !== null) {
+        const ep = estimateEntgeltpunkteForMethod(next.pensionEntryMethod, { age: null, grossSalaryYear: salary }, rules)
+        if (ep !== null) next.currentEntgeltpunkte = ep
       }
       // The years are entered; the resulting Entgeltpunkte are still derived.
       // Without a salary (#504) nothing was derived, so they stay missing.
