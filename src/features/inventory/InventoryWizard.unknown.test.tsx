@@ -171,7 +171,7 @@ describe('QA-08: Rentenbeginn before the earliest statutory pension', () => {
     openDisclosure('Rentenalter & weitere Angaben')
     change('Rentenbeginn mit', '61')
     expect(screen.getByTestId('onboarding-retirement-before-grv').textContent)
-      .toMatch(/frühestens mit 63.*mit 61 auf zu arbeiten/s)
+      .toMatch(/frühestens mit 63, und nur mit 35 Jahren Wartezeit;.*Regelaltersgrenze.*mit 61 auf zu arbeiten/s)
     change('Rentenbeginn mit', '63')
     expect(screen.queryByTestId('onboarding-retirement-before-grv')).toBeNull()
   })

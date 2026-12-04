@@ -5,6 +5,7 @@ import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
 import { legalConstants } from '../../rules/legalConstants'
 
 const EARLIEST_GRV_CLAIM_AGE = legalConstants.grvAltersrente.earliestClaimAgeYears
+const WARTEZEIT_EARLY = legalConstants.grvAltersrente.wartezeitLangjaehrigYears
 
 export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
   mode: 'onboarding' | 'edit'
@@ -93,7 +94,8 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
       <OnboardingDisclosure title="Rentenalter & weitere Angaben">
         {numberField('retirementAge', 'Rentenbeginn mit')}
         {beforeEarliestGrv && <p className="onboarding-hint" data-testid="onboarding-retirement-before-grv">
-          Die gesetzliche Rente beginnt frühestens mit {EARLIEST_GRV_CLAIM_AGE}. Bei einem früheren Rentenbeginn
+          Die gesetzliche Rente beginnt frühestens mit {EARLIEST_GRV_CLAIM_AGE}, und nur mit {WARTEZEIT_EARLY} Jahren Wartezeit;
+          sonst erst ab der Regelaltersgrenze. Bei einem früheren Rentenbeginn
           hörst du mit {enteredRetirementAge} auf zu arbeiten, und wir rechnen die gesetzliche Rente nicht ein.
         </p>}
         <div>

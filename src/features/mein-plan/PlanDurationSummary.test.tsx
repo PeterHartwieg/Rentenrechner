@@ -127,7 +127,7 @@ describe('statutory pension not payable at the Rentenbeginn (QA-08)', () => {
     }]
     render(<PlanDurationSummary rows={rows} canShowAmounts retirementAge={61} onEditSharedHorizon={vi.fn()} onOpenKapital={vi.fn()} />)
     expect(screen.queryByText('Lebenslang')).toBeNull()
-    expect(screen.getByText('Frühestens ab 63 · hier nicht eingerechnet')).toBeVisible()
+    expect(screen.getByText('Frühestens ab 63, nur mit 35 Jahren Wartezeit · hier nicht eingerechnet')).toBeVisible()
     expect(screen.queryByTestId('plan-duration-cutoff')).toBeNull()
     const table = screen.getByTestId('plan-duration-checkpoints')
     expect(table.querySelectorAll('td[data-paying="true"]')).toHaveLength(0)

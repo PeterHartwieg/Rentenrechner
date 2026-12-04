@@ -8,7 +8,7 @@ import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../
 import { formatInputStatusForExport } from '../results/provenanceHelpers'
 import { ownReturnAnnotation } from '../../app/contractReturns'
 import { PlanDurationText } from './PlanDurationSummary'
-import { statutoryNotPayableExplanation, statutoryNotPayableRowText } from './statutoryStartCopy'
+import { statutoryNotPayableAssumption, statutoryNotPayableExplanation, statutoryNotPayableHeadline, statutoryNotPayableRowText } from './statutoryStartCopy'
 import { ONBOARDING_LAUNCHER_PROPS } from '../inventory/onboardingLauncher'
 import './PlanOverview.css'
 
@@ -220,7 +220,7 @@ export function PlanOverview(props: PlanOverviewProps) {
           </li>)}
         </ul>}
         {statutoryNotPayable && <div className="plan-overview__notice" role="note" data-testid="plan-statutory-start">
-          <p><strong>Arbeit endet mit {retirementAge}, die gesetzliche Rente frühestens mit {statutoryNotPayable.earliestClaimAgeYears}.</strong></p>
+          <p><strong>{statutoryNotPayableHeadline(statutoryNotPayable, retirementAge)}</strong></p>
           {statutoryNotPayableExplanation(statutoryNotPayable, retirementAge).map((line) => <p key={line}>{line}</p>)}
           <button type="button" className="plan-overview__link" onClick={props.onEditProfile}>Rentenbeginn ändern</button>
         </div>}
@@ -295,7 +295,7 @@ export function PlanOverview(props: PlanOverviewProps) {
           <p>{assumptions.ageUnknown ? 'Alter: unbekannt' : `${assumptions.age} Jahre`} · {assumptions.grossSalaryUnknown ? 'Jahreseinkommen vor Steuern: unbekannt' : `${formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern`} · Rente ab {assumptions.retirementAge}{assumptions.retirementAgeAssumed ? ' (angenommen, nicht von dir angegeben)' : ''}.</p>
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
           {statutoryNotPayable && <p data-testid="plan-statutory-start-assumption">
-            Gesetzliche Rente: frühestens ab {statutoryNotPayable.earliestClaimAgeYears} möglich. Bei Rentenbeginn mit {retirementAge} ist sie nicht eingerechnet.
+            {statutoryNotPayableAssumption(statutoryNotPayable, retirementAge)}
           </p>}
           {assumptions.careerPauseYears !== undefined && <p data-testid="plan-career-pauses">
             Jahre ohne Arbeit: {formatNumber(assumptions.careerPauseYears, 1)}

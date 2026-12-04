@@ -8,7 +8,19 @@ const WARTEZEIT_EARLY = legalConstants.grvAltersrente.wartezeitLangjaehrigYears
 
 /** Short row text instead of "Lebenslang" (QA-08). */
 export function statutoryNotPayableRowText(info: NotPayable): string {
-  return `Frühestens ab ${info.earliestClaimAgeYears} · hier nicht eingerechnet`
+  return `Frühestens ab ${info.earliestClaimAgeYears}, nur mit ${WARTEZEIT_EARLY} Jahren Wartezeit · hier nicht eingerechnet`
+}
+
+/** Bold lead of the plan note (QA-08): 63 is a conditional earliest age, never a start date. */
+export function statutoryNotPayableHeadline(info: NotPayable, retirementAge: number): string {
+  return `Arbeit endet mit ${Math.floor(retirementAge)}. Die gesetzliche Rente beginnt frühestens mit ` +
+    `${info.earliestClaimAgeYears}, und nur mit ${WARTEZEIT_EARLY} Jahren Wartezeit.`
+}
+
+/** One line for "Angaben & Annahmen prüfen" (QA-08). */
+export function statutoryNotPayableAssumption(info: NotPayable, retirementAge: number): string {
+  return `Gesetzliche Rente: frühestens ab ${info.earliestClaimAgeYears} möglich, und nur mit ${WARTEZEIT_EARLY} Jahren Wartezeit; ` +
+    `sonst ab der Regelaltersgrenze. Bei Rentenbeginn mit ${Math.floor(retirementAge)} ist sie nicht eingerechnet.`
 }
 
 /**
@@ -17,16 +29,27 @@ export function statutoryNotPayableRowText(info: NotPayable): string {
  * every source; before the earliest claiming age it counts no GRV at all
  * (`grvClaim.claimable === false`), so the text must not suggest the earned
  * claim is gone, and it must not invent a payment the law does not make.
+ *
+ * The model checks only the claiming age, not the 35-year Wartezeit (§36 SGB
+ * VI), so it cannot tell when this person's pension actually starts: 63 is a
+ * conditional earliest age, the Regelaltersgrenze the unconditional one. The
+ * gap is stated for both.
  */
 export function statutoryNotPayableExplanation(info: NotPayable, retirementAge: number): string[] {
-  const gapYears = info.earliestClaimAgeYears - Math.floor(retirementAge)
+  const stopAge = Math.floor(retirementAge)
+  const gapToEarliest = info.earliestClaimAgeYears - stopAge
+  const gapToRag = formatAgeMonths(Math.max(0, info.regelaltersgrenzeMonths - stopAge * 12))
+  const rag = formatAgeMonths(info.regelaltersgrenzeMonths)
   return [
-    `Du hast ${Math.floor(retirementAge)} als Rentenbeginn angegeben. Bis dahin rechnen wir mit Arbeit und Rentenbeiträgen, danach nicht mehr.`,
-    `Die gesetzliche Altersrente kann frühestens mit ${info.earliestClaimAgeYears} beginnen, und nur mit ${WARTEZEIT_EARLY} Jahren Wartezeit (mit Abschlag). ` +
-      `Ohne Abschlag gibt es sie ab der Regelaltersgrenze mit ${formatAgeMonths(info.regelaltersgrenzeMonths)}.`,
-    `Dein bisher erworbener Anspruch geht nicht verloren. Diese Rechnung kann einen späteren Beginn der gesetzlichen Rente aber nicht abbilden: ` +
-      `Sie ist im Gesamtbetrag nicht enthalten (0 €). Die ${gapYears === 1 ? 'Zeit von 1 Jahr' : `${gapYears} Jahre`} bis ${info.earliestClaimAgeYears} ` +
-      'deckst du aus Erspartem, anderen Renten oder Einkommen. Mit einem Rentenbeginn ab ' +
-      `${info.earliestClaimAgeYears} rechnen wir die gesetzliche Rente ein.`,
+    `Du hast ${stopAge} als Rentenbeginn angegeben. Bis dahin rechnen wir mit Arbeit und Rentenbeiträgen, danach nicht mehr.`,
+    `Die gesetzliche Altersrente kann frühestens mit ${info.earliestClaimAgeYears} beginnen, aber nur, wenn du bis dahin ` +
+      `${WARTEZEIT_EARLY} Jahre Wartezeit erreichst (dann mit Abschlag). Sonst gibt es sie erst ab der Regelaltersgrenze mit ${rag}. ` +
+      `Ob du die ${WARTEZEIT_EARLY} Jahre erreichst, können wir aus deinen Angaben nicht prüfen, also auch nicht, wann deine gesetzliche Rente tatsächlich beginnt.`,
+    'Dein bisher erworbener Anspruch geht nicht verloren. Diese Rechnung kann einen späteren Beginn der gesetzlichen Rente aber nicht abbilden: ' +
+      'Sie ist im Gesamtbetrag nicht enthalten (0 €). Bis sie beginnt, deckst du die Zeit aus Erspartem, anderen Renten oder Einkommen: ' +
+      `${gapToEarliest === 1 ? '1 Jahr' : `${gapToEarliest} Jahre`} bis ${info.earliestClaimAgeYears}, falls du die ${WARTEZEIT_EARLY} Jahre Wartezeit erreichst, ` +
+      `sonst ${gapToRag} bis zur Regelaltersgrenze.`,
+    `Ab einem Rentenbeginn mit ${info.earliestClaimAgeYears} rechnen wir die gesetzliche Rente ein (mit Abschlag). ` +
+      `Die ${WARTEZEIT_EARLY} Jahre Wartezeit prüft die Rechnung dabei nicht.`,
   ]
 }

@@ -101,15 +101,30 @@ describe('PlanOverview', () => {
     render(<PlanOverview {...p} />)
     const source = screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })
     expect(source).not.toHaveTextContent('Lebenslang')
-    expect(source).toHaveTextContent('Frühestens ab 63 · hier nicht eingerechnet')
+    expect(source).toHaveTextContent('Frühestens ab 63, nur mit 35 Jahren Wartezeit · hier nicht eingerechnet')
     expect(within(source).getByText('—')).toBeVisible()
     const note = screen.getByTestId('plan-statutory-start')
-    expect(note).toHaveTextContent('Arbeit endet mit 61, die gesetzliche Rente frühestens mit 63.')
-    expect(note).toHaveTextContent('Ohne Abschlag gibt es sie ab der Regelaltersgrenze mit 67 Jahre')
-    expect(note).toHaveTextContent('Die 2 Jahre bis 63 deckst du aus Erspartem')
+    expect(note).toHaveTextContent('Arbeit endet mit 61. Die gesetzliche Rente beginnt frühestens mit 63, und nur mit 35 Jahren Wartezeit.')
+    expect(note).toHaveTextContent('Sonst gibt es sie erst ab der Regelaltersgrenze mit 67 Jahre')
+    expect(note).toHaveTextContent('2 Jahre bis 63, falls du die 35 Jahre Wartezeit erreichst, sonst 6 Jahre bis zur Regelaltersgrenze')
     expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('Bei Rentenbeginn mit 61 ist sie nicht eingerechnet.')
     fireEvent.click(within(note).getByRole('button', { name: 'Rentenbeginn ändern' }))
     expect(p.onEditProfile).toHaveBeenCalledOnce()
+  })
+
+  it('QA-08: for a stop at 46 the start at 63 stays conditional on the Wartezeit (review Sol-r1-2)', () => {
+    // Work from 22 to 46 gives about 24 contribution years: the model cannot
+    // confirm the 35-year Wartezeit, so 63 must not read as the start date.
+    const notPayable = { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 }
+    const rows = summary.rows.map((row) => row.key === 'statutory'
+      ? { ...row, netMonthlyNominal: 0, netMonthlyReal: 0, notPayableAtRetirement: notPayable }
+      : row)
+    render(<PlanOverview {...props({ retirementAge: 46, summary: { ...summary, rows } })} />)
+    const note = screen.getByTestId('plan-statutory-start')
+    expect(note).toHaveTextContent('Ob du die 35 Jahre erreichst, können wir aus deinen Angaben nicht prüfen, also auch nicht, wann deine gesetzliche Rente tatsächlich beginnt.')
+    expect(note).toHaveTextContent('17 Jahre bis 63, falls du die 35 Jahre Wartezeit erreichst, sonst 21 Jahre bis zur Regelaltersgrenze')
+    expect(note).not.toHaveTextContent('Die 17 Jahre bis 63 deckst du')
+    expect(screen.getByTestId('plan-statutory-start-assumption')).toHaveTextContent('und nur mit 35 Jahren Wartezeit; sonst ab der Regelaltersgrenze')
   })
 
   it('QA-08: shows no start-date note when the statutory pension is payable', () => {
