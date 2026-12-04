@@ -98,6 +98,7 @@ import {
   MAX_CANDIDATES,
   monthlyEmployerContributionForOffer,
 } from './recommenderCandidates'
+import { pickReturnScenario } from '../engine/returnScenarioPick'
 
 // Re-export for consumers that import BavEmployerOfferInput / ResolvedBavOffer
 // from this module directly (back-compat with the pre-refactor surface).
@@ -384,13 +385,7 @@ function pickBasisScenario(workspace: Workspace, selectedScenarioId?: string): B
   // When the caller provides a selected scenario id (e.g. 'pessimistisch'), use
   // that scenario's return so the panel reacts to the user's scenario picker.
   // Fall back to 'basis' when the id is absent or no longer exists in the list.
-  const selected = selectedScenarioId
-    ? wsa.returnScenarios.find((s) => s.id === selectedScenarioId)
-    : undefined
-  const basis =
-    selected ??
-    wsa.returnScenarios.find((s) => s.id === 'basis') ??
-    wsa.returnScenarios[0]
+  const basis = pickReturnScenario(wsa.returnScenarios, selectedScenarioId)
   if (!basis) {
     return { scenarioId: 'basis', annualReturn: 0.05 }
   }

@@ -36,6 +36,7 @@ import { ownReturnAnnotation } from '../../app/contractReturns'
 import { candidateAnnualReturn } from '../../app/recommenderCandidates/types'
 import { getProductMeta } from '../../engine/productRegistry'
 import { formatPercent } from '../../utils/format'
+import { pickReturnScenario } from '../../engine/returnScenarioPick'
 
 export interface FiguresContext {
   workspace: Workspace
@@ -89,10 +90,7 @@ export interface CandidateFigures {
 /** Pick the scenario the card is showing; falls back to 'basis', then the first. */
 export function selectedScenario(workspace: Workspace, selectedScenarioId?: string): ScenarioTag {
   const scenarios = workspace.baseline.assumptions.returnScenarios
-  const chosen =
-    (selectedScenarioId ? scenarios.find((s) => s.id === selectedScenarioId) : undefined) ??
-    scenarios.find((s) => s.id === 'basis') ??
-    scenarios[0]
+  const chosen = pickReturnScenario(scenarios, selectedScenarioId)!
   return { id: chosen.id, label: chosen.label, annualReturn: chosen.annualReturn }
 }
 

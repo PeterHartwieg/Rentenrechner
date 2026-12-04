@@ -17,6 +17,7 @@ import {
   type GeneratorContext,
   type ResolvedBavOffer,
 } from './types'
+import { pickReturnScenario } from '../../engine/returnScenarioPick'
 
 /**
  * Bernd-shape baseline: 28-year-old employee with €100/mo bAV, ETF + bAV
@@ -75,7 +76,7 @@ export function buildGeneratorContext(
   const yearsToRetirement = Math.max(1, profile.retirementAge - profile.age)
   const wsa = workspace.baseline.assumptions
   const basisScenario =
-    wsa.returnScenarios.find((s) => s.id === 'basis') ?? wsa.returnScenarios[0]
+    pickReturnScenario(wsa.returnScenarios)!
   const basis = {
     scenarioId: basisScenario.id,
     annualReturn: basisScenario.annualReturn,

@@ -19,6 +19,7 @@ import { missingCoreFields } from './vertragProvenanceFields'
 import { VertragMetadataAside } from './VertragMetadataAside'
 import { VertragFeeImpact } from './VertragFeeImpact'
 import { LegalFooter } from '../legal/LegalFooter'
+import { pickReturnScenario } from '../../engine/returnScenarioPick'
 
 interface Props {
   /**
@@ -99,8 +100,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
   // selection logic in `pickBasisScenario`).
   const scenarioId = useMemo(() => {
     const scenarios = workspace.baseline.assumptions.returnScenarios
-    const basis = scenarios.find((s) => s.id === 'basis')
-    return basis?.id ?? scenarios[0]?.id ?? 'basis'
+    return pickReturnScenario(scenarios)?.id ?? 'basis'
   }, [workspace.baseline.assumptions.returnScenarios])
 
   // Header chrome: "Vertrag N von M" kicker. Counts active + paid-up
