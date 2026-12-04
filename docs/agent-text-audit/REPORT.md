@@ -187,6 +187,13 @@ went with them; nothing outside those directories referenced them.
   condition by design. They were never opened, but nothing measured whether
   they help, so they stay.
 
+- **D4. Grader fixes after pre-registration, none to the rubric or the rule.**
+  The audit now sums turns over resumed sessions (an agent that waits on a
+  background test run emits several `result` events; cost was already
+  cumulative). Automated grading runs one replicate at a time to limit jsdom
+  timeouts. Judge verdicts record the model the codex session reports. The
+  diff is in `git diff 7708cea -- docs/agent-text-audit/ablation/grade.py`.
+
 ## Findings outside the text
 
 - **F1.** `src/engine/products/altersvorsorgedepot.ts` and `riester.ts` call

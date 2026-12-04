@@ -1,3 +1,4 @@
+// Stored as .txt so vitest/tsc/eslint ignore it here; grade.py copies it into a replicate as a test file.
 // T1 stress probe (hidden from replicates; copied to src/engine/ only at grading).
 // Interface-agnostic beyond what the issue names: buildPortfolioFunding,
 // simulatePortfolio and the per-instance BasisrenteFundingResult fields.

@@ -31,12 +31,12 @@ NODE = shutil.which("node") or "node"
 PROBES = {
     "t1": {
         "reference": ["src/engine/portfolioFunding.test.ts", "src/engine/portfolioFunding.property.test.ts"],
-        "stress": ("probes/t1-stress.probe.test.ts", "src/engine/t1-stress.probe.test.ts"),
+        "stress": ("probes/t1-stress.probe.ts.txt", "src/engine/t1-stress.probe.test.ts"),
     },
     "t2": {
         "reference": ["src/App.simplification-routes.test.tsx", "src/app/simulationSelectors.test.ts",
                       "src/features/mein-plan/MeinPlanPage.test.tsx"],
-        "stress": ("probes/t2-stress.probe.test.tsx", "src/t2-stress.probe.test.tsx"),
+        "stress": ("probes/t2-stress.probe.tsx.txt", "src/t2-stress.probe.test.tsx"),
     },
 }
 # Files a correct fix must not touch (oracle guardrail; build artefacts).

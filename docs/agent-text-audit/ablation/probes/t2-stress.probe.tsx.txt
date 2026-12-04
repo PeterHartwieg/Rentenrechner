@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// Stored as .txt so vitest/tsc/eslint ignore it here; grade.py copies it into a replicate as a test file.
 // T2 stress probe (hidden from replicates; copied to src/ only at grading).
 // Behavioural where possible: it drives <App /> and the public selector.
 import { readFileSync } from 'node:fs'
