@@ -204,6 +204,9 @@ export function NumberField({
           aria-valuemax={max}
           // Replaces the native min/max constraint state of `type="number"`.
           aria-invalid={unreadable || shownOutOfRange || undefined}
+          // Marks an unresolved edit: text the user typed that is not a number.
+          // Save actions block on this, never on an untouched stored value.
+          data-number-unreadable={unreadable ? '' : undefined}
           disabled={disabled}
           required={required}
           placeholder={placeholder}

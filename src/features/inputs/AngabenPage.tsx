@@ -476,13 +476,14 @@ export function AngabenPage({ navigate }: Props) {
                 type="button"
                 className="angaben-footer__btn angaben-footer__btn--primary"
                 onClick={(event) => {
-                  // A number field whose text cannot be read (or is out of
-                  // range) keeps its draft; saving now would persist the last
-                  // valid value instead of what the user sees. Stay and point
-                  // at the field.
+                  // A number field whose typed text cannot be read keeps its
+                  // draft; saving now would persist the last valid value
+                  // instead of what the user sees. Stay and point at it.
+                  // Untouched stored values are never a reason to block, even
+                  // when this editor's range is narrower than the wizard's.
                   const invalid = event.currentTarget
                     .closest('.angaben-main')
-                    ?.querySelector<HTMLInputElement>('input[data-number-input]:invalid')
+                    ?.querySelector<HTMLInputElement>('input[data-number-unreadable]')
                   if (invalid) {
                     invalid.focus()
                     invalid.reportValidity()

@@ -61,6 +61,7 @@ export function UnknownNumberField({
           placeholder={placeholder}
           disabled={disabled}
           aria-describedby={description} aria-invalid={outOfRange || unreadable || undefined}
+          data-number-unreadable={unreadable ? '' : undefined}
           onChange={(event) => {
             const raw = event.target.value
             setDraft(raw)

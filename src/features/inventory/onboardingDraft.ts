@@ -36,7 +36,7 @@ import { de2026Rules } from '../../rules/de2026'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
 import { newScenarioId } from '../../app/workspaceIdentity'
 import { applyPensionPoints } from './pensionPoints'
-import { estimateEntgeltpunkteForMethod } from './pensionEstimate'
+import { estimateEntgeltpunkteForMethod, estimatedPointsStatus } from './pensionEstimate'
 import {
   estimateCareerPension,
   estimateEpFromYears,
@@ -1173,9 +1173,10 @@ function applyPensionDraft(
         if (ep !== null) next.currentEntgeltpunkte = ep
       }
       // A career estimate is a model estimate, never a confirmed figure (§7).
-      // Without a salary (#504) there is no estimate at all: the stored
-      // Entgeltpunkte are a stale default and must read as missing.
-      status[KEY_EP] = salary === null ? 'unknown' : 'assumed'
+      // Without a salary (#504) — or with an explicit 0, which the preview
+      // also answers with "no-salary" — there is no estimate at all: the
+      // stored Entgeltpunkte are a stale default and must read as missing.
+      status[KEY_EP] = estimatedPointsStatus(salary)
       return { statutoryPension: next, inputStatus: status }
     }
     case 'years': {
@@ -1188,8 +1189,8 @@ function applyPensionDraft(
         if (ep !== null) next.currentEntgeltpunkte = ep
       }
       // The years are entered; the resulting Entgeltpunkte are still derived.
-      // Without a salary (#504) nothing was derived, so they stay missing.
-      status[KEY_EP] = salary === null ? 'unknown' : 'assumed'
+      // Without a usable salary (#504, or 0) nothing was derived, so they stay missing.
+      status[KEY_EP] = estimatedPointsStatus(salary)
       return { statutoryPension: next, inputStatus: status }
     }
     case 'points': {

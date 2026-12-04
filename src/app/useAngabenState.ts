@@ -474,7 +474,7 @@ export function useAngabenState(): UseAngabenStateApi {
           // and salary. Re-derive them here exactly like the wizard's
           // "Angaben übernehmen" does, so both edit paths store the same plan.
           const prevAssumptions = prev.baseline.assumptions
-          const statutoryPension = refreshEstimatedEntgeltpunkte(
+          const refreshed = refreshEstimatedEntgeltpunkte(
             prevAssumptions.statutoryPension,
             nextProfile,
             prevAssumptions.inputStatus,
@@ -485,9 +485,10 @@ export function useAngabenState(): UseAngabenStateApi {
             baseline: {
               ...prev.baseline,
               profile: nextProfile,
-              assumptions: statutoryPension === prevAssumptions.statutoryPension
+              assumptions: refreshed.statutoryPension === prevAssumptions.statutoryPension &&
+                refreshed.inputStatus === prevAssumptions.inputStatus
                 ? prevAssumptions
-                : { ...prevAssumptions, statutoryPension },
+                : { ...prevAssumptions, ...refreshed },
               lastEditedAt: Date.now(),
             },
           }

@@ -24,12 +24,13 @@ import {
 import { defaultWorkspace, STORAGE_KEY_V2 } from '../../storage'
 import { deepCloneScenario, getWorkspaceSnapshot } from '../../app/portfolioState'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
+import { selectResultReadiness } from '../../app/resultReadiness'
 import { de2026Rules } from '../../rules/de2026'
 import { NUMBER_INPUT_FORMAT_MESSAGE } from '../../utils/parseNumberInput'
 import { AngabenPage } from './AngabenPage'
 
 /** The QA plan: age 45, salary 50 000, GKV, career started at 22, no contracts. */
-function roughPlan(): Scenario {
+function roughPlan(retirementAge?: number): Scenario {
   const fresh = createFreshOnboardingScenario(new Date('2026-12-03T00:00:00Z'))
   return applyOnboardingToScenario(
     fresh,
@@ -38,6 +39,7 @@ function roughPlan(): Scenario {
       age: entered(45),
       grossSalaryYear: entered(50_000),
       publicHealthInsurance: entered(true),
+      ...(retirementAge === undefined ? {} : { retirementAge: entered(retirementAge) }),
     },
     {
       ...pensionDraftFromScenario(fresh),
@@ -154,6 +156,7 @@ describe('Alle Eingaben vs Persönliche Angaben: salary 0 (Sol-r1-2)', () => {
     const angaben = getWorkspaceSnapshot().baseline
     expect(angaben.profile.grossSalaryYear).toBe(0)
     expect(angaben.assumptions.statutoryPension).toEqual(wizard.assumptions.statutoryPension)
+    expect(angaben.assumptions.inputStatus).toEqual(wizard.assumptions.inputStatus)
     expect(basisNet(angaben)).toBeCloseTo(basisNet(wizard), 6)
   })
 
@@ -187,5 +190,77 @@ describe('Alle Eingaben: GKV-Zusatzbeitrag with a dot decimal (Sol-r1-3)', () =>
     expect(navigate).toHaveBeenCalledOnce()
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
     expect(saved.baseline.profile.healthAdditionalContributionPct).toBe(2.95)
+  })
+})
+
+describe('Alle Eingaben: save guard on untouched values (Sol-r2-1)', () => {
+  it('saves a salary edit on a plan whose wizard-accepted retirement age is below the minimum of this editor', () => {
+    const base = roughPlan(54)
+    expect(base.profile.retirementAge).toBe(54)
+    const navigate = mount(base)
+    typeKeys(field(SALARY), '55000')
+    save()
+    expect(navigate).toHaveBeenCalledOnce()
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.profile.grossSalaryYear).toBe(55_000)
+    expect(saved.baseline.profile.retirementAge).toBe(54)
+  })
+})
+
+describe('Explicit zero salary: no estimate, same outcome in both editors (Sol-r2-2)', () => {
+  function freshYearsPlan(salary: number): Scenario {
+    const fresh = createFreshOnboardingScenario(new Date('2026-12-03T00:00:00Z'))
+    return applyOnboardingToScenario(
+      fresh,
+      {
+        ...profileDraftFromScenario(fresh),
+        age: entered(45),
+        grossSalaryYear: entered(salary),
+        publicHealthInsurance: entered(true),
+      },
+      {
+        ...pensionDraftFromScenario(fresh),
+        system: 'grv',
+        method: 'years',
+        contributionYears: entered(23),
+      },
+    )
+  }
+  const readiness = (s: Scenario) => {
+    const ws = workspaceOf(s)
+    return selectResultReadiness(ws, runCombineSimulation(ws, de2026Rules))
+  }
+
+  it('a fresh Beitragsjahre estimate at 0 € marks the points missing and holds back the total', () => {
+    const plan = freshYearsPlan(0)
+    expect(plan.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+    expect(readiness(plan).canShowHouseholdTotal).toBe(false)
+    // With a salary the same answers give a shown estimate.
+    const paid = freshYearsPlan(50_000)
+    expect(paid.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('assumed')
+    expect(readiness(paid).canShowHouseholdTotal).toBe(true)
+  })
+
+  it('Alle Eingaben gives the same outcome as the wizard for 0 € and recovers it when a salary returns', () => {
+    const base = roughPlan()
+    mount(base)
+    const salary = field(SALARY)
+    typeKeys(salary, '0')
+    save()
+    const zero = getWorkspaceSnapshot().baseline
+    const wizardZero = viaWizard(base, 0)
+    expect(zero.assumptions.inputStatus).toEqual(wizardZero.assumptions.inputStatus)
+    expect(zero.assumptions.statutoryPension).toEqual(wizardZero.assumptions.statutoryPension)
+    expect(readiness(zero).canShowHouseholdTotal).toBe(false)
+    cleanup()
+
+    mount(zero)
+    typeKeys(field(SALARY), '55000')
+    save()
+    const back = getWorkspaceSnapshot().baseline
+    const wizardBack = viaWizard(zero, 55_000)
+    expect(back.assumptions.inputStatus).toEqual(wizardBack.assumptions.inputStatus)
+    expect(back.assumptions.statutoryPension).toEqual(wizardBack.assumptions.statutoryPension)
+    expect(readiness(back).canShowHouseholdTotal).toBe(true)
   })
 })
