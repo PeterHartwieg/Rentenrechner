@@ -52,15 +52,17 @@ export function estimateEntgeltpunkteForMethod(
 }
 
 /**
- * Status of rough-estimate Entgeltpunkte for the given salary.
+ * Status of rough-estimate Entgeltpunkte, given what the estimator returned.
  *
- * Without a usable salary there is no estimate: `null` (declined, #504) and an
- * explicit 0 alike, matching the preview's "no-salary" answer. The stored
- * points are then a stale default and must read as missing, which keeps the
- * plan total open instead of crediting placeholder points.
+ * Points are a model value (`assumed`) only when an estimate was actually
+ * produced, including a valid 0. Whenever it was not — no usable salary
+ * (declined, #504, or an explicit 0, matching the preview's "no-salary"), or
+ * a career start after the current age — the stored points are a stale
+ * default and must read as missing, which keeps the plan total open instead
+ * of crediting placeholder points.
  */
-export function estimatedPointsStatus(salary: number | null): 'assumed' | 'unknown' {
-  return salary !== null && salary > 0 ? 'assumed' : 'unknown'
+export function estimatedPointsStatus(estimate: number | null): 'assumed' | 'unknown' {
+  return estimate !== null ? 'assumed' : 'unknown'
 }
 
 /**
@@ -97,7 +99,7 @@ export function refreshEstimatedEntgeltpunkte(
     { age: profile.age, grossSalaryYear: salary },
     rules,
   )
-  const nextStatus = estimatedPointsStatus(salary)
+  const nextStatus = estimatedPointsStatus(ep)
   const pointsMove = ep !== null && ep !== statutoryPension.currentEntgeltpunkte
   if (!pointsMove && nextStatus === epStatus) return unchanged
   return {

@@ -264,3 +264,44 @@ describe('Explicit zero salary: no estimate, same outcome in both editors (Sol-r
     expect(readiness(back).canShowHouseholdTotal).toBe(true)
   })
 })
+
+describe('Restored salary with a failing career estimate (Sol-r3-1)', () => {
+  it('keeps the points missing when the career start lies after the corrected age', () => {
+    const fresh = createFreshOnboardingScenario(new Date('2026-12-03T00:00:00Z'))
+    const base = applyOnboardingToScenario(
+      fresh,
+      {
+        ...profileDraftFromScenario(fresh),
+        age: entered(27),
+        grossSalaryYear: entered(0),
+        publicHealthInsurance: entered(true),
+      },
+      {
+        ...pensionDraftFromScenario(fresh),
+        system: 'grv',
+        method: 'career',
+        careerStartAge: entered(27),
+        pauseYears: assumed(0),
+      },
+    )
+    const placeholder = base.assumptions.statutoryPension.currentEntgeltpunkte
+    expect(base.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+
+    const navigate = mount(base)
+    typeKeys(field(/^Alter/), '26')
+    fireEvent.blur(field(/^Alter/))
+    typeKeys(field(SALARY), '50000')
+    save()
+    expect(navigate).toHaveBeenCalledOnce()
+
+    const saved = getWorkspaceSnapshot().baseline
+    expect(saved.profile.age).toBe(26)
+    expect(saved.profile.grossSalaryYear).toBe(50_000)
+    // The estimator cannot run (career start 27 > age 26): no points are
+    // derived, the placeholder stays untouched and reads as missing.
+    expect(saved.assumptions.statutoryPension.currentEntgeltpunkte).toBe(placeholder)
+    expect(saved.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
+    const ws = workspaceOf(saved)
+    expect(selectResultReadiness(ws, runCombineSimulation(ws, de2026Rules)).canShowHouseholdTotal).toBe(false)
+  })
+})
