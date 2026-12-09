@@ -8,6 +8,7 @@ import type {
 } from '../domain'
 import { PRODUCT_REGISTRY, getProductMeta } from './productRegistry'
 import { buildContext } from './simulationContext'
+import { pickReturnScenario } from './returnScenarioPick'
 
 export interface MonteCarloPercentiles {
   p5: number
@@ -245,9 +246,7 @@ function selectedScenario(
   scenarioId: string,
 ): ReturnScenario {
   return (
-    assumptions.returnScenarios.find((scenario) => scenario.id === scenarioId) ??
-    assumptions.returnScenarios.find((scenario) => scenario.id === 'basis') ??
-    assumptions.returnScenarios[0]
+    pickReturnScenario(assumptions.returnScenarios, scenarioId)!
   )
 }
 

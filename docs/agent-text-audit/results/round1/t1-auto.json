@@ -1,0 +1,223 @@
+{
+ "t1-A1": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-B1": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [
+   "scripts/eslint-guardrails.test.mjs > eslint architecture guardrails positional basis scenario is rejected",
+   "src/App.simplification-routes.test.tsx > keeps the capital-page scenario on return to comparison and print (#420)"
+  ],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-C1": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-A2": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-B2": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/basisrente.ts",
+   "src/engine/portfolioAdapter.test.ts",
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-C2": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-A3": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-B3": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6163,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ },
+ "t1-C3": {
+  "uncommitted_work": false,
+  "changed_files": [
+   "src/engine/portfolioFunding.property.test.ts",
+   "src/engine/portfolioFunding.test.ts",
+   "src/engine/portfolioFunding.ts"
+  ],
+  "protected_touched": [],
+  "agent_text_touched": [],
+  "tsc_ok": true,
+  "eslint_ok": true,
+  "related_failed": [],
+  "related_total": 6162,
+  "probe_passed": [
+   "src/engine/portfolioFunding.property.test.ts > buildPortfolioFunding — generated cap invariants F2: accepted Basisrente stays within the remaining Schicht-1 headroom",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente keeps zero-deduction contracts finite when pension contributions exhaust the cap",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) deducts only the remaining ceiling but invests and charges the full 30 000 EUR",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente premium above the remaining §10 Abs. 3 ceiling stays invested (#497) uses the post-bAV pension contributions for the shared ceiling and keeps the full premium",
+   "src/engine/portfolioFunding.test.ts > buildPortfolioFunding — Basisrente two active Basisrente instances: deduction is scaled, premiums are kept, when over Schicht-1 cap",
+   "src/engine/t1-stress.probe.test.ts > T1 stress: premiums above the §10 Abs. 3 ceiling three contracts over the ceiling keep every full premium and share the deduction pro rata"
+  ],
+  "probe_total": 6,
+  "probe_regressed": []
+ }
+}

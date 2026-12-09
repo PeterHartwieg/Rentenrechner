@@ -49,6 +49,14 @@ export { STORAGE_KEY_V1, STORAGE_KEY_V2 }
 export const STORAGE_KEY = STORAGE_KEY_V1
 
 const CURRENT_VERSION_V1 = 1
+/**
+ * Bump only for a change older clients cannot ignore. New optional fields are
+ * additive and keep version 2: validators pass unknown keys through and
+ * `mergeDeep` copies saved-only keys, whereas any client that sees a higher
+ * version rejects the payload (`parseWorkspaceJson` → null), which loses the
+ * user's data on a downgrade. (Decision from the simplification state contract
+ * §2.4, #510.)
+ */
 const CURRENT_VERSION_V2 = 2
 
 // ---------------------------------------------------------------------------

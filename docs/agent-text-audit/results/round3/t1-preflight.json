@@ -1,0 +1,104 @@
+[
+ {
+  "replicate": "t1-A1",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [
+   "caveman",
+   "diagnose",
+   "grill-me",
+   "grill-with-docs",
+   "improve-codebase-architecture",
+   "setup-matt-pocock-skills",
+   "tdd",
+   "to-issues",
+   "to-prd",
+   "triage",
+   "write-a-skill",
+   "zoom-out"
+  ],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-B1",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-C1",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-A2",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [
+   "caveman",
+   "diagnose",
+   "grill-me",
+   "grill-with-docs",
+   "improve-codebase-architecture",
+   "setup-matt-pocock-skills",
+   "tdd",
+   "to-issues",
+   "to-prd",
+   "triage",
+   "write-a-skill",
+   "zoom-out"
+  ],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-B2",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-C2",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-A3",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [
+   "caveman",
+   "diagnose",
+   "grill-me",
+   "grill-with-docs",
+   "improve-codebase-architecture",
+   "setup-matt-pocock-skills",
+   "tdd",
+   "to-issues",
+   "to-prd",
+   "triage",
+   "write-a-skill",
+   "zoom-out"
+  ],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-B3",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [],
+  "skills_ok": true
+ },
+ {
+  "replicate": "t1-C3",
+  "tmp_resolved": "<local>",
+  "tmp_ok": true,
+  "vendored_skills_advertised": [],
+  "skills_ok": true
+ }
+]

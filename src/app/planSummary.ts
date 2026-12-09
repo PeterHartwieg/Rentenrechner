@@ -3,7 +3,7 @@
  * durations, and one shared "heutige Euro" deflator.
  *
  * Phase 1 of the simplification project
- * (`docs/redesign/simplification/notes/state-contract.md` §4). Pure and
+ * (simplification state contract, removed in #510 and kept in git history, §4). Pure and
  * React-free.
  *
  * Two invariants this module exists to protect:

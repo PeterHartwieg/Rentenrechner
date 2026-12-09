@@ -46,6 +46,7 @@ import {
   buildPrintSensitivityRows,
   type PrintSensitivityRow,
 } from '../features/results/printReportRows'
+import { pickReturnScenario } from '../engine/returnScenarioPick'
 
 export interface PrintSensitivityInputs {
   readonly isCombineMode: boolean
@@ -73,7 +74,7 @@ export function computePrintSensitivityRows(
   if (!canShowHouseholdTotal) return undefined
   const scenarios = workspace.baseline.assumptions.returnScenarios
   const basisScenarioId =
-    scenarios.find((s) => s.id === 'basis')?.id ?? scenarios[0]?.id ?? 'basis'
+    pickReturnScenario(scenarios)?.id ?? 'basis'
   const basisCombined = combinedByScenarioId[basisScenarioId]
   if (!basisCombined) return undefined
   return buildPrintSensitivityRows({

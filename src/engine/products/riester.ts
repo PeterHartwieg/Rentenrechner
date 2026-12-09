@@ -8,6 +8,7 @@ import {
 } from '../buildResult'
 import {
   afterTaxRiesterLumpSum,
+  // eslint-disable-next-line no-restricted-imports -- known exception: per-year fallback when ctx has no funding schedule (docs/agent-text-audit/REPORT.md, finding F1)
   calculateRiesterFunding,
 } from '../riester'
 import { netCertifiedPensionPayoutFull } from '../certifiedPensionPayout'
@@ -128,6 +129,7 @@ export function simulate(ctx: SimulationContext, scenario: ReturnScenario): Ries
     guarantee:
       guaranteePct > 0
         ? {
+            // eslint-disable-next-line no-restricted-syntax -- display label for a guarantee percentage
             label: `${Math.round(guaranteePct * 100)}% Beitragsgarantie`,
             floorCapital: (projection) =>
               guaranteePrincipalAfterTransfers(

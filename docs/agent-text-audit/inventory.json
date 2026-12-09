@@ -1,0 +1,314 @@
+{
+ "_doc": "Classification of every tracked agent-facing text file (#510). scripts/agent-text.test.mjs fails on an unclassified file. Rules match an exact path or a directory prefix ending in '/'; first match wins.",
+ "rules": [
+  {
+   "match": "CLAUDE.md",
+   "class": "root instructions (Claude)",
+   "disposition": "rewritten: `@AGENTS.md` import (claims: claims.md)",
+   "claims": "see REPORT.md claim table"
+  },
+  {
+   "match": "AGENTS.md",
+   "class": "root instructions (Codex; drifted copy of CLAUDE.md)",
+   "disposition": "rewritten: the condition-C minimal root (3.5 KB)",
+   "claims": "see REPORT.md claim table"
+  },
+  {
+   "match": "docs/agent-text-audit/",
+   "class": "audit evidence (#510)",
+   "disposition": "new"
+  },
+  {
+   "match": "docs/model-decisions.md",
+   "class": "record (legal sources and model limits)",
+   "disposition": "new: legal sources and model limits copied verbatim from context/domain docs"
+  },
+  {
+   "match": "docs/design-decisions.md",
+   "class": "record (product and UI decisions)",
+   "disposition": "new: J passages copied verbatim from redesign/plan notes"
+  },
+  {
+   "match": "docs/rules-versioning.md",
+   "class": "record (operator runbook referenced by code/tool output)",
+   "disposition": "kept as record (D1); not part of the round-2 decision"
+  },
+  {
+   "match": "docs/scenario-reports.md",
+   "class": "record (operator runbook referenced by code/tool output)",
+   "disposition": "kept as record (D1); not part of the round-2 decision"
+  },
+  {
+   "match": "docs/validation.md",
+   "class": "record (operator runbook referenced by code/tool output)",
+   "disposition": "kept as record (D1); not part of the round-2 decision"
+  },
+  {
+   "match": "README.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "LICENSE.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "COMMERCIAL_LICENSE.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "docs/adr/",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "docs/seo/",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "docs/donation-setup.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "src/api/README.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "workers/qa-submit/README.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "src/features/qa-feedback/README.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "LEGAL_REVIEW.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "LEGAL_IMPLEMENTATION_AUDIT_2026.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "ALTERSVORSORGEDEPOT_2027_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "BASISRENTE_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "BAV_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "ETF_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "GRV_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "PRIVATE_RENTENVERSICHERUNG_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "RENTENPAKET_SCENARIO_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "RIESTER_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": "TAX_SOCIAL_SECURITY_2026_RESEARCH.md",
+   "class": "record (human/legal reference, not instructions)",
+   "disposition": "kept (outside prune scope)"
+  },
+  {
+   "match": ".agents/skills/diagnose/scripts/hitl-loop.template.sh",
+   "class": "skill asset (shell template, not text under test)",
+   "disposition": "kept: the prune rule covers text files only; its SKILL.md was deleted"
+  }
+ ],
+ "deleted": [
+  {
+   "match": ".agents/skills/",
+   "class": "skill (vendored generic, mattpocock/skills)",
+   "text_files": 29,
+   "bytes": 81417,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
+  },
+  {
+   "match": "skills-lock.json",
+   "class": "skill lock file",
+   "text_files": 1,
+   "bytes": 3000,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
+  },
+  {
+   "match": "docs/agents/",
+   "class": "process doc",
+   "text_files": 3,
+   "bytes": 4608,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
+  },
+  {
+   "match": "docs/automation/README.md",
+   "class": "process doc",
+   "text_files": 1,
+   "bytes": 1340,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
+  },
+  {
+   "match": "BACKLOG.md",
+   "class": "backlog (superseded by GitHub Issues)",
+   "text_files": 1,
+   "bytes": 18395,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/skills-and-process.md"
+  },
+  {
+   "match": "AGENT_READABILITY_REFACTOR_PLAN.md",
+   "class": "history (plans, handoffs, scratch)",
+   "text_files": 1,
+   "bytes": 25583,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
+  },
+  {
+   "match": "docs/architecture-refactor-session-briefs.md",
+   "class": "history (plans, handoffs, scratch)",
+   "text_files": 1,
+   "bytes": 14786,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
+  },
+  {
+   "match": "docs/finanzfluss-avd-frontend-audit.md",
+   "class": "history (plans, handoffs, scratch)",
+   "text_files": 1,
+   "bytes": 3575,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
+  },
+  {
+   "match": "docs/redesign/",
+   "class": "history (plans, handoffs, scratch)",
+   "text_files": 28,
+   "bytes": 635805,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
+  },
+  {
+   "match": "docs/plans/",
+   "class": "history (plans, handoffs, scratch)",
+   "text_files": 2,
+   "bytes": 29647,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
+  },
+  {
+   "match": ".scratch/",
+   "class": "history (plans, handoffs, scratch)",
+   "text_files": 206,
+   "bytes": 900520,
+   "reason": "failed the pre-registered prune rule in round 3: process/skills/history set, A vs B margin -0.2 on T1 and -0.2 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/history.md"
+  },
+  {
+   "match": "CONTEXT.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 25765,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "docs/context/",
+   "class": "domain doc",
+   "text_files": 3,
+   "bytes": 39513,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "DESIGN.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 15985,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "src/engine/products/README.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 4056,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "docs/portfolio-schema-design.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 15182,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "docs/golden-coverage-audit.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 10219,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "docs/property-and-mutation-testing.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 9808,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "docs/riester-spouse-funding.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 3317,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  },
+  {
+   "match": "docs/user-scenarios.md",
+   "class": "domain doc",
+   "text_files": 1,
+   "bytes": 52937,
+   "reason": "failed the pre-registered prune rule in round 3: domain set, B vs C margin +0.2 on T1, 0.0 on T2 (needed +2.0)",
+   "claims": "docs/agent-text-audit/claims/domain-docs.md"
+  }
+ ]
+}
