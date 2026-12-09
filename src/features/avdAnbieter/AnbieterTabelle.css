@@ -57,7 +57,7 @@
 
 .anbieter-table {
   border-collapse: collapse;
-  min-width: 1400px;
+  min-width: 1640px;
 }
 
 .anbieter-table caption {
@@ -117,6 +117,29 @@
   font-weight: 600;
 }
 
+/* Certificate list: same small neutral text as other cell notes. Scoped
+   under .anbieter-tabelle so the article's ul/li rules (serif, 1.05rem,
+   14px margins) don't win on specificity. */
+.anbieter-tabelle .anbieter-zert-list {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+}
+
+.anbieter-tabelle .anbieter-zert-list li {
+  margin: 0;
+  font-family: inherit;
+  font-weight: inherit;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--rw-ink-editorial-soft);
+  overflow-wrap: anywhere;
+}
+
+/* Only the scrolling desktop table needs a floor; cards wrap instead. */
+.anbieter-table .anbieter-zert-list {
+  min-width: 200px;
+}
+
 .anbieter-num {
   font-variant-numeric: tabular-nums;
 }
@@ -152,6 +175,8 @@
 
 .anbieter-card dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .anbieter-card-link a {

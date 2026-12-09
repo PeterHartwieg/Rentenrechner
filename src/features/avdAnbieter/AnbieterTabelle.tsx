@@ -109,6 +109,29 @@ function MindestbeitragCell({ row }: { row: AnbieterRow }) {
   )
 }
 
+/**
+ * BZSt certificate match as plain text. Deliberately neutral: no seal, no
+ * icon and no colour — a certificate is not a rating of cost or quality.
+ */
+function ZertifizierungCell({ row }: { row: AnbieterRow }) {
+  return (
+    <>
+      <span>{row.zertifizierung_status}</span>
+      {row.zertifikat_nr.length > 0 && (
+        <ul className="anbieter-zert-list">
+          {row.zertifikat_nr.map((nr, index) => (
+            <li key={nr}>
+              Nr. {nr}
+              {row.zertifikat_produkte[index] !== undefined && <>: {row.zertifikat_produkte[index]}</>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {row.zertifizierung_hinweis !== null && <span className="anbieter-small">{row.zertifizierung_hinweis}</span>}
+    </>
+  )
+}
+
 function ListOrNa({ items }: { items: readonly string[] }) {
   return items.length > 0 ? <>{items.join(', ')}</> : <KeineAngabe />
 }
@@ -188,6 +211,7 @@ export function AnbieterTabelle({
     { id: 'anbieter', header: 'Anbieter', sortKey: 'anbieter', render: (r) => r.anbieter },
     { id: 'typ', header: 'Typ', sortKey: 'typ_gruppe', render: (r) => r.typ },
     { id: 'status', header: 'Status / Anmeldung', sortKey: 'status', render: (r) => statusLabel(r.status) },
+    { id: 'zertifizierung', header: 'Zertifizierung', render: (r) => <ZertifizierungCell row={r} /> },
     { id: 'produktarten', header: 'Produktarten', render: (r) => <ListOrNa items={r.produktarten} /> },
     { id: 'anlageauswahl', header: 'Anlageauswahl', render: (r) => <TextOrNa text={r.anlageauswahl} /> },
     { id: 'kosten', header: 'Kosten laut Anbieter', render: (r) => r.kosten_laut_anbieter },

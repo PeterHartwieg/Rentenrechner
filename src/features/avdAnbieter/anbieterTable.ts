@@ -17,6 +17,9 @@
 
 export type AnbieterStatus = 'live' | 'waitlist' | 'announced' | 'rumoured'
 
+/** Match against the BZSt certificate list (Liste der Zertifikate). */
+export type AnbieterZertifizierung = 'zertifiziert' | 'nicht_in_liste' | 'unklar'
+
 export interface AnbieterRow {
   readonly slug: string
   readonly anbieter: string
@@ -43,6 +46,13 @@ export interface AnbieterRow {
   readonly link_label: string | null
   readonly versicherungsprodukt: boolean | null
   readonly affiliate_sperre: string
+  /** Neutral fact from the BZSt list; never a rating of cost or quality. */
+  readonly zertifizierung: AnbieterZertifizierung
+  readonly zertifizierung_status: string
+  readonly zertifikat_nr: readonly string[]
+  readonly zertifikat_produkte: readonly string[]
+  readonly zertifikat_inhaber: readonly string[]
+  readonly zertifizierung_hinweis: string | null
 }
 
 export interface AnbieterLinkPolicy {
@@ -82,8 +92,10 @@ export const FILTER_KEYS = ['typ_gruppe', 'status'] as const
 export type FilterKey = typeof FILTER_KEYS[number]
 
 const STATUSES: readonly AnbieterStatus[] = ['live', 'waitlist', 'announced', 'rumoured']
+const ZERTIFIZIERUNGEN: readonly AnbieterZertifizierung[] = ['zertifiziert', 'nicht_in_liste', 'unklar']
 
-type FieldKind = 'string' | 'string?' | 'number?' | 'boolean' | 'boolean?' | 'string[]' | 'status'
+type FieldKind =
+  | 'string' | 'string?' | 'number?' | 'boolean' | 'boolean?' | 'string[]' | 'status' | 'zertifizierung'
 
 const ROW_SCHEMA: Readonly<Record<keyof AnbieterRow, FieldKind>> = {
   slug: 'string',
@@ -110,6 +122,12 @@ const ROW_SCHEMA: Readonly<Record<keyof AnbieterRow, FieldKind>> = {
   link_label: 'string?',
   versicherungsprodukt: 'boolean?',
   affiliate_sperre: 'string',
+  zertifizierung: 'zertifizierung',
+  zertifizierung_status: 'string',
+  zertifikat_nr: 'string[]',
+  zertifikat_produkte: 'string[]',
+  zertifikat_inhaber: 'string[]',
+  zertifizierung_hinweis: 'string?',
 }
 
 function fieldMatches(kind: FieldKind, value: unknown): boolean {
@@ -121,6 +139,8 @@ function fieldMatches(kind: FieldKind, value: unknown): boolean {
     case 'boolean?': return value === null || typeof value === 'boolean'
     case 'string[]': return Array.isArray(value) && value.every((v) => typeof v === 'string')
     case 'status': return typeof value === 'string' && (STATUSES as readonly string[]).includes(value)
+    case 'zertifizierung':
+      return typeof value === 'string' && (ZERTIFIZIERUNGEN as readonly string[]).includes(value)
   }
 }
 

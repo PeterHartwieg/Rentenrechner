@@ -18,13 +18,13 @@ function clone(): Record<string, unknown> & { rows: Record<string, unknown>[] } 
   return JSON.parse(JSON.stringify(rawTable))
 }
 
-describe('anbieter table data (handoff 2026-11-07)', () => {
-  it('is an object with 84 rows and the handoff metadata', () => {
+describe('anbieter table data (handoff 2026-12-09, BZSt list 03.12.2026)', () => {
+  it('is an object with 94 rows and the handoff metadata', () => {
     expect(Array.isArray(rawTable)).toBe(false)
-    expect(table.rows).toHaveLength(84)
-    expect(table.stand).toBe('2026-11-07')
+    expect(table.rows).toHaveLength(94)
+    expect(table.stand).toBe('2026-12-09')
     const counts = Object.fromEntries(table.statusOrder.map((s) => [s, table.rows.filter((r) => r.status === s).length]))
-    expect(counts).toEqual({ live: 0, waitlist: 28, announced: 26, rumoured: 30 })
+    expect(counts).toEqual({ live: 0, waitlist: 28, announced: 46, rumoured: 20 })
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
     expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(9)
@@ -65,6 +65,33 @@ describe('anbieter table data (handoff 2026-11-07)', () => {
     expect(() => parseAnbieterTable(clone().rows)).toThrow(/object with \.rows/)
   })
 
+  it('accepts the six BZSt certificate fields and validates them', () => {
+    const counts = Object.fromEntries(['zertifiziert', 'nicht_in_liste', 'unklar']
+      .map((z) => [z, table.rows.filter((r) => r.zertifizierung === z).length]))
+    expect(counts).toEqual({ zertifiziert: 52, nicht_in_liste: 39, unklar: 3 })
+    expect(table.rows.filter((r) => r.zertifizierung_hinweis === null)).toHaveLength(69)
+    expect(table.rows.find((r) => r.slug === 'trade-republic')).toMatchObject({
+      zertifizierung: 'zertifiziert',
+      zertifizierung_status: 'zertifiziert (BZSt, Stand 03.12.2026)',
+      zertifikat_inhaber: ['Trade Republic Bank GmbH'],
+    })
+    // Certificate numbers and product names are parallel lists.
+    for (const row of table.rows) expect(row.zertifikat_produkte).toHaveLength(row.zertifikat_nr.length)
+
+    const badEnum = clone()
+    badEnum.rows[0].zertifizierung = 'empfohlen'
+    expect(() => parseAnbieterTable(badEnum)).toThrow(/zertifizierung: expected zertifizierung/)
+    const badList = clone()
+    badList.rows[0].zertifikat_nr = '006622'
+    expect(() => parseAnbieterTable(badList)).toThrow(/zertifikat_nr/)
+    const emptyHinweis = clone()
+    emptyHinweis.rows[0].zertifizierung_hinweis = ''
+    expect(() => parseAnbieterTable(emptyHinweis)).toThrow(/zertifizierung_hinweis/)
+    const missing = clone()
+    delete missing.rows[0].zertifikat_inhaber
+    expect(() => parseAnbieterTable(missing)).toThrow(/keys differ/)
+  })
+
   it('fails on any Werbelink while affiliates are off, and always for insurers', () => {
     const active = clone()
     const nonInsurer = active.rows.findIndex((r) => r.typ !== 'Versicherer')
@@ -89,10 +116,17 @@ describe('anbieter table data (handoff 2026-11-07)', () => {
 })
 
 describe('default order', () => {
-  it('groups by status, then A–Z with umlauts expanded — same as the handoff order', () => {
-    expect(base.map((r) => r.slug)).toEqual(table.rows.map((r) => r.slug))
+  it('groups by status, then A–Z with umlauts expanded, independent of the JSON row order', () => {
+    // The 2026-12-09 handoff appends new and re-classified rows to the end of
+    // their status group, so the rendered order is computed, not the source order.
+    expect([...base.map((r) => r.slug)].sort()).toEqual([...table.rows.map((r) => r.slug)].sort())
     const statusIndex = base.map((r) => table.statusOrder.indexOf(r.status))
     expect(statusIndex).toEqual([...statusIndex].sort((a, b) => a - b))
+    for (let i = 1; i < base.length; i++) {
+      if (base[i].status !== base[i - 1].status) continue
+      expect(alphaKey(base[i - 1].anbieter) <= alphaKey(base[i].anbieter), base[i].slug).toBe(true)
+    }
+    expect(base[0].slug).toBe('apobank')
   })
 
   it('sorts Ö as Oe', () => {
@@ -140,7 +174,7 @@ describe('sortRows', () => {
 
 describe('filterRows', () => {
   it('shows all rows without a selection', () => {
-    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(84)
+    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(94)
   })
 
   it('combines Typ and Status filters and keeps the current order', () => {
