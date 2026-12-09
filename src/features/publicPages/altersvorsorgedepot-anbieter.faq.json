@@ -1,15 +1,16 @@
 [
   {
     "q": "Kann ich ein Altersvorsorgedepot schon abschließen?",
-    "a": "Nein. Geförderte Altersvorsorgedepots gibt es nach dem Altersvorsorgereformgesetz ab dem 1. Januar 2027. Jedes Produkt muss vorher zertifiziert sein. Zum Stand 07.11.2026 ist in unserer Übersicht kein Angebot abschließbar. Viele Anbieter führen Wartelisten oder haben ein Angebot angekündigt.",
+    "a": "Nein. Geförderte Altersvorsorgedepots gibt es nach dem Altersvorsorgereformgesetz ab dem 1. Januar 2027. Jedes Produkt muss vorher zertifiziert sein. Nach der Liste des BZSt vom 03.12.2026 sind 153 Altersvorsorgeprodukte zertifiziert, die ab dem 01.01.2027 abgeschlossen werden können. Zum Stand 09.12.2026 ist in unserer Übersicht noch kein Angebot abschließbar. Viele Anbieter führen Wartelisten oder haben ein Angebot angekündigt.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
-      "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
+      "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode",
+      "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html"
     ]
   },
   {
     "q": "Welche Anbieter haben ein Altersvorsorgedepot angekündigt?",
-    "a": "Unsere Übersicht enthält zum Stand 07.11.2026 84 Anbieter: 28 mit Warteliste oder Vormerkung, 26 mit angekündigtem Angebot und 30 unbestätigte Einträge. Dazu gehören zum Beispiel Trade Republic, Scalable Capital und ING (Warteliste) sowie Deka/Sparkassen, DKB und Union Investment (angekündigt). Die Reihenfolge ist alphabetisch und keine Bewertung.",
+    "a": "Unsere Übersicht enthält zum Stand 09.12.2026 94 Anbieter: 28 mit Warteliste oder Vormerkung, 46 mit angekündigtem Angebot oder Zertifikat und 20 unbestätigte Einträge. Dazu gehören zum Beispiel Trade Republic, Scalable Capital und ING (Warteliste) sowie Deka/Sparkassen, DKB und Union Investment (angekündigt). Die Reihenfolge ist alphabetisch und keine Bewertung.",
     "sources": [
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
     ]
@@ -97,7 +98,7 @@
   },
   {
     "q": "Gibt es einen Testsieger?",
-    "a": "RentenWiki bewertet und rangiert keine Anbieter. Eine endgültige Bewertung ist auch schwierig, solange Produkte noch nicht zertifiziert und viele Kosten nicht veröffentlicht sind. Stiftung Warentest hat über die Preisangebote mehrerer Anbieter berichtet.",
+    "a": "RentenWiki bewertet und rangiert keine Anbieter. Eine endgültige Bewertung ist auch schwierig, solange viele Kosten nicht veröffentlicht sind und Produktinformationsblätter fehlen. Stiftung Warentest hat über die Preisangebote mehrerer Anbieter berichtet.",
     "sources": [
       "https://www.test.de/Altersvorsorgedepot-Preiskampf-der-Anbieter-ING-Trade-Republic-Smartbroker-6335719-0/"
     ]

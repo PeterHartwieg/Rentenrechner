@@ -51,11 +51,11 @@ describe('AV-Depot pages — publication gate', () => {
 })
 
 describe('/altersvorsorgedepot-anbieter', () => {
-  it('renders all 84 rows from .rows in the default order', () => {
+  it('renders all 94 rows from .rows in the default order', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const rows = container.querySelectorAll('.anbieter-table tbody tr')
-    expect(rows).toHaveLength(84)
-    expect(container.querySelectorAll('.anbieter-card')).toHaveLength(84)
+    expect(rows).toHaveLength(94)
+    expect(container.querySelectorAll('.anbieter-card')).toHaveLength(94)
     expect(rows[0].id).toBe('apobank')
     expect(container.textContent).not.toMatch(/Entwurf, nicht veröffentlicht|· Entwurf/)
   })
@@ -81,7 +81,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
 
   it('shows the cost type in every cost cell that has a number, k. A. otherwise', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
-    const costCells = Array.from(container.querySelectorAll('.anbieter-table tbody tr'), (tr) => tr.children[6])
+    const costCells = Array.from(container.querySelectorAll('.anbieter-table tbody tr'), (tr) => tr.children[7])
     const withNumber = costCells.filter((td) => td.querySelector('.anbieter-num'))
     expect(withNumber).toHaveLength(9)
     for (const td of withNumber) expect(td.querySelector('.anbieter-cost-art')?.textContent).toBeTruthy()
@@ -108,11 +108,39 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(first.id).toBe('trade-republic')
     expect(screen.getByText(/Sortiert nach Laufende Kosten, aufsteigend\. Einträge ohne Angabe stehen am Ende\./)).toBeTruthy()
 
-    fireEvent.click(screen.getByLabelText(/^Versicherer \(38\)/))
-    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(38)
-    expect(screen.getByText(/38 von 84 Anbietern/)).toBeTruthy()
+    fireEvent.click(screen.getByLabelText(/^Versicherer \(43\)/))
+    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(43)
+    expect(screen.getByText(/43 von 94 Anbietern/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Alle anzeigen' }))
-    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(84)
+    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(94)
+  })
+
+  it('renders a neutral, unsortable Zertifizierung column and card row', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const headers = Array.from(container.querySelectorAll('.anbieter-table thead th'))
+    const zertHeader = headers.find((th) => th.textContent === 'Zertifizierung')
+    expect(zertHeader).toBeTruthy()
+    expect(zertHeader?.querySelector('button')).toBeNull()
+    expect(zertHeader?.getAttribute('aria-sort')).toBeNull()
+    expect(screen.queryByRole('option', { name: /Zertifizierung/ })).toBeNull()
+    expect(container.querySelectorAll('.anbieter-filter legend')).toHaveLength(2)
+
+    const col = headers.indexOf(zertHeader as Element)
+    const tr = container.querySelector('#trade-republic') as HTMLElement
+    const cell = tr.children[col]
+    expect(cell.textContent).toContain('zertifiziert (BZSt, Stand 03.12.2026)')
+    expect(cell.textContent).toContain('Nr. 006622: TRB_AVD_SE_2701')
+    expect(cell.querySelector('.anbieter-small')?.textContent).toMatch(/interne Kürzel/)
+    expect(cell.querySelector('img, svg')).toBeNull()
+    const unklar = (container.querySelector('#comdirect') as HTMLElement).children[col]
+    expect(unklar.textContent).toContain('Zuordnung unklar (BZSt, Stand 03.12.2026)')
+    expect(unklar.querySelector('ul')).toBeNull()
+
+    const card = Array.from(container.querySelectorAll('.anbieter-card'))
+      .find((c) => c.querySelector('h3')?.textContent === 'Trade Republic') as HTMLElement
+    const cardRow = Array.from(card.querySelectorAll('.anbieter-card-row'))
+      .find((r) => r.querySelector('dt')?.textContent === 'Zertifizierung')
+    expect(cardRow?.querySelector('dd')?.textContent).toContain('Nr. 006622: TRB_AVD_SE_2701')
   })
 
   it('server-renders the default order without sort or filter controls', () => {
@@ -132,7 +160,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const faqAnswer = anbieterFaq.find((f) => f.q === 'Welche Anbieter haben ein Altersvorsorgedepot angekündigt?')?.a ?? ''
     expect(faqAnswer).toContain(
       `${anbieterTable.rows.length} Anbieter: ${count('waitlist')} mit Warteliste oder Vormerkung, ` +
-      `${count('announced')} mit angekündigtem Angebot und ${count('rumoured')} unbestätigte Einträge`,
+      `${count('announced')} mit angekündigtem Angebot oder Zertifikat und ${count('rumoured')} unbestätigte Einträge`,
     )
   })
 

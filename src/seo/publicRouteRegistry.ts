@@ -430,8 +430,8 @@ export const publicRouteRegistry = {
       .map(({ q, a }) => ({ question: q, answer: a })),
     canonical: '/altersvorsorgedepot-anbieter',
     ...AVD_ANBIETER_PAGE_COPY,
-    // #488: Frühstart-Rente status + AltZertG Abschlusskosten exception.
-    dateModified: '2026-11-29',
+    // #512: BZSt certificate list (Liste vom 03.12.2026).
+    dateModified: '2026-12-09',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,
@@ -451,8 +451,8 @@ export const publicRouteRegistry = {
       .map(({ q, a }) => ({ question: q, answer: a })),
     canonical: '/altersvorsorgedepot-gesetz',
     ...AVD_GESETZ_PAGE_COPY,
-    // #488: Frühstart-Rente status + AltZertG Abschlusskosten exception.
-    dateModified: '2026-11-29',
+    // #512: BZSt certificate list (Liste vom 03.12.2026).
+    dateModified: '2026-12-09',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,

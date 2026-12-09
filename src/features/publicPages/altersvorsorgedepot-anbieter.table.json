@@ -1,6 +1,6 @@
 {
-  "stand": "2026-11-07",
-  "hinweis": "Keine Rangfolge: alphabetisch innerhalb jeder Statusgruppe. Angaben laut Anbieter bzw. verlinkter Quelle, ohne Gewähr. null = nicht veröffentlicht/unbekannt. Kein Angebot ist abschließbar (Start frühestens 01.01.2027, Zertifizierung erforderlich).",
+  "stand": "2026-12-09",
+  "hinweis": "Keine Rangfolge: alphabetisch innerhalb jeder Statusgruppe. Angaben laut Anbieter bzw. verlinkter Quelle, ohne Gewähr. null = nicht veröffentlicht/unbekannt. Kein Angebot ist heute abschließbar (Verträge frühestens ab 01.01.2027). Zertifizierung laut Liste des Bundeszentralamts für Steuern (BZSt), Stand 03.12.2026, von uns geprüft am 09.12.2026; ein Zertifikat ist keine Bewertung von Kosten oder Qualität.",
   "statusLabels": {
     "live": "Abschließbar",
     "waitlist": "Warteliste / Vormerkung",
@@ -50,7 +50,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "comdirect",
@@ -79,7 +85,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "unklar",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": "Die BZSt-Liste nennt die Commerzbank AG als Inhaber eines Zertifikats (006742). Ob comdirect dieses Zertifikat nutzt, ist aus der Liste nicht erkennbar."
     },
     {
       "slug": "debeka",
@@ -108,7 +120,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "ergo",
@@ -139,7 +157,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006642",
+        "006643",
+        "006649"
+      ],
+      "zertifikat_produkte": [
+        "ERGO Förder-Depot Standard",
+        "ERGO Förder-Depot Dynamik",
+        "ERGO Förder-Depot Chance"
+      ],
+      "zertifikat_inhaber": [
+        "ERGO Vorsorge Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "evergreen",
@@ -167,7 +201,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006767"
+      ],
+      "zertifikat_produkte": [
+        "Evergreen Standard Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG; Produktname enthält „Evergreen“."
     },
     {
       "slug": "finanzen-net-zero",
@@ -196,7 +242,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "finanzguru",
@@ -222,7 +274,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "ginmon",
@@ -251,7 +309,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "growney",
@@ -277,7 +341,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "hypovereinsbank",
@@ -303,7 +373,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "ing",
@@ -332,7 +408,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006706",
+        "006773"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorge-Depot Relax",
+        "Altersvorsorge-Depot Aktiv"
+      ],
+      "zertifikat_inhaber": [
+        "ING-DiBa AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "liechtenstein-life",
@@ -358,7 +448,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006696",
+        "006759"
+      ],
+      "zertifikat_produkte": [
+        "049-0-LLAVDS",
+        "049-0-LLAVD"
+      ],
+      "zertifikat_inhaber": [
+        "Liechtenstein Life Assurance AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "liqid",
@@ -386,7 +490,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "lvm",
@@ -412,7 +522,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "n26",
@@ -441,7 +557,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006752",
+        "006753"
+      ],
+      "zertifikat_produkte": [
+        "N26 Altersvorsorgedepot",
+        "N26 Standarddepot"
+      ],
+      "zertifikat_inhaber": [
+        "N26 Bank SE"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "santander-openbank",
@@ -470,7 +600,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "oskar",
@@ -498,7 +634,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006705"
+      ],
+      "zertifikat_produkte": [
+        "Oskar Altersvorsorge"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG; Produktname enthält „Oskar“."
     },
     {
       "slug": "quirion",
@@ -526,7 +674,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "raisin",
@@ -555,7 +709,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "scalable-capital",
@@ -584,7 +744,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006644",
+        "006645"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot - Standarddepot",
+        "Altersvorsorgedepot - Selbst entscheiden"
+      ],
+      "zertifikat_inhaber": [
+        "Scalable Capital Bank GmbH"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "smartbroker-plus",
@@ -612,7 +786,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006695",
+        "006697",
+        "006732"
+      ],
+      "zertifikat_produkte": [
+        "SMARTBROKER+ Standarddepot Xtrackers",
+        "SMARTBROKER+ Standarddepot Vanguard",
+        "Smartbroker+ Standarddepot UBS"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG (Depotbank); Produktnamen enthalten „Smartbroker+“."
     },
     {
       "slug": "sunrise",
@@ -638,7 +828,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006701",
+        "006702"
+      ],
+      "zertifikat_produkte": [
+        "Sunrise Standarddepot- Vertrag Altersvorsorge Plus",
+        "Sunrise Standarddepot-Vertrag Altersvorsorge Basis"
+      ],
+      "zertifikat_inhaber": [
+        "Sunrise Securities GmbH"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "tomorrow",
@@ -664,7 +868,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "trade-republic",
@@ -693,7 +903,33 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006622",
+        "006623",
+        "006624",
+        "006625",
+        "006626",
+        "006627",
+        "006628",
+        "006629"
+      ],
+      "zertifikat_produkte": [
+        "TRB_AVD_SE_2701",
+        "TRB_AVD_VV_2701",
+        "TRB_StDV_BLK_N_2701",
+        "TRB_StDV_BLK_R_2701",
+        "TRB_StDV_DWS_N_2701",
+        "TRB_StDV_DWS_R_2701",
+        "TRB_StDV_VNG_N_2701",
+        "TRB_StDV_VNG_R_2701"
+      ],
+      "zertifikat_inhaber": [
+        "Trade Republic Bank GmbH"
+      ],
+      "zertifizierung_hinweis": "Produktbezeichnungen im BZSt-Verzeichnis sind interne Kürzel (z. B. TRB_AVD_SE_2701)."
     },
     {
       "slug": "trading-212",
@@ -722,7 +958,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006724",
+        "006725"
+      ],
+      "zertifikat_produkte": [
+        "AVD Flex",
+        "AVD Standard"
+      ],
+      "zertifikat_inhaber": [
+        "Trading 212 EU GmbH"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "unitplus",
@@ -750,7 +1000,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "vz-vermoegenszentrum",
@@ -778,7 +1034,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006770",
+        "006771"
+      ],
+      "zertifikat_produkte": [
+        "VZ Altersvorsorgedepot",
+        "VZ Altersvorsorgedepot light"
+      ],
+      "zertifikat_inhaber": [
+        "VZ VermögensZentrum Bank AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "whitebox",
@@ -804,7 +1074,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "allianz",
@@ -834,7 +1110,35 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006630",
+        "006631",
+        "006632",
+        "006633",
+        "006636",
+        "006637",
+        "006646",
+        "006647",
+        "006651"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorge Standarddepot (A)",
+        "Altersvorsorge Standarddepot (B)",
+        "AltersvorsorgeDepot InvestFlex",
+        "AltersvorsorgeVertrag InvestFlex80",
+        "Presse AltersvorsorgeDepot InvestFlex",
+        "Presse AltersvorsorgeVertrag InvestFlex80",
+        "KlinikRente AltersvorsorgeDepot Chance",
+        "KlinikRente AltersvorsorgeVertrag Chance",
+        "MetallRente AltersovorsorgeVertrag CHANCE"
+      ],
+      "zertifikat_inhaber": [
+        "Allianz Lebensversicherungs-Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist Allianz Lebensversicherungs-AG. Die Zertifikate 006636, 006637, 006646, 006647 und 006651 nennen Allianz als Konsortialführer (Presse, KlinikRente, MetallRente)."
     },
     {
       "slug": "alte-leipziger",
@@ -864,7 +1168,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006681",
+        "006682",
+        "006683"
+      ],
+      "zertifikat_produkte": [
+        "ALfonds-Plus (Tarif FR65) - Altersvorsorgetarif m. Garantien",
+        "ALfonds-Plus (Tarif FR60) - Altersvorsorgedepot",
+        "ALfonds-Plus (Tarif FR62) - Standarddepot"
+      ],
+      "zertifikat_inhaber": [
+        "ALTE LEIPZIGER Lebensversicherung auf Gegenseitigkeit"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "barmeniagothaer",
@@ -894,7 +1214,22 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006668",
+        "006748"
+      ],
+      "zertifikat_produkte": [
+        "FörderPlus GarantieRente Invest (FR27-22)",
+        "Standarddepot-Vertrag Altersvorsorge"
+      ],
+      "zertifikat_inhaber": [
+        "BarmeniaGothaer Asset Management AG",
+        "Gothaer Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber: BarmeniaGothaer Asset Management AG (006748) und Gothaer Lebensversicherung AG (006668)."
     },
     {
       "slug": "commerzbank",
@@ -922,7 +1257,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006742"
+      ],
+      "zertifikat_produkte": [
+        "Commerzbank Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "COMMERZBANK Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "consorsbank",
@@ -951,7 +1298,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006749",
+        "006750",
+        "006751"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot",
+        "Standarddepot Fokus",
+        "Flexibles Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "BNP Paribas S.A. Niederlassung Deutschland"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist BNP Paribas S.A. Niederlassung Deutschland, die Betreiberin der Marke Consorsbank (laut Impressum auf consorsbank.de)."
     },
     {
       "slug": "cosmosdirekt",
@@ -979,7 +1342,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006692"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot Standard"
+      ],
+      "zertifikat_inhaber": [
+        "COSMOS Lebensversicherungs-Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "deka",
@@ -1008,7 +1383,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006754",
+        "006755"
+      ],
+      "zertifikat_produkte": [
+        "Deka-Vorsorge",
+        "Deka-VorsorgePlus"
+      ],
+      "zertifikat_inhaber": [
+        "DekaBank Deutsche Girozentrale"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die DekaBank Deutsche Girozentrale."
     },
     {
       "slug": "deutsche-bank-dws",
@@ -1039,7 +1428,25 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006661",
+        "006662",
+        "006663",
+        "006746"
+      ],
+      "zertifikat_produkte": [
+        "DWS VorsorgeDepot ETF",
+        "DWS VorsorgeDepot Aktive ETFs",
+        "DWS VorsorgeDepot Fonds",
+        "DWS AltersvorsorgeDepot Standard ETF"
+      ],
+      "zertifikat_inhaber": [
+        "DWS Investment GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist DWS Investment GmbH; die Deutsche Bank selbst ist nicht als Inhaber gelistet."
     },
     {
       "slug": "devk",
@@ -1068,7 +1475,34 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006709",
+        "006710",
+        "006711",
+        "006712",
+        "006713",
+        "006714",
+        "006715",
+        "006716"
+      ],
+      "zertifikat_produkte": [
+        "DEVK-DepotRente Basis",
+        "DEVK-DepotRente Chance",
+        "DEVK-DepotRente Garantie 80",
+        "DEVK-DepotRente Garantie 100",
+        "DEVK-DepotRente Garantie 100",
+        "DEVK-DepotRente Basis",
+        "DEVK-DepotRente Chance",
+        "DEVK-DepotRente Garantie 80"
+      ],
+      "zertifikat_inhaber": [
+        "DEVK Allgemeine Lebensversicherungs-Aktiengesellschaft",
+        "DEVK Deutsche Eisenbahn Versicherung Lebensversicherungsverein a.G. Betr. Sozialeinrichtung der Deutschen Bahn"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber: DEVK Allgemeine Lebensversicherungs-AG (4 Zertifikate) und DEVK Deutsche Eisenbahn Versicherung Lebensversicherungsverein a. G. (4 Zertifikate)."
     },
     {
       "slug": "dkb",
@@ -1097,7 +1531,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006756"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot (Standarddepot zur Altersvorsorge)"
+      ],
+      "zertifikat_inhaber": [
+        "Deutsche Kreditbank AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "europa",
@@ -1126,7 +1572,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006769"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot-Vertrag Altersvorsorge"
+      ],
+      "zertifikat_inhaber": [
+        "EUROPA Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "fidelity",
@@ -1154,7 +1612,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "flatex",
@@ -1183,7 +1647,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006676",
+        "006677",
+        "006678"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot - Plus",
+        "Altersvorsorgedepot - Flex",
+        "Standarddepot - Core"
+      ],
+      "zertifikat_inhaber": [
+        "flatexDEGIRO Bank SE"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "generali-dvag",
@@ -1209,7 +1689,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006654",
+        "006655"
+      ],
+      "zertifikat_produkte": [
+        "Generali Altersvorsorge-Depot No. 1",
+        "Generali Altersvorsorge-Konzept No. 1"
+      ],
+      "zertifikat_inhaber": [
+        "Generali Deutschland Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist Generali Deutschland Lebensversicherung AG."
     },
     {
       "slug": "hansainvest",
@@ -1235,7 +1729,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "oeffentliche-braunschweig",
@@ -1266,7 +1766,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "postbank",
@@ -1294,7 +1800,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "prismalife",
@@ -1322,7 +1834,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006684"
+      ],
+      "zertifikat_produkte": [
+        "Prisma FlexInvest FörderPlus (DE) Januar 2027"
+      ],
+      "zertifikat_inhaber": [
+        "PrismaLife AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "ruv",
@@ -1352,7 +1876,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006720",
+        "006721",
+        "006723"
+      ],
+      "zertifikat_produkte": [
+        "R+V-AltersvorsorgeDepot Individuell",
+        "R+V-AltersvorsorgeDepot Standard",
+        "R+V-AltersvorsorgeGarantie 80"
+      ],
+      "zertifikat_inhaber": [
+        "R + V LEBENSVERSICHERUNG AKTIENGESELLSCHAFT"
+      ],
+      "zertifizierung_hinweis": "R+V ist außerdem Konsortialpartner beim Zertifikat 006651 (MetallRente, Konsortialführer Allianz)."
     },
     {
       "slug": "stuttgarter",
@@ -1381,7 +1921,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006671",
+        "006672",
+        "006673"
+      ],
+      "zertifikat_produkte": [
+        "Fondsgeb. Altersvorsorgevertrag (Altersvorsorgedepot)",
+        "Fondsgeb. Altersvorsorgevertrag mit Garantie (Tarif 75)",
+        "Fondsgeb. Altersvorsorgevertrag mit Garantie (Tarif 75H)"
+      ],
+      "zertifikat_inhaber": [
+        "Stuttgarter Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "targobank",
@@ -1410,7 +1966,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "traders-place",
@@ -1439,7 +2001,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "union-investment",
@@ -1469,7 +2037,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006658",
+        "006669",
+        "006689"
+      ],
+      "zertifikat_produkte": [
+        "UniVorsorge Basis",
+        "UniVorsorge Garantie",
+        "UniVorsorge Pro"
+      ],
+      "zertifikat_inhaber": [
+        "Union Investment Management GmbH"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "volkswohl-bund",
@@ -1499,7 +2083,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006685",
+        "006686",
+        "006687"
+      ],
+      "zertifikat_produkte": [
+        "AVDR",
+        "ASDR",
+        "AGR"
+      ],
+      "zertifikat_inhaber": [
+        "Volkswohl Bund Lebensversicherung a.G."
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "wuerttembergische",
@@ -1527,7 +2127,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006726",
+        "006727",
+        "006728"
+      ],
+      "zertifikat_produkte": [
+        "Geförderte Altersvorsorge Standarddepot (FL198)",
+        "Geförderte Altersvorsorge ZukunftsDepot (FL196)",
+        "Geförderte Altersvorsorge ZukunftsGarant (FL197)"
+      ],
+      "zertifikat_inhaber": [
+        "Württembergische Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "wwk",
@@ -1558,7 +2174,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006688",
+        "006704",
+        "006740"
+      ],
+      "zertifikat_produkte": [
+        "WWK Standard Altersvorsorge invest (AV27)",
+        "WWK Premium Altersvorsorge protect (AVG27)",
+        "WWK Premium Altersvorsorge invest (AVP27)"
+      ],
+      "zertifikat_inhaber": [
+        "WWK Lebensversicherung auf Gegenseitigkeit"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "1822direkt",
@@ -1584,13 +2216,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "axa",
       "anbieter": "AXA",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -1610,7 +2248,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006699",
+        "006700"
+      ],
+      "zertifikat_produkte": [
+        "StandardDepot easy",
+        "JustInvest AltersvorsorgeDepot"
+      ],
+      "zertifikat_inhaber": [
+        "AXA Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Das BZSt-Zertifikat 006634 (JustInvest Fonds-BasisRente) ist eine Basisrente und hier nicht gezählt."
     },
     {
       "slug": "beatvest",
@@ -1636,7 +2288,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "bevestor",
@@ -1662,7 +2320,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "bw-bank",
@@ -1688,7 +2352,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "concordia",
@@ -1714,13 +2384,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "hannoversche",
       "anbieter": "Hannoversche",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -1740,7 +2416,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006729"
+      ],
+      "zertifikat_produkte": [
+        "AltersvorsorgeDepot Standard"
+      ],
+      "zertifikat_inhaber": [
+        "Hannoversche Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "hdi",
@@ -1766,13 +2454,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "unklar",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": "HDI Vorsorge Lebensversicherung AG ist als Konsortialpartner beim Zertifikat 006718 (Förderrente, Konsortialführer neue leben) genannt. Ein Zertifikat der HDI Lebensversicherung AG ist nicht gelistet."
     },
     {
       "slug": "helvetia",
       "anbieter": "Helvetia",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [
         "Standarddepot",
         "AV-Depot ohne Garantie",
@@ -1797,13 +2491,25 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006640"
+      ],
+      "zertifikat_produkte": [
+        "Helvetia Best Invest Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Baloise Lebensversicherung AG Deutschland"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baloise Lebensversicherung AG Deutschland; der Produktname lautet „Helvetia Best Invest Altersvorsorgedepot“. Zuordnung über den Produktnamen."
     },
     {
       "slug": "huk-coburg",
       "anbieter": "HUK-COBURG",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -1823,7 +2529,27 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006666",
+        "006679",
+        "006680",
+        "006707",
+        "006708"
+      ],
+      "zertifikat_produkte": [
+        "Premium Altersvorsorge Altersvorsorgedepot Tarif PRA",
+        "Premium Altersvorsorge Standarddepot Tarif PRAS24",
+        "Premium Altersvorsorge Standarddepot Tarife PRAS",
+        "Premium Altersvorsorge Garantieprodukt PRAGA",
+        "Premium Altersvorsorge Garantieprodukt PRAGH"
+      ],
+      "zertifikat_inhaber": [
+        "HUK-COBURG Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "interrisk",
@@ -1854,7 +2580,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "itzehoer",
@@ -1880,7 +2612,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "justtrade",
@@ -1906,13 +2644,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "lv1871",
       "anbieter": "LV 1871",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -1932,7 +2676,23 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006667",
+        "006744",
+        "006745"
+      ],
+      "zertifikat_produkte": [
+        "LV 1871 Standarddepot Direkt",
+        "MeinPlan AV-Depot Chance",
+        "MeinPlan AV-Depot Garantie 80%"
+      ],
+      "zertifikat_inhaber": [
+        "Lebensversicherung von 1871 auf Gegenseitigkeit München"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "lynx",
@@ -1958,13 +2718,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "morgenfund",
       "anbieter": "MorgenFund",
       "typ": "Fondsplattform",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -1984,7 +2750,25 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006664",
+        "006776",
+        "006777",
+        "006778"
+      ],
+      "zertifikat_produkte": [
+        "MorgenFund Vorsorgedepot by J.P. Morgan AM",
+        "MorgenFund Vorsorgedepot Plus by Amundi",
+        "MorgenFund Vorsorgedepot Plus by J.P. Morgan AM",
+        "MorgenFund Vorsorgedepot by Amundi"
+      ],
+      "zertifikat_inhaber": [
+        "MorgenFund GmbH"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "oeffentliche-oldenburg",
@@ -2010,7 +2794,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "oesa",
@@ -2036,7 +2826,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "onvista-bank",
@@ -2062,13 +2858,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "signal-iduna",
       "anbieter": "SIGNAL IDUNA",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -2088,7 +2890,29 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006656",
+        "006657",
+        "006764",
+        "006774",
+        "006775"
+      ],
+      "zertifikat_produkte": [
+        "SI Vorsorge Pur",
+        "SI Vorsorge Garant",
+        "SI Vorsorge Basis",
+        "SI Vorsorge Standard",
+        "SI Vorsorge Komfort"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft",
+        "SIGNAL IDUNA Asset Management GmbH",
+        "SIGNAL IDUNA Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber: SIGNAL IDUNA Lebensversicherung AG, SIGNAL IDUNA Asset Management GmbH und (Zertifikat 006764, „SI Vorsorge Basis“) Baader Bank AG."
     },
     {
       "slug": "sv-sachsen",
@@ -2114,13 +2938,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "sv-sparkassenversicherung",
       "anbieter": "SV SparkassenVersicherung",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -2140,7 +2970,21 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006648",
+        "006703"
+      ],
+      "zertifikat_produkte": [
+        "SV Altersvorsorge Garant - Tarif AVRG-VFX",
+        "SV Altersvorsorge Invest - Tarif AVRG-VFX"
+      ],
+      "zertifikat_inhaber": [
+        "SV SparkassenVersicherung Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "swiss-life",
@@ -2166,7 +3010,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "unklar",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": "Swiss Life ist als Konsortialpartner beim Zertifikat 006651 (MetallRente, Konsortialführer Allianz) genannt. Ein eigenes Zertifikat ist nicht gelistet."
     },
     {
       "slug": "deutsche-telekom",
@@ -2192,13 +3042,19 @@
       "link_typ": "direkt",
       "link_label": null,
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "universa",
       "anbieter": "uniVersa",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
@@ -2218,7 +3074,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006741"
+      ],
+      "zertifikat_produkte": [
+        "uniVersa topinvest DEPOT plus"
+      ],
+      "zertifikat_inhaber": [
+        "uniVersa Lebensversicherung a.G."
+      ],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "versicherungskammer-bayern",
@@ -2244,7 +3112,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "vgh",
@@ -2270,7 +3144,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "vpv",
@@ -2296,7 +3176,13 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "xtb",
@@ -2322,13 +3208,19 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
-      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet"
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "nicht_in_liste",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifikat_nr": [],
+      "zertifikat_produkte": [],
+      "zertifikat_inhaber": [],
+      "zertifizierung_hinweis": null
     },
     {
       "slug": "zurich",
       "anbieter": "Zurich",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [
         "AV-Depot ohne Garantie",
         "Garantie 80"
@@ -2351,7 +3243,446 @@
       "link_typ": "direkt",
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
-      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)"
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006674",
+        "006675"
+      ],
+      "zertifikat_produkte": [
+        "Fondsgebundene Rentenversicherung - Altersvorsorgedepot",
+        "Fondsgebundene Rentenversicherung - Garantieprodukt"
+      ],
+      "zertifikat_inhaber": [
+        "Zurich Deutscher Herold Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "baader-bank",
+      "anbieter": "Baader Bank",
+      "typ": "Bank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Bank / Direktbank",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006691",
+        "006693",
+        "006694",
+        "006730",
+        "006731",
+        "006733",
+        "006734",
+        "006735",
+        "006736",
+        "006737",
+        "006738",
+        "006739",
+        "006743",
+        "006765",
+        "006768"
+      ],
+      "zertifikat_produkte": [
+        "AVD Core",
+        "AVD Vielfalt",
+        "AVD Focus",
+        "Standarddepot / Fonds aktiv",
+        "Altersvorsorgedepot Zukunft",
+        "Standarddepot / Research Choice Europa",
+        "Standarddepot / Welt Start",
+        "myFuture Standard",
+        "Altersvorsorgedepot Standard",
+        "VALEXX Altersvorsorgedepot",
+        "Standard-Depot",
+        "WealthInvest Standarddepot by J.P. Morgan AM",
+        "Standarddepot Megatrends",
+        "Baader Bank Altersvorsorgedepot Flex",
+        "Standarddepot Index"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG. Sechs weitere Baader-Zertifikate sind den Anbietern Smartbroker+, Oskar, Evergreen und SIGNAL IDUNA zugeordnet. Für die hier genannten Produkte ist aus der BZSt-Liste nicht erkennbar, über welche Vertriebspartner sie angeboten werden."
+    },
+    {
+      "slug": "bitpanda",
+      "anbieter": "Bitpanda",
+      "typ": "Fintech",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Sonstige (Fintech/App)",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006760"
+      ],
+      "zertifikat_produkte": [
+        "Bitpanda Vorsorge Standard"
+      ],
+      "zertifikat_inhaber": [
+        "Bitpanda Financial Services GmbH (Berlin Branch)"
+      ],
+      "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "deutsche-aerzteversicherung",
+      "anbieter": "Deutsche Ärzteversicherung",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006698"
+      ],
+      "zertifikat_produkte": [
+        "AltersvorsorgeDepot für Heilberufe"
+      ],
+      "zertifikat_inhaber": [
+        "Deutsche Ärzteversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Das BZSt-Zertifikat 006635 (Fonds-BasisRente für Heilberufe) ist eine Basisrente und hier nicht gezählt."
+    },
+    {
+      "slug": "justinian",
+      "anbieter": "Justinian Versicherungs AG",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006638"
+      ],
+      "zertifikat_produkte": [
+        "TRA_AVV_80_2701"
+      ],
+      "zertifikat_inhaber": [
+        "Justinian Versicherungs AG"
+      ],
+      "zertifizierung_hinweis": "Produktbezeichnung im BZSt-Verzeichnis: TRA_AVV_80_2701. Welcher Endkunden-Anbieter das Produkt vertreibt, ist aus der Liste nicht erkennbar."
+    },
+    {
+      "slug": "lemon-markets",
+      "anbieter": "lemon.markets",
+      "typ": "Broker",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Online-Broker",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006772"
+      ],
+      "zertifikat_produkte": [
+        "Selbstentscheider Altersvorsorgedepot-Vertrag"
+      ],
+      "zertifikat_inhaber": [
+        "lemon.markets brokerage GbmH"
+      ],
+      "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "mlp",
+      "anbieter": "MLP",
+      "typ": "Bank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Bank / Direktbank",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006717",
+        "006719",
+        "006722"
+      ],
+      "zertifikat_produkte": [
+        "MLP AltersvorsorgeDepot",
+        "MLP AltersvorsorgeDepot ESG-Fokus",
+        "MLP AltersvorsorgeDepot Individuell"
+      ],
+      "zertifikat_inhaber": [
+        "MLP Banking AG"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die MLP Banking AG."
+    },
+    {
+      "slug": "neue-leben",
+      "anbieter": "neue leben",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006718"
+      ],
+      "zertifikat_produkte": [
+        "Förderrente (Tarif NARKA27)"
+      ],
+      "zertifikat_inhaber": [
+        "neue leben Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Konsortialführer ist die neue leben Lebensversicherung AG; Konsortialpartner ist die HDI Vorsorge Lebensversicherung AG."
+    },
+    {
+      "slug": "provinzial",
+      "anbieter": "Provinzial",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006747",
+        "006761",
+        "006766"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot",
+        "Altersvorsorge Standard (AV-SP)",
+        "Altersvorsorge Standard (AV-SV)"
+      ],
+      "zertifikat_inhaber": [
+        "Provinzial Lebensversicherung Aktiengesellschaft",
+        "Provinzial Lebensversicherung Hannover"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber: Provinzial Lebensversicherung AG (006761, 006766) und Provinzial Lebensversicherung Hannover (006747)."
+    },
+    {
+      "slug": "revolut",
+      "anbieter": "Revolut",
+      "typ": "Neobank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Online-Broker",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006659",
+        "006660"
+      ],
+      "zertifikat_produkte": [
+        "Standard Altersvorsorgedepot",
+        "Individuelles Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Revolut Securities Europe UAB"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Revolut Securities Europe UAB."
+    },
+    {
+      "slug": "versicherer-im-raum-der-kirchen",
+      "anbieter": "Versicherer im Raum der Kirchen",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-03",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifikat_nr": [
+        "006757",
+        "006758",
+        "006762",
+        "006763"
+      ],
+      "zertifikat_produkte": [
+        "Premium Altersvorsorge Standarddepot Tarif PRAS",
+        "Premium Altersvorsorge Altersvorsorgedepot Tarif PRA",
+        "Premium Altersvorsorge Garantieprodukt PRAGH",
+        "Premium Altersvorsorge Garantieprodukt PRAGA"
+      ],
+      "zertifikat_inhaber": [
+        "Versicherer im Raum der Kirchen Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": null
     }
   ],
   "columns_neu": [
@@ -2452,5 +3783,27 @@
     },
     "beschreibung": "Einfache Filter nach Typ-Gruppe und Status, nur im Browser (client-seitig), ohne Tracking und ohne Speicherung. Standard: alle Einträge. Filter lesen nie affiliate, link_typ oder Provisionen.",
     "entscheidung": "Peter 31.10.2026: einfache Filter für Typ-Gruppe und Status zum Start"
+  },
+  "columns_zertifizierung": [
+    "zertifizierung",
+    "zertifizierung_status",
+    "zertifikat_nr",
+    "zertifikat_produkte",
+    "zertifikat_inhaber",
+    "zertifizierung_hinweis"
+  ],
+  "zertifizierungQuelle": {
+    "name": "Bundeszentralamt für Steuern (BZSt), Liste aller erteilten Zertifikate",
+    "url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+    "stand": "2026-12-03",
+    "geprueft": "2026-12-09",
+    "zertifikateWirksam2027": 157,
+    "davonAltersvorsorgevertraegeOhneVerzicht": 153,
+    "werte": {
+      "zertifiziert": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "nicht_in_liste": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "unklar": "Zuordnung unklar (BZSt, Stand 03.12.2026)"
+    },
+    "hinweis": "„nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners (z. B. einer Depotbank) zertifiziert sein."
   }
 }

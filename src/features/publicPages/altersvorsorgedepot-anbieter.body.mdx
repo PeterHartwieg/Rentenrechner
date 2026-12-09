@@ -22,14 +22,15 @@ import {
     publicRouteRegistry ('/altersvorsorgedepot-anbieter'); the FAQ renders
     from altersvorsorgedepot-anbieter.faq.json (also the FAQPage JSON-LD). */}
 
-*Stand: 07.11.2026*
+*Stand: 09.12.2026 (Zertifizierung laut BZSt-Liste vom 03.12.2026; Kosten und Quellen je Anbieter mit eigenem Stand in der Tabelle)*
 
 ## Kurzantwort
 
+- **Zertifiziert:** Nach der [Liste des Bundeszentralamts für Steuern (BZSt)](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html) vom 03.12.2026 sind 153 Altersvorsorgeprodukte zertifiziert, die ab dem 01.01.2027 abgeschlossen werden können. In unserer Übersicht haben 52 von 94 Anbietern mindestens ein solches Zertifikat; 39 stehen nicht in der Liste, bei 3 ist die Zuordnung unklar. Ein Zertifikat ist keine Bewertung von Kosten oder Qualität.
 - **Abschließbar:** noch keiner. Verträge sind ab dem 01.01.2027 möglich, nur mit zertifizierten Produkten.
 - **Warteliste oder Vormerkung:** 28 Anbieter, darunter Trade Republic, Scalable Capital, ING, comdirect, quirion und Smartbroker+.
-- **Angekündigt:** 26 Anbieter, darunter Deka/Sparkassen, DKB, Consorsbank, flatex und Union Investment.
-- **Unbestätigt:** 30 Einträge, bei denen es nur allgemeine Informationen oder Medienberichte gibt.
+- **Angekündigt:** 46 Anbieter, darunter Deka/Sparkassen, DKB, Consorsbank, flatex und Union Investment.
+- **Unbestätigt:** 20 Einträge, bei denen es nur allgemeine Informationen oder Medienberichte gibt.
 - **Förderung:** Die Zulagen sind gesetzlich festgelegt und bei jedem Anbieter gleich. Die Regeln erklären wir auf der Seite [Altersvorsorgedepot-Gesetz](/altersvorsorgedepot-gesetz/).
 - **Wovon die Förderung abhängt:** von Kindern, Einkommen und Beitragshöhe, vom Alter und von einem bestehenden Riester-Vertrag. Rechenbeispiele stehen im Abschnitt [So wirkt die Förderung in typischen Situationen](#fuer-wen).
 
@@ -37,7 +38,7 @@ import {
 
 {/* Entscheidungen Peter 31.10.2026, 10:44: Kostensortierung mit Kostenart je Zelle; Kennzeichnung „Werbelink*“; /go/ ohne Logging bis zur Datenschutz-Freigabe (Sätze „Dabei zählen wir derzeit keine Klicks …“ erst mit der freigegebenen Datenschutz-Formulierung ersetzen); „Für wen“ bleibt auf dieser Seite. */}
 {/* Entscheidungen Peter 31.10.2026, 12:10–14:08 (siehe decisions.md): Start mit einfachen Links, affiliate: false überall; Werbelinks erst bei echtem Traffic und nach der Aktivierungs-Checkliste (Spec §9 Nr. 16); Versicherer nie mit Werbelink; Netzwerk-Tracking später nur nach Einwilligung (CMP), zum Start kein Banner und keine Skripte; Anrede „du“; Typ-Gruppen zusammengefasst (Online-Broker, Bank / Direktbank); einfache Filter nach Typ und Status. */}
-{/* Spezifikation: drafts/vergleichstabelle-spec.md (31.10.2026). Box A wird automatisch durch Box B ersetzt, sobald mindestens eine Zeile affiliate: true hat. Derzeit sind alle 84 Zeilen affiliate: false. */}
+{/* Spezifikation: drafts/vergleichstabelle-spec.md (31.10.2026). Box A wird automatisch durch Box B ersetzt, sobald mindestens eine Zeile affiliate: true hat. Derzeit sind alle 94 Zeilen affiliate: false. */}
 
 > **So ist die Tabelle aufgebaut.** Die Grundreihenfolge ist fest: nach Status gruppiert und innerhalb jeder Gruppe alphabetisch. Du kannst die Tabelle selbst nach einzelnen Spalten sortieren und nach Typ und Status filtern. Ob ein Anbieter aufgenommen wird, an welcher Stelle er steht und wie er dargestellt wird, hängt nie von einer Provision ab. Wir vergeben keine Noten, keine Plätze und keine Siegel wie „Testsieger“. Zurzeit erhalten wir für keinen Link auf dieser Seite eine Provision.
 
@@ -67,12 +68,14 @@ import {
 - **Depotgebühr** zeigt die Depotgebühr in Euro im Jahr, soweit der Anbieter sie beziffert.
 - **Mindestbeitrag** ist der Mindestbeitrag des Anbieters, soweit veröffentlicht. Monatsangaben rechnen wir zum Sortieren auf ein Jahr um (× 12). Für die Zulagen gilt unabhängig davon ein gesetzlicher Mindesteigenbeitrag von {AVD_MINIMUM_OWN_CONTRIBUTION} Euro im Jahr.
 - **Stand** ist das Datum, an dem wir die Angabe zuletzt geprüft haben oder an dem die Quelle veröffentlicht wurde.
+- **Zertifizierung** zeigt, ob die BZSt-Liste (Stand 03.12.2026) für den Anbieter ein ab 01.01.2027 wirksames Zertifikat nennt. „Nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners, zum Beispiel einer Depotbank, zertifiziert sein. „Zuordnung unklar“ steht dort, wo die Liste einen möglichen Bezug nennt, den wir nicht sicher zuordnen können. Wir nennen Zertifikatsnummern und Produktnamen laut BZSt.
 - **Link** führt über rentenwiki.de/go/… zur Seite des Anbieters. Dabei zählen wir derzeit keine Klicks. Du verlässt dann rentenwiki.de. Abschluss und Vertrag laufen ausschließlich beim Anbieter.
 
 <h2 id="methode">Methodik und Quellen</h2>
 
 - **Quellen:** Für jeden Eintrag verlinken wir die Quelle, vorrangig die Seite oder Pressemitteilung des Anbieters. Medienberichte nutzen wir nur, wenn es keine Anbieterquelle gibt. Diese Einträge stehen immer in der Gruppe „unbestätigt“.
-- **Aufnahme:** Wir nehmen nur Anbieter auf, die Verbrauchern einen eigenen Vertrag anbieten wollen. Reine Fondsanbieter, technische Dienstleister und Banken, die nur Produkte eines anderen Anbieters vermitteln, sind nicht aufgeführt. Einträge ohne Quelle nehmen wir nicht auf.
+- **Zertifizierung:** Quelle ist die [Liste aller erteilten Zertifikate des BZSt](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html), Stand 03.12.2026, von uns geprüft am 09.12.2026. Von den 153 Zertifikaten für Altersvorsorgeverträge, die ab dem 01.01.2027 wirksam sind, ordnen wir 147 einem Anbieter in der Tabelle zu. Die übrigen 6 sind Bauspar-Produkte (Eigenheimrente) und keine Depots. Zwei weitere Zertifikate mit Wirksamkeit 01.01.2027 sind Basisrenten, zwei hat der Anbieter am selben Tag wieder aufgegeben; wir zählen sie nicht. Die BZSt-Liste wird fortlaufend geändert; maßgeblich ist die Veröffentlichung im Bundessteuerblatt.
+- **Aufnahme:** Wir nehmen nur Anbieter auf, die Verbrauchern einen eigenen Vertrag anbieten wollen. Reine Fondsanbieter, technische Dienstleister und Banken, die nur Produkte eines anderen Anbieters vermitteln, sind nicht aufgeführt. Einträge ohne Quelle nehmen wir nicht auf. Zertifikatsinhaber aus der BZSt-Liste nehmen wir zusätzlich auf, auch wenn wir keine eigene Angebotsseite des Anbieters kennen.
 - **Unsicherheit:** Ist eine Angabe nicht ausreichend belegt, ordnen wir den Anbieter als „unbestätigt“ ein.
 - **Kein Ranking:** Wir vergeben keine Noten und keine Platzierungen. Wir nennen keinen „Testsieger“.
 - **Links und Provisionen:** Alle Anbieter-Links führen über rentenwiki.de/go/… direkt zur Seite des Anbieters (rel="nofollow"). Dabei zählen wir derzeit keine Klicks und speichern keine Daten. Zurzeit ist kein Link ein Werbelink, und kein Anbieter hat für die Aufnahme bezahlt. Sollten wir später Werbelinks nutzen, kennzeichnen wir sie direkt am Link mit „Werbelink*“ und erklären das unter der Tabelle. Provisionen ändern weder die Aufnahme noch die Reihenfolge noch die Darstellung eines Anbieters.
@@ -80,51 +83,51 @@ import {
 
 ## Anbieter im Detail
 
-Die folgenden Anbieter werden besonders häufig gesucht. Sie sind alphabetisch sortiert. Alle Angaben stammen vom Anbieter und gelten zum genannten Stand.
+Die folgenden Anbieter werden besonders häufig gesucht. Sie sind alphabetisch sortiert. Alle Angaben stammen vom Anbieter und gelten zum genannten Stand; die Angabe zur Zertifizierung stammt aus der BZSt-Liste.
 
 ### comdirect
 
-Direktbank der Commerzbank, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: noch nicht veröffentlicht. Mindestbeitrag laut Anbieter: 10 Euro im Monat. Stand: 27.08.2026.
+Direktbank der Commerzbank, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: noch nicht veröffentlicht. Mindestbeitrag laut Anbieter: 10 Euro im Monat. Stand: 27.08.2026. Zertifizierung: Zuordnung unklar (BZSt, Stand 03.12.2026).
 
 ### Consorsbank
 
-Direktbank, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: noch nicht veröffentlicht. Mindestbeitrag laut Anbieter: 120 Euro im Jahr. Stand: 07.11.2026.
+Direktbank, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: noch nicht veröffentlicht. Mindestbeitrag laut Anbieter: 120 Euro im Jahr. Stand: 07.11.2026. Zertifizierung: zertifiziert (3 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### Deka / Sparkassen
 
-Fondsgesellschaft der Sparkassen, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Standarddepot 0,1 Prozent im Jahr, Depot kostenlos, Variante „VorsorgePlus“ 1,0 bis 1,5 Prozent. Stand: 07.11.2026.
+Fondsgesellschaft der Sparkassen, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Standarddepot 0,1 Prozent im Jahr, Depot kostenlos, Variante „VorsorgePlus“ 1,0 bis 1,5 Prozent. Stand: 07.11.2026. Zertifizierung: zertifiziert (2 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### DKB
 
-Direktbank, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: noch nicht veröffentlicht. Stand: 07.11.2026.
+Direktbank, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: noch nicht veröffentlicht. Stand: 07.11.2026. Zertifizierung: zertifiziert (1 Zertifikat laut BZSt, Stand 03.12.2026).
 
 ### flatex
 
-Broker (flatexDEGIRO), angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter für die Variante „Core“: keine Depot- und Ordergebühren, ETF-Kosten für fünf Jahre übernommen, danach höchstens 0,07 Prozent. Stand: 07.11.2026.
+Broker (flatexDEGIRO), angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter für die Variante „Core“: keine Depot- und Ordergebühren, ETF-Kosten für fünf Jahre übernommen, danach höchstens 0,07 Prozent. Stand: 07.11.2026. Zertifizierung: zertifiziert (3 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### ING
 
-Direktbank, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: keine eigenen Gebühren, ETFs der Reihe „Relax“ mit 0,20 Prozent laufenden Kosten (TER). Mindestbeitrag laut Anbieter: 10 Euro im Monat. Stand: 07.11.2026.
+Direktbank, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: keine eigenen Gebühren, ETFs der Reihe „Relax“ mit 0,20 Prozent laufenden Kosten (TER). Mindestbeitrag laut Anbieter: 10 Euro im Monat. Stand: 07.11.2026. Zertifizierung: zertifiziert (2 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### quirion
 
-Robo-Advisor, Warteliste. Angekündigt ist ein Standarddepot. Kosten laut Anbieter: keine Depotgebühr, ETF-Kosten (TER) 0,07 bzw. 0,08 Prozent, im ersten Jahr erstattet. Stand: 07.11.2026.
+Robo-Advisor, Warteliste. Angekündigt ist ein Standarddepot. Kosten laut Anbieter: keine Depotgebühr, ETF-Kosten (TER) 0,07 bzw. 0,08 Prozent, im ersten Jahr erstattet. Stand: 07.11.2026. Zertifizierung: nicht in der BZSt-Liste (Stand 03.12.2026).
 
 ### Scalable Capital
 
-Neobroker, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depot 0 Euro; beim Standarddepot ETF-Kosten bis Ende 2027 übernommen, danach höchstens 0,15 Prozent. Stand: 07.11.2026.
+Neobroker, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depot 0 Euro; beim Standarddepot ETF-Kosten bis Ende 2027 übernommen, danach höchstens 0,15 Prozent. Stand: 07.11.2026. Zertifizierung: zertifiziert (2 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### Smartbroker+
 
-Broker mit der Baader Bank als Depotbank, Warteliste. Angekündigt ist ein Standarddepot. Kosten laut Anbieter: Depot und Orders 0 Euro, ETF-Kosten für drei Jahre erstattet (bis 25.000 Euro). Stand: 07.11.2026.
+Broker mit der Baader Bank als Depotbank, Warteliste. Angekündigt ist ein Standarddepot. Kosten laut Anbieter: Depot und Orders 0 Euro, ETF-Kosten für drei Jahre erstattet (bis 25.000 Euro). Stand: 07.11.2026. Zertifizierung: zertifiziert (3 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### Trade Republic
 
-Neobroker, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depot und Sparplan 0 Euro; das Standarddepot ist laut Anbieter durch Erstattung der ETF-Kosten (TER) kostenfrei; in der flexiblen Variante werden die ETF-Kosten für mehr als 50 ETFs erstattet. Stand: 07.11.2026.
+Neobroker, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depot und Sparplan 0 Euro; das Standarddepot ist laut Anbieter durch Erstattung der ETF-Kosten (TER) kostenfrei; in der flexiblen Variante werden die ETF-Kosten für mehr als 50 ETFs erstattet. Stand: 07.11.2026. Zertifizierung: zertifiziert (8 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ### Union Investment
 
-Fondsgesellschaft der Volks- und Raiffeisenbanken, angekündigt. Angekündigt sind ein Standarddepot, ein AV-Depot ohne Garantie und ein Garantieprodukt (100 Prozent). Kosten: kein Ausgabeaufschlag; weitere Kostenzahlen hat der Anbieter auf seiner Seite nicht veröffentlicht. Stand: 07.11.2026.
+Fondsgesellschaft der Volks- und Raiffeisenbanken, angekündigt. Angekündigt sind ein Standarddepot, ein AV-Depot ohne Garantie und ein Garantieprodukt (100 Prozent). Kosten: kein Ausgabeaufschlag; weitere Kostenzahlen hat der Anbieter auf seiner Seite nicht veröffentlicht. Stand: 07.11.2026. Zertifizierung: zertifiziert (3 Zertifikate laut BZSt, Stand 03.12.2026).
 
 ## Kosten: Worauf es beim Vergleich ankommt
 
@@ -300,6 +303,7 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 
 <h2 id="changelog">Changelog</h2>
 
+- **09.12.2026:** Zertifizierungsstatus laut BZSt-Liste vom 03.12.2026 für alle Anbieter ergänzt (neue Spalte „Zertifizierung“); zehn Anbieter aus der BZSt-Liste neu aufgenommen; zehn Versicherer und Fondsplattformen von „unbestätigt“ auf „angekündigt“ gesetzt, weil sie ein Zertifikat haben. Kosten und Anbieterquellen nicht erneut geprüft.
 - **07.11.2026:** Re-Check von Status, Kosten und URLs für ausgewählte Anbieter (Trade Republic, Scalable Capital, ING, quirion, Smartbroker+, flatex, DKB, Consorsbank, Deka/Sparkassen, Union Investment, Deutsche Bank/DWS); Tabellen-Stand aktualisiert. Keine Statuswechsel; weiterhin kein abschließbares/zertifiziertes Angebot bekannt.
 - **31.10.2026:** Sortierbare Vergleichstabelle (Spalten Typ, Anlageauswahl, laufende Kosten, Depotgebühr, Mindestbeitrag; feste Grundreihenfolge; Kennzeichnung möglicher Werbelinks) ergänzt (Entwurf).
 - **31.10.2026:** Abschnitt „So wirkt die Förderung in typischen Situationen“ (vorher „Für wen ein Altersvorsorgedepot sinnvoll sein kann“) gekürzt und allgemeiner formuliert; Anrede auf „du“ umgestellt; Filter nach Typ und Status und zusammengefasste Typ-Gruppen ergänzt (Entwurf).
@@ -310,4 +314,4 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 
 **Keine Anlageberatung.** Diese Seite informiert allgemein über die gesetzlichen Regeln und über öffentliche Angaben der Anbieter. Sie ersetzt keine individuelle Beratung und ist keine Empfehlung für ein bestimmtes Produkt oder einen bestimmten Anbieter. Alle Angaben ohne Gewähr; maßgeblich sind Gesetz, Vertragsbedingungen und Produktinformationsblatt.
 
-*Stand: 07.11.2026*
+*Stand: 09.12.2026*

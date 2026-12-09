@@ -107,9 +107,12 @@ describe('AV-Depot draft MDX bodies have no statutory literals', () => {
   // Amount-like literals left in the source after the rule wiring: digits with
   // a unit (€/Euro/Prozent/%/Jahre/-Jahres), risk classes, and small counts
   // spelled out before a period or contract noun. Provider entries (ending in
-  // "Stand: dd.mm.yyyy.") are provider data, not law. The one exception is a
+  // "Stand: dd.mm.yyyy.", optionally followed by the BZSt "Zertifizierung: …"
+  // clause added on 2026-12-09) are provider data, not law. The one exception is a
   // quoted provider advertising claim.
   const NON_STATUTORY = ['0 Euro']
+  const PROVIDER_ENTRY =
+    /Stand: \d{2}\.\d{2}\.\d{4}\.(?: Zertifizierung: [^()]*\([^()]*Stand \d{2}\.\d{2}\.\d{4}\)\.)?$/
   const AMOUNT = /(?<![\w{.,])\d[\d.,]*(?:\s?(?:€|Euro\b|Prozent\b|%|Jahren?\b)|-Jahres)|Risikoklasse \d/g
   const SPELLED = /\b(?:zwei|drei|vier|fünf|sechs|sieben|dritten)\s+(?:Jahre|Jahren|Monaten|Beitragsjahre|Verträge|Vertrag|neu|geförderte|vom)\b/g
 
@@ -119,7 +122,7 @@ describe('AV-Depot draft MDX bodies have no statutory literals', () => {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .split(/\r?\n/)
       .filter((line) => !/^(import|export)\b/.test(line))
-      .filter((line) => !/Stand: \d{2}\.\d{2}\.\d{4}\.$/.test(line.trim()))
+      .filter((line) => !PROVIDER_ENTRY.test(line.trim()))
       .flatMap((line) => [...(line.match(AMOUNT) ?? []), ...(line.match(SPELLED) ?? [])])
       .filter((literal) => !NON_STATUTORY.includes(literal))
     expect(literals).toEqual([])
