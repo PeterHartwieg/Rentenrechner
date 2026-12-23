@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-09",
-  "hinweis": "Keine Rangfolge: alphabetisch innerhalb jeder Statusgruppe. Angaben laut Anbieter bzw. verlinkter Quelle, ohne Gewähr. null = nicht veröffentlicht/unbekannt. Kein Angebot ist heute abschließbar (Verträge frühestens ab 01.01.2027). Zertifizierung laut Liste des Bundeszentralamts für Steuern (BZSt), Stand 03.12.2026, von uns geprüft am 09.12.2026; ein Zertifikat ist keine Bewertung von Kosten oder Qualität.",
+  "stand": "2026-12-23",
+  "hinweis": "Keine Rangfolge: alphabetisch innerhalb jeder Statusgruppe. Angaben laut Anbieter bzw. verlinkter Quelle, ohne Gewähr. k. A. = nicht veröffentlicht oder uns nicht bekannt. Verträge sind frühestens ab dem 01.01.2027 möglich; am 23.12.2026 war noch kein Angebot abschließbar. Zertifizierung laut Liste des Bundeszentralamts für Steuern (BZSt), Stand 23.12.2026, von uns geprüft am 23.12.2026; ein Zertifikat ist keine Bewertung von Kosten oder Qualität.",
   "statusLabels": {
     "live": "Abschließbar",
     "waitlist": "Warteliste / Vormerkung",
@@ -32,16 +32,16 @@
       "produktarten": [
         "Standarddepot"
       ],
-      "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
+      "kosten_laut_anbieter": "Gesamtkosten einschließlich Depotführung höchstens 0,35 % p. a.",
       "mindestbeitrag": "€10/Monat",
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.apobank.de/unsere-leistungen/vorsorge/altersvorsorgedepot",
       "typ_gruppe": "Bank / Direktbank",
       "anlageauswahl": "Geplant: defensiver Baustein aus Rentenpapieren und offensiver Baustein mit globalen ETFs",
       "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "kosten_pct_jahr": 0.35,
+      "kosten_pct_art": "Gesamtkosten laut Anbieter (Höchstwert)",
+      "kosten_pct_hinweis": "Einschließlich Depotführung",
       "mindestbeitrag_eur_jahr": 120,
       "mindestbeitrag_eur_monat": 10,
       "url": "https://www.apobank.de/unsere-leistungen/vorsorge/altersvorsorgedepot",
@@ -51,11 +51,17 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006839"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot-Vertrag Altersvorsorge"
+      ],
+      "zertifikat_inhaber": [
+        "Deutsche Apotheker- und Ärztebank eG"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -86,12 +92,20 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "unklar",
-      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": "Die BZSt-Liste nennt die Commerzbank AG als Inhaber eines Zertifikats (006742). Ob comdirect dieses Zertifikat nutzt, ist aus der Liste nicht erkennbar."
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006786",
+        "006787"
+      ],
+      "zertifikat_produkte": [
+        "comdirect Altersvorsorgedepot Standard",
+        "comdirect Altersvorsorgedepot Flexibel"
+      ],
+      "zertifikat_inhaber": [
+        "COMMERZBANK Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Commerzbank AG; die Produktnamen enthalten „comdirect“."
     },
     {
       "slug": "debeka",
@@ -121,11 +135,19 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006822",
+        "006823"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot nach Tarif CFI Direkt (01/27)",
+        "Altersvorsorgedepot nach Tarif CFI Flex (01/27)"
+      ],
+      "zertifikat_inhaber": [
+        "Debeka Lebensversicherungsverein auf Gegenseitigkeit"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -159,21 +181,24 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006642",
         "006643",
-        "006649"
+        "006649",
+        "006792"
       ],
       "zertifikat_produkte": [
         "ERGO Förder-Depot Standard",
         "ERGO Förder-Depot Dynamik",
-        "ERGO Förder-Depot Chance"
+        "ERGO Förder-Depot Chance",
+        "ERGO Altersvorsorgedepot Invest"
       ],
       "zertifikat_inhaber": [
-        "ERGO Vorsorge Lebensversicherung Aktiengesellschaft"
+        "ERGO Vorsorge Lebensversicherung Aktiengesellschaft",
+        "FNZ Bank SE"
       ],
-      "zertifizierung_hinweis": null
+      "zertifizierung_hinweis": "Das Zertifikat 006792 „ERGO Altersvorsorgedepot Invest“ ist auf die FNZ Bank SE ausgestellt. Zuordnung über den Produktnamen."
     },
     {
       "slug": "evergreen",
@@ -203,37 +228,39 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
-        "006767"
+        "006767",
+        "006813"
       ],
       "zertifikat_produkte": [
-        "Evergreen Standard Altersvorsorgedepot"
+        "Evergreen Standard Altersvorsorgedepot",
+        "Evergreen ABELE Basic"
       ],
       "zertifikat_inhaber": [
         "Baader Bank Aktiengesellschaft"
       ],
-      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG; Produktname enthält „Evergreen“."
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG; die Produktnamen enthalten „Evergreen“."
     },
     {
       "slug": "finanzen-net-zero",
-      "anbieter": "finanzen.net zero",
+      "anbieter": "finanzen.net zero (Finanzen invest)",
       "typ": "Neobroker",
       "status": "waitlist",
       "produktarten": [
         "Standarddepot",
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Laut Anbieter gebührenfrei (zzgl. Spreads); Details offen",
+      "kosten_laut_anbieter": "Depotführung und Sparplan 0 €; Fondskosten (TER) 0,09 % bis 0,60 % je Baustein; bei „Welt Start“ TER bis Ende 2030 erstattet (mit Sparplan), danach nur ab 12 Trades im Jahr",
       "mindestbeitrag": "€10/Monat",
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.finanzeninvest.de/altersvorsorgedepot/",
       "typ_gruppe": "Online-Broker",
-      "anlageauswahl": "Standarddepot mit Xtrackers-ETFs (DWS); konkrete Fonds noch offen",
-      "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "anlageauswahl": "5 Standarddepots mit je 2 Bausteinen (Xtrackers, WisdomTree, Franklin Templeton, Morgan Stanley); „Flex“ mit freier Fondswahl für 2027 angekündigt",
+      "depotgebuehr_eur_jahr": 0,
+      "kosten_pct_jahr": 0.09,
+      "kosten_pct_art": "TER",
+      "kosten_pct_hinweis": "Standarddepot „Welt Start“; bis Ende 2030 unter Bedingungen erstattet; andere Standarddepots je Baustein bis 0,60 %",
       "mindestbeitrag_eur_jahr": 120,
       "mindestbeitrag_eur_monat": 10,
       "url": "https://www.finanzeninvest.de/altersvorsorgedepot/",
@@ -243,12 +270,26 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006730",
+        "006733",
+        "006734",
+        "006743",
+        "006874"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot / Fonds aktiv",
+        "Standarddepot / Research Choice Europa",
+        "Standarddepot / Welt Start",
+        "Standarddepot Megatrends",
+        "Standarddepot Research Choice Europa"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG. Zuordnung über die Produktnamen, die auch auf der Anbieterseite stehen (Welt Start, Research Choice Europa, Megatrends, Fonds aktiv)."
     },
     {
       "slug": "finanzguru",
@@ -275,12 +316,12 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung": "unklar",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung_hinweis": "Produkte mit „Franklin Templeton“ im Namen sind auf Franklin Templeton (006816), die Baader Bank AG (006829) und die MorgenFund GmbH (006779, 006846) zertifiziert. Ob Finanzguru eines davon nutzt, ist aus der Liste nicht erkennbar."
     },
     {
       "slug": "ginmon",
@@ -311,7 +352,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -323,9 +364,9 @@
       "typ": "Robo-Advisor",
       "status": "waitlist",
       "produktarten": [],
-      "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
+      "kosten_laut_anbieter": "0,38 % p. a. ab 50.000 € Gesamtvermögen bei growney; Kosten darunter auf der Seite nicht genannt",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://growney.de/altersvorsorgedepot-2027-rente-mit-etfs",
       "typ_gruppe": "Robo-Advisor / Vermögensverwaltung",
       "anlageauswahl": "Geplant: ETF-Anlagestrategien; konkrete Auswahl noch offen",
@@ -342,11 +383,19 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006866",
+        "006867"
+      ],
+      "zertifikat_produkte": [
+        "growney Altersvorsorgedepot Standard",
+        "growney Altersvorsorgedepot Premium"
+      ],
+      "zertifikat_inhaber": [
+        "growney GmbH"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -375,7 +424,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -392,8 +441,8 @@
       ],
       "kosten_laut_anbieter": "Keine eigenen Gebühren; Relax-ETFs TER 0,20 %",
       "mindestbeitrag": "€10/Monat",
-      "stand": "2026-11-07",
-      "source_url": "https://www.ing.de/ueber-uns/presse/pressemitteilungen/ing-altersvorsorge-depot-bietet-orientierung-und-flexibilitat-zu-attraktiven-preisen/",
+      "stand": "2026-12-23",
+      "source_url": "https://www.ing.de/sparen-anlegen/altersvorsorge-depot/",
       "typ_gruppe": "Bank / Direktbank",
       "anlageauswahl": "Relax: 2 vorausgewählte ETFs; Aktiv: 1.000+ ETFs/Fonds",
       "depotgebuehr_eur_jahr": 0,
@@ -410,7 +459,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006706",
         "006773"
@@ -450,7 +499,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006696",
         "006759"
@@ -491,12 +540,12 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung": "unklar",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung_hinweis": "LIQID nennt Upvest als Partner. Ob LIQID die Zertifikate der Upvest Securities GmbH (006843, 006845) nutzt, ist aus der Liste nicht erkennbar."
     },
     {
       "slug": "lvm",
@@ -523,11 +572,17 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006805"
+      ],
+      "zertifikat_produkte": [
+        "LVM-Altersvorsorgedepot als Standarddepot"
+      ],
+      "zertifikat_inhaber": [
+        "LVM Lebensversicherungs-AG"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -539,12 +594,12 @@
         "Standarddepot",
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
+      "kosten_laut_anbieter": "Standarddepot: 0 % N26-Servicegebühr bei Eröffnung bis 30.06.2027, danach 0,10 % p. a. für neue Depots; Fondskosten (ca. 0,09 %) erst ab 2029; Selbstentscheiderdepot: 0,90 € je Auftrag, Sparplan kostenlos, zzgl. Fondskosten",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://n26.com/de-de/altersvorsorgedepot",
       "typ_gruppe": "Bank / Direktbank",
-      "anlageauswahl": "eigener Mix aus ETFs und Fonds + Standarddepot",
+      "anlageauswahl": "Standarddepot: 2 ETFs; Selbstentscheiderdepot: über 300 ETFs",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
@@ -559,7 +614,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006752",
         "006753"
@@ -602,7 +657,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -616,16 +671,16 @@
       "produktarten": [
         "Standarddepot"
       ],
-      "kosten_laut_anbieter": "Angestrebt: rund 0,5 % Gesamtkosten pro Jahr; in der Übersicht als Effektivkosten inklusive Fondskosten bezeichnet",
+      "kosten_laut_anbieter": "Servicegebühr 2027 0 %, ab 2028 0,25 % p. a.; dazu Fondskosten von ca. 0,25 % p. a. und Transaktionskosten, auch 2027",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.oskar.de/altersvorsorgedepot",
       "typ_gruppe": "Robo-Advisor / Vermögensverwaltung",
       "anlageauswahl": "Zwei gemeinsam mit DWS entwickelte Fonds für Aktien und Anleihen; automatische Lebenszyklus-Steuerung",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
-      "kosten_pct_hinweis": "Ungefähre Zielangabe, keine verbindliche PIB-Kostenquote; deshalb kein numerischer Sortierwert",
+      "kosten_pct_hinweis": "Fondskosten nur als ungefähre Angabe veröffentlicht; deshalb kein numerischer Sortierwert",
       "mindestbeitrag_eur_jahr": null,
       "mindestbeitrag_eur_monat": null,
       "url": "https://www.oskar.de/altersvorsorgedepot",
@@ -636,7 +691,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006705"
       ],
@@ -654,18 +709,19 @@
       "typ": "Robo-Advisor",
       "status": "waitlist",
       "produktarten": [
-        "Standarddepot"
+        "Standarddepot",
+        "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Standard: zum Start keine Depotgebühr; ETF-TER 0,07/0,08 %, mindestens im 1. Jahr erstattet; Konditionen ab Jahr 2 und Pro-Variante noch offen",
+      "kosten_laut_anbieter": "Standard: Depot und Orders 0 €, ETF-TER (0,07 % und 0,08 %) und Transaktionskosten in den ETFs erstattet; Pro: 0,48 % p. a. zzgl. ETF-TER 0,13 % bis 0,20 %",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.quirion.de/vorsorgen",
       "typ_gruppe": "Robo-Advisor / Vermögensverwaltung",
-      "anlageauswahl": "2 Vanguard-ETFs",
+      "anlageauswahl": "Standard: 2 Vanguard-ETFs; Pro: Vermögensverwaltung in drei Varianten",
       "depotgebuehr_eur_jahr": 0,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "kosten_pct_jahr": 0,
+      "kosten_pct_art": "Gesamtkosten laut Anbieter",
+      "kosten_pct_hinweis": "Variante Standard durch Erstattung der ETF-Kosten; Dauer der Erstattung k. A.; Pro 0,48 % zzgl. ETF-Kosten",
       "mindestbeitrag_eur_jahr": null,
       "mindestbeitrag_eur_monat": null,
       "url": "https://www.quirion.de/vorsorgen",
@@ -675,11 +731,19 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006789",
+        "006790"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot Standard",
+        "Altersvorsorgedepot Pro"
+      ],
+      "zertifikat_inhaber": [
+        "quirion AG"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -693,7 +757,7 @@
       ],
       "kosten_laut_anbieter": "Standarddepot 0,15 % p.a. Verwaltungsgebühr; Vermögensverwaltung 0,25–0,46 % p.a.",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.raisin.com/de-de/altersvorsorgedepot/",
       "typ_gruppe": "Sonstige (Fintech/App)",
       "anlageauswahl": "Standard: 2 ETFs; Vermögensverwaltung bis 6 Aktien-ETFs",
@@ -710,11 +774,19 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006808",
+        "006851"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot Standard",
+        "Altersvorsorgedepot Vermögensverwaltung"
+      ],
+      "zertifikat_inhaber": [
+        "Raisin Bank AG"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -746,7 +818,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006644",
         "006645"
@@ -770,7 +842,7 @@
       ],
       "kosten_laut_anbieter": "Depot/Order 0 €; ETF-Kosten 3 Jahre erstattet (bis 25.000 €)",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.smartbrokerplus.de/de-de/altersvorsorgedepot/",
       "typ_gruppe": "Online-Broker",
       "anlageauswahl": "3 Portfolios (MSCI World / ACWI / FTSE All-World)",
@@ -788,7 +860,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006695",
         "006697",
@@ -830,7 +902,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006701",
         "006702"
@@ -849,17 +921,19 @@
       "anbieter": "Tomorrow Bank",
       "typ": "Neobank",
       "status": "waitlist",
-      "produktarten": [],
-      "kosten_laut_anbieter": "Kosten erst zum Start; Tomorrow-Konto erforderlich",
+      "produktarten": [
+        "Standarddepot"
+      ],
+      "kosten_laut_anbieter": "Tomorrow Pension: Fondskosten 0,60 % bis 0,85 % p. a.; World Index Pension: 0,29 % bis 0,48 % p. a. einschließlich 0,10 % Verwaltungskosten; keine Depotgebühr; Tomorrow-Konto erforderlich",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.tomorrow.one/de-DE/avd/",
       "typ_gruppe": "Bank / Direktbank",
-      "anlageauswahl": null,
-      "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "anlageauswahl": "Tomorrow Pension: Tomorrow Fund und GLS Bank Rentenfonds; World Index Pension: ETF auf MSCI World SRI und Anleihenfonds",
+      "depotgebuehr_eur_jahr": 0,
+      "kosten_pct_jahr": 0.85,
+      "kosten_pct_art": "Fondskosten (Höchstwert)",
+      "kosten_pct_hinweis": "Tomorrow Pension; World Index Pension höchstens 0,48 % (laut Anbieter „bald verfügbar“)",
       "mindestbeitrag_eur_jahr": null,
       "mindestbeitrag_eur_monat": null,
       "url": "https://www.tomorrow.one/de-DE/avd/",
@@ -869,12 +943,18 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006819"
+      ],
+      "zertifikat_produkte": [
+        "Tomorrow Pension"
+      ],
+      "zertifikat_inhaber": [
+        "lemon.markets brokerage GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die lemon.markets brokerage GmbH; der Produktname enthält „Tomorrow“."
     },
     {
       "slug": "trade-republic",
@@ -892,7 +972,7 @@
       "typ_gruppe": "Online-Broker",
       "anlageauswahl": ">50 ETFs (Flex)",
       "depotgebuehr_eur_jahr": 0,
-      "kosten_pct_jahr": 0.0,
+      "kosten_pct_jahr": 0,
       "kosten_pct_art": "Gesamtkosten laut Anbieter",
       "kosten_pct_hinweis": "Standarddepot laut Anbieter „komplett kostenfrei“ durch Erstattung der ETF-Kosten; Dauer der Erstattung k. A.",
       "mindestbeitrag_eur_jahr": null,
@@ -905,7 +985,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006622",
         "006623",
@@ -914,7 +994,11 @@
         "006626",
         "006627",
         "006628",
-        "006629"
+        "006629",
+        "006834",
+        "006844",
+        "006849",
+        "006870"
       ],
       "zertifikat_produkte": [
         "TRB_AVD_SE_2701",
@@ -924,7 +1008,11 @@
         "TRB_StDV_DWS_N_2701",
         "TRB_StDV_DWS_R_2701",
         "TRB_StDV_VNG_N_2701",
-        "TRB_StDV_VNG_R_2701"
+        "TRB_StDV_VNG_R_2701",
+        "TRB_StDV_BLK_R_FSR_2701",
+        "TRB_StDV_VNG_R_FSR_2701",
+        "TRB_StDV_DWS_R_FSR_2701",
+        "TRB_StDV_BLK_R1_2701"
       ],
       "zertifikat_inhaber": [
         "Trade Republic Bank GmbH"
@@ -960,7 +1048,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006724",
         "006725"
@@ -982,16 +1070,16 @@
       "produktarten": [
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
+      "kosten_laut_anbieter": "Gesamtkosten 0,49 % bis 0,55 % p. a. (0,30 % UnitPlus und 0,19 % bis 0,25 % Produktkosten)",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://unitplus.eu/altersvorsorgedepot",
       "typ_gruppe": "Sonstige (Fintech/App)",
-      "anlageauswahl": "aktive ETFs",
+      "anlageauswahl": "Aktive ETFs von J.P. Morgan Asset Management",
       "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "kosten_pct_jahr": 0.55,
+      "kosten_pct_art": "Gesamtkosten laut Anbieter (Höchstwert)",
+      "kosten_pct_hinweis": "UnitPlus Comfort: 0,30 % UnitPlus und bis 0,25 % Produktkosten",
       "mindestbeitrag_eur_jahr": null,
       "mindestbeitrag_eur_monat": null,
       "url": "https://unitplus.eu/altersvorsorgedepot",
@@ -1001,12 +1089,20 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006868",
+        "006869"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot Altersvorsorge",
+        "UnitPlus ZukunftPlus"
+      ],
+      "zertifikat_inhaber": [
+        "Finax o.c.p., a.s. Zweigniederlassung"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Zweigniederlassung der Finax o.c.p., a.s. UnitPlus nennt beide Zertifikatsnummern auf der eigenen Seite."
     },
     {
       "slug": "vz-vermoegenszentrum",
@@ -1036,7 +1132,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006770",
         "006771"
@@ -1057,8 +1153,8 @@
       "status": "waitlist",
       "produktarten": [],
       "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://whitebox.eu/altersvorsorgedepot",
       "typ_gruppe": "Robo-Advisor / Vermögensverwaltung",
       "anlageauswahl": null,
@@ -1066,8 +1162,8 @@
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://whitebox.eu/altersvorsorgedepot",
       "link_href": "/go/whitebox",
       "affiliate": false,
@@ -1075,11 +1171,21 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006806",
+        "006807",
+        "006810"
+      ],
+      "zertifikat_produkte": [
+        "Whitebox Standarddepot DWS",
+        "Whitebox Standarddepot Vanguard",
+        "Whitebox Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Whitebox GmbH"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -1112,7 +1218,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006630",
         "006631",
@@ -1170,7 +1276,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006681",
         "006682",
@@ -1216,20 +1322,22 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006668",
-        "006748"
+        "006748",
+        "006820"
       ],
       "zertifikat_produkte": [
         "FörderPlus GarantieRente Invest (FR27-22)",
-        "Standarddepot-Vertrag Altersvorsorge"
+        "Standarddepot-Vertrag Altersvorsorge",
+        "Altersvorsorgedepot-Vertrag Premium"
       ],
       "zertifikat_inhaber": [
         "BarmeniaGothaer Asset Management AG",
         "Gothaer Lebensversicherung Aktiengesellschaft"
       ],
-      "zertifizierung_hinweis": "Zertifikatsinhaber: BarmeniaGothaer Asset Management AG (006748) und Gothaer Lebensversicherung AG (006668)."
+      "zertifizierung_hinweis": "Zertifikatsinhaber: BarmeniaGothaer Asset Management AG (006748, 006820) und Gothaer Lebensversicherung AG (006668)."
     },
     {
       "slug": "commerzbank",
@@ -1239,12 +1347,12 @@
       "produktarten": [
         "Standarddepot"
       ],
-      "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
+      "kosten_laut_anbieter": "Laufende Fondskosten 0,8 % p. a. laut Rechenbeispiel des Anbieters (Stand Dezember 2026)",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.commerzbank.de/kp/lp/ml/altersvorsorgedepot/",
       "typ_gruppe": "Bank / Direktbank",
-      "anlageauswahl": "2 aktive Allianz-GI-Mischfonds (~15 % bzw. ~70 % Aktien)",
+      "anlageauswahl": "2 aktiv gemanagte Mischfonds von Allianz Global Investors mit unterschiedlicher Aktienquote",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
@@ -1259,7 +1367,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006742"
       ],
@@ -1280,18 +1388,18 @@
         "Standarddepot",
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
-      "mindestbeitrag": "€120/Jahr",
-      "stand": "2026-11-07",
+      "kosten_laut_anbieter": "Depot, Sparplan, Einmalanlage und Umschichtung 0 €; Standarddepot: ETF-TER 0,10 % und 0,12 %, Fokus: 0,10 % und 0,22 %; als ETF-Bonus für 2027 bis 2030 erstattet",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.consorsbank.de/web/Sparen-Anlegen/Anlegen/Altersvorsorgedepot",
       "typ_gruppe": "Bank / Direktbank",
-      "anlageauswahl": null,
-      "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "anlageauswahl": "Standarddepot und Standarddepot Fokus: je 2 BNP-Paribas-Easy-ETFs; Flexibles Altersvorsorgedepot: eigene Auswahl",
+      "depotgebuehr_eur_jahr": 0,
+      "kosten_pct_jahr": 0.12,
+      "kosten_pct_art": "TER (Höchstwert)",
+      "kosten_pct_hinweis": "Standarddepot; für 2027 bis 2030 als ETF-Bonus erstattet; Variante Fokus bis 0,22 %",
       "mindestbeitrag_eur_jahr": 120,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.consorsbank.de/web/Sparen-Anlegen/Anlegen/Altersvorsorgedepot",
       "link_href": "/go/consorsbank",
       "affiliate": false,
@@ -1300,7 +1408,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006749",
         "006750",
@@ -1344,7 +1452,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006692"
       ],
@@ -1367,7 +1475,7 @@
       ],
       "kosten_laut_anbieter": "Standarddepot 0,1 % p.a.; Depot kostenlos; VorsorgePlus 1,0–1,5 %",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.deka.de/privatkunden/aktuelles-themen/informationen/altersvorsorge-reform",
       "typ_gruppe": "Fondsgesellschaft / Fondsplattform",
       "anlageauswahl": "Standard: 2 Deka-ETFs (Welt-Aktien, Euro-Anleihen), klassisch und individuell; VorsorgePlus",
@@ -1385,7 +1493,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006754",
         "006755"
@@ -1412,8 +1520,8 @@
       ],
       "kosten_laut_anbieter": "Standarddepot 0,10 % (2 Jahre), danach 0,28 %; Beratungsdepot 0,99 %",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
-      "source_url": "https://www.db.com/news/detail/20260928-deutsche-bank-startet-mit-breitem-vorsorgeangebot-zum-altersvorsorgedepot",
+      "stand": "2026-12-23",
+      "source_url": "https://www.deutsche-bank.de/pk/versichern-und-vorsorgen/versicherungen-optimieren/altersvorsorge-reform.html",
       "typ_gruppe": "Bank / Direktbank",
       "anlageauswahl": "2 ETFs (Standard); Beratung mit Fondsauswahl",
       "depotgebuehr_eur_jahr": null,
@@ -1430,18 +1538,22 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006661",
         "006662",
         "006663",
-        "006746"
+        "006746",
+        "006825",
+        "006826"
       ],
       "zertifikat_produkte": [
         "DWS VorsorgeDepot ETF",
         "DWS VorsorgeDepot Aktive ETFs",
         "DWS VorsorgeDepot Fonds",
-        "DWS AltersvorsorgeDepot Standard ETF"
+        "DWS AltersvorsorgeDepot Standard ETF",
+        "DWS VorsorgeDepot Comfort",
+        "DWS MetallRente AltersvorsorgeDepot Standard"
       ],
       "zertifikat_inhaber": [
         "DWS Investment GmbH"
@@ -1477,7 +1589,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006709",
         "006710",
@@ -1513,16 +1625,16 @@
         "Standarddepot",
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Kosten noch nicht veröffentlicht",
+      "kosten_laut_anbieter": "Depotführung kostenlos; laufende Kosten (TER) der zwei vorausgewählten ETFs 0,19 % p. a.",
       "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.dkb.de/privatkunden/investieren/altersvorsorgedepot",
       "typ_gruppe": "Bank / Direktbank",
-      "anlageauswahl": "ausgewählte ETFs",
-      "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "anlageauswahl": "2 vorausgewählte ETFs (Aktien und Anleihen)",
+      "depotgebuehr_eur_jahr": 0,
+      "kosten_pct_jahr": 0.19,
+      "kosten_pct_art": "TER",
+      "kosten_pct_hinweis": "Zwei vorausgewählte ETFs",
       "mindestbeitrag_eur_jahr": null,
       "mindestbeitrag_eur_monat": null,
       "url": "https://www.dkb.de/privatkunden/investieren/altersvorsorgedepot",
@@ -1533,7 +1645,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006756"
       ],
@@ -1574,12 +1686,14 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
-        "006769"
+        "006769",
+        "006804"
       ],
       "zertifikat_produkte": [
-        "Standarddepot-Vertrag Altersvorsorge"
+        "Standarddepot-Vertrag Altersvorsorge",
+        "Altersvorsorgedepot-Vertrag"
       ],
       "zertifikat_inhaber": [
         "EUROPA Lebensversicherung Aktiengesellschaft"
@@ -1613,32 +1727,42 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006817",
+        "006818",
+        "006821"
+      ],
+      "zertifikat_produkte": [
+        "Fidelity VorsorgeDepot (Standard)",
+        "Fidelity VorsorgeDepot Plus",
+        "FFB VorsorgeDepot mit Siemens Fonds Invest"
+      ],
+      "zertifikat_inhaber": [
+        "FIL Fondsbank GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die FIL Fondsbank GmbH. Ein „Standarddepot-Fidelity“ (006814) ist auf die Baader Bank AG zertifiziert und steht in deren Zeile."
     },
     {
       "slug": "flatex",
       "anbieter": "flatex (flatexDEGIRO)",
       "typ": "Broker",
-      "status": "announced",
+      "status": "waitlist",
       "produktarten": [
         "Standarddepot",
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Core: keine Depot-/Ordergebühren, ETF-Kosten 5 Jahre übernommen, danach max. 0,07 %",
-      "mindestbeitrag": null,
-      "stand": "2026-11-07",
+      "kosten_laut_anbieter": "Depotgebühr und Orders 0 €; Core: ETF-TER 0,06 % und 0,07 %; Plus: höchstens 0,23 %; Flex: 0,03 % bis 0,85 %; ETF-Kosten für fünf Jahre ab Produktstart erstattet (Bedingungen beachten)",
+      "mindestbeitrag": "Sparrate ab 1 €",
+      "stand": "2026-12-23",
       "source_url": "https://www.flatex.de/altersvorsorgedepot/",
       "typ_gruppe": "Online-Broker",
-      "anlageauswahl": "Standarddepot Core; Plus und Flex geplant",
+      "anlageauswahl": "Core: 2 Xtrackers-ETFs mit flatex-Anteilsklasse; Plus: Aktien, Anleihen und Gold (1. Quartal 2027); Flex: über 800 ETFs",
       "depotgebuehr_eur_jahr": 0,
       "kosten_pct_jahr": 0.07,
       "kosten_pct_art": "TER (Höchstwert)",
-      "kosten_pct_hinweis": "Standarddepot Core: ETF-Kosten mind. 5 Jahre übernommen, danach höchstens 0,07 %",
+      "kosten_pct_hinweis": "Standarddepot Core; für fünf Jahre ab Produktstart erstattet; Plus höchstens 0,23 %",
       "mindestbeitrag_eur_jahr": null,
       "mindestbeitrag_eur_monat": null,
       "url": "https://www.flatex.de/altersvorsorgedepot/",
@@ -1649,7 +1773,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006676",
         "006677",
@@ -1691,14 +1815,16 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006654",
-        "006655"
+        "006655",
+        "006836"
       ],
       "zertifikat_produkte": [
         "Generali Altersvorsorge-Depot No. 1",
-        "Generali Altersvorsorge-Konzept No. 1"
+        "Generali Altersvorsorge-Konzept No. 1",
+        "Generali Frühstart-Depot"
       ],
       "zertifikat_inhaber": [
         "Generali Deutschland Lebensversicherung AG"
@@ -1731,7 +1857,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -1768,7 +1894,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -1782,10 +1908,10 @@
       "produktarten": [
         "Standarddepot"
       ],
-      "kosten_laut_anbieter": "DWS-Standarddepot 0,10 % (2 Jahre), danach 0,28 %",
+      "kosten_laut_anbieter": "DWS-Standarddepot 0,10 % (2 Jahre), danach 0,28 %; Depot mit Beratung 0,99 % (für 2027 geplant); jeweils zzgl. Transaktionskosten",
       "mindestbeitrag": null,
-      "stand": "2026-09-28",
-      "source_url": "https://www.db.com/news/detail/20260928-deutsche-bank-startet-mit-breitem-vorsorgeangebot-zum-altersvorsorgedepot",
+      "stand": "2026-12-23",
+      "source_url": "https://www.postbank.de/privatkunden/produkte/versicherungen-vorsorge/altersvorsorge/altersvorsorgedepot.html",
       "typ_gruppe": "Bank / Direktbank",
       "anlageauswahl": "2 DWS-ETFs",
       "depotgebuehr_eur_jahr": null,
@@ -1802,7 +1928,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -1836,7 +1962,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006684"
       ],
@@ -1878,7 +2004,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006720",
         "006721",
@@ -1923,7 +2049,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006671",
         "006672",
@@ -1948,16 +2074,16 @@
         "Standarddepot",
         "AV-Depot ohne Garantie"
       ],
-      "kosten_laut_anbieter": "Keine Zahl veröffentlicht ('deutlich unter Riester')",
+      "kosten_laut_anbieter": "Standarddepot: 2 Jahre kostenlos, danach Produktkosten 0,14 % bis 0,15 % p. a., keine Depotgebühr; Flex-Depot: Produktkosten, ab Jahr 3 zusätzlich 0,15 % p. a. Vertragsentgelt",
       "mindestbeitrag": "€10/Monat",
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.targobank.de/de/vermoegen/altersvorsorgedepot.html",
       "typ_gruppe": "Bank / Direktbank",
       "anlageauswahl": "ETFs und Fonds (Standarddepot und Flexdepot)",
-      "depotgebuehr_eur_jahr": null,
-      "kosten_pct_jahr": null,
-      "kosten_pct_art": null,
-      "kosten_pct_hinweis": null,
+      "depotgebuehr_eur_jahr": 0,
+      "kosten_pct_jahr": 0.15,
+      "kosten_pct_art": "Produktkosten (Höchstwert)",
+      "kosten_pct_hinweis": "Standarddepot ab Jahr 3; Jahr 1 und 2 kostenlos; Flex-Depot abweichend",
       "mindestbeitrag_eur_jahr": 120,
       "mindestbeitrag_eur_monat": 10,
       "url": "https://www.targobank.de/de/vermoegen/altersvorsorgedepot.html",
@@ -1968,7 +2094,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -1985,10 +2111,10 @@
       ],
       "kosten_laut_anbieter": "Depot 0 €; Standarddepot: TER bis Ende 2028 erstattet (bis 20.000 €)",
       "mindestbeitrag": "€120/Jahr",
-      "stand": "2026-11-07",
+      "stand": "2026-12-23",
       "source_url": "https://www.tradersplace.de/angebot/uebersicht/altersvorsorgedepot",
       "typ_gruppe": "Online-Broker",
-      "anlageauswahl": "Standard: vorausgewählte Anlagestrategie; allgemeines Vorsorgedepot: Auswahl aus ETFs und Fonds",
+      "anlageauswahl": "Standard: 3 ETF-Kombinationen (Vielfalt, Focus, Classic); Flex: 1.309 ETFs und 98 aktive Fonds zum Start",
       "depotgebuehr_eur_jahr": 0,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
@@ -2002,12 +2128,22 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006693",
+        "006694",
+        "006832"
+      ],
+      "zertifikat_produkte": [
+        "AVD Vielfalt",
+        "AVD Focus",
+        "AVD Classic"
+      ],
+      "zertifikat_inhaber": [
+        "Baader Bank Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG. Zuordnung über die Produktnamen, die auch auf der Anbieterseite stehen (AVD Vielfalt, AVD Focus, AVD Classic)."
     },
     {
       "slug": "union-investment",
@@ -2039,7 +2175,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006658",
         "006669",
@@ -2085,7 +2221,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006685",
         "006686",
@@ -2107,20 +2243,23 @@
       "typ": "Versicherer",
       "status": "announced",
       "produktarten": [
-        "Standarddepot"
+        "Standarddepot",
+        "AV-Depot ohne Garantie",
+        "Garantie 80",
+        "Garantie 100"
       ],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.wuerttembergische.de/vermoegen-vorsorge/altersvorsorgedepot/",
       "typ_gruppe": "Versicherer",
-      "anlageauswahl": "Online-Standarddepot",
+      "anlageauswahl": "Standarddepot: 2 ETFs (Aktien weltweit, Geldmarkt); ZukunftsDepot: über 60 Fonds, bis zu 10 gleichzeitig",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.wuerttembergische.de/vermoegen-vorsorge/altersvorsorgedepot/",
       "link_href": "/go/wuerttembergische",
       "affiliate": false,
@@ -2129,7 +2268,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006726",
         "006727",
@@ -2176,7 +2315,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006688",
         "006704",
@@ -2218,7 +2357,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2229,19 +2368,22 @@
       "anbieter": "AXA",
       "typ": "Versicherer",
       "status": "announced",
-      "produktarten": [],
+      "produktarten": [
+        "Standarddepot",
+        "AV-Depot ohne Garantie"
+      ],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.axa.de/pk/altersvorsorge/a/altersvorsorgedepot",
       "typ_gruppe": "Versicherer",
-      "anlageauswahl": null,
+      "anlageauswahl": "StandardDepot easy: 2 Fonds; JustInvest AltersvorsorgeDepot: über 120 Anlagen, bis zu 10 kombinierbar",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.axa.de/pk/altersvorsorge/a/altersvorsorgedepot",
       "link_href": "/go/axa",
       "affiliate": false,
@@ -2250,7 +2392,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006699",
         "006700"
@@ -2290,7 +2432,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2322,7 +2464,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2354,7 +2496,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2364,11 +2506,11 @@
       "slug": "concordia",
       "anbieter": "Concordia",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.concordia.de/produkte/zukunft-vorsorge/altersvorsorge/altersvorsorgedepot/",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -2385,11 +2527,17 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006842"
+      ],
+      "zertifikat_produkte": [
+        "AVRI: Fondsgebundene Rentenvers. (Altersvorsorgedepot)"
+      ],
+      "zertifikat_inhaber": [
+        "Concordia oeco Lebensversicherungs-AG"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -2418,7 +2566,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006729"
       ],
@@ -2456,7 +2604,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "unklar",
-      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2493,7 +2641,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006640"
       ],
@@ -2510,19 +2658,24 @@
       "anbieter": "HUK-COBURG",
       "typ": "Versicherer",
       "status": "announced",
-      "produktarten": [],
-      "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "produktarten": [
+        "Standarddepot",
+        "AV-Depot ohne Garantie",
+        "Garantie 80",
+        "Garantie 100"
+      ],
+      "kosten_laut_anbieter": "Keine Zahl veröffentlicht; für das Standarddepot wird der gesetzliche Kostendeckel genannt",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/ratgeber/richtig-vorsorgen/altersvorsorgedepot.html",
       "typ_gruppe": "Versicherer",
-      "anlageauswahl": null,
+      "anlageauswahl": "Standard: MSCI-World-ETF und Anleihen-ETF; Altersvorsorgedepot: Auswahl aus dem Fondsangebot",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/ratgeber/richtig-vorsorgen/altersvorsorgedepot.html",
       "link_href": "/go/huk-coburg",
       "affiliate": false,
@@ -2531,7 +2684,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006666",
         "006679",
@@ -2582,7 +2735,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2592,11 +2745,11 @@
       "slug": "itzehoer",
       "anbieter": "Itzehoer",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.itzehoer.de/landingpage/altersvorsorgereform/",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -2613,25 +2766,33 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006827"
+      ],
+      "zertifikat_produkte": [
+        "Zukunftsplan AF1"
+      ],
+      "zertifikat_inhaber": [
+        "Itzehoer Lebensversicherungs-Aktiengesellschaft"
+      ],
       "zertifizierung_hinweis": null
     },
     {
       "slug": "justtrade",
       "anbieter": "justTRADE",
       "typ": "Neobroker",
-      "status": "rumoured",
-      "produktarten": [],
-      "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
+      "status": "announced",
+      "produktarten": [
+        "Standarddepot"
+      ],
+      "kosten_laut_anbieter": "Standarddepot: keine Depotgebühr und keine ETF-Kosten (TER) bis Ende 2029, danach 0,15 % p. a. zzgl. TER; weitere Depots: Depotgebühr zzgl. TER",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.justtrade.com/altersvorsorgedepot",
       "typ_gruppe": "Online-Broker",
-      "anlageauswahl": null,
+      "anlageauswahl": "Standarddepot: 2 Vanguard-ETFs; drei weitere Depots angekündigt",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
@@ -2645,12 +2806,18 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006882"
+      ],
+      "zertifikat_produkte": [
+        "justTRADE Altersvorsorgedepot Standard"
+      ],
+      "zertifikat_inhaber": [
+        "Sutor Bank GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Sutor Bank GmbH; der Produktname enthält „justTRADE“."
     },
     {
       "slug": "lv1871",
@@ -2678,7 +2845,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006667",
         "006744",
@@ -2720,7 +2887,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2752,18 +2919,22 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006664",
         "006776",
         "006777",
-        "006778"
+        "006778",
+        "006779",
+        "006846"
       ],
       "zertifikat_produkte": [
         "MorgenFund Vorsorgedepot by J.P. Morgan AM",
         "MorgenFund Vorsorgedepot Plus by Amundi",
         "MorgenFund Vorsorgedepot Plus by J.P. Morgan AM",
-        "MorgenFund Vorsorgedepot by Amundi"
+        "MorgenFund Vorsorgedepot by Amundi",
+        "MorgenFund Vorsorgedepot by Franklin Templeton",
+        "MorgenFund Vorsorgedepot Plus by Franklin Templeton"
       ],
       "zertifikat_inhaber": [
         "MorgenFund GmbH"
@@ -2774,11 +2945,11 @@
       "slug": "oeffentliche-oldenburg",
       "anbieter": "Öffentliche Oldenburg",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "waitlist",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.oeffentlicheoldenburg.de/de/vertreter-landingpages/altersvorsorgedepot_vertreter",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -2786,8 +2957,8 @@
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.oeffentlicheoldenburg.de/de/vertreter-landingpages/altersvorsorgedepot_vertreter",
       "link_href": "/go/oeffentliche-oldenburg",
       "affiliate": false,
@@ -2795,22 +2966,28 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006780"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Oeffentliche Lebensversicherungsanstalt Oldenburg"
+      ],
       "zertifizierung_hinweis": null
     },
     {
       "slug": "oesa",
       "anbieter": "ÖSA",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "waitlist",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.oesa.de/altersvorsorgedepot",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -2818,8 +2995,8 @@
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.oesa.de/altersvorsorgedepot",
       "link_href": "/go/oesa",
       "affiliate": false,
@@ -2827,11 +3004,17 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006833"
+      ],
+      "zertifikat_produkte": [
+        "ÖSA Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Öffentliche Lebensversicherung Sachsen-Anhalt"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -2860,7 +3043,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -2871,19 +3054,23 @@
       "anbieter": "SIGNAL IDUNA",
       "typ": "Versicherer",
       "status": "announced",
-      "produktarten": [],
+      "produktarten": [
+        "Standarddepot",
+        "AV-Depot ohne Garantie",
+        "Garantie 80"
+      ],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://signal-iduna.de/ratgeber/altersvorsorge-reformgesetz/",
       "typ_gruppe": "Versicherer",
-      "anlageauswahl": null,
+      "anlageauswahl": "SI Vorsorge Standard: 2 Fonds (Aktien und Renten)",
       "depotgebuehr_eur_jahr": null,
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://signal-iduna.de/ratgeber/altersvorsorge-reformgesetz/",
       "link_href": "/go/signal-iduna",
       "affiliate": false,
@@ -2892,7 +3079,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006656",
         "006657",
@@ -2918,11 +3105,11 @@
       "slug": "sv-sachsen",
       "anbieter": "Sparkassen-Versicherung Sachsen",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "waitlist",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.sv-sachsen.de/versicherungen/altersvorsorge-und-sparen/altersvorsorgedepot.html",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -2939,11 +3126,19 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006837",
+        "006838"
+      ],
+      "zertifikat_produkte": [
+        "SV Sachsen Altersvorsorge Garant",
+        "SV Sachsen Altersvorsorge Invest"
+      ],
+      "zertifikat_inhaber": [
+        "Sparkassen-Versicherung Sachsen Lebensversicherung Aktiengesellschaft"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -2972,7 +3167,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006648",
         "006703"
@@ -3012,7 +3207,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "unklar",
-      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "Zuordnung unklar (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -3044,7 +3239,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -3076,7 +3271,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006741"
       ],
@@ -3114,7 +3309,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
+      "zertifizierung_status": "nicht in BZSt-Liste (Stand 23.12.2026)",
       "zertifikat_nr": [],
       "zertifikat_produkte": [],
       "zertifikat_inhaber": [],
@@ -3124,11 +3319,11 @@
       "slug": "vgh",
       "anbieter": "VGH",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
-      "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "mindestbeitrag": "€10/Monat",
+      "stand": "2026-12-23",
       "source_url": "https://www.vgh.de/de/campaigns/2026/altersvorsorgedepot-anmeldung_vertreter",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -3136,8 +3331,8 @@
       "kosten_pct_jahr": null,
       "kosten_pct_art": null,
       "kosten_pct_hinweis": null,
-      "mindestbeitrag_eur_jahr": null,
-      "mindestbeitrag_eur_monat": null,
+      "mindestbeitrag_eur_jahr": 120,
+      "mindestbeitrag_eur_monat": 10,
       "url": "https://www.vgh.de/de/campaigns/2026/altersvorsorgedepot-anmeldung_vertreter",
       "link_href": "/go/vgh",
       "affiliate": false,
@@ -3145,22 +3340,28 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
-      "zertifizierung_hinweis": null
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006747"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Provinzial Lebensversicherung Hannover"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Provinzial Lebensversicherung Hannover, die laut Impressum auf vgh.de zu den VGH Versicherungen gehört."
     },
     {
       "slug": "vpv",
       "anbieter": "VPV",
       "typ": "Versicherer",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.vpv.de/produkte/vorsorge-vermoegen/riester-rente/",
       "typ_gruppe": "Versicherer",
       "anlageauswahl": null,
@@ -3177,22 +3378,28 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006799"
+      ],
+      "zertifikat_produkte": [
+        "VPV FörderVorsorge Depot"
+      ],
+      "zertifikat_inhaber": [
+        "VPV Lebensversicherungs-Aktiengesellschaft"
+      ],
       "zertifizierung_hinweis": null
     },
     {
       "slug": "xtb",
       "anbieter": "XTB",
       "typ": "Broker",
-      "status": "rumoured",
+      "status": "announced",
       "produktarten": [],
       "kosten_laut_anbieter": "Keine Angaben veröffentlicht",
       "mindestbeitrag": null,
-      "stand": "2026-10-30",
+      "stand": "2026-12-23",
       "source_url": "https://www.xtb.com/de/ausbildung/altersvorsorgedepot",
       "typ_gruppe": "Online-Broker",
       "anlageauswahl": null,
@@ -3209,11 +3416,17 @@
       "link_label": "Zur Anbieterseite",
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
-      "zertifizierung": "nicht_in_liste",
-      "zertifizierung_status": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "zertifikat_nr": [],
-      "zertifikat_produkte": [],
-      "zertifikat_inhaber": [],
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006887"
+      ],
+      "zertifikat_produkte": [
+        "XTB Altersvorsorgedepot Standarddepot"
+      ],
+      "zertifikat_inhaber": [
+        "XTB S.A. German Branch"
+      ],
       "zertifizierung_hinweis": null
     },
     {
@@ -3245,7 +3458,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006674",
         "006675"
@@ -3285,45 +3498,47 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006691",
-        "006693",
-        "006694",
-        "006730",
         "006731",
-        "006733",
-        "006734",
         "006735",
         "006736",
         "006737",
         "006738",
         "006739",
-        "006743",
         "006765",
-        "006768"
+        "006768",
+        "006812",
+        "006814",
+        "006829",
+        "006830",
+        "006831",
+        "006835",
+        "006886"
       ],
       "zertifikat_produkte": [
         "AVD Core",
-        "AVD Vielfalt",
-        "AVD Focus",
-        "Standarddepot / Fonds aktiv",
         "Altersvorsorgedepot Zukunft",
-        "Standarddepot / Research Choice Europa",
-        "Standarddepot / Welt Start",
         "myFuture Standard",
         "Altersvorsorgedepot Standard",
         "VALEXX Altersvorsorgedepot",
         "Standard-Depot",
         "WealthInvest Standarddepot by J.P. Morgan AM",
-        "Standarddepot Megatrends",
         "Baader Bank Altersvorsorgedepot Flex",
-        "Standarddepot Index"
+        "Standarddepot Index",
+        "FDC Standarddepot",
+        "Standarddepot-Fidelity",
+        "Standarddepot - Franklin Templeton",
+        "Standarddepot - iShares",
+        "Standarddepot - XTrackers",
+        "Altersvorsorgedepot Zukunft Plus",
+        "AVD Standard"
       ],
       "zertifikat_inhaber": [
         "Baader Bank Aktiengesellschaft"
       ],
-      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG. Sechs weitere Baader-Zertifikate sind den Anbietern Smartbroker+, Oskar, Evergreen und SIGNAL IDUNA zugeordnet. Für die hier genannten Produkte ist aus der BZSt-Liste nicht erkennbar, über welche Vertriebspartner sie angeboten werden."
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Baader Bank AG. Weitere Baader-Zertifikate sind den Anbietern Evergreen, finanzen.net zero, Oskar, SIGNAL IDUNA, Smartbroker+ und Traders Place zugeordnet. Für die hier genannten Produkte ist aus der BZSt-Liste nicht erkennbar, über welche Vertriebspartner sie angeboten werden."
     },
     {
       "slug": "bitpanda",
@@ -3351,7 +3566,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006760"
       ],
@@ -3389,7 +3604,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006698"
       ],
@@ -3427,17 +3642,19 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
-        "006638"
+        "006638",
+        "006872"
       ],
       "zertifikat_produkte": [
-        "TRA_AVV_80_2701"
+        "TRA_AVV_80_2701",
+        "TRA_AVV_80Prozent_2701"
       ],
       "zertifikat_inhaber": [
         "Justinian Versicherungs AG"
       ],
-      "zertifizierung_hinweis": "Produktbezeichnung im BZSt-Verzeichnis: TRA_AVV_80_2701. Welcher Endkunden-Anbieter das Produkt vertreibt, ist aus der Liste nicht erkennbar."
+      "zertifizierung_hinweis": "Produktbezeichnungen im BZSt-Verzeichnis: TRA_AVV_80_2701 und TRA_AVV_80Prozent_2701. Welcher Endkunden-Anbieter die Produkte vertreibt, ist aus der Liste nicht erkennbar."
     },
     {
       "slug": "lemon-markets",
@@ -3465,17 +3682,29 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
-        "006772"
+        "006772",
+        "006783",
+        "006785",
+        "006811",
+        "006828",
+        "006840",
+        "006841"
       ],
       "zertifikat_produkte": [
-        "Selbstentscheider Altersvorsorgedepot-Vertrag"
+        "Selbstentscheider Altersvorsorgedepot-Vertrag",
+        "Weltportfolio Altersvorsorge",
+        "Altersvorsorge Weltportfolio",
+        "GLS Altersvorsorgedepot",
+        "ZukunftsDepot Invest – Meine geförderte Altersvorsorge",
+        "ZukunftsDepot Standard",
+        "Altersvorsorgedepot Premium"
       ],
       "zertifikat_inhaber": [
-        "lemon.markets brokerage GbmH"
+        "lemon.markets brokerage GmbH"
       ],
-      "zertifizierung_hinweis": null
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die lemon.markets brokerage GmbH. Ein weiteres Zertifikat ist Tomorrow zugeordnet. Ein Produktname enthält „GLS“. Für die übrigen Produkte ist aus der Liste nicht erkennbar, über welche Vertriebspartner sie angeboten werden."
     },
     {
       "slug": "mlp",
@@ -3503,7 +3732,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006717",
         "006719",
@@ -3545,7 +3774,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006718"
       ],
@@ -3583,22 +3812,23 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
-        "006747",
         "006761",
-        "006766"
+        "006766",
+        "006791",
+        "006854"
       ],
       "zertifikat_produkte": [
-        "Altersvorsorgedepot",
         "Altersvorsorge Standard (AV-SP)",
-        "Altersvorsorge Standard (AV-SV)"
+        "Altersvorsorge Standard (AV-SV)",
+        "Altersvorsorge Invest (AV-I)",
+        "Altersvorsorge Garant 80 / 100 (AV-G80 / AV-G100)"
       ],
       "zertifikat_inhaber": [
-        "Provinzial Lebensversicherung Aktiengesellschaft",
-        "Provinzial Lebensversicherung Hannover"
+        "Provinzial Lebensversicherung Aktiengesellschaft"
       ],
-      "zertifizierung_hinweis": "Zertifikatsinhaber: Provinzial Lebensversicherung AG (006761, 006766) und Provinzial Lebensversicherung Hannover (006747)."
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Provinzial Lebensversicherung AG. Das Zertifikat der Provinzial Lebensversicherung Hannover (006747) steht bei VGH."
     },
     {
       "slug": "revolut",
@@ -3626,7 +3856,7 @@
       "versicherungsprodukt": null,
       "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006659",
         "006660"
@@ -3666,7 +3896,7 @@
       "versicherungsprodukt": true,
       "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
       "zertifizierung": "zertifiziert",
-      "zertifizierung_status": "zertifiziert (BZSt, Stand 03.12.2026)",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
       "zertifikat_nr": [
         "006757",
         "006758",
@@ -3683,6 +3913,522 @@
         "Versicherer im Raum der Kirchen Lebensversicherung AG"
       ],
       "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "allianz-global-investors",
+      "anbieter": "Allianz Global Investors",
+      "typ": "Fondsgesellschaft",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Fondsgesellschaft / Fondsplattform",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006815",
+        "006824"
+      ],
+      "zertifikat_produkte": [
+        "AllianzGI Altersvorsorgedepot Standard",
+        "AllianzGI Standarddepot Exklusiv"
+      ],
+      "zertifikat_inhaber": [
+        "Allianz Global Investors GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Allianz Global Investors GmbH. Die Allianz Lebensversicherungs-AG hat eine eigene Zeile."
+    },
+    {
+      "slug": "bawag",
+      "anbieter": "BAWAG (Niederlassung Deutschland)",
+      "typ": "Bank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Bank / Direktbank",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006848",
+        "006865"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorge Standarddepot",
+        "Altervorsorgedepot Flex"
+      ],
+      "zertifikat_inhaber": [
+        "BAWAG AG Niederlassung Deutschland"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die BAWAG AG Niederlassung Deutschland. Unter welcher Marke die Produkte angeboten werden, ist aus der Liste nicht erkennbar."
+    },
+    {
+      "slug": "die-bayerische",
+      "anbieter": "die Bayerische",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006852",
+        "006853"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot Hallo Zukunft",
+        "Altersvorsorgedepot Hallo Zukunft"
+      ],
+      "zertifikat_inhaber": [
+        "BL die Bayerische Lebensversicherung Aktiengesellschaft"
+      ],
+      "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "continentale",
+      "anbieter": "Continentale",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006803"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot-Vertrag"
+      ],
+      "zertifikat_inhaber": [
+        "Continentale Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "fnz-bank",
+      "anbieter": "FNZ Bank",
+      "typ": "Bank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Bank / Direktbank",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006793",
+        "006794",
+        "006795",
+        "006796",
+        "006797",
+        "006800"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot Select",
+        "Standarddepot Direkt bei der FNZ Bank SE",
+        "Ampega Altersvorsorgedepot Standard bei der FNZ Bank SE",
+        "Ampega Altersvorsorgedepot Komfort bei der FNZ Bank SE",
+        "Altersvorsorgedepot Prime bei der FNZ Bank SE",
+        "Standarddepot Classic bei der FNZ Bank SE"
+      ],
+      "zertifikat_inhaber": [
+        "FNZ Bank SE"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die FNZ Bank SE. Zwei der Produktnamen enthalten „Ampega“. Ein weiteres Zertifikat der FNZ Bank (006792) ist ERGO zugeordnet."
+    },
+    {
+      "slug": "franklin-templeton",
+      "anbieter": "Franklin Templeton",
+      "typ": "Fondsgesellschaft",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Fondsgesellschaft / Fondsplattform",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006816"
+      ],
+      "zertifikat_produkte": [
+        "Franklin Templeton - Altersvorsorgedepot Standard"
+      ],
+      "zertifikat_inhaber": [
+        "Franklin Templeton International Services S.a´r.l."
+      ],
+      "zertifizierung_hinweis": "Weitere Produkte mit „Franklin Templeton“ im Namen sind auf die Baader Bank AG und die MorgenFund GmbH zertifiziert und stehen in deren Zeilen."
+    },
+    {
+      "slug": "hansemerkur",
+      "anbieter": "HanseMerkur",
+      "typ": "Versicherer",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Versicherer",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": true,
+      "affiliate_sperre": "Versicherer: nie Werbelink, nur einfacher Link (Peter 31.10.2026, Weg ohne Erlaubnis nach § 34d GewO)",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006784",
+        "006788",
+        "006798"
+      ],
+      "zertifikat_produkte": [
+        "Förder Care - Standarddepot (Tarif AV Tarifgeneration 2027)",
+        "Förder Care - Altersvorsorgedepot (Tarif AV Tarifgeneration 2027)",
+        "Förder Care - Garantieprodukt (Tarif AV 2027)"
+      ],
+      "zertifikat_inhaber": [
+        "HanseMerkur Lebensversicherung AG"
+      ],
+      "zertifizierung_hinweis": null
+    },
+    {
+      "slug": "nordnet",
+      "anbieter": "Nordnet",
+      "typ": "Broker",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Online-Broker",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006884",
+        "006885"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorgedepot Standard",
+        "Altersvorsorge Flexibel"
+      ],
+      "zertifikat_inhaber": [
+        "Nordnet Bank AB Niederlassung Deutschland"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Nordnet Bank AB Niederlassung Deutschland."
+    },
+    {
+      "slug": "sparkassen-s-vorsorge-depot",
+      "anbieter": "Sparkassen (S-Vorsorge-Depot)",
+      "typ": "Bank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Bank / Direktbank",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006781",
+        "006782",
+        "006875",
+        "006876",
+        "006879",
+        "006880",
+        "006881"
+      ],
+      "zertifikat_produkte": [
+        "S-Vorsorge-Depot",
+        "S-Vorsorge-Depot Plus",
+        "S-Vorsorge-Depot-Plus",
+        "S-Vorosrge-Depot",
+        "S-Vorsorge-Depot Plus (Variante 1)",
+        "S-Vorsorge-Depot (Variante 1)",
+        "S-Vorsorge-Depot (Variante 2)"
+      ],
+      "zertifikat_inhaber": [
+        "Deutscher Sparkassen- und Giroverband e.V.",
+        "Hamburger Sparkasse AG",
+        "Sparkasse KölnBonn"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber sind der Deutsche Sparkassen- und Giroverband (006781, 006782), die Sparkasse KölnBonn (006875, 006876) und die Hamburger Sparkasse (006879 bis 006881). Welche weiteren Sparkassen das Produkt anbieten, ist aus der Liste nicht erkennbar. Die DekaBank hat eine eigene Zeile."
+    },
+    {
+      "slug": "sutor-bank",
+      "anbieter": "Sutor Bank",
+      "typ": "Bank",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Bank / Direktbank",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006877",
+        "006878",
+        "006883"
+      ],
+      "zertifikat_produkte": [
+        "SutorAltersvorsorgeDepot Basis",
+        "SutorAltersvorsorgeDepot Flex",
+        "SutorAltersvorsorgeDepot Premium"
+      ],
+      "zertifikat_inhaber": [
+        "Sutor Bank GmbH"
+      ],
+      "zertifizierung_hinweis": "Ein weiteres Zertifikat der Sutor Bank (006882) ist justTRADE zugeordnet."
+    },
+    {
+      "slug": "upvest",
+      "anbieter": "Upvest",
+      "typ": "Wertpapierinstitut",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Sonstige (Fintech/App)",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006843",
+        "006845"
+      ],
+      "zertifikat_produkte": [
+        "Standarddepot",
+        "Altersvorsorgedepot"
+      ],
+      "zertifikat_inhaber": [
+        "Upvest Securities GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Upvest Securities GmbH. Über welche Apps oder Partner die Produkte angeboten werden, ist aus der Liste nicht erkennbar."
+    },
+    {
+      "slug": "xaver",
+      "anbieter": "Xaver",
+      "typ": "Fintech",
+      "status": "announced",
+      "produktarten": [],
+      "kosten_laut_anbieter": "Nicht erfasst (nur BZSt-Zertifikat geprüft)",
+      "mindestbeitrag": null,
+      "stand": "2026-12-23",
+      "source_url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+      "typ_gruppe": "Sonstige (Fintech/App)",
+      "anlageauswahl": null,
+      "depotgebuehr_eur_jahr": null,
+      "kosten_pct_jahr": null,
+      "kosten_pct_art": null,
+      "kosten_pct_hinweis": null,
+      "mindestbeitrag_eur_jahr": null,
+      "mindestbeitrag_eur_monat": null,
+      "url": null,
+      "link_href": null,
+      "affiliate": false,
+      "link_typ": "direkt",
+      "link_label": null,
+      "versicherungsprodukt": null,
+      "affiliate_sperre": "Werbelink erst nach Aktivierungs-Checkliste (Spec §9 Nr. 16): Traffic, Gewerbe-Ummeldung, Anwalt, Datenschutz/CMP, kein Versicherungsprodukt; vor 01.01.2027 nur als gewöhnliches Depot gekennzeichnet",
+      "zertifizierung": "zertifiziert",
+      "zertifizierung_status": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "zertifikat_nr": [
+        "006855",
+        "006856",
+        "006857",
+        "006858",
+        "006859",
+        "006860",
+        "006861",
+        "006862",
+        "006863",
+        "006864"
+      ],
+      "zertifikat_produkte": [
+        "Altersvorsorge - Premium (A)",
+        "Altersvorsorge - Standarddepot (A)",
+        "Altersvorsorge - Standarddepot (B)",
+        "Altersvorsorge - Standarddepot (C)",
+        "Altersvorsorge - Standarddepot (H)",
+        "Altersvorsorge - Standarddepot (VNG_A)",
+        "Altersvorsorge - Standarddepot (VNG_B)",
+        "Altersvorsorge - Standarddepot (G_A)",
+        "Altersvorsorge - Standarddepot (BLK_A)",
+        "Altersvorsorge - Standarddepot (O)"
+      ],
+      "zertifikat_inhaber": [
+        "Xaver Asset Management GmbH"
+      ],
+      "zertifizierung_hinweis": "Zertifikatsinhaber ist die Xaver Asset Management GmbH. Über welche Partner die Produkte angeboten werden, ist aus der Liste nicht erkennbar."
     }
   ],
   "columns_neu": [
@@ -3795,14 +4541,14 @@
   "zertifizierungQuelle": {
     "name": "Bundeszentralamt für Steuern (BZSt), Liste aller erteilten Zertifikate",
     "url": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
-    "stand": "2026-12-03",
-    "geprueft": "2026-12-09",
-    "zertifikateWirksam2027": 157,
-    "davonAltersvorsorgevertraegeOhneVerzicht": 153,
+    "stand": "2026-12-23",
+    "geprueft": "2026-12-23",
+    "zertifikateWirksam2027": 266,
+    "davonAltersvorsorgevertraegeOhneVerzicht": 262,
     "werte": {
-      "zertifiziert": "zertifiziert (BZSt, Stand 03.12.2026)",
-      "nicht_in_liste": "nicht in BZSt-Liste (Stand 03.12.2026)",
-      "unklar": "Zuordnung unklar (BZSt, Stand 03.12.2026)"
+      "zertifiziert": "zertifiziert (BZSt, Stand 23.12.2026)",
+      "nicht_in_liste": "nicht in BZSt-Liste (Stand 23.12.2026)",
+      "unklar": "Zuordnung unklar (BZSt, Stand 23.12.2026)"
     },
     "hinweis": "„nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners (z. B. einer Depotbank) zertifiziert sein."
   }

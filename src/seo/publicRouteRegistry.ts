@@ -371,7 +371,7 @@ export const publicRouteRegistry = {
       'Modelliert das Altersvorsorgedepot (AVD), das neue Schicht-2-Depotprodukt ohne ' +
       'Versicherungsmantel: Anlage, eigener Förderpfad nach Altersvorsorgereformgesetz, ' +
       'nachgelagerte Auszahlung.',
-    dateModified: '2026-10-31',
+    dateModified: '2026-12-23',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -431,7 +431,7 @@ export const publicRouteRegistry = {
     canonical: '/altersvorsorgedepot-anbieter',
     ...AVD_ANBIETER_PAGE_COPY,
     // #512: BZSt certificate list (Liste vom 03.12.2026).
-    dateModified: '2026-12-09',
+    dateModified: '2026-12-23',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,
@@ -452,7 +452,7 @@ export const publicRouteRegistry = {
     canonical: '/altersvorsorgedepot-gesetz',
     ...AVD_GESETZ_PAGE_COPY,
     // #512: BZSt certificate list (Liste vom 03.12.2026).
-    dateModified: '2026-12-09',
+    dateModified: '2026-12-23',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,

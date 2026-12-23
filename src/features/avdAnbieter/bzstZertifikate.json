@@ -1,0 +1,1603 @@
+{
+  "hinweis": "Auszug aus der BZSt-Liste aller erteilten Zertifikate: aktive Zertifikate für Altersvorsorgeverträge mit Wirksamkeit ab Herbst 2026. Wird mit scripts/avd-bzst.mjs aktualisiert; von Hand gepflegt wird nur \"ausgenommen\".",
+  "quelle": "https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html",
+  "listeVom": "2026-12-23",
+  "geprueft": "2026-12-23",
+  "ausgenommen": {
+    "006650": "Bausparen (Eigenheimrente), kein Depot",
+    "006652": "Bausparen (Eigenheimrente), kein Depot",
+    "006653": "Bausparen (Eigenheimrente), kein Depot",
+    "006665": "Bausparen (Eigenheimrente), kein Depot",
+    "006670": "Bausparen (Eigenheimrente), kein Depot",
+    "006690": "Bausparen (Eigenheimrente), kein Depot",
+    "006801": "Bausparen (Eigenheimrente), kein Depot",
+    "006802": "Bausparen (Eigenheimrente), kein Depot",
+    "006809": "Bausparen (Eigenheimrente), kein Depot",
+    "006847": "Bausparen (Eigenheimrente), kein Depot",
+    "006850": "Bausparen (Eigenheimrente), kein Depot",
+    "006871": "Bausparen (Eigenheimrente), kein Depot",
+    "006873": "Bausparen (Eigenheimrente), kein Depot"
+  },
+  "zertifikate": [
+    {
+      "nr": "006622",
+      "produkt": "TRB_AVD_SE_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006623",
+      "produkt": "TRB_AVD_VV_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006624",
+      "produkt": "TRB_StDV_BLK_N_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006625",
+      "produkt": "TRB_StDV_BLK_R_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006626",
+      "produkt": "TRB_StDV_DWS_N_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006627",
+      "produkt": "TRB_StDV_DWS_R_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006628",
+      "produkt": "TRB_StDV_VNG_N_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006629",
+      "produkt": "TRB_StDV_VNG_R_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006630",
+      "produkt": "Altersvorsorge Standarddepot (A)",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006631",
+      "produkt": "Altersvorsorge Standarddepot (B)",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006632",
+      "produkt": "AltersvorsorgeDepot InvestFlex",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006633",
+      "produkt": "AltersvorsorgeVertrag InvestFlex80",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006636",
+      "produkt": "Presse AltersvorsorgeDepot InvestFlex",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006637",
+      "produkt": "Presse AltersvorsorgeVertrag InvestFlex80",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006638",
+      "produkt": "TRA_AVV_80_2701",
+      "inhaber": "Justinian Versicherungs AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006640",
+      "produkt": "Helvetia Best Invest Altersvorsorgedepot",
+      "inhaber": "Baloise Lebensversicherung AG Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006642",
+      "produkt": "ERGO Förder-Depot Standard",
+      "inhaber": "ERGO Vorsorge Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006643",
+      "produkt": "ERGO Förder-Depot Dynamik",
+      "inhaber": "ERGO Vorsorge Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006644",
+      "produkt": "Altersvorsorgedepot - Standarddepot",
+      "inhaber": "Scalable Capital Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006645",
+      "produkt": "Altersvorsorgedepot - Selbst entscheiden",
+      "inhaber": "Scalable Capital Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006646",
+      "produkt": "KlinikRente AltersvorsorgeDepot Chance",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006647",
+      "produkt": "KlinikRente AltersvorsorgeVertrag Chance",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006648",
+      "produkt": "SV Altersvorsorge Garant - Tarif AVRG-VFX",
+      "inhaber": "SV SparkassenVersicherung Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006649",
+      "produkt": "ERGO Förder-Depot Chance",
+      "inhaber": "ERGO Vorsorge Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006650",
+      "produkt": "Musterbedingungen VdPB - Variante A",
+      "inhaber": "Verband der Privaten Bausparkassen e. V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006651",
+      "produkt": "MetallRente AltersovorsorgeVertrag CHANCE",
+      "inhaber": "Allianz Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006652",
+      "produkt": "Musterbedingungen VdPB - Variante B",
+      "inhaber": "Verband der Privaten Bausparkassen e. V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006653",
+      "produkt": "Musterbedingungen VdPB - Variante C",
+      "inhaber": "Verband der Privaten Bausparkassen e. V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006654",
+      "produkt": "Generali Altersvorsorge-Depot No. 1",
+      "inhaber": "Generali Deutschland Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006655",
+      "produkt": "Generali Altersvorsorge-Konzept No. 1",
+      "inhaber": "Generali Deutschland Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006656",
+      "produkt": "SI Vorsorge Pur",
+      "inhaber": "SIGNAL IDUNA Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006657",
+      "produkt": "SI Vorsorge Garant",
+      "inhaber": "SIGNAL IDUNA Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006658",
+      "produkt": "UniVorsorge Basis",
+      "inhaber": "Union Investment Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006659",
+      "produkt": "Standard Altersvorsorgedepot",
+      "inhaber": "Revolut Securities Europe UAB",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006660",
+      "produkt": "Individuelles Altersvorsorgedepot",
+      "inhaber": "Revolut Securities Europe UAB",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006661",
+      "produkt": "DWS VorsorgeDepot ETF",
+      "inhaber": "DWS Investment GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006662",
+      "produkt": "DWS VorsorgeDepot Aktive ETFs",
+      "inhaber": "DWS Investment GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006663",
+      "produkt": "DWS VorsorgeDepot Fonds",
+      "inhaber": "DWS Investment GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006664",
+      "produkt": "MorgenFund Vorsorgedepot by J.P. Morgan AM",
+      "inhaber": "MorgenFund GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006665",
+      "produkt": "Via Badenia 20 AV",
+      "inhaber": "Deutsche Bausparkasse Badenia Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006666",
+      "produkt": "Premium Altersvorsorge Altersvorsorgedepot Tarif PRA",
+      "inhaber": "HUK-COBURG Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006667",
+      "produkt": "LV 1871 Standarddepot Direkt",
+      "inhaber": "Lebensversicherung von 1871 auf Gegenseitigkeit München",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006668",
+      "produkt": "FörderPlus GarantieRente Invest (FR27-22)",
+      "inhaber": "Gothaer Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006669",
+      "produkt": "UniVorsorge Garantie",
+      "inhaber": "Union Investment Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006670",
+      "produkt": "Fuchs EigenheimRente 06",
+      "inhaber": "Bausparkasse Schwäbisch Hall Aktiengesellschaft, Bausparkasse der Volksbanken und Raiffeisenbanken",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006671",
+      "produkt": "Fondsgeb. Altersvorsorgevertrag (Altersvorsorgedepot)",
+      "inhaber": "Stuttgarter Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006672",
+      "produkt": "Fondsgeb. Altersvorsorgevertrag mit Garantie (Tarif 75)",
+      "inhaber": "Stuttgarter Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006673",
+      "produkt": "Fondsgeb. Altersvorsorgevertrag mit Garantie (Tarif 75H)",
+      "inhaber": "Stuttgarter Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006674",
+      "produkt": "Fondsgebundene Rentenversicherung - Altersvorsorgedepot",
+      "inhaber": "Zurich Deutscher Herold Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006675",
+      "produkt": "Fondsgebundene Rentenversicherung - Garantieprodukt",
+      "inhaber": "Zurich Deutscher Herold Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006676",
+      "produkt": "Standarddepot - Plus",
+      "inhaber": "flatexDEGIRO Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006677",
+      "produkt": "Altersvorsorgedepot - Flex",
+      "inhaber": "flatexDEGIRO Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006678",
+      "produkt": "Standarddepot - Core",
+      "inhaber": "flatexDEGIRO Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006679",
+      "produkt": "Premium Altersvorsorge Standarddepot Tarif PRAS24",
+      "inhaber": "HUK-COBURG Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006680",
+      "produkt": "Premium Altersvorsorge Standarddepot Tarife PRAS",
+      "inhaber": "HUK-COBURG Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006681",
+      "produkt": "ALfonds-Plus (Tarif FR65) - Altersvorsorgetarif m. Garantien",
+      "inhaber": "ALTE LEIPZIGER Lebensversicherung auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006682",
+      "produkt": "ALfonds-Plus (Tarif FR60) - Altersvorsorgedepot",
+      "inhaber": "ALTE LEIPZIGER Lebensversicherung auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006683",
+      "produkt": "ALfonds-Plus (Tarif FR62) - Standarddepot",
+      "inhaber": "ALTE LEIPZIGER Lebensversicherung auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006684",
+      "produkt": "Prisma FlexInvest FörderPlus (DE) Januar 2027",
+      "inhaber": "PrismaLife AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006685",
+      "produkt": "AVDR",
+      "inhaber": "Volkswohl Bund Lebensversicherung a.G.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006686",
+      "produkt": "ASDR",
+      "inhaber": "Volkswohl Bund Lebensversicherung a.G.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006687",
+      "produkt": "AGR",
+      "inhaber": "Volkswohl Bund Lebensversicherung a.G.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006688",
+      "produkt": "WWK Standard Altersvorsorge invest (AV27)",
+      "inhaber": "WWK Lebensversicherung auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006689",
+      "produkt": "UniVorsorge Pro",
+      "inhaber": "Union Investment Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006690",
+      "produkt": "Wüstenrot Eigenheimrente",
+      "inhaber": "Wüstenrot Bausparkasse Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006691",
+      "produkt": "AVD Core",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006692",
+      "produkt": "Altersvorsorgedepot Standard",
+      "inhaber": "COSMOS Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006693",
+      "produkt": "AVD Vielfalt",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006694",
+      "produkt": "AVD Focus",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006695",
+      "produkt": "SMARTBROKER+ Standarddepot Xtrackers",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006696",
+      "produkt": "049-0-LLAVDS",
+      "inhaber": "Liechtenstein Life Assurance AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006697",
+      "produkt": "SMARTBROKER+ Standarddepot Vanguard",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006698",
+      "produkt": "AltersvorsorgeDepot für Heilberufe",
+      "inhaber": "Deutsche Ärzteversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006699",
+      "produkt": "StandardDepot easy",
+      "inhaber": "AXA Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006700",
+      "produkt": "JustInvest AltersvorsorgeDepot",
+      "inhaber": "AXA Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006701",
+      "produkt": "Sunrise Standarddepot- Vertrag Altersvorsorge Plus",
+      "inhaber": "Sunrise Securities GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006702",
+      "produkt": "Sunrise Standarddepot-Vertrag Altersvorsorge Basis",
+      "inhaber": "Sunrise Securities GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006703",
+      "produkt": "SV Altersvorsorge Invest - Tarif AVRG-VFX",
+      "inhaber": "SV SparkassenVersicherung Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006704",
+      "produkt": "WWK Premium Altersvorsorge protect (AVG27)",
+      "inhaber": "WWK Lebensversicherung auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006705",
+      "produkt": "Oskar Altersvorsorge",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006706",
+      "produkt": "Altersvorsorge-Depot Relax",
+      "inhaber": "ING-DiBa AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006707",
+      "produkt": "Premium Altersvorsorge Garantieprodukt PRAGA",
+      "inhaber": "HUK-COBURG Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006708",
+      "produkt": "Premium Altersvorsorge Garantieprodukt PRAGH",
+      "inhaber": "HUK-COBURG Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006709",
+      "produkt": "DEVK-DepotRente Basis",
+      "inhaber": "DEVK Allgemeine Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006710",
+      "produkt": "DEVK-DepotRente Chance",
+      "inhaber": "DEVK Allgemeine Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006711",
+      "produkt": "DEVK-DepotRente Garantie 80",
+      "inhaber": "DEVK Allgemeine Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006712",
+      "produkt": "DEVK-DepotRente Garantie 100",
+      "inhaber": "DEVK Allgemeine Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006713",
+      "produkt": "DEVK-DepotRente Garantie 100",
+      "inhaber": "DEVK Deutsche Eisenbahn Versicherung Lebensversicherungsverein a.G. Betr. Sozialeinrichtung der Deutschen Bahn",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006714",
+      "produkt": "DEVK-DepotRente Basis",
+      "inhaber": "DEVK Deutsche Eisenbahn Versicherung Lebensversicherungsverein a.G. Betr. Sozialeinrichtung der Deutschen Bahn",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006715",
+      "produkt": "DEVK-DepotRente Chance",
+      "inhaber": "DEVK Deutsche Eisenbahn Versicherung Lebensversicherungsverein a.G. Betr. Sozialeinrichtung der Deutschen Bahn",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006716",
+      "produkt": "DEVK-DepotRente Garantie 80",
+      "inhaber": "DEVK Deutsche Eisenbahn Versicherung Lebensversicherungsverein a.G. Betr. Sozialeinrichtung der Deutschen Bahn",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006717",
+      "produkt": "MLP AltersvorsorgeDepot",
+      "inhaber": "MLP Banking AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006718",
+      "produkt": "Förderrente (Tarif NARKA27)",
+      "inhaber": "neue leben Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006719",
+      "produkt": "MLP AltersvorsorgeDepot ESG-Fokus",
+      "inhaber": "MLP Banking AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006720",
+      "produkt": "R+V-AltersvorsorgeDepot Individuell",
+      "inhaber": "R + V LEBENSVERSICHERUNG AKTIENGESELLSCHAFT",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006721",
+      "produkt": "R+V-AltersvorsorgeDepot Standard",
+      "inhaber": "R + V LEBENSVERSICHERUNG AKTIENGESELLSCHAFT",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006722",
+      "produkt": "MLP AltersvorsorgeDepot Individuell",
+      "inhaber": "MLP Banking AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006723",
+      "produkt": "R+V-AltersvorsorgeGarantie 80",
+      "inhaber": "R + V LEBENSVERSICHERUNG AKTIENGESELLSCHAFT",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006724",
+      "produkt": "AVD Flex",
+      "inhaber": "Trading 212 EU GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006725",
+      "produkt": "AVD Standard",
+      "inhaber": "Trading 212 EU GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006726",
+      "produkt": "Geförderte Altersvorsorge Standarddepot (FL198)",
+      "inhaber": "Württembergische Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006727",
+      "produkt": "Geförderte Altersvorsorge ZukunftsDepot (FL196)",
+      "inhaber": "Württembergische Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006728",
+      "produkt": "Geförderte Altersvorsorge ZukunftsGarant (FL197)",
+      "inhaber": "Württembergische Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006729",
+      "produkt": "AltersvorsorgeDepot Standard",
+      "inhaber": "Hannoversche Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006730",
+      "produkt": "Standarddepot / Fonds aktiv",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006731",
+      "produkt": "Altersvorsorgedepot Zukunft",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006732",
+      "produkt": "Smartbroker+ Standarddepot UBS",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006733",
+      "produkt": "Standarddepot / Research Choice Europa",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006734",
+      "produkt": "Standarddepot / Welt Start",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006735",
+      "produkt": "myFuture Standard",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006736",
+      "produkt": "Altersvorsorgedepot Standard",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006737",
+      "produkt": "VALEXX Altersvorsorgedepot",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006738",
+      "produkt": "Standard-Depot",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006739",
+      "produkt": "WealthInvest Standarddepot by J.P. Morgan AM",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006740",
+      "produkt": "WWK Premium Altersvorsorge invest (AVP27)",
+      "inhaber": "WWK Lebensversicherung auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006741",
+      "produkt": "uniVersa topinvest DEPOT plus",
+      "inhaber": "uniVersa Lebensversicherung a.G.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006742",
+      "produkt": "Commerzbank Altersvorsorgedepot",
+      "inhaber": "COMMERZBANK Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006743",
+      "produkt": "Standarddepot Megatrends",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006744",
+      "produkt": "MeinPlan AV-Depot Chance",
+      "inhaber": "Lebensversicherung von 1871 auf Gegenseitigkeit München",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006745",
+      "produkt": "MeinPlan AV-Depot Garantie 80%",
+      "inhaber": "Lebensversicherung von 1871 auf Gegenseitigkeit München",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006746",
+      "produkt": "DWS AltersvorsorgeDepot Standard ETF",
+      "inhaber": "DWS Investment GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006747",
+      "produkt": "Altersvorsorgedepot",
+      "inhaber": "Provinzial Lebensversicherung Hannover",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006748",
+      "produkt": "Standarddepot-Vertrag Altersvorsorge",
+      "inhaber": "BarmeniaGothaer Asset Management AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006749",
+      "produkt": "Standarddepot",
+      "inhaber": "BNP Paribas S.A. Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006750",
+      "produkt": "Standarddepot Fokus",
+      "inhaber": "BNP Paribas S.A. Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006751",
+      "produkt": "Flexibles Altersvorsorgedepot",
+      "inhaber": "BNP Paribas S.A. Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006752",
+      "produkt": "N26 Altersvorsorgedepot",
+      "inhaber": "N26 Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006753",
+      "produkt": "N26 Standarddepot",
+      "inhaber": "N26 Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006754",
+      "produkt": "Deka-Vorsorge",
+      "inhaber": "DekaBank Deutsche Girozentrale",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006755",
+      "produkt": "Deka-VorsorgePlus",
+      "inhaber": "DekaBank Deutsche Girozentrale",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006756",
+      "produkt": "Altersvorsorgedepot (Standarddepot zur Altersvorsorge)",
+      "inhaber": "Deutsche Kreditbank AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006757",
+      "produkt": "Premium Altersvorsorge Standarddepot Tarif PRAS",
+      "inhaber": "Versicherer im Raum der Kirchen Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006758",
+      "produkt": "Premium Altersvorsorge Altersvorsorgedepot Tarif PRA",
+      "inhaber": "Versicherer im Raum der Kirchen Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006759",
+      "produkt": "049-0-LLAVD",
+      "inhaber": "Liechtenstein Life Assurance AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006760",
+      "produkt": "Bitpanda Vorsorge Standard",
+      "inhaber": "Bitpanda Financial Services GmbH (Berlin Branch)",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006761",
+      "produkt": "Altersvorsorge Standard (AV-SP)",
+      "inhaber": "Provinzial Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006762",
+      "produkt": "Premium Altersvorsorge Garantieprodukt PRAGH",
+      "inhaber": "Versicherer im Raum der Kirchen Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006763",
+      "produkt": "Premium Altersvorsorge Garantieprodukt PRAGA",
+      "inhaber": "Versicherer im Raum der Kirchen Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006764",
+      "produkt": "SI Vorsorge Basis",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006765",
+      "produkt": "Baader Bank Altersvorsorgedepot Flex",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006766",
+      "produkt": "Altersvorsorge Standard (AV-SV)",
+      "inhaber": "Provinzial Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006767",
+      "produkt": "Evergreen Standard Altersvorsorgedepot",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006768",
+      "produkt": "Standarddepot Index",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006769",
+      "produkt": "Standarddepot-Vertrag Altersvorsorge",
+      "inhaber": "EUROPA Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006770",
+      "produkt": "VZ Altersvorsorgedepot",
+      "inhaber": "VZ VermögensZentrum Bank AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006771",
+      "produkt": "VZ Altersvorsorgedepot light",
+      "inhaber": "VZ VermögensZentrum Bank AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006772",
+      "produkt": "Selbstentscheider Altersvorsorgedepot-Vertrag",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006773",
+      "produkt": "Altersvorsorge-Depot Aktiv",
+      "inhaber": "ING-DiBa AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006774",
+      "produkt": "SI Vorsorge Standard",
+      "inhaber": "SIGNAL IDUNA Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006775",
+      "produkt": "SI Vorsorge Komfort",
+      "inhaber": "SIGNAL IDUNA Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006776",
+      "produkt": "MorgenFund Vorsorgedepot Plus by Amundi",
+      "inhaber": "MorgenFund GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006777",
+      "produkt": "MorgenFund Vorsorgedepot Plus by J.P. Morgan AM",
+      "inhaber": "MorgenFund GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006778",
+      "produkt": "MorgenFund Vorsorgedepot by Amundi",
+      "inhaber": "MorgenFund GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006779",
+      "produkt": "MorgenFund Vorsorgedepot by Franklin Templeton",
+      "inhaber": "MorgenFund GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006780",
+      "produkt": "Altersvorsorgedepot",
+      "inhaber": "Oeffentliche Lebensversicherungsanstalt Oldenburg",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006781",
+      "produkt": "S-Vorsorge-Depot",
+      "inhaber": "Deutscher Sparkassen- und Giroverband e.V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006782",
+      "produkt": "S-Vorsorge-Depot Plus",
+      "inhaber": "Deutscher Sparkassen- und Giroverband e.V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006783",
+      "produkt": "Weltportfolio Altersvorsorge",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006784",
+      "produkt": "Förder Care - Standarddepot (Tarif AV Tarifgeneration 2027)",
+      "inhaber": "HanseMerkur Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006785",
+      "produkt": "Altersvorsorge Weltportfolio",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006786",
+      "produkt": "comdirect Altersvorsorgedepot Standard",
+      "inhaber": "COMMERZBANK Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006787",
+      "produkt": "comdirect Altersvorsorgedepot Flexibel",
+      "inhaber": "COMMERZBANK Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006788",
+      "produkt": "Förder Care - Altersvorsorgedepot (Tarif AV Tarifgeneration 2027)",
+      "inhaber": "HanseMerkur Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006789",
+      "produkt": "Altersvorsorgedepot Standard",
+      "inhaber": "quirion AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006790",
+      "produkt": "Altersvorsorgedepot Pro",
+      "inhaber": "quirion AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006791",
+      "produkt": "Altersvorsorge Invest (AV-I)",
+      "inhaber": "Provinzial Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006792",
+      "produkt": "ERGO Altersvorsorgedepot Invest",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006793",
+      "produkt": "Altersvorsorgedepot Select",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006794",
+      "produkt": "Standarddepot Direkt bei der FNZ Bank SE",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006795",
+      "produkt": "Ampega Altersvorsorgedepot Standard bei der FNZ Bank SE",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006796",
+      "produkt": "Ampega Altersvorsorgedepot Komfort bei der FNZ Bank SE",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006797",
+      "produkt": "Altersvorsorgedepot Prime bei der FNZ Bank SE",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006798",
+      "produkt": "Förder Care - Garantieprodukt (Tarif AV 2027)",
+      "inhaber": "HanseMerkur Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006799",
+      "produkt": "VPV FörderVorsorge Depot",
+      "inhaber": "VPV Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006800",
+      "produkt": "Standarddepot Classic bei der FNZ Bank SE",
+      "inhaber": "FNZ Bank SE",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006801",
+      "produkt": "Musterbedingungen LBS - Variante A",
+      "inhaber": "Deutscher Sparkassen- und Giroverband e.V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006802",
+      "produkt": "Musterbedingungen LBS - Variante B",
+      "inhaber": "Deutscher Sparkassen- und Giroverband e.V.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006803",
+      "produkt": "Altersvorsorgedepot-Vertrag",
+      "inhaber": "Continentale Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006804",
+      "produkt": "Altersvorsorgedepot-Vertrag",
+      "inhaber": "EUROPA Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006805",
+      "produkt": "LVM-Altersvorsorgedepot als Standarddepot",
+      "inhaber": "LVM Lebensversicherungs-AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006806",
+      "produkt": "Whitebox Standarddepot DWS",
+      "inhaber": "Whitebox GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006807",
+      "produkt": "Whitebox Standarddepot Vanguard",
+      "inhaber": "Whitebox GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006808",
+      "produkt": "Altersvorsorgedepot Standard",
+      "inhaber": "Raisin Bank AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006809",
+      "produkt": "Altersvorsorge Immo",
+      "inhaber": "Landesbausparkasse Hessen-Thüringen Abteilung der Landesbank Hessen-Thüringen Girozentrale",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006810",
+      "produkt": "Whitebox Altersvorsorgedepot",
+      "inhaber": "Whitebox GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006811",
+      "produkt": "GLS Altersvorsorgedepot",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006812",
+      "produkt": "FDC Standarddepot",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006813",
+      "produkt": "Evergreen ABELE Basic",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006814",
+      "produkt": "Standarddepot-Fidelity",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006815",
+      "produkt": "AllianzGI Altersvorsorgedepot Standard",
+      "inhaber": "Allianz Global Investors GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006816",
+      "produkt": "Franklin Templeton - Altersvorsorgedepot Standard",
+      "inhaber": "Franklin Templeton International Services S.a´r.l.",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006817",
+      "produkt": "Fidelity VorsorgeDepot (Standard)",
+      "inhaber": "FIL Fondsbank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006818",
+      "produkt": "Fidelity VorsorgeDepot Plus",
+      "inhaber": "FIL Fondsbank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006819",
+      "produkt": "Tomorrow Pension",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006820",
+      "produkt": "Altersvorsorgedepot-Vertrag Premium",
+      "inhaber": "BarmeniaGothaer Asset Management AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006821",
+      "produkt": "FFB VorsorgeDepot mit Siemens Fonds Invest",
+      "inhaber": "FIL Fondsbank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006822",
+      "produkt": "Standarddepot nach Tarif CFI Direkt (01/27)",
+      "inhaber": "Debeka Lebensversicherungsverein auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006823",
+      "produkt": "Altersvorsorgedepot nach Tarif CFI Flex (01/27)",
+      "inhaber": "Debeka Lebensversicherungsverein auf Gegenseitigkeit",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006824",
+      "produkt": "AllianzGI Standarddepot Exklusiv",
+      "inhaber": "Allianz Global Investors GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006825",
+      "produkt": "DWS VorsorgeDepot Comfort",
+      "inhaber": "DWS Investment GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006826",
+      "produkt": "DWS MetallRente AltersvorsorgeDepot Standard",
+      "inhaber": "DWS Investment GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006827",
+      "produkt": "Zukunftsplan AF1",
+      "inhaber": "Itzehoer Lebensversicherungs-Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006828",
+      "produkt": "ZukunftsDepot Invest – Meine geförderte Altersvorsorge",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006829",
+      "produkt": "Standarddepot - Franklin Templeton",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006830",
+      "produkt": "Standarddepot - iShares",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006831",
+      "produkt": "Standarddepot - XTrackers",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006832",
+      "produkt": "AVD Classic",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006833",
+      "produkt": "ÖSA Altersvorsorgedepot",
+      "inhaber": "Öffentliche Lebensversicherung Sachsen-Anhalt",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006834",
+      "produkt": "TRB_StDV_BLK_R_FSR_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006835",
+      "produkt": "Altersvorsorgedepot Zukunft Plus",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006836",
+      "produkt": "Generali Frühstart-Depot",
+      "inhaber": "Generali Deutschland Lebensversicherung AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006837",
+      "produkt": "SV Sachsen Altersvorsorge Garant",
+      "inhaber": "Sparkassen-Versicherung Sachsen Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006838",
+      "produkt": "SV Sachsen Altersvorsorge Invest",
+      "inhaber": "Sparkassen-Versicherung Sachsen Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006839",
+      "produkt": "Standarddepot-Vertrag Altersvorsorge",
+      "inhaber": "Deutsche Apotheker- und Ärztebank eG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006840",
+      "produkt": "ZukunftsDepot Standard",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006841",
+      "produkt": "Altersvorsorgedepot Premium",
+      "inhaber": "lemon.markets brokerage GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006842",
+      "produkt": "AVRI: Fondsgebundene Rentenvers. (Altersvorsorgedepot)",
+      "inhaber": "Concordia oeco Lebensversicherungs-AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006843",
+      "produkt": "Standarddepot",
+      "inhaber": "Upvest Securities GmbH",
+      "wirksamAb": "2026-12-10"
+    },
+    {
+      "nr": "006844",
+      "produkt": "TRB_StDV_VNG_R_FSR_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006845",
+      "produkt": "Altersvorsorgedepot",
+      "inhaber": "Upvest Securities GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006846",
+      "produkt": "MorgenFund Vorsorgedepot Plus by Franklin Templeton",
+      "inhaber": "MorgenFund GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006847",
+      "produkt": "Sonderbedingungen LBS-Altersvorsorge Immo",
+      "inhaber": "LBS Landesbausparkasse NordWest",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006848",
+      "produkt": "Altersvorsorge Standarddepot",
+      "inhaber": "BAWAG AG Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006849",
+      "produkt": "TRB_StDV_DWS_R_FSR_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006850",
+      "produkt": "Altersvorsorge-Bausparvertrag im Tarif \"AV-Immo27\"",
+      "inhaber": "LBS Landesbausparkasse NordOst AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006851",
+      "produkt": "Altersvorsorgedepot Vermögensverwaltung",
+      "inhaber": "Raisin Bank AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006852",
+      "produkt": "Standarddepot Hallo Zukunft",
+      "inhaber": "BL die Bayerische Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006853",
+      "produkt": "Altersvorsorgedepot Hallo Zukunft",
+      "inhaber": "BL die Bayerische Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006854",
+      "produkt": "Altersvorsorge Garant 80 / 100 (AV-G80 / AV-G100)",
+      "inhaber": "Provinzial Lebensversicherung Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006855",
+      "produkt": "Altersvorsorge - Premium (A)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006856",
+      "produkt": "Altersvorsorge - Standarddepot (A)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006857",
+      "produkt": "Altersvorsorge - Standarddepot (B)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006858",
+      "produkt": "Altersvorsorge - Standarddepot (C)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006859",
+      "produkt": "Altersvorsorge - Standarddepot (H)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006860",
+      "produkt": "Altersvorsorge - Standarddepot (VNG_A)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006861",
+      "produkt": "Altersvorsorge - Standarddepot (VNG_B)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006862",
+      "produkt": "Altersvorsorge - Standarddepot (G_A)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006863",
+      "produkt": "Altersvorsorge - Standarddepot (BLK_A)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006864",
+      "produkt": "Altersvorsorge - Standarddepot (O)",
+      "inhaber": "Xaver Asset Management GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006865",
+      "produkt": "Altervorsorgedepot Flex",
+      "inhaber": "BAWAG AG Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006866",
+      "produkt": "growney Altersvorsorgedepot Standard",
+      "inhaber": "growney GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006867",
+      "produkt": "growney Altersvorsorgedepot Premium",
+      "inhaber": "growney GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006868",
+      "produkt": "Standarddepot Altersvorsorge",
+      "inhaber": "Finax o.c.p., a.s. Zweigniederlassung",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006869",
+      "produkt": "UnitPlus ZukunftPlus",
+      "inhaber": "Finax o.c.p., a.s. Zweigniederlassung",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006870",
+      "produkt": "TRB_StDV_BLK_R1_2701",
+      "inhaber": "Trade Republic Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006871",
+      "produkt": "Zertifizierte Altersvorsorge-Bedingungen (ZAB)",
+      "inhaber": "LBS Landesbausparkasse Süd",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006872",
+      "produkt": "TRA_AVV_80Prozent_2701",
+      "inhaber": "Justinian Versicherungs AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006873",
+      "produkt": "LBS-Altersvorsorge Immo",
+      "inhaber": "LBS Landesbausparkasse Saar",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006874",
+      "produkt": "Standarddepot Research Choice Europa",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006875",
+      "produkt": "S-Vorsorge-Depot-Plus",
+      "inhaber": "Sparkasse KölnBonn",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006876",
+      "produkt": "S-Vorosrge-Depot",
+      "inhaber": "Sparkasse KölnBonn",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006877",
+      "produkt": "SutorAltersvorsorgeDepot Basis",
+      "inhaber": "Sutor Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006878",
+      "produkt": "SutorAltersvorsorgeDepot Flex",
+      "inhaber": "Sutor Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006879",
+      "produkt": "S-Vorsorge-Depot Plus (Variante 1)",
+      "inhaber": "Hamburger Sparkasse AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006880",
+      "produkt": "S-Vorsorge-Depot (Variante 1)",
+      "inhaber": "Hamburger Sparkasse AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006881",
+      "produkt": "S-Vorsorge-Depot (Variante 2)",
+      "inhaber": "Hamburger Sparkasse AG",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006882",
+      "produkt": "justTRADE Altersvorsorgedepot Standard",
+      "inhaber": "Sutor Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006883",
+      "produkt": "SutorAltersvorsorgeDepot Premium",
+      "inhaber": "Sutor Bank GmbH",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006884",
+      "produkt": "Altersvorsorgedepot Standard",
+      "inhaber": "Nordnet Bank AB Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006885",
+      "produkt": "Altersvorsorge Flexibel",
+      "inhaber": "Nordnet Bank AB Niederlassung Deutschland",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006886",
+      "produkt": "AVD Standard",
+      "inhaber": "Baader Bank Aktiengesellschaft",
+      "wirksamAb": "2027-01-01"
+    },
+    {
+      "nr": "006887",
+      "produkt": "XTB Altersvorsorgedepot Standarddepot",
+      "inhaber": "XTB S.A. German Branch",
+      "wirksamAb": "2027-01-01"
+    }
+  ],
+  "basisrenten": [
+    "006634",
+    "006635"
+  ],
+  "beendet": [
+    "006639",
+    "006641"
+  ]
+}

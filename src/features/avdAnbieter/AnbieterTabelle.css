@@ -23,9 +23,21 @@
   font: inherit;
 }
 
-.anbieter-sort select {
+.anbieter-sort select,
+.anbieter-search input {
   min-height: 44px;
   font: inherit;
+}
+
+.anbieter-search {
+  flex-basis: 100%;
+}
+
+.anbieter-search input {
+  width: 100%;
+  max-width: 22rem;
+  box-sizing: border-box;
+  padding: 0 10px;
 }
 
 .anbieter-filter {
@@ -133,6 +145,17 @@
   line-height: 1.4;
   color: var(--rw-ink-editorial-soft);
   overflow-wrap: anywhere;
+}
+
+.anbieter-zert-details summary {
+  min-height: 32px;
+  line-height: 32px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.anbieter-zert-details summary:focus-visible {
+  outline: 2px solid var(--rw-accent);
 }
 
 /* Only the scrolling desktop table needs a floor; cards wrap instead. */

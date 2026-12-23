@@ -568,7 +568,7 @@ describe('AltersvorsorgedepotRechnerPage — visible content for prerender', () 
 
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<AltersvorsorgedepotRechnerPage />, '/altersvorsorgedepot-rechner'))
-    expect(container.textContent).toContain('Stand: 2026-10-31')
+    expect(container.textContent).toContain('Stand: 2026-12-23')
     expect(container.textContent).toContain('Deutschland 2026')
   })
 

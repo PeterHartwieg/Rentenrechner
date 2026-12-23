@@ -1,4 +1,5 @@
 import { activeRules } from '../../rules'
+import { avdPayoutFacts, fruehstartRente } from '../../rules/avdGuideFacts'
 
 // Statutory amounts for the two AV-Depot article pages
 // (altersvorsorgedepot-gesetz / altersvorsorgedepot-anbieter), formatted for
@@ -85,6 +86,20 @@ export const AVD_MAX_RISK_CLASS = de(avd.maxRiskClass)
 export const AVD_STANDARD_FUND_COUNT_WORD = deWord(avd.standarddepotFundCount)
 export const AVD_GLIDEPATH_FIRST_YEARS_WORD = deWord(avd.glidepathFirstCheckpointYearsBefore)
 export const AVD_GLIDEPATH_SECOND_YEARS_WORD = deWord(avd.glidepathSecondCheckpointYearsBefore)
+
+// --- Quoted by the guide only, not used by the engine ----------------------
+
+export const FRUEHSTART_MONTHLY = de(fruehstartRente.monthlyAmount)
+export const FRUEHSTART_START_AGE = de(fruehstartRente.startAge)
+export const FRUEHSTART_END_AGE = de(fruehstartRente.endAge)
+export const FRUEHSTART_LATE_CONTRACT_AGE = de(fruehstartRente.lateContractAgeLimit)
+export const FRUEHSTART_EXTRA_PAYMENT_CAP = de(fruehstartRente.additionalPaymentCapAnnual)
+export const AVD_PARTIAL_ANNUITY_SHARE = pct(avdPayoutFacts.partialAnnuityShare)
+export const AVD_PLAN_RECALCULATION_YEARS_WORD = deWord(avdPayoutFacts.planRecalculationMaxYears)
+export const AVD_PLAN_DISTRIBUTION_SHARE = pct(avdPayoutFacts.planDistributionMinShare)
+export const AVD_BUNDLED_MONTHS = de(avdPayoutFacts.bundledMonthsMax)
+export const [AVD_ANNUITY_GUARANTEE_SHORT, AVD_ANNUITY_GUARANTEE_LONG] = avdPayoutFacts.annuityGuaranteeYears.map((y) => de(y))
+export const AVD_SMALL_PENSION_SHARE = pct(avdPayoutFacts.smallPensionReferenceShare)
 
 export const RIESTER_BASIC_ALLOWANCE = de(riester.grundzulage)
 export const RIESTER_CHILD_ALLOWANCE_PRE_2008 = de(riester.childAllowancePre2008)

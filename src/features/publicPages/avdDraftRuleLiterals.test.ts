@@ -14,6 +14,8 @@ import {
   AVD_TRANSFER_COST_NEW_PROVIDER, AVD_TRANSFER_COST_OLD_PROVIDER, EX3,
   AVD_FIRST_UNSUBSIDISED_CONTRACT_WORD, AVD_GUARANTEE_FULL, AVD_GUARANTEE_PARTIAL, AVD_MAX_CONTRACTS_WORD,
   AVD_SELF_EMPLOYED_AGE_LIMIT, AVD_STANDARD_FUND_COUNT_WORD, AVD_TRANSFER_COST_WINDOW_YEARS_WORD,
+  AVD_ANNUITY_GUARANTEE_LONG, AVD_ANNUITY_GUARANTEE_SHORT, FRUEHSTART_END_AGE, FRUEHSTART_MONTHLY,
+  FRUEHSTART_START_AGE,
 } from './avdDraftRuleCopy'
 
 /**
@@ -55,6 +57,13 @@ describe('altersvorsorgedepot-gesetz.faq.json amounts match src/rules', () => {
     ['Wie wird ausgezahlt?', [
       `frühestens mit ${AVD_PAYOUT_PLAN_END_AGE} Jahren endet`,
       `Bis zu ${AVD_PARTIAL_CAPITAL_MAX} Prozent des Kapitals`,
+    ]],
+    ['Was passiert mit dem Altersvorsorgedepot im Todesfall?', [
+      `Mindestdauer von ${AVD_ANNUITY_GUARANTEE_SHORT} oder ${AVD_ANNUITY_GUARANTEE_LONG} Jahren`,
+    ]],
+    ['Was ist die Frühstart-Rente?', [
+      `${FRUEHSTART_MONTHLY} Euro im Monat`,
+      `vom vollendeten ${FRUEHSTART_START_AGE}. Lebensjahr bis zum Monat vor dem ${FRUEHSTART_END_AGE}. Geburtstag`,
     ]],
   ] as const)('%s', (q, phrases) => {
     const a = answer(gesetzFaq, q)
@@ -108,11 +117,11 @@ describe('AV-Depot draft MDX bodies have no statutory literals', () => {
   // a unit (€/Euro/Prozent/%/Jahre/-Jahres), risk classes, and small counts
   // spelled out before a period or contract noun. Provider entries (ending in
   // "Stand: dd.mm.yyyy.", optionally followed by the BZSt "Zertifizierung: …"
-  // clause added on 2026-12-09) are provider data, not law. The one exception is a
+  // clause, whose count and date come from anbieterStats) are provider data, not law. The one exception is a
   // quoted provider advertising claim.
   const NON_STATUTORY = ['0 Euro']
   const PROVIDER_ENTRY =
-    /Stand: \d{2}\.\d{2}\.\d{4}\.(?: Zertifizierung: [^()]*\([^()]*Stand \d{2}\.\d{2}\.\d{4}\)\.)?$/
+    /Stand: \d{2}\.\d{2}\.\d{4}\.(?: Zertifizierung: zertifiziert \(\{certificateCount\('[a-z0-9-]+'\)\} laut BZSt, Stand \{BZST_LIST_DATE\}\)\.)?$/
   const AMOUNT = /(?<![\w{.,])\d[\d.,]*(?:\s?(?:€|Euro\b|Prozent\b|%|Jahren?\b)|-Jahres)|Risikoklasse \d/g
   const SPELLED = /\b(?:zwei|drei|vier|fünf|sechs|sieben|dritten)\s+(?:Jahre|Jahren|Monaten|Beitragsjahre|Verträge|Vertrag|neu|geförderte|vom)\b/g
 

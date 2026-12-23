@@ -51,11 +51,11 @@ describe('AV-Depot pages — publication gate', () => {
 })
 
 describe('/altersvorsorgedepot-anbieter', () => {
-  it('renders all 94 rows from .rows in the default order', () => {
+  it('renders all 106 rows from .rows in the default order', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const rows = container.querySelectorAll('.anbieter-table tbody tr')
-    expect(rows).toHaveLength(94)
-    expect(container.querySelectorAll('.anbieter-card')).toHaveLength(94)
+    expect(rows).toHaveLength(106)
+    expect(container.querySelectorAll('.anbieter-card')).toHaveLength(106)
     expect(rows[0].id).toBe('apobank')
     expect(container.textContent).not.toMatch(/Entwurf, nicht veröffentlicht|· Entwurf/)
   })
@@ -83,7 +83,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const costCells = Array.from(container.querySelectorAll('.anbieter-table tbody tr'), (tr) => tr.children[7])
     const withNumber = costCells.filter((td) => td.querySelector('.anbieter-num'))
-    expect(withNumber).toHaveLength(9)
+    expect(withNumber).toHaveLength(17)
     for (const td of withNumber) expect(td.querySelector('.anbieter-cost-art')?.textContent).toBeTruthy()
     for (const td of costCells.filter((c) => !c.querySelector('.anbieter-num'))) {
       expect(td.textContent).toBe('k. A.')
@@ -105,14 +105,39 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const table = container.querySelector('.anbieter-table') as HTMLElement
     fireEvent.click(within(table).getByRole('button', { name: /Laufende Kosten/ }))
     const first = container.querySelector('.anbieter-table tbody tr') as HTMLElement
-    expect(first.id).toBe('trade-republic')
+    expect(first.id).toBe('quirion')
     expect(screen.getByText(/Sortiert nach Laufende Kosten, aufsteigend\. Einträge ohne Angabe stehen am Ende\./)).toBeTruthy()
 
-    fireEvent.click(screen.getByLabelText(/^Versicherer \(43\)/))
-    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(43)
-    expect(screen.getByText(/43 von 94 Anbietern/)).toBeTruthy()
+    fireEvent.click(screen.getByLabelText(/^Versicherer \(46\)/))
+    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(46)
+    expect(screen.getByText(/46 von 106 Anbietern/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Alle anzeigen' }))
-    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(94)
+    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(106)
+  })
+
+  it('finds a provider by certified product name and resets the search', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const slugs = () => Array.from(container.querySelectorAll('.anbieter-table tbody tr'), (tr) => tr.id)
+    const input = screen.getByRole('searchbox', { name: /Anbieter oder Produkt suchen/ })
+    fireEvent.change(input, { target: { value: 'metallrente' } })
+    expect(slugs()).toEqual(['allianz', 'deutsche-bank-dws'])
+    expect(screen.getByText(/2 von 106 Anbietern/)).toBeTruthy()
+    fireEvent.change(input, { target: { value: 'gibt es nicht' } })
+    expect(screen.getByText(/Keine Einträge für diese Auswahl/)).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Alle anzeigen' })[0])
+    expect(slugs()).toHaveLength(106)
+    expect((input as HTMLInputElement).value).toBe('')
+  })
+
+  it('collapses long certificate lists and leaves short ones open', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const long = container.querySelector('#baader-bank details') as HTMLDetailsElement
+    const count = anbieterTable.rows.find((r) => r.slug === 'baader-bank')?.zertifikat_nr.length
+    expect(long.open).toBe(false)
+    expect(long.querySelector('summary')?.textContent).toBe(`${count} Zertifikate anzeigen`)
+    expect(long.querySelectorAll('li')).toHaveLength(count ?? 0)
+    expect(container.querySelector('#comdirect details')).toBeNull()
+    expect(container.querySelectorAll('#comdirect .anbieter-zert-list li')).toHaveLength(2)
   })
 
   it('renders a neutral, unsortable Zertifizierung column and card row', () => {
@@ -128,12 +153,12 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const col = headers.indexOf(zertHeader as Element)
     const tr = container.querySelector('#trade-republic') as HTMLElement
     const cell = tr.children[col]
-    expect(cell.textContent).toContain('zertifiziert (BZSt, Stand 03.12.2026)')
+    expect(cell.textContent).toContain('zertifiziert (BZSt, Stand 23.12.2026)')
     expect(cell.textContent).toContain('Nr. 006622: TRB_AVD_SE_2701')
     expect(cell.querySelector('.anbieter-small')?.textContent).toMatch(/interne Kürzel/)
     expect(cell.querySelector('img, svg')).toBeNull()
-    const unklar = (container.querySelector('#comdirect') as HTMLElement).children[col]
-    expect(unklar.textContent).toContain('Zuordnung unklar (BZSt, Stand 03.12.2026)')
+    const unklar = (container.querySelector('#hdi') as HTMLElement).children[col]
+    expect(unklar.textContent).toContain('Zuordnung unklar (BZSt, Stand 23.12.2026)')
     expect(unklar.querySelector('ul')).toBeNull()
 
     const card = Array.from(container.querySelectorAll('.anbieter-card'))
@@ -147,6 +172,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const html = renderToString(<AltersvorsorgedepotAnbieterPage />)
     expect(html).not.toContain('Sortieren nach')
     expect(html).not.toContain('type="checkbox"')
+    expect(html).not.toContain('type="search"')
     expect(html.indexOf('id="apobank"')).toBeLessThan(html.indexOf('id="zurich"'))
   })
 
@@ -191,6 +217,15 @@ describe('/altersvorsorgedepot-gesetz', () => {
     const hrefs = Array.from(container.querySelectorAll('a'), (a) => a.getAttribute('href'))
     expect(hrefs).toContain('/altersvorsorgedepot-anbieter/')
     expect(hrefs).toContain('/altersvorsorgedepot-rechner/')
+  })
+
+  it('covers the death case and the promulgated Frühstart-Rente', () => {
+    const { container } = render(<AltersvorsorgedepotGesetzPage />)
+    expect(container.querySelector('#todesfall')).not.toBeNull()
+    const text = container.textContent ?? ''
+    expect(text).toContain('BGBl. 2026 I Nr. 371')
+    expect(text).not.toMatch(/Verkündung[^.]*steht noch aus/)
+    expect(text).not.toMatch(/bereiten wir noch auf/)
   })
 
   it('shows no draft markers', () => {
