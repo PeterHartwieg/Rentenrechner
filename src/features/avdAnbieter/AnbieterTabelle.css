@@ -158,6 +158,12 @@
   outline: 2px solid var(--rw-accent);
 }
 
+/* The article table style is fixed-layout with equal columns, which would let
+   the certificate list run into the next column. */
+.anbieter-tabelle table.anbieter-table {
+  table-layout: auto;
+}
+
 /* Only the scrolling desktop table needs a floor; cards wrap instead. */
 .anbieter-table .anbieter-zert-list {
   min-width: 200px;
