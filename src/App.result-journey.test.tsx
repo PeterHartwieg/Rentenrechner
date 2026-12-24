@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
+import { validateWorkspace } from './utils/scenarioSchema'
 import type { Workspace } from './domain/workspace'
 
 vi.setConfig({ testTimeout: 20_000 })
@@ -135,6 +136,87 @@ describe('missing private premiums', () => {
 
     await resultNumber()
     expect(saved().baseline.profile).toMatchObject({ pkvMonthlyPremium: 600, pPVMonthlyPremium: 80 })
+  })
+})
+
+describe('private premiums hidden by a switch to public insurance', () => {
+  const FIELDS = [
+    ['pkvMonthlyPremium', 'Private Krankenversicherung (€/Monat)'],
+    ['pPVMonthlyPremium', 'Private Pflegeversicherung (€/Monat)'],
+  ] as const
+
+  async function openProfile() {
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben ändern' }, { timeout: 8000 }))
+    return within(await screen.findByRole('dialog'))
+  }
+  async function save(dialog: Awaited<ReturnType<typeof openProfile>>) {
+    fireEvent.click(dialog.getByRole('button', { name: 'Angaben übernehmen' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+  const choose = (dialog: Awaited<ReturnType<typeof openProfile>>, value: 'gkv' | 'pkv') =>
+    fireEvent.change(dialog.getByRole('combobox', { name: 'Krankenversicherung' }), { target: { value } })
+
+  function savePrivatePlan(premium: number, status: 'entered' | 'unknown') {
+    savePlan((workspace) => {
+      Object.assign(workspace.baseline.profile, { publicHealthInsurance: false, pkvMonthlyPremium: premium, pPVMonthlyPremium: premium })
+      Object.assign(workspace.baseline.assumptions.inputStatus!, {
+        'profile.publicHealthInsurance': 'entered',
+        'profile.pkvMonthlyPremium': status,
+        'profile.pPVMonthlyPremium': status,
+      })
+    })
+  }
+
+  it.each(FIELDS)('keeps an entered %s through unknown, untick, switch, save and reload', async (key, label) => {
+    savePrivatePlan(80, 'entered')
+    render(<App />)
+    let dialog = await openProfile()
+    fireEvent.click(dialog.getByRole('checkbox', { name: `${label}: Weiß ich nicht` }))
+    await save(dialog)
+    expect(saved().baseline.assumptions.inputStatus?.[`profile.${key}`]).toBe('unknown')
+
+    dialog = await openProfile()
+    fireEvent.click(dialog.getByRole('checkbox', { name: `${label}: Weiß ich nicht` }))
+    expect(dialog.getByLabelText(label)).toHaveValue('80')
+    choose(dialog, 'gkv')
+    await save(dialog)
+    expect(validateWorkspace(saved())).not.toBeNull()
+
+    cleanup()
+    render(<App />)
+    dialog = await openProfile()
+    choose(dialog, 'pkv')
+    expect(dialog.getByLabelText(label)).toHaveValue('80')
+  })
+
+  it.each(FIELDS)('leaves a never given %s unknown when the emptied field is hidden', async (key, label) => {
+    savePrivatePlan(0, 'unknown')
+    render(<App />)
+    let dialog = await openProfile()
+    fireEvent.click(dialog.getByRole('checkbox', { name: `${label}: Weiß ich nicht` }))
+    expect(dialog.getByLabelText(label)).toHaveValue('')
+    choose(dialog, 'gkv')
+    await save(dialog)
+    expect(validateWorkspace(saved())).not.toBeNull()
+    expect(saved().baseline.profile[key]).toBe(0)
+    expect(saved().baseline.assumptions.inputStatus?.[`profile.${key}`]).toBe('unknown')
+
+    cleanup()
+    render(<App />)
+    dialog = await openProfile()
+    choose(dialog, 'pkv')
+    expect(dialog.getByRole('checkbox', { name: `${label}: Weiß ich nicht` })).toBeChecked()
+  })
+
+  it.each(FIELDS)('keeps the stored %s when the user clears the field and then hides it', async (key, label) => {
+    savePrivatePlan(80, 'entered')
+    render(<App />)
+    const dialog = await openProfile()
+    type(dialog.getByLabelText(label), '')
+    choose(dialog, 'gkv')
+    await save(dialog)
+    expect(validateWorkspace(saved())).not.toBeNull()
+    expect(saved().baseline.profile[key]).toBe(80)
   })
 })
 

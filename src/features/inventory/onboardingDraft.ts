@@ -925,6 +925,15 @@ function statusOf(map: InputStatusMap | undefined, key: string): InputStatus {
   return resolveInputStatus(map, undefined, key)
 }
 
+/**
+ * A stored amount whose model default is 0. Under an unknown, 0 is that default
+ * and is forgotten. A positive amount can only have been given by the user, so
+ * it is remembered and offered again.
+ */
+function zeroDefaultField(value: number, status: InputStatus): Field<number> {
+  return status === 'unknown' && !(value > 0) ? unknownField<number>() : fieldFromStatus(value, status)
+}
+
 /** Build the profile draft from a scenario. Values are preserved verbatim. */
 export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
   const p = scenario.profile
@@ -951,13 +960,8 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
       p.publicHealthInsurance,
       statusOf(map, KEY_PUBLIC_HEALTH),
     ),
-    // Same for the premiums: the stored amount under an unknown is the 0 default.
-    pkvMonthlyPremium: statusOf(map, KEY_PKV) === 'unknown'
-      ? unknownField<number>()
-      : fieldFromStatus(p.pkvMonthlyPremium, statusOf(map, KEY_PKV)),
-    pPVMonthlyPremium: statusOf(map, KEY_PPV) === 'unknown'
-      ? unknownField<number>()
-      : fieldFromStatus(p.pPVMonthlyPremium, statusOf(map, KEY_PPV)),
+    pkvMonthlyPremium: zeroDefaultField(p.pkvMonthlyPremium, statusOf(map, KEY_PKV)),
+    pPVMonthlyPremium: zeroDefaultField(p.pPVMonthlyPremium, statusOf(map, KEY_PPV)),
     retirementAge: fieldFromStatus(p.retirementAge, statusOf(map, KEY_RETIREMENT_AGE)),
     desiredNetMonthlyPension: fieldFromStatus(
       p.desiredNetMonthlyPension ?? 0,
@@ -1031,12 +1035,9 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
   return {
     system,
     method: resolvedMethod,
-    // Under a stored unknown, 0 is the model seed and the Entgeltpunkte are a
-    // default or an old estimate. Neither may come back as the user's answer.
-    // A positive amount can only have been given, so it is offered again.
-    monthlyGrossEUR: grossStatus === 'unknown'
-      ? unknownField<number>(grossSeed > 0 ? grossSeed : undefined)
-      : fieldFromStatus(grossSeed, grossStatus),
+    monthlyGrossEUR: zeroDefaultField(grossSeed, grossStatus),
+    // Under a stored unknown the Entgeltpunkte are a default or an old
+    // estimate, so they never come back as the user's answer.
     careerStartAge: careerStart,
     pauseYears,
     contributionYears,
@@ -1062,6 +1063,11 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
  * An explicit unknown leaves the engine value exactly as it was (never 0) and
  * records `'unknown'` in the status map. Everything else writes the value and
  * the field's own status.
+ *
+ * An emptied number input holds `NaN`. Validation rejects it while the field is
+ * on screen, but a field hidden by another answer (private premiums after a
+ * switch to public insurance) is not validated. It answers nothing, so both the
+ * stored value and its stored status stay as they were.
  */
 function applyField<T>(
   field: Field<T>,
@@ -1073,6 +1079,7 @@ function applyField<T>(
     status[key] = 'unknown'
     return current
   }
+  if (typeof field.value === 'number' && !Number.isFinite(field.value)) return current
   status[key] = field.status
   return field.value
 }
