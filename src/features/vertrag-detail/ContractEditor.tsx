@@ -55,7 +55,7 @@ export function ContractEditor(props: ContractEditorProps) {
   return (
     <section className="contract-editor" data-testid="contract-editor" aria-labelledby={`${id}-title`}>
       <button type="button" className="contract-editor__link" onClick={props.back}>
-        ← {props.mode === 'new' ? 'Andere Sparform' : 'Zurück zum Plan'}
+        ← {props.mode === 'new' ? 'Andere Sparform' : 'Zurück zum Ergebnis'}
       </button>
       <header>
         <p className="contract-editor__kicker">{props.mode === 'new' ? 'Vorsorge ergänzen' : 'Vorsorge bearbeiten'}</p>

@@ -203,6 +203,6 @@ export function AlternativenSurface(props: AlternativenHostProps) {
       <p>{failure}</p>
       {!open && props.previewError && <button type="button" className="alternativen__secondary" onClick={runPreview}>Erneut versuchen</button>}
     </div>}
-    <div className="alternativen__actions"><button type="button" className="alternativen__link" onClick={props.onReturnToPlan}>Zurück zum Plan</button></div>
+    <div className="alternativen__actions"><button type="button" className="alternativen__link" onClick={props.onReturnToPlan}>Zurück zum Ergebnis</button></div>
   </section>
 }

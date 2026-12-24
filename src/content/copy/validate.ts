@@ -29,7 +29,7 @@ export function isHighRiskTier(risk: CopyRisk): boolean {
 
 /**
  * Stable-key shape: lowercase ASCII segments separated by dots, e.g.
- * `landing.step.beschreiben.heading`. At least two segments so every key names
+ * `landing.hub.heading`. At least two segments so every key names
  * both a surface and a slot. Digits and hyphens are allowed inside a segment.
  * This pattern is what enforces "keys are not derived from German text".
  */

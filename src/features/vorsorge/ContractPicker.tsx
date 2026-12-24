@@ -30,7 +30,7 @@ export function ContractPicker(props: ContractPickerProps & { retirementEndAge: 
   }
   return (
     <section className="contract-picker" data-testid="contract-picker">
-      <button type="button" className="contract-editor__link" onClick={props.onCancel}>← Zurück zum Plan</button>
+      <button type="button" className="contract-editor__link" onClick={props.onCancel}>← Zurück zum Ergebnis</button>
       <header>
         <p className="contract-editor__kicker">Vorsorge ergänzen</p>
         <h1>Was möchtest du hinzufügen?</h1>

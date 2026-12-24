@@ -69,24 +69,19 @@ describe('Calculator — readiness reaches the export layer', () => {
     expect(host.firstElementChild).toHaveClass('mein-plan-shell')
     const overview = host.querySelector('.plan-overview')!
     expect(host.firstElementChild).toContainElement(overview as HTMLElement)
-    expect(within(overview as HTMLElement).getByRole('heading', { level: 1 })).toHaveTextContent('Deine Rente im Überblick')
+    expect(within(overview as HTMLElement).getByRole('heading', { level: 1 })).toHaveTextContent('Dein Ergebnis')
 
-    const disclosures = Array.from(document.querySelectorAll<HTMLDetailsElement>('.rw-plan-disclosure'))
-    expect(disclosures.map((details) => details.querySelector('summary')?.textContent)).toEqual([
-      'Annahmen & Risiko',
-      'Empfehlung: Wo geht mein nächster Euro hin?',
-      'Details & Export',
-    ])
-    for (const details of disclosures) {
-      expect(details.open).toBe(false)
-      expect(overview.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
-    const [risk, recommendation, exports] = disclosures
-    expect(risk!.querySelector('.toolbar')).toBeInTheDocument()
-    expect(risk!.querySelector('.toolbar')).not.toBeVisible()
-    expect(risk!.querySelector('.assumptions-section')).toBeInTheDocument()
-    expect(risk!.querySelector('.warnings-panel')).not.toBeVisible()
-    const cta = within(recommendation!).getByText('Beiträge anpassen')
+    // Three folded blocks after the number: what it rests on, more analysis, export.
+    const check = within(overview as HTMLElement).getByText('Angaben & Annahmen prüfen').closest('details')!
+    const analysis = within(overview as HTMLElement).getByText('Weitere Auswertungen').closest('details')!
+    const exports = document.querySelector<HTMLDetailsElement>('#details .rw-plan-disclosure')
+    expect(exports!.querySelector('summary')).toHaveTextContent('Details & Export')
+    for (const details of [check, analysis, exports!]) expect(details.open).toBe(false)
+    expect(overview.compareDocumentPosition(exports!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(check.querySelector('.toolbar')).not.toBeVisible()
+    expect(check.querySelector('.assumptions-section')).toBeInTheDocument()
+    expect(check.querySelector('.warnings-panel')).not.toBeVisible()
+    const cta = within(analysis).getByText('Beiträge anpassen')
     expect(cta).not.toBeVisible()
     expect(exports!.closest('section')).toHaveAttribute('id', 'details')
     const csv = within(exports!).getByText('CSV exportieren')
@@ -94,9 +89,9 @@ describe('Calculator — readiness reaches the export layer', () => {
     expect(csv).not.toBeVisible()
     expect(print).not.toBeVisible()
 
-    fireEvent.click(risk!.querySelector('summary')!)
-    expect(risk!.querySelector('.toolbar')).toBeVisible()
-    fireEvent.click(recommendation!.querySelector('summary')!)
+    fireEvent.click(check.querySelector('summary')!)
+    expect(check.querySelector('.toolbar')).toBeVisible()
+    fireEvent.click(analysis.querySelector('summary')!)
     expect(cta).toBeVisible()
     fireEvent.click(exports!.querySelector('summary')!)
     expect(csv).toBeVisible()

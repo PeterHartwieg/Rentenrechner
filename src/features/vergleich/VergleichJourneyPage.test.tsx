@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const choose = (id: string) => screen.getByRole('checkbox', { name: getProductMeta(id)!.label })
-const edit = () => fireEvent.click(screen.getByRole('button', { name: 'Auswahl oder Betrag ändern' }))
+const edit = () => fireEvent.click(screen.getByRole('button', { name: 'Auswahl und Angaben ändern' }))
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Vergleich ansehen' }))
 
 function saveComparison(selected: typeof defaultAssumptions.visibleProducts) {
@@ -151,7 +151,7 @@ describe('profile strip on the result (audit F11)', () => {
     expect(strip()).toHaveTextContent('48 Jahre · 93.000')
     expect(strip()).toHaveTextContent('Wie in deinem Plan.')
     expect(strip()).not.toHaveTextContent('anderen Angaben')
-    fireEvent.click(within(strip()).getByRole('button', { name: 'Angaben ändern' }))
+    edit()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Was möchtest du vergleichen?')
   })
 
@@ -167,7 +167,7 @@ describe('profile strip on the result (audit F11)', () => {
     const strip = screen.getByTestId('vergleich-profile-strip')
     const nbsp = (text: string) => text.replace(/\u00a0/g, ' ')
     const tail = `brutto im Jahr · gesetzlich versichert · Rente mit ${defaultProfile.retirementAge} · Inflation ${nbsp(formatPercent(defaultAssumptions.inflationRate))}.`
-    expect(strip).toHaveTextContent(`Angaben: ${defaultProfile.age} Jahre · ${nbsp(formatCurrency(defaultProfile.grossSalaryYear))} ${tail}`)
+    expect(strip).toHaveTextContent(`${defaultProfile.age} Jahre · ${nbsp(formatCurrency(defaultProfile.grossSalaryYear))} ${tail}`)
     expect(strip).toHaveTextContent(`Dein Plan rechnet mit anderen Angaben: 48 Jahre · 93.000 € ${tail}`)
   })
 
@@ -209,7 +209,7 @@ describe('profile strip on the result (audit F11)', () => {
     fireEvent.click(within(strip()).getByRole('button', { name: 'Angaben aus meinem Plan übernehmen' }))
     expect(strip()).toHaveTextContent('Wie in deinem Plan.')
     expect(strip()).not.toHaveTextContent('anderen Angaben')
-    fireEvent.click(within(strip()).getByRole('button', { name: 'Angaben ändern' }))
+    edit()
     expect(screen.getByText(/Aktuell verwendet:/)).toHaveTextContent('Rente mit 63')
   })
 

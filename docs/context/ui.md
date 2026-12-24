@@ -12,10 +12,10 @@ and a dynamic contract-detail route:
 
 ```text
 App.tsx  (route detector + lazy boundaries)
-├── /                         → LandingPage (fresh) or Calculator → the plan
+├── /                         → LandingPage (fresh) or Calculator → "Dein Ergebnis"
 ├── /vergleich                → VergleichJourneyPage (public, prerendered)
 ├── /vergleich/details        → VergleichDetailPage
-├── /eingaben[/produkte]      → two-step input flow
+├── /eingaben[/produkte]      → Angaben / Verträge; both save and open the result at /
 ├── /vorsorge/neu             → VorsorgeNeuPage (contract picker; ?produkt=<id>
 │                               opens the editor for a new instance)
 ├── /vertrag/:instanceId      → VertragDetailPage (dynamic, not prerendered)
@@ -51,13 +51,14 @@ Calculator
 │   └── VergleichPage           (linear six-product comparison + actions)
 ├── combine mode
 │   ├── MeinPlanPage            (PlanOverview when a `summary` prop is passed,
-│   │                            otherwise the legacy linear portfolio view)
-│   └── three closed disclosures below it:
-│       ├── Annahmen & Risiko   (ScenarioToolbar, AssumptionsPanel, warnings)
-│       ├── Empfehlung          (contribution recommender modal trigger)
-│       └── Details & Export    (CombineDetailView: CSV + Drucken, no copy-link —
-│                                the share URL encodes compare inputs only)
-├── InventoryWizard             (fixed overlay when starting a portfolio)
+│   │   │                        otherwise the legacy linear portfolio view)
+│   │   ├── Angaben & Annahmen prüfen   (closed: assumptions, ScenarioToolbar,
+│   │   │                                AssumptionsPanel, warnings)
+│   │   └── Weitere Auswertungen        (closed: analysis, recommendation)
+│   └── Details & Export        (closed; CombineDetailView: CSV + Drucken, no
+│                                copy-link, the share URL encodes compare
+│                                inputs only)
+├── InventoryWizard             (one-screen form, fixed overlay on first start)
 ├── PrintReport                 (display:none on screen; first child = disclaimer block)
 └── inputs/details/capital      (separate routes, not workspace tabs)
 ```
@@ -211,7 +212,7 @@ but `App.tsx` consumes the three hooks directly.
 |---------|------|-------|
 | Plan overview | `src/features/mein-plan/PlanOverview.tsx` | Default plan surface. Selected by `MeinPlanPage` whenever a `summary` prop is supplied; callers without one keep the legacy layout. Owns the household total, source rows, the target gap, and a `notification` slot (`role="status"`) for the one-level undo. |
 | Plan duration view | `src/features/mein-plan/PlanDurationSummary.tsx` | Separate view with its own H1, reached from the overview; also exports `PlanDurationText` for overview rows. |
-| Onboarding / profile edit | `src/features/inventory/InventoryWizard.tsx` | Two steps only (`profile`, `pension`). Props: `scenario`, `mode: 'onboarding' \| 'edit'`, optional `initialStep`, `onComplete(scenario)`, `onDismiss`. The old contract-checklist step is gone — contracts are added from the plan via `/vorsorge/neu`. Profile/pension editing reuses the same component with `mode: 'edit'` and an initial step. |
+| Onboarding / profile edit | `src/features/inventory/InventoryWizard.tsx` | One screen with both parts, profile and pension. Props: `scenario`, `mode: 'onboarding' \| 'edit'`, optional `section` (which part gets focus on open; both stay on screen), `onComplete(scenario)`, `onDismiss`. The old contract-checklist step is gone — contracts are added from the plan via `/vorsorge/neu`. Profile/pension editing reuses the same component with `mode: 'edit'`. `/eingaben` and `/eingaben/produkte` have no pension question, so they open the result with `?rentenangabe=offen` (`angabenPlanHandoff.ts`), which shows the pension part when the answer is still missing. |
 | Contract picker | `src/features/vorsorge/ContractPicker.tsx` (host `VorsorgeNeuPage.tsx`) | Registry-ordered product list; a chosen product mounts the editor. The host resets the draft whenever the selection changes, because `'etf'` doubles as the placeholder product while nothing is picked. |
 | Contract editor | `src/features/vertrag-detail/ContractEditor{,Field,Host}.tsx` | Draft state is component-local (`useContractDraft`); cancel discards. Saving goes through `addPopulatedInstance` / `updateInstance` only. |
 | Alternatives | `src/features/alternativen/AlternativenPage.tsx` | What-if before/after flow; the plan's "Änderung ausprobieren" and "Gespeicherte Alternativen (n)" both navigate here. |

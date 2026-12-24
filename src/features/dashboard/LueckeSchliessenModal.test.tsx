@@ -175,10 +175,10 @@ describe('LueckeSchliessenModal', () => {
   })
 
   // Browser review 2026-09-11: the confirmation must name the real location
-  // of saved alternatives (Mein Plan → Gespeicherte Alternativen), not the
+  // of saved alternatives (Mein Ergebnis → Gespeicherte Alternativen), not the
   // non-existent "Meine Verträge → Szenarien", and must not imply the main
   // plan was changed.
-  it('points to Mein Plan → Gespeicherte Alternativen and keeps the main plan untouched', () => {
+  it('points to Mein Ergebnis → Gespeicherte Alternativen and keeps the main plan untouched', () => {
     const ctx = setup()
     const before = JSON.stringify(ctx.workspace)
     const { container, getByText } = render(
@@ -189,7 +189,7 @@ describe('LueckeSchliessenModal', () => {
     fireEvent.click(getByText('Optionen anzeigen'))
     fireEvent.click(container.querySelector('.recommender-candidate-save')!)
     const saved = container.querySelector('.luecke-modal__body--saved')!
-    expect(saved.textContent).toContain('Mein Plan → Gespeicherte Alternativen')
+    expect(saved.textContent).toContain('Mein Ergebnis → Gespeicherte Alternativen')
     expect(saved.textContent).not.toContain('Meine Verträge')
     expect(saved.textContent).not.toContain('Szenarien')
     expect(saved.textContent).toContain('Hauptplan bleibt unverändert')

@@ -94,7 +94,7 @@ describe('AppHeader on legal routes', () => {
     mockViewport('desktop')
     render(<AppHeader route={R('/impressum')} title="" navigate={() => {}} />)
     const nav = screen.getByRole('navigation', { name: /Hauptnavigation/ })
-    for (const label of ['Mein Plan', 'Vergleich', 'Angaben', 'Artikel', 'Methode']) {
+    for (const label of ['Mein Ergebnis', 'Vergleich', 'Artikel']) {
       expect(nav.textContent).toContain(label)
     }
   })

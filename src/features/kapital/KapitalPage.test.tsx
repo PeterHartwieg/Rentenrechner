@@ -232,7 +232,7 @@ describe('KapitalPage — source selection', () => {
     expect(container.querySelector('.kapital-empty')).not.toBeNull()
     const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
     expect(backlink!.getAttribute('href')).toBe('/')
-    expect(container.querySelector('.kapital-kicker')?.textContent ?? '').toContain('Mein Plan')
+    expect(container.querySelector('.kapital-kicker')?.textContent ?? '').toContain('Mein Ergebnis')
   })
 
   it('ignores an unknown ?quelle value', () => {
@@ -244,6 +244,12 @@ describe('KapitalPage — source selection', () => {
   })
 })
 
+
+/** The scenario picker only shows once there is a contract to chart. */
+function seedCombineModeWithEtf() {
+  const ws = addInstanceToWorkspace({ ...structuredClone(defaultWorkspace), mode: 'combine' }, 'etf')
+  localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(ws))
+}
 
 describe('KapitalPage — scenario query and picker', () => {
   function expectRetirementCapital(container: HTMLElement, capital: number) {
@@ -303,7 +309,7 @@ describe('KapitalPage — scenario query and picker', () => {
   })
 
   it('falls back to basis for an unknown combine scenario', () => {
-    seedCombineMode()
+    seedCombineModeWithEtf()
     window.history.replaceState(null, '', '/kapital?scenario=unknown')
     render(inShell(<KapitalPage navigate={() => {}} />))
     expect(screen.getByRole('button', { name: /Rendite-Annahme: Basis/ })).toHaveAttribute('aria-pressed', 'true')
@@ -325,7 +331,7 @@ describe('units and scope on the capital page (audit F06)', () => {
 describe('KapitalPage ? shared selection (#420)', () => {
   it.each(['compare', 'combine'] as const)('syncs incoming and picked scenarios in %s mode', (mode) => {
     if (mode === 'compare') seedCompareMode()
-    else seedCombineMode()
+    else seedCombineModeWithEtf()
     window.history.replaceState(null, '', '/kapital?scenario=konservativ')
     const onSelectScenario = vi.fn()
     render(<KapitalPage navigate={() => {}} selectedScenarioId="basis" onSelectScenario={onSelectScenario} />)

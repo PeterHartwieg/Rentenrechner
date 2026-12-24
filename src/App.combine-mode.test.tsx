@@ -57,16 +57,15 @@ function saveCombineWorkspace() {
 }
 
 describe('App — Mein Plan combine-mode chrome', () => {
-  it('uses a Mein Plan heading instead of comparison copy in combine mode', async () => {
+  it('uses the result heading instead of comparison copy in combine mode', async () => {
     saveCombineWorkspace()
     const { container } = render(<App />)
     await waitForCalculator()
 
-    // The plan surface owns its own H1 ("Deine Rente im Überblick" once the
-    // plan has been started, "Dein Plan beginnt hier." before that). Either is
-    // the plan; neither is comparison copy.
+    // The result page owns its own H1 ("Dein Ergebnis" once there is a plan,
+    // "Noch kein Ergebnis" before that). Neither is comparison copy.
     const h1 = container.querySelector('h1')
-    expect(h1?.textContent).toMatch(/Deine Rente im Überblick|Dein Plan beginnt hier/)
+    expect(h1?.textContent).toMatch(/^(Dein Ergebnis|Noch kein Ergebnis)$/)
     expect(h1?.textContent).not.toContain('vergleichen')
   })
 
@@ -112,24 +111,20 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
   // SAME hook so a Schritt-1 profile edit and a Schritt-2 contract edit
   // round-trip through one store.
 
-  /** Schritt 1's hero kicker is "Mein Plan · Schritt 1 von 2". */
+  /** The H1 comes from the route registry. */
   async function waitForAngabenPage(): Promise<void> {
     await waitFor(
       () =>
-        expect(document.body.textContent ?? '').toContain(
-          'Schritt 1 von 2',
-        ),
+        expect(document.querySelector('h1')?.textContent).toBe('Deine Angaben'),
       { timeout: 8000 },
     )
   }
 
-  /** Schritt 2's hero kicker is "Mein Plan · Schritt 2 von 2". */
+  /** The H1 comes from the route registry. */
   async function waitForAngabenProduktePage(): Promise<void> {
     await waitFor(
       () =>
-        expect(document.body.textContent ?? '').toContain(
-          'Schritt 2 von 2',
-        ),
+        expect(document.querySelector('h1')?.textContent).toBe('Deine Verträge und Sparformen'),
       { timeout: 8000 },
     )
   }
@@ -233,7 +228,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
   // pass even if persistence regressed. Both now drive the actual save path:
   // CR4-1 edits Bruttogehalt on /eingaben Schritt 1 + blur (triggers the
   // reactive STORAGE_KEY_V1 write through `useAngabenState`); CR4-2 clicks
-  // the "Speichern und Plan ansehen" button on /eingaben/produkte Schritt 2
+  // the "Ergebnis anzeigen" button on /eingaben/produkte Schritt 2
   // (calls `angabenState.persistNow()` → `saveWorkspace` → STORAGE_KEY_V2).
 
   it('CR4-1: compare-mode singleton — editing Bruttogehalt on /eingaben Schritt 1 persists the new value to STORAGE_KEY_V1', async () => {
@@ -247,7 +242,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
 
     // Wait for Schritt 1 shell to appear.
     await waitFor(
-      () => expect(document.body.textContent ?? '').toContain('Schritt 1 von 2'),
+      () => expect(document.querySelector('h1')?.textContent).toBe('Deine Angaben'),
       { timeout: 8000 },
     )
 
@@ -305,19 +300,19 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
     await waitForAngabenProduktePage()
 
     // CR-R2-1: drive the real save path so the test would fail if persistence regressed.
-    // Click the "Speichern und Plan ansehen" CTA. It calls
+    // Click the "Ergebnis anzeigen" CTA. It calls
     // `angabenState.persistNow()` (R1 wiring), which serialises the workspace
     // to STORAGE_KEY_V2 via `saveWorkspace`. If a regression dropped instances
     // during the singleton-view projection round-trip, the post-click write
     // would show fewer than 2 bAV entries.
     await waitFor(() => {
       const speichern = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
-        (btn) => (btn.textContent ?? '').includes('Speichern und Plan ansehen'),
+        (btn) => (btn.textContent ?? '').includes('Ergebnis anzeigen'),
       )
       expect(speichern).not.toBeUndefined()
     })
     const speichern = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
-      (btn) => (btn.textContent ?? '').includes('Speichern und Plan ansehen'),
+      (btn) => (btn.textContent ?? '').includes('Ergebnis anzeigen'),
     )!
     fireEvent.click(speichern)
 

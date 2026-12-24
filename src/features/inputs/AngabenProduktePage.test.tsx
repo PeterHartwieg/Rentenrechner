@@ -99,6 +99,7 @@ vi.mock('../../app/downloadJsonBlob', () => ({
   },
 }))
 
+import { PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 // Lazy import AFTER the mocks register.
 import { AngabenProduktePage } from './AngabenProduktePage'
 import { useNowSnapshot } from './useNowSnapshot'
@@ -116,19 +117,10 @@ afterEach(() => {
 })
 
 // ---------------------------------------------------------------------------
-// Page shell — kicker / H1 / DStepIndicator / lead.
+// Page shell — H1 / lead.
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
-  it('renders the "Mein Plan · Schritt 2 von 2" kicker (PR 2)', () => {
-    const { container } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const kicker = container.querySelector('.angaben-kicker')
-    expect(kicker).not.toBeNull()
-    expect(kicker!.textContent).toBe('Mein Plan · Schritt 2 von 2')
-  })
-
   it('renders the "Deine Verträge und Sparformen" H1 verbatim', () => {
     const { getByRole } = render(
       <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
@@ -138,30 +130,13 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
     )
   })
 
-  it('renders <DStepIndicator current={2} /> with step II active', () => {
-    const { container } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const indicator = container.querySelector('[data-testid="d-step-indicator"]')
-    expect(indicator).not.toBeNull()
-    expect(indicator!.getAttribute('data-step')).toBe('2')
-    // The active row carries the cell-active marker class.
-    const activeCell = indicator!.querySelector(
-      '.d-step-indicator__cell--active',
-    )
-    expect(activeCell).not.toBeNull()
-    expect(activeCell!.textContent).toContain('Deine Verträge')
-  })
-
-  it('renders the lead paragraph verbatim from the brief', () => {
+  it('says in one sentence what to enter and what to skip', () => {
     const { container } = render(
       <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
     )
     const lead = container.querySelector('.angaben-summary')
     expect(lead).not.toBeNull()
-    // Verbatim snippets the PR 2 brief required.
-    expect(lead!.textContent).toContain('Erfasse hier alle Verträge')
-    expect(lead!.textContent).toContain('nur die gesetzliche Rente')
+    expect(lead!.textContent).toContain('Trag ein, was du schon hast. Was fehlt, lässt du weg.')
   })
 
   it('contains no "Rentenrechner" public copy (P0 brand guardrail)', () => {
@@ -173,31 +148,31 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Footer navigation — Schritt 1 ↔ Schritt 2 ↔ Plan transitions.
+// Footer navigation — Angaben ↔ Verträge ↔ Ergebnis.
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — footer navigation', () => {
-  it('navigates to /eingaben when "← Zurück zu Schritt 1" is clicked', () => {
+  it('navigates to /eingaben when "← Deine Angaben" is clicked', () => {
     const navigate = vi.fn()
     const { getByRole } = render(
       <AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />,
     )
-    const btn = getByRole('button', { name: '← Zurück zu Schritt 1' })
+    const btn = getByRole('button', { name: '← Deine Angaben' })
     fireEvent.click(btn)
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben)
   })
 
-  it('navigates to / (home) when "Speichern und Plan ansehen" is clicked', () => {
+  it('navigates to / (home) when "Ergebnis anzeigen" is clicked', () => {
     const navigate = vi.fn()
     const { getByRole } = render(
       <AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />,
     )
-    const btn = getByRole('button', { name: 'Speichern und Plan ansehen' })
+    const btn = getByRole('button', { name: 'Ergebnis anzeigen' })
     fireEvent.click(btn)
-    expect(navigate).toHaveBeenCalledWith(ROUTES.home)
+    expect(navigate).toHaveBeenCalledWith(ROUTES.home, PENSION_PROMPT_SEARCH)
   })
 
-  it('persists compare-mode state on "Speichern und Plan ansehen" so a first-time visitor lands on the dashboard, not the landing page (Codex P2)', () => {
+  it('persists compare-mode state on "Ergebnis anzeigen" so a first-time visitor lands on the dashboard, not the landing page (Codex P2)', () => {
     // First-time visitor: no localStorage at all.
     localStorage.clear()
     const navigate = vi.fn()
@@ -207,12 +182,12 @@ describe('AngabenProduktePage — footer navigation', () => {
     // Precondition: nothing persisted yet → detectSavedMode would return null.
     expect(localStorage.getItem(STORAGE_KEY_V1)).toBeNull()
 
-    fireEvent.click(getByRole('button', { name: 'Speichern und Plan ansehen' }))
+    fireEvent.click(getByRole('button', { name: 'Ergebnis anzeigen' }))
 
     // After the CTA: STORAGE_KEY_V1 now holds the compare snapshot, so the next
     // detectSavedMode() returns 'compare' and App renders the dashboard.
     expect(localStorage.getItem(STORAGE_KEY_V1)).not.toBeNull()
-    expect(navigate).toHaveBeenCalledWith(ROUTES.home)
+    expect(navigate).toHaveBeenCalledWith(ROUTES.home, PENSION_PROMPT_SEARCH)
     // Strongest assertion: detectSavedMode now resolves to a non-null mode.
     // QA-06: with no plan yet, "Speichern" also starts the plan from these
     // Angaben, so `/` opens it (combine) instead of the empty start screen.

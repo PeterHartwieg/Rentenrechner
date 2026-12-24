@@ -72,11 +72,6 @@ export function AngabenRenteneintrittSection({
           {title}
         </h2>
       </div>
-      <p className="angaben-section-lead">
-        Wann möchtest du in Rente gehen, und wie bist du dann krankenversichert?
-        Diese Angaben beeinflussen die Dauer deiner Auszahlung und dein Netto.
-      </p>
-
       <div className="angaben-fields">
         <div className="angaben-field">
           <NumberField
@@ -96,11 +91,6 @@ export function AngabenRenteneintrittSection({
               }))
             }
           />
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Ab diesem Alter beginnt die Auszahlung in unserem Modell.
-            </span>
-          </span>
           {claimHint && (
             <span className="angaben-field-meta">
               <span className="angaben-field-hint" data-testid="angaben-grv-claim-hint">
@@ -136,7 +126,7 @@ export function AngabenRenteneintrittSection({
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Nur für Kapitalverzehr (ETF, bAV/pAV in „selbstgesteuert"-Modus)
+              Nur für Kapitalverzehr: ETF, bAV und private Rente im selbstgesteuerten Modus.
             </span>
           </span>
         </div>
@@ -167,6 +157,7 @@ export function AngabenRenteneintrittSection({
             value={profile.desiredNetMonthlyPension ?? 0}
             min={0}
             step={50}
+            groupingDot
             suffix="EUR mtl."
             onChange={(value) =>
               setProfile((p) => ({
@@ -177,7 +168,7 @@ export function AngabenRenteneintrittSection({
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Optional — leeren oder 0 setzen, falls keine Zielmarke gesetzt
+              Optional. 0 heißt: kein Ziel.
             </span>
           </span>
         </div>

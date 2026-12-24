@@ -9,7 +9,6 @@ import { PlanOverview, type PlanOverviewProps } from './PlanOverview'
 afterEach(cleanup)
 
 const money = (value: number) => formatCurrency(value).replace(/\u00a0/g, ' ')
-const blockedSourcesHint = 'Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.'
 
 const reason: ReadinessReason = {
   code: 'pension-entry-skipped', severity: 'blocking', label: 'Deine Rentenangabe fehlt.',
@@ -37,38 +36,53 @@ function props(overrides: Partial<PlanOverviewProps> = {}): PlanOverviewProps {
     summary, retirementAge: 67, hasStarted: true, hasContracts: true, savedAlternativeCount: 2,
     moneyBasis: 'real', assumptions: { age: 42, grossSalaryYear: 60000, retirementAge: 67, pensionMethodLabel: 'lt. Renteninformation', inflationRate: 0.02 },
     onMoneyBasisChange: vi.fn(), onStart: vi.fn(), onAddContract: vi.fn(), onTryAlternative: vi.fn(),
-    onOpenSavedAlternatives: vi.fn(), onEditProfile: vi.fn(), onEditPension: vi.fn(), onEditTarget: vi.fn(),
+    onOpenSavedAlternatives: vi.fn(), onEditProfile: vi.fn(), onEditTarget: vi.fn(),
     onEditSource: vi.fn(), onNavigateReason: vi.fn(), onOpenDuration: vi.fn(), onOpenKapital: vi.fn(),
     onOpenMethode: vi.fn(), onOpenEingaben: vi.fn(), ...overrides,
   }
 }
 
 describe('PlanOverview', () => {
-  it('offers the two-step start without requiring contracts', () => {
+  it('offers the form when there is no result yet', () => {
     const p = props({ hasStarted: false, hasContracts: false, summary: null })
     render(<PlanOverview {...p} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Plan beginnt hier.')
-    expect(screen.getByText('Zwei kurze Schritte. Bestehende Verträge sind optional.')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Meine Rente einschätzen' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Noch kein Ergebnis')
+    expect(screen.getByText('Alter, Einkommen und Berufsstart reichen für eine erste Zahl.')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
     expect(p.onStart).toHaveBeenCalledOnce()
-    expect(screen.queryByText(/Gesamt · netto/)).not.toBeInTheDocument()
+    expect(screen.queryByText('netto pro Monat')).not.toBeInTheDocument()
   })
 
-  it('suppresses totals, sources and gap when incomplete and links each blocking reason', () => {
+  it('suppresses totals, sources and gap when incomplete and leads to the missing answer', () => {
     const p = props({ summary: { ...summary, gap: { targetMonthly: 2000, gapNominal: 278, gapReal: 200 }, readiness: {
       status: 'incomplete', canShowHouseholdTotal: false, reasons: [reason], blocking: [reason], assumptions: [],
     } } })
     render(<PlanOverview {...p} />)
     expect(screen.getByText('Noch offen')).toBeVisible()
-    const hint = screen.getByText(blockedSourcesHint)
-    expect(hint).toBeVisible()
-    expect(hint.nextElementSibling).toBe(screen.getByRole('list', { name: 'Deine Rentenquellen' }))
+    expect(screen.getByText(reason.label)).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Deine Rentenquellen' })).toBeVisible()
     expect(screen.queryByText(money(1800))).not.toBeInTheDocument()
     expect(screen.queryByText(money(1440))).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     expect(screen.getAllByText('—')).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: reason.label }))
+    // The missing answer is the one primary action; adding a contract is not.
+    const primary = screen.getByRole('button', { name: 'Angabe ergänzen' })
+    expect(primary).toHaveClass('plan-overview__primary')
+    expect(document.querySelectorAll('.plan-overview__primary')).toHaveLength(1)
+    fireEvent.click(primary)
     expect(p.onNavigateReason).toHaveBeenCalledWith(reason)
+  })
+
+  it('links each reason when several answers are missing', () => {
+    const second: ReadinessReason = { ...reason, code: 'age-unknown', label: 'Dein Alter fehlt.' }
+    const p = props({ summary: { ...summary, readiness: {
+      status: 'incomplete', canShowHouseholdTotal: false, reasons: [reason, second], blocking: [reason, second], assumptions: [],
+    } } })
+    render(<PlanOverview {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: second.label }))
+    expect(p.onNavigateReason).toHaveBeenLastCalledWith(second)
+    fireEvent.click(screen.getByRole('button', { name: reason.label }))
+    expect(p.onNavigateReason).toHaveBeenLastCalledWith(reason)
   })
 
   it('QA-10: keeps the statutory amount visible as a labelled partial result while an ETF blocks the total', () => {
@@ -88,8 +102,7 @@ describe('PlanOverview', () => {
     expect(screen.getByTestId('plan-partial')).toHaveTextContent('Die Gesamtrente bleibt offen')
     expect(within(screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })).getByText(money(1513))).toBeVisible()
     expect(within(screen.getByRole('button', { name: 'Mein Depot bearbeiten' })).getByText('Noch offen')).toBeVisible()
-    expect(screen.queryByText(blockedSourcesHint)).toBeNull()
-    expect(screen.getByRole('button', { name: etfReason.label })).toBeVisible()
+    expect(screen.getByText(etfReason.label)).toBeVisible()
   })
 
   it('QA-08: explains a Rentenbeginn before 63 instead of a lifelong 0 € statutory pension', () => {
@@ -156,9 +169,8 @@ describe('PlanOverview', () => {
   it('renders an estimate, assumption cues, source provenance, duration and edit actions', () => {
     const p = props()
     render(<PlanOverview {...p} />)
-    expect(screen.getByRole('heading', { name: 'Deine Rente im Überblick' })).toBeVisible()
-    expect(screen.getByText('Geschätzt aus deinen Angaben')).toBeVisible()
-    expect(screen.queryByText(blockedSourcesHint)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dein Ergebnis' })).toBeVisible()
+    expect(screen.getByText('Geschätzt aus deinen Angaben, nach Steuern und Krankenversicherung.')).toBeVisible()
     expect(screen.getByText(money(1800))).toBeVisible()
     expect(screen.getByRole('list', { name: 'Verwendete Annahmen' })).toHaveTextContent(assumption.label)
     const pension = screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })
@@ -171,8 +183,8 @@ describe('PlanOverview', () => {
     expect(p.onOpenDuration).toHaveBeenCalledOnce()
     for (const [name, callback] of [
       ['Vorsorge ergänzen', p.onAddContract], ['Änderung ausprobieren', p.onTryAlternative],
-      ['Gespeicherte Alternativen (2)', p.onOpenSavedAlternatives], ['Persönliche Angaben', p.onEditProfile],
-      ['Rentenangabe', p.onEditPension], ['Wunschrente ergänzen (optional)', p.onEditTarget],
+      ['Gespeicherte Alternativen (2)', p.onOpenSavedAlternatives], ['Angaben ändern', p.onEditProfile],
+      ['Rentenlücke berechnen', p.onEditTarget],
     ] as const) { fireEvent.click(screen.getByRole('button', { name })); expect(callback).toHaveBeenCalledOnce() }
   })
 
@@ -181,7 +193,7 @@ describe('PlanOverview', () => {
     const { rerender } = render(<PlanOverview {...p} />)
     const depot = screen.getByRole('button', { name: 'Mein Depot bearbeiten' })
     expect(within(depot).getByText(`Sparrate: ${money(contributionMonthly)} / Monat`)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' }).querySelectorAll('small')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' }).textContent).not.toMatch(/\/ Monat/)
     rerender(<PlanOverview {...p} moneyBasis="nominal" />)
     expect(within(depot).getByText(`Sparrate: ${money(contributionMonthly)} / Monat`)).toBeVisible()
   })
@@ -221,19 +233,20 @@ describe('PlanOverview', () => {
   })
 
   it('keeps the target and gap on the same money basis as the headline', () => {
-    const p = props({ targetMonthly: 2000, summary: { ...summary, gap: { targetMonthly: 2000, gapNominal: 278, gapReal: 200 } } })
+    const p = props({ summary: { ...summary, gap: { targetMonthly: 2000, gapNominal: 278, gapReal: 200 } } })
     const { rerender } = render(<PlanOverview {...p} />)
     const aside = screen.getByRole('complementary')
     expect(screen.getByText(money(1800))).toBeVisible()
-    expect(aside).toHaveTextContent(`Dein Wunsch: ${money(2000)} · in heutigen Euro`)
-    expect(aside).toHaveTextContent(`Zur Wunschrente fehlen rechnerisch ${money(200)} pro Monat.`)
-    fireEvent.click(within(aside).getByRole('button', { name: 'Wunsch ändern' }))
+    expect(aside).toHaveTextContent(`Wunschrente: ${money(2000)}`)
+    expect(aside).toHaveTextContent(`${money(200)}fehlen rechnerisch pro Monat`)
+    fireEvent.click(within(aside).getByRole('button', { name: 'Wunschrente ändern' }))
     expect(p.onEditTarget).toHaveBeenCalledOnce()
     rerender(<PlanOverview {...p} moneyBasis="nominal" />)
     expect(screen.getByText(money(2500))).toBeVisible()
-    expect(aside).toHaveTextContent(`Dein Wunsch: ${money(2000 / summary.deflator)} · zum Rentenbeginn (nominal)`)
-    expect(aside).toHaveTextContent(`Zur Wunschrente fehlen rechnerisch ${money(278)} pro Monat.`)
-    expect(aside).not.toHaveTextContent('in heutigen Euro')
+    expect(aside).toHaveTextContent(`Wunschrente: ${money(2000 / summary.deflator)}`)
+    expect(aside).toHaveTextContent(`${money(278)}fehlen rechnerisch pro Monat`)
+    expect(screen.getByText('Zum Rentenbeginn (nominal)')).toBeVisible()
+    expect(screen.queryByText('In heutigen Euro')).not.toBeInTheDocument()
   })
 
   it.each(['real', 'nominal'] as const)('shows an achieved target on the %s basis', (moneyBasis) => {
@@ -242,7 +255,7 @@ describe('PlanOverview', () => {
     } })} />)
     const aside = screen.getByRole('complementary')
     expect(aside).toHaveTextContent('Dein Wunsch ist in dieser Schätzung erreicht.')
-    expect(aside).not.toHaveTextContent('Zur Wunschrente fehlen')
+    expect(aside).not.toHaveTextContent('fehlen rechnerisch')
   })
 
   it.each([0, -1])('does not re-inflate the target with an invalid deflator of %s', (deflator) => {
@@ -250,8 +263,8 @@ describe('PlanOverview', () => {
       ...summary, deflator, gap: { targetMonthly: 2000, gapReal: 200, gapNominal: 278 },
     } })} />)
     const aside = screen.getByRole('complementary')
-    expect(aside).toHaveTextContent('Dein Wunsch: — · zum Rentenbeginn (nominal)')
-    expect(aside).toHaveTextContent(`Zur Wunschrente fehlen rechnerisch ${money(278)} pro Monat.`)
+    expect(aside).toHaveTextContent('Wunschrente: —')
+    expect(aside).toHaveTextContent(`${money(278)}fehlen rechnerisch pro Monat`)
   })
 
   it('switches displayed totals and rows through the controlled money-basis callback', () => {
@@ -294,8 +307,7 @@ describe('PlanOverview', () => {
   it('distinguishes a simulation error from missing input', () => {
     render(<PlanOverview {...props({ summary: { ...summary, readiness: { ...summary.readiness, status: 'error', canShowHouseholdTotal: false } } })} />)
     expect(screen.getByText('Berechnung nicht möglich')).toBeVisible()
-    expect(screen.queryByText(blockedSourcesHint)).not.toBeInTheDocument()
-    expect(screen.queryByText('Für deine Gesamtrente fehlen noch Angaben.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Noch offen')).not.toBeInTheDocument()
   })
 })
 
@@ -311,7 +323,7 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     const section = screen.getByTestId('plan-offers')
     expect(within(section).getByRole('heading', { name: 'Angebote, noch nicht abgeschlossen' })).toBeVisible()
     expect(within(section).getByText(`Beitrag lt. Angebot: ${money(270)} / Monat`)).toBeVisible()
-    expect(section).toHaveTextContent('Angebote zählen nicht zu deiner Rente oben.')
+    expect(section).toHaveTextContent('Zählen nicht zu deinem Ergebnis.')
     expect(within(screen.getByRole('list', { name: 'Deine Rentenquellen' })).queryByText('Audit Brokerangebot')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Angebot prüfen: Audit Brokerangebot' }))
     expect(p.onReviewOffer).toHaveBeenCalledWith(offer)
@@ -332,8 +344,8 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     const intent = { productLabel: 'Private Rentenversicherung', onAddProduct: vi.fn(), onCompareExample: vi.fn(), onDismiss: vi.fn() }
     render(<PlanOverview {...props({ topicIntent: intent })} />)
     const banner = screen.getByTestId('plan-topic-intent')
-    expect(banner).toHaveTextContent('Du hast schon einen Plan.')
-    expect(banner).toHaveTextContent('Private Rentenversicherung: ergänze ein Angebot oder einen Vertrag')
+    expect(banner).toHaveTextContent('Das ist dein gespeichertes Ergebnis.')
+    expect(banner).toHaveTextContent('Ergänze Private Rentenversicherung oder vergleiche ein Beispiel.')
     fireEvent.click(within(banner).getByRole('button', { name: 'Private Rentenversicherung ergänzen' }))
     fireEvent.click(within(banner).getByRole('button', { name: 'Beispiel vergleichen' }))
     fireEvent.click(within(banner).getByRole('button', { name: 'Ausblenden' }))
@@ -353,7 +365,7 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     expect(screen.queryByTestId('plan-topic-intent')).not.toBeInTheDocument()
   })
 
-  it('puts the growth assumptions next to the result and bridges the statutory gross figure to today\'s money', () => {
+  it('keeps the key assumptions next to the result and bridges the statutory gross figure to today\'s money', () => {
     const p = props({ assumptions: {
       ...props().assumptions, returnRate: 0.05, returnScenarioLabel: 'Basis', retirementEndAge: 90,
       salaryGrowthRate: 0, pensionValueGrowthRate: 0, statutoryGrossMonthly: 2400,
@@ -363,8 +375,8 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     expect(line).toHaveTextContent('Rendite 5 % p. a. (Basis)')
     expect(line).toHaveTextContent('Inflation 2 %')
     expect(line).toHaveTextContent('Entnahme bis 90')
-    expect(line).toHaveTextContent('Einkommen 0 % p. a.')
-    expect(line).toHaveTextContent('Rentenwert 0 % p. a. über Inflation')
+    // Zero growth is the default and stated in the disclosure below.
+    expect(line).not.toHaveTextContent('Rentenwert')
     const bridge = screen.getByTestId('plan-statutory-bridge')
     // The statutory pension is valued at today's Rentenwert: gross and net are
     // today's euros; the nominal figure is the one re-inflated (#495).
@@ -379,6 +391,19 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     fireEvent.click(within(line).getByRole('button', { name: 'Alle Annahmen' }))
     expect(details).toHaveAttribute('open')
     expect(details).toHaveTextContent('beides ohne Wachstum angesetzt')
+  })
+
+  it('names an assumed Rentenbeginn and any growth rate, and skips contract assumptions without a contract', () => {
+    render(<PlanOverview {...props({ hasContracts: false, assumptions: {
+      ...props().assumptions, retirementAgeAssumed: true, returnRate: 0.05, retirementEndAge: 90,
+      salaryGrowthRate: 0.01, pensionValueGrowthRate: 0.005,
+    } })} />)
+    const line = screen.getByTestId('plan-assumption-line')
+    expect(line).toHaveTextContent('Rentenbeginn mit 67')
+    expect(line).toHaveTextContent('Einkommen 1 % p. a. über Durchschnittslohn')
+    expect(line).toHaveTextContent('Rentenwert 0,5 % p. a. über Inflation')
+    expect(line).not.toHaveTextContent('Rendite')
+    expect(line).not.toHaveTextContent('Entnahme')
   })
 
   it('suppresses the assumption line and the bridge while the total is blocked', () => {

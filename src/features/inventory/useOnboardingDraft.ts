@@ -1,8 +1,8 @@
 /**
- * `useOnboardingDraft` — React binding for the two onboarding steps.
+ * `useOnboardingDraft` — React binding for the onboarding form.
  *
- * Package 2A-mechanical. Thin by design: it holds the two drafts, the current
- * step, and derived validation/estimate output. **It persists nothing.** The
+ * Package 2A-mechanical. Thin by design: it holds the profile and pension
+ * drafts and derived validation/estimate output. **It persists nothing.** The
  * caller (the wizard host in `Calculator` / `InventoryWizard`) takes the
  * `Scenario` returned by `commit()` and passes it to `replaceWorkspace` /
  * `setBaseline`.
@@ -16,6 +16,7 @@ import type { GermanRules } from '../../domain'
 import type { Scenario } from '../../domain/workspace'
 import {
   applyOnboardingToScenario,
+  assumed,
   estimateFromPensionDraft,
   isValid,
   markFieldUnknown,
@@ -24,6 +25,7 @@ import {
   setDraftFieldValue,
   validatePensionDraft,
   validateProfileDraft,
+  type Field,
   type FieldStatus,
   type PensionDraft,
   type PensionDraftErrors,
@@ -33,9 +35,6 @@ import {
   type ProfileDraftErrors,
   type ProfileFieldKey,
 } from './onboardingDraft'
-
-/** The two onboarding steps. Also the two entry points when editing from the plan. */
-export type OnboardingStep = 'profile' | 'pension'
 
 export interface UseOnboardingDraftOptions {
   /**
@@ -49,8 +48,6 @@ export interface UseOnboardingDraftOptions {
    * give the host component a `key`.
    */
   scenario: Scenario
-  /** Which step to open on. Defaults to `'profile'`. */
-  initialStep?: OnboardingStep
   /** Rule set override; defaults to the active `de2026Rules` inside the pure helpers. */
   rules?: GermanRules
   /**
@@ -71,8 +68,6 @@ export interface OnboardingDraftErrors {
 }
 
 export interface UseOnboardingDraftApi {
-  step: OnboardingStep
-  setStep: (step: OnboardingStep) => void
   profile: ProfileDraft
   pension: PensionDraft
   /** Replace one draft key wholesale (including `system` / `method` and the pass-throughs). */
@@ -86,24 +81,32 @@ export interface UseOnboardingDraftApi {
     (section: 'profile', key: ProfileFieldKey): void
     (section: 'pension', key: PensionFieldKey): void
   }
+  /**
+   * Reopen a postponed pension: amounts nobody gave start empty and unanswered
+   * instead of on a "Weiß ich nicht" the user never ticked.
+   */
+  resetDeferredPension: () => void
   errors: OnboardingDraftErrors
-  /** Whether both steps currently validate. */
+  /** Whether both drafts currently validate. */
   isComplete: boolean
   /** The estimate for the pension draft's active method. */
   estimate: PensionDraftEstimate
-  /** The committed scenario, or `null` when either step is invalid. Nothing is saved here. */
+  /** The committed scenario, or `null` when either draft is invalid. Nothing is saved here. */
   commit: () => Scenario | null
   /** Discard every edit and re-read both drafts from the source scenario. */
   reset: () => void
 }
 
+/** An unknown without a remembered amount becomes an untouched model default. */
+function unansweredIfForgotten(field: Field<number>): Field<number> {
+  return field.status === 'unknown' && field.previousValue === undefined ? assumed(0) : field
+}
+
 export function useOnboardingDraft({
   scenario,
-  initialStep = 'profile',
   rules,
   requireEntered = false,
 }: UseOnboardingDraftOptions): UseOnboardingDraftApi {
-  const [step, setStep] = useState<OnboardingStep>(initialStep)
   const [profile, setProfile] = useState<ProfileDraft>(() => profileDraftFromScenario(scenario))
   const [pension, setPension] = useState<PensionDraft>(() => pensionDraftFromScenario(scenario))
 
@@ -169,6 +172,14 @@ export function useOnboardingDraft({
     [],
   ) as UseOnboardingDraftApi['setFieldUnknown']
 
+  const resetDeferredPension = useCallback(() => {
+    setPension((prev) => ({
+      ...prev,
+      monthlyGrossEUR: unansweredIfForgotten(prev.monthlyGrossEUR),
+      entgeltpunkte: unansweredIfForgotten(prev.entgeltpunkte),
+    }))
+  }, [])
+
   const retirementEndAge = scenario.assumptions.retirementEndAge
   const errors = useMemo<OnboardingDraftErrors>(
     () => ({
@@ -199,8 +210,6 @@ export function useOnboardingDraft({
   }, [profile, pension, rules, requireEntered])
 
   return {
-    step,
-    setStep,
     profile,
     pension,
     patchProfile,
@@ -208,6 +217,7 @@ export function useOnboardingDraft({
     setProfileValue,
     setPensionValue,
     setFieldUnknown,
+    resetDeferredPension,
     errors,
     isComplete,
     estimate,

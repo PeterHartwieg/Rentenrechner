@@ -234,14 +234,14 @@ function App() {
       break
     case 'eingaben':
       // Pass the lifted `workspaceUi` so `/eingaben` sees the same
-      // `selectedScenarioId` the user picked elsewhere. Schritt 1 itself no
+      // `selectedScenarioId` the user picked elsewhere. The page itself no
       // longer mounts a per-product surface (PR 2 split the page); the prop
       // is kept on both `/eingaben` and `/eingaben/produkte` so `App.tsx`
       // can pass the same lifted store to either page without branching.
       body = <AngabenPage navigate={navigate} workspaceUi={workspaceUi} />
       break
     case 'eingaben-produkte':
-      // Schritt 2 of the two-page /eingaben wizard. PR 2 hosts the legacy
+      // The contracts page. It hosts the legacy
       // InputsPanel / CombineDashboardSidebar inside the new shell; PR 3
       // will replace the body with Sober D Produkte components and PR 4
       // will retire the legacy combine-mode panel.
@@ -351,7 +351,7 @@ function App() {
       break
     case 'home':
       if (calculatorView === 'landing') {
-        body = <LandingPage onChoice={handleLandingChoice} navigate={navigate} />
+        body = <LandingPage onChoice={handleLandingChoice} />
       } else {
         body = (
           <Calculator

@@ -78,9 +78,7 @@ const SWIPE_DISMISS_VH_RATIO = 0.25
  *   - role="dialog", aria-modal, aria-labelledby wiring
  *   - focus trap via the existing `FocusTrap` (Tab/Shift+Tab wrap, restore
  *     focus on unmount, ESC routed through `onEscape`)
- *   - mobile safe-area bottom inset so the panel never collides with the
- *     phone bottom-tab-bar (`--rw-mobile-nav-height` + env(safe-area-inset-
- *     bottom))
+ *   - mobile safe-area bottom inset (the panel covers the bottom tab bar)
  *   - R4.2 phone: drag-handle + swipe-down dismiss on the header region;
  *     CSS-only on tablet (panel narrows). Snap-back transition respects
  *     `prefers-reduced-motion`.

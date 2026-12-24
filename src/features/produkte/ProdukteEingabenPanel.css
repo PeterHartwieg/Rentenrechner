@@ -536,6 +536,8 @@
   }
 
   .d-produkt-section__note {
+    /* The 280px basis is a width; in this column it would be a height. */
+    flex: 0 1 auto;
     text-align: left;
   }
 }

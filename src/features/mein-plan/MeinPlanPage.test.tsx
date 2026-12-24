@@ -636,7 +636,7 @@ describe('MeinPlanPage — default overview', () => {
     const props = buildOverviewProps()
     const spy = vi.spyOn(sensitivitySelectors, 'sensitivityIfReturnScenario')
     const { container } = render(<MeinPlanPage {...props} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Deine Rente im Überblick')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Ergebnis')
     expect(container.querySelector('.plan-overview__number')).toHaveTextContent(formatCurrency(props.summary.netMonthlyTotalReal).replace(/\u00a0/g, ' '))
     expect(screen.getByRole('list', { name: 'Deine Rentenquellen' })).toBeVisible()
     expect(container.querySelector('.mein-plan-headline')).toBeNull()
@@ -649,10 +649,10 @@ describe('MeinPlanPage — default overview', () => {
   it('renders the not-started screen and only opens onboarding on demand', () => {
     const onEditProfile = vi.fn()
     render(<MeinPlanPage {...buildOverviewProps(defaultWorkspace)} planNotStarted onEditProfile={onEditProfile} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Plan beginnt hier.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Noch kein Ergebnis')
     expect(screen.queryByText('Weitere Auswertungen')).not.toBeInTheDocument()
     expect(onEditProfile).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Meine Rente einschätzen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
     expect(onEditProfile).toHaveBeenCalledOnce()
   })
 
@@ -661,24 +661,24 @@ describe('MeinPlanPage — default overview', () => {
     render(<MeinPlanPage {...buildOverviewProps()} navigate={navigate} />)
     fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wie lange kommt welches Geld?')
-    expect(screen.queryByText('Deine Rente im Überblick')).not.toBeInTheDocument()
+    expect(screen.queryByText('Dein Ergebnis')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Gemeinsame Entnahmedauer ändern' }))
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben, undefined, '#renteneintritt')
     fireEvent.click(screen.getByRole('button', { name: 'Kapital im Verlauf ansehen →' }))
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.kapital, '?scenario=basis')
-    fireEvent.click(screen.getByRole('button', { name: '← Zurück zum Plan' }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Deine Rente im Überblick')
+    fireEvent.click(screen.getByRole('button', { name: '← Zurück zum Ergebnis' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Ergebnis')
   })
 
   it.each([2400, 0])('saves an explicitly entered target of %s euros', (value) => {
     const onSetTarget = vi.fn()
     render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: /^(Wunschrente|Wunschrente ergänzen)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
     expect(onSetTarget).not.toHaveBeenCalled()
     const input = screen.getByRole('spinbutton', { name: 'Deine Wunschrente (€)' })
     expect(input).toHaveFocus()
     fireEvent.change(input, { target: { value: String(value) } })
-    fireEvent.click(screen.getByRole('button', { name: 'Wunsch übernehmen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lücke berechnen' }))
     expect(onSetTarget).toHaveBeenCalledWith(value)
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
   })
@@ -686,24 +686,30 @@ describe('MeinPlanPage — default overview', () => {
   it('removes a target as undefined and cancels edits without a write', () => {
     const onSetTarget = vi.fn()
     render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: /^(Wunschrente|Wunschrente ergänzen)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '2500' } })
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(onSetTarget).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /^(Wunschrente|Wunschrente ergänzen)/ }))
-    fireEvent.click(screen.getByText('Ich weiß noch keinen Betrag'))
-    expect(screen.getByText(/Deine heutigen monatlichen Ausgaben/)).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Ohne Wunschrente fortfahren' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
+    // Nothing to remove while no target is stored.
+    expect(screen.queryByRole('button', { name: 'Wunschrente entfernen' })).not.toBeInTheDocument()
+    cleanup()
+    const workspace = buildCombineWorkspace()
+    render(<MeinPlanPage {...buildOverviewProps({ ...workspace, baseline: { ...workspace.baseline,
+      profile: { ...workspace.baseline.profile, desiredNetMonthlyPension: 9000 } } })} onSetTarget={onSetTarget} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Wunschrente ändern' }))
+    expect(screen.getByRole('spinbutton')).toHaveValue('9000')
+    fireEvent.click(screen.getByRole('button', { name: 'Wunschrente entfernen' }))
     expect(onSetTarget).toHaveBeenCalledWith(undefined)
   })
 
   it('does not silently save blank or negative target drafts', () => {
     const onSetTarget = vi.fn()
     render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: /^(Wunschrente|Wunschrente ergänzen)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
     for (const value of ['', '-1']) {
       fireEvent.change(screen.getByRole('spinbutton'), { target: { value } })
-      expect(screen.getByRole('button', { name: 'Wunsch übernehmen' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Lücke berechnen' })).toBeDisabled()
     }
     expect(onSetTarget).not.toHaveBeenCalled()
   })
@@ -744,12 +750,11 @@ describe('MeinPlanPage — default overview', () => {
     const onEditSource = vi.fn()
     const onAddContract = vi.fn()
     const onEditProfile = vi.fn()
-    const onEditPension = vi.fn()
-    render(<MeinPlanPage {...props} {...{ navigate, onEditSource, onAddContract, onEditProfile, onEditPension }} />)
+    render(<MeinPlanPage {...props} {...{ navigate, onEditSource, onAddContract, onEditProfile }} />)
     fireEvent.click(screen.getByRole('button', { name: /Gesetzliche Rente/ }))
     expect(onEditSource).toHaveBeenCalledWith(props.summary.rows[0])
     for (const [name, callback] of [
-      ['Vorsorge ergänzen', onAddContract], ['Persönliche Angaben', onEditProfile], ['Rentenangabe', onEditPension],
+      ['Vorsorge ergänzen', onAddContract], ['Angaben ändern', onEditProfile],
     ] as const) {
       fireEvent.click(screen.getByRole('button', { name }))
       expect(callback).toHaveBeenCalledOnce()
@@ -770,7 +775,7 @@ describe('MeinPlanPage — default overview', () => {
     fireEvent.click(nominalButton)
     expect(nominalButton).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
-    fireEvent.click(screen.getByRole('button', { name: '← Zurück zum Plan' }))
+    fireEvent.click(screen.getByRole('button', { name: '← Zurück zum Ergebnis' }))
     expect(screen.getByRole('button', { name: 'Zum Rentenbeginn' })).toHaveAttribute('aria-pressed', 'true')
     expect(document.querySelector('.plan-overview__number')).toHaveTextContent(formatCurrency(props.summary.netMonthlyTotalNominal).replace(/\u00a0/g, ' '))
   })
@@ -785,8 +790,22 @@ describe('MeinPlanPage — default overview', () => {
     expect(screen.getByText('Noch offen')).toBeVisible()
     expect(document.querySelector('.plan-overview__number')).toBeNull()
     expect(document.querySelectorAll('.mein-plan-sens-row')).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: reason.label }))
+    expect(screen.getByText(reason.label)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Angabe ergänzen' }))
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben, undefined, '#renteneintritt')
+  })
+
+  it('answers a missing pension in the form when the host offers it, not on another page', () => {
+    const props = buildOverviewProps()
+    const navigate = vi.fn()
+    const onEditPension = vi.fn()
+    const reason = { code: 'pension-entry-skipped' as const, severity: 'blocking' as const,
+      label: 'Rentenangabe fehlt', target: { route: ROUTES.eingaben } }
+    render(<MeinPlanPage {...props} navigate={navigate} onEditPension={onEditPension} readiness={{ status: 'incomplete',
+      canShowHouseholdTotal: false, reasons: [reason], blocking: [reason], assumptions: [] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Angabe ergänzen' }))
+    expect(onEditPension).toHaveBeenCalledOnce()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('keeps blocked readiness on the duration view: durations render, source amounts do not', () => {

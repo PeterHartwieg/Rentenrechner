@@ -40,7 +40,7 @@ import { de2026Rules } from '../../../rules/de2026'
  *  - combine mode → renders **no** bAV gross control at all. The singleton
  *    projection used to write such an edit onto the first active bAV
  *    instance (or silently drop it with zero instances); per-contract bAV
- *    inputs live in Schritt 2 (`/eingaben/produkte`) and `/vertrag/:instanceId`.
+ *    inputs live on `/eingaben/produkte` and `/vertrag/:instanceId`.
  *
  * This preserves the fair-comparison invariant: every compare-mode product
  * still invests `bavFunding.monthlyNetCost`, and the only public knob for
@@ -95,11 +95,6 @@ export function AngabenEinkommenSection({
           {title}
         </h2>
       </div>
-      <p className="angaben-section-lead">
-        Gib dein jährliches Bruttogehalt und deine Krankenversicherungsbeiträge
-        an. Daraus schätzen wir dein verfügbares Einkommen und mögliche Förderung.
-      </p>
-
       <div className="angaben-fields">
         <div className="angaben-field">
           <NumberField
@@ -120,11 +115,6 @@ export function AngabenEinkommenSection({
               else setProfile((p) => ({ ...p, grossSalaryYear }))
             }}
           />
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Dein Jahresgehalt vor Steuern und Abgaben.
-            </span>
-          </span>
         </div>
 
         {mode === 'compare' ? (
@@ -140,8 +130,7 @@ export function AngabenEinkommenSection({
             </span>
             <div className="angaben-field-meta angaben-field-meta--detail">
               <span className="angaben-field-hint">
-                Wird aus deinem monatlichen Netto-Beitrag unter Annahmen berechnet.
-                Dort kannst du den Betrag ändern.
+                Folgt aus deinem Netto-Beitrag unter Annahmen.
               </span>
               <details className="angaben-field-detail">
                 <summary>Grenzen der bAV-Förderung</summary>
@@ -171,8 +160,7 @@ export function AngabenEinkommenSection({
             className="angaben-field-hint"
             data-testid="angaben-bav-combine-hint"
           >
-            bAV-Verträge pflegst du pro Vertrag in Schritt 2 („Deine
-            Verträge“) — dort gehört die Brutto-Umwandlung hin.
+            Betriebsrenten trägst du unter „Verträge“ ein.
           </p>
         )}
 
@@ -221,11 +209,6 @@ export function AngabenEinkommenSection({
                 }))
               }
             />
-            <span className="angaben-field-meta">
-              <span className="angaben-field-hint">
-                Trage deinen monatlichen Beitrag zur privaten Krankenversicherung ein.
-              </span>
-            </span>
           </div>
         )}
       </div>

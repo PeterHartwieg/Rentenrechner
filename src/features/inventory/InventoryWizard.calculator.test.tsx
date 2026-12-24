@@ -26,9 +26,8 @@ describe('Calculator onboarding hand-off', () => {
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('Dein Alter'), { target: { value: '41' } })
     fireEvent.change(within(dialog).getByLabelText('Jahreseinkommen brutto (€)'), { target: { value: '62000' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Weiter' }))
     fireEvent.click(within(dialog).getByLabelText('Später ergänzen'))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Meinen Plan ansehen' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ergebnis anzeigen' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const saved = loadSavedWorkspace()!
     expect(saved.mode).toBe('combine')

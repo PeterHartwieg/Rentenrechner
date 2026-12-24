@@ -2,7 +2,7 @@
 /**
  * Review round 1 on the QA-03 / QA-07 fix (#506): number entry on
  * "Alle Eingaben" (`/eingaben`), typed character by character and saved with
- * the real "Speichern und weiter zu Verträgen" button.
+ * the real "Ergebnis anzeigen" button.
  *
  *  - A valid prefix of a longer salary (`50.00` of `50.00,50`) must never be
  *    saved; a still-unreadable field keeps the user on the page.
@@ -92,7 +92,7 @@ function backspaceAll(input: HTMLInputElement) {
 }
 
 function save() {
-  const button = screen.getByRole('button', { name: 'Speichern und weiter zu Verträgen' })
+  const button = screen.getByRole('button', { name: 'Ergebnis anzeigen' })
   // A real click blurs the focused field before the click lands.
   if (document.activeElement instanceof HTMLElement && document.activeElement !== button) {
     fireEvent.blur(document.activeElement)

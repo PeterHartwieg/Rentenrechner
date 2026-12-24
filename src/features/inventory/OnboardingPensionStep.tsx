@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef } from 'react'
 import type { UseOnboardingDraftApi } from './useOnboardingDraft'
-import { isPensionDeferredByUnknown, pensionMethodsForSystem, type PensionDraftErrors, type PensionSystem, type RetirementHealthStatusValue } from './onboardingDraft'
+import { isPensionDeferredByUnknown, pensionMethodsForSystem, type PensionDraftErrors, type PensionSystem } from './onboardingDraft'
 import { formatCurrency, formatNumber } from '../../utils/format'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
+
+/** Monthly euro amounts: cents allowed, `1.500` means 1500. */
+const EURO_FIELDS: ReadonlySet<string> = new Set(['monthlyGrossEUR', 'versorgungswerkMonthlyContribution', 'versorgungswerkEmployerMonthly'])
 
 export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
   mode: 'onboarding' | 'edit'
@@ -32,11 +35,14 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
   const pausesUnknown = pension.pauseYears.status === 'unknown'
   const numberField = (
     key: 'monthlyGrossEUR' | 'careerStartAge' | 'pauseYears' | 'contributionYears' | 'entgeltpunkte' | 'versorgungswerkMonthlyContribution' | 'versorgungswerkEmployerMonthly',
-    label: string, hint?: string, step = key === 'monthlyGrossEUR' || key === 'versorgungswerkMonthlyContribution' || key === 'versorgungswerkEmployerMonthly' ? 0.01 : 1,
+    label: string, hint?: string, step = EURO_FIELDS.has(key) ? 0.01 : 1,
   ) => <OnboardingNumberField key={key} label={label} field={pension[key]} error={errors[key]} showErrors={showErrors}
       hideAssumed={mode === 'onboarding'} placeholder={key === 'careerStartAge' ? 'z. B. 22' : undefined} hint={hint} step={step}
-    onValue={(value) => setPensionValue(key, value)} onUnknown={() => setFieldUnknown('pension', key)} />
+    groupingDot={EURO_FIELDS.has(key)}
+    onValue={(value, status) => setPensionValue(key, value, status)} onUnknown={() => setFieldUnknown('pension', key)} />
 
+  const yearsButton = <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'years')}>Beitragsjahre direkt eingeben</button>
+  const pointsButton = <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'points')}>Entgeltpunkte direkt eingeben</button>
   const systemSelect = <label className="onboarding-select" htmlFor={`${id}-system`}>Deine Altersversorgung
     <select id={`${id}-system`} value={system} onChange={(event) => {
       const next = event.target.value as PensionSystem
@@ -51,18 +57,18 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
       <option value="none">Keine Pflichtversorgung</option>
     </select>
   </label>
+  const systemUpFront = profile.employment.value !== 'employee' || system !== 'grv'
 
   return (
     <div ref={stepRef} className="onboarding-step" data-testid="onboarding-pension-step">
-      {profile.employment.value !== 'employee' || system !== 'grv' ? systemSelect
-        : <OnboardingDisclosure title="Andere Altersversorgung">{systemSelect}</OnboardingDisclosure>}
+      {systemUpFront && systemSelect}
       {system === 'grv' && <>
         <fieldset className="onboarding-methods" aria-describedby={showErrors && errors.method ? `${id}-method-error` : undefined}>
           <legend>Gesetzliche Rente</legend>
-          <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={method === 'document' || method === 'projected-gross'}
-            onChange={() => patchPension('method', 'document')} />Renteninformation liegt vor</label>
           <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={estimating}
             onClick={() => patchPension('method', 'career')} onChange={() => patchPension('method', 'career')} />Ohne Unterlagen grob schätzen</label>
+          <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={method === 'document' || method === 'projected-gross'}
+            onChange={() => patchPension('method', 'document')} />Renteninformation liegt vor</label>
           <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={method === 'skipped'}
             onChange={() => patchPension('method', 'skipped')} />Später ergänzen</label>
         </fieldset>
@@ -78,23 +84,21 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
         </>}
         {estimating && <>
           {method === 'career' && <>
-            {numberField('careerStartAge', 'Mit welchem Alter hast du angefangen zu arbeiten?', 'Ungefähr reicht. Eine bezahlte Ausbildung kannst du als Start nehmen.')}
-            <OnboardingDisclosure title="Pausen berücksichtigen">
+            {numberField('careerStartAge', 'Berufsstart mit Alter', 'Ungefähr reicht. Auch der Start einer bezahlten Ausbildung geht.')}
+            <OnboardingDisclosure title="Pausen oder genaue Werte">
               {numberField('pauseYears', 'Jahre ohne Arbeit (grob)', pausesUnknown
                 // QA-13: say which number the estimate uses instead of "ohne Pausen".
                 ? 'Ohne Angaben rechnen wir mit 0 Jahren Pause.'
-                : 'Nur eine Arbeitshilfe. Die tatsächlich angerechneten Zeiten können abweichen.', 0.5)}
+                : 'Die tatsächlich angerechneten Zeiten können abweichen.', 0.5)}
+              {yearsButton}
+              {pointsButton}
             </OnboardingDisclosure>
           </>}
           {method === 'years' && numberField('contributionYears', 'Bisherige Beitragsjahre', 'Falls du die Zahl kennst, etwa aus deinem Versicherungsverlauf.', 0.5)}
           {method === 'points' && numberField('entgeltpunkte', 'Bisherige Entgeltpunkte', 'Die bisher gesammelten Entgeltpunkte stehen auf der Rückseite deiner Renteninformation.', 0.0001)}
           {method !== 'career' && <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'career')}>Berufsstart verwenden</button>}
-          {method !== 'years' && <OnboardingDisclosure title="Ich kenne meine Beitragsjahre">
-            <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'years')}>Beitragsjahre direkt eingeben</button>
-          </OnboardingDisclosure>}
-          {method !== 'points' && <OnboardingDisclosure title="Entgeltpunkte direkt eingeben">
-            <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'points')}>Entgeltpunkte verwenden</button>
-          </OnboardingDisclosure>}
+          {method === 'points' && yearsButton}
+          {method === 'years' && pointsButton}
         </>}
       </>}
       {(system === 'versorgungswerk' || system === 'beamtenpension') && <>
@@ -112,15 +116,16 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
         </div>}
       </>}
       {showErrors && errors.method && <p id={`${id}-method-error`} className="inventory-field-error">{errors.method}</p>}
-      {system !== 'none' && method === 'skipped' && <p className="onboarding-hint">Das ist okay. Ergänze zuerst, was du schon weißt. Die Gesamtrente bleibt offen.</p>}
+      {system !== 'none' && method === 'skipped' && <p className="onboarding-hint">Die Gesamtrente bleibt „Noch offen“, bis du den Wert ergänzt.</p>}
       {deferred && <p className="onboarding-hint" data-testid="onboarding-pension-deferred">
-        Kein Problem. Wir behandeln das wie „Später ergänzen“: Wir setzen keine
-        geschätzte Zahl ein, und {system === 'grv' ? 'deine gesetzliche Rente' : 'deine Versorgung'} steht
-        in deinem Plan als „Noch offen“, bis du den Wert ergänzt.
+        Wir setzen keine geschätzte Zahl ein. {system === 'grv' ? 'Deine gesetzliche Rente' : 'Deine Versorgung'} bleibt
+        „Noch offen“, bis du den Wert ergänzt.
       </p>}
-      {system === 'none' && <p className="onboarding-hint">Du hast keine Pflichtversorgung angegeben. Weitere Vorsorge kannst du in deinem Plan ergänzen.</p>}
+      {system === 'none' && <p className="onboarding-hint">Keine Pflichtversorgung. Andere Vorsorge ergänzt du nach dem Ergebnis.</p>}
       {system !== 'none' && method !== 'skipped' && !deferred && Object.keys(errors).length === 0 && (
-        estimate.ok ? <section className="onboarding-estimate" aria-label="Deine Rentenangabe">
+        // The first run goes straight to the result; the interim figure (earned
+        // so far, not projected) only helps when checking an existing entry.
+        estimate.ok ? mode === 'edit' && <section className="onboarding-estimate" aria-label="Deine Rentenangabe">
           <dl>
             {estimate.contributionYears !== null && <div><dt>Bisherige Beitragsjahre · geschätzt</dt><dd>{formatNumber(estimate.contributionYears, 1)}</dd></div>}
             {estimate.entgeltpunkte !== null && <div><dt>Entgeltpunkte{method !== 'points' ? ' · geschätzt' : ''}</dt><dd>{formatNumber(estimate.entgeltpunkte, 2)}</dd></div>}
@@ -135,17 +140,7 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
           </OnboardingDisclosure>
         </section> : <p className="onboarding-hint">{estimate.message}</p>
       )}
-      <OnboardingDisclosure title="Weitere Rentenangaben">
-        <label className="onboarding-select" htmlFor={`${id}-retirement-health`}>Krankenversicherung im Ruhestand
-          <select id={`${id}-retirement-health`} value={pension.retirementHealthStatus.value ?? ''}
-            onChange={(event) => setPensionValue('retirementHealthStatus', event.target.value as RetirementHealthStatusValue)}>
-            {!pension.retirementHealthStatus.value && <option value="" disabled>Bitte auswählen</option>}
-            <option value="kvdr">Gesetzlich pflichtversichert (KVdR)</option>
-            <option value="freiwillig_gkv">Freiwillig gesetzlich versichert</option>
-            <option value="pkv">Privat versichert</option>
-          </select>
-        </label>
-      </OnboardingDisclosure>
+      {!systemUpFront && <OnboardingDisclosure title="Andere Altersversorgung">{systemSelect}</OnboardingDisclosure>}
     </div>
   )
 }

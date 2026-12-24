@@ -111,7 +111,6 @@ export function VergleichPage({
     <section className="vergleich-shell" aria-label="Vergleich">
       <div className="vergleich-main">
         <article className="vergleich-body">
-          <div className="vergleich-kicker">Sparformen vergleichen</div>
           <h1 className="vergleich-headline" tabIndex={-1}>Sparformen im Vergleich</h1>
           {profileNote}
           {rows.length === 0 ? (
@@ -132,7 +131,7 @@ export function VergleichPage({
                 effectiveNetCost={allProductsResult.bavFunding.monthlyNetCost} scenarioId={effectiveScenarioId}
                 moneyBasis={moneyBasis} deflator={deflator} />)}
             </div>
-            {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl oder Betrag ändern</button>}
+            {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl und Angaben ändern</button>}
             <details className="vergleich-disclosure vergleich-secondary">
               <summary>Rendite-Annahme ändern</summary>
               <VergleichRenditeStrip scenarios={assumptions.returnScenarios}
@@ -143,7 +142,7 @@ export function VergleichPage({
               <VergleichComparisonTable rows={rows} retirementAge={retirementAge} moneyBasis={hasInflation ? moneyBasis : 'nominal'} deflator={deflator} />
             </details>
             <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Wofür welche Sparform spricht — und wogegen</summary>
+              <summary>Was für und gegen jede Sparform spricht</summary>
               <VergleichProContraGrid products={productsForProContra} />
             </details>
           </>}
@@ -159,7 +158,7 @@ export function VergleichPage({
                 navigate(ROUTES.vergleichDetail, scenarioQuery)
               }}
             >
-              Wohin geht das Geld? Aufschlüsselung pro Produkt →
+              Aufschlüsselung pro Sparform →
             </a>
             <a
               className="vergleich-drilldown__link"

@@ -13,20 +13,15 @@ function setup(overrides: Partial<Omit<InventoryWizardProps, 'onComplete' | 'onD
   return props
 }
 function change(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }) }
-function next() { fireEvent.click(screen.getByRole('button', { name: 'Weiter' })) }
-function complete() { fireEvent.click(screen.getByRole('button', { name: 'Meinen Plan ansehen' })) }
+function complete() { fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' })) }
 
-describe('two-step onboarding', () => {
+describe('one-screen onboarding', () => {
   it('commits age, income and a career estimate as a Scenario with provenance and no contracts', () => {
     const props = setup()
-    expect(screen.getByText('1 von 2 · Über dich')).toBeDefined()
     change('Dein Alter', '40')
     change('Jahreseinkommen brutto (€)', '65000')
-    next()
-    expect(props.onComplete).not.toHaveBeenCalled()
-    expect(screen.getByText('2 von 2 · Deine Rente')).toBeDefined()
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', '21')
+    change('Berufsstart mit Alter', '21')
     complete()
     const result = props.onComplete.mock.calls[0][0]
     expect(result.profile.age).toBe(40)
@@ -43,25 +38,23 @@ describe('two-step onboarding', () => {
     expect(screen.getByPlaceholderText('z. B. 60000')).toHaveValue('')
     expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
     expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
-    next()
+    // Age, income and career start are one screen: one attempt names them all.
+    expect(screen.getByPlaceholderText('z. B. 22')).toHaveValue('')
+    complete()
     expect(screen.getByRole('alert')).toHaveTextContent('Bitte eintragen.')
+    expect(within(screen.getByRole('alert')).getAllByText('Bitte eintragen.')).toHaveLength(1)
     expect(screen.getByRole('alert')).toHaveFocus()
-    for (const label of ['Dein Alter', 'Jahreseinkommen brutto (€)']) {
+    for (const label of ['Dein Alter', 'Jahreseinkommen brutto (€)', 'Berufsstart mit Alter']) {
       expect(within(screen.getByRole('group', { name: `Angabe: ${label}` })).getByText('Bitte eintragen.')).toBeVisible()
     }
-    expect(screen.queryByTestId('onboarding-pension-step')).not.toBeInTheDocument()
     expect(props.onComplete).not.toHaveBeenCalled()
     change('Dein Alter', '35')
     change('Jahreseinkommen brutto (€)', '60000')
-    next()
-    expect(screen.getByPlaceholderText('z. B. 22')).toHaveValue('')
-    expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
-    expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
     complete()
     expect(screen.getByRole('alert')).toHaveTextContent('Bitte eintragen.')
     expect(screen.getByRole('alert')).toHaveFocus()
     expect(props.onComplete).not.toHaveBeenCalled()
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', '22')
+    change('Berufsstart mit Alter', '22')
     complete()
     expect(props.onComplete).toHaveBeenCalledOnce()
   })
@@ -87,8 +80,7 @@ describe('two-step onboarding', () => {
     setup()
     change('Dein Alter', '35')
     change('Jahreseinkommen brutto (€)', '60000')
-    next()
-    const label = 'Mit welchem Alter hast du angefangen zu arbeiten?'
+    const label = 'Berufsstart mit Alter'
     const career = screen.getByLabelText(label)
     const careerGroup = screen.getByRole('group', { name: `Angabe: ${label}` })
     fireEvent.blur(career)
@@ -116,9 +108,8 @@ describe('two-step onboarding', () => {
     const props = setup()
     change('Dein Alter', '35')
     change('Jahreseinkommen brutto (€)', '60000')
-    next()
     fireEvent.click(screen.getByLabelText('Später ergänzen'))
-    expect(screen.getByText(/Die Gesamtrente bleibt offen/)).toBeDefined()
+    expect(screen.getByText(/Die Gesamtrente bleibt „Noch offen“/)).toBeDefined()
     complete()
     const result = props.onComplete.mock.calls[0][0]
     expect(result.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
@@ -134,7 +125,6 @@ describe('two-step onboarding', () => {
     fireEvent.click(screen.getByLabelText('Private Krankenversicherung (€/Monat): Weiß ich nicht'))
     fireEvent.click(screen.getByLabelText('Private Pflegeversicherung (€/Monat): Weiß ich nicht'))
     expect(screen.getByText('Ohne Beitrag bleibt dein Netto-Ergebnis offen.')).toBeDefined()
-    next()
     fireEvent.click(screen.getByLabelText('Später ergänzen'))
     complete()
     const result = props.onComplete.mock.calls[0][0]
@@ -147,13 +137,10 @@ describe('two-step onboarding', () => {
     const props = setup()
     change('Dein Alter', '40')
     fireEvent.click(screen.getByLabelText('Jahreseinkommen brutto (€): Weiß ich nicht'))
-    expect(screen.getByText(/du kannst trotzdem weitermachen/)).toBeDefined()
-    next()
-    expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
-    expect(screen.getByText('2 von 2 · Deine Rente')).toBeDefined()
+    expect(screen.getByText(/Ohne Einkommen bleibt dein Ergebnis „Noch offen“/)).toBeDefined()
     // The default career estimate cannot run without a salary and says so.
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', '22')
+    change('Berufsstart mit Alter', '22')
     expect(screen.getByText('Für die Schätzung brauchen wir dein Jahreseinkommen brutto.')).toBeDefined()
     expect(screen.queryByRole('region', { name: 'Deine Rentenangabe' })).not.toBeInTheDocument()
     complete()
@@ -173,31 +160,27 @@ describe('two-step onboarding', () => {
     change('Dein Alter', '35')
     fireEvent.click(screen.getByLabelText('Jahreseinkommen brutto (€): Weiß ich nicht'))
     change('Jahreseinkommen brutto (€)', '0')
-    next()
     fireEvent.click(screen.getByLabelText('Später ergänzen'))
     complete()
     expect(props.onComplete.mock.calls[0][0].assumptions.inputStatus['profile.grossSalaryYear']).toBe('entered')
     expect(props.onComplete.mock.calls[0][0].profile.grossSalaryYear).toBe(0)
   })
 
-  it('preserves raw profile values on back and switches the self-employed income label', () => {
+  it('keeps the profit entered by a self-employed visitor next to the pension system choice', () => {
     setup()
     change('Dein Alter', '35')
     change('Deine Tätigkeit', 'self_employed')
     change('Gewinn vor Steuern pro Jahr (€)', '72000')
-    next()
     expect(screen.getByLabelText('Deine Altersversorgung')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Zurück zu deinen Angaben' }))
     expect((screen.getByLabelText('Gewinn vor Steuern pro Jahr (€)') as HTMLInputElement).value).toBe('72000')
   })
 
   it('rejects blank age without confirming it as zero', () => {
     const props = setup()
     change('Dein Alter', '')
-    next()
+    complete()
     expect(screen.getByRole('alert')).toBe(document.activeElement)
     expect(props.onComplete).not.toHaveBeenCalled()
-    expect(screen.queryByText('2 von 2 · Deine Rente')).toBeNull()
     expect((screen.getByLabelText('Dein Alter') as HTMLInputElement).value).toBe('')
   })
 

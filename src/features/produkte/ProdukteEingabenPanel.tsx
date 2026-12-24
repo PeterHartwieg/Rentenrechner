@@ -304,7 +304,7 @@ function ComparePanel({
       {/* § 2 — Eigene Verträge. Iterates `visibleProducts`. */}
       <DProduktSection
         legend="§ 2 · Eigene Verträge"
-        note="Sparpläne, Versicherungen, betriebliche Vorsorge. Reihenfolge folgt der Sparform."
+        note="Sparpläne, Versicherungen, betriebliche Vorsorge."
       >
         {enabledOrdered.length === 0 ? (
           <p className="produkte-eingaben-panel__empty">
@@ -391,7 +391,7 @@ function ComparePanel({
       {disabledOrdered.length > 0 && (
         <DProduktSection
           legend="§ 3 · Sparformen, die du noch hinzufügen kannst"
-          note="Wenn du eine davon hast, erfassen wir sie mit ihren spezifischen Steuer- und Förderregeln."
+          note="Wähle aus, was du schon hast."
         >
           <div className="produkte-eingaben-panel__sparform-grid">
             {disabledOrdered.map((productId) => {
@@ -651,7 +651,7 @@ function CombinePanel({
       {/* § 2 — Eigene Verträge. One row per instance across all products. */}
       <DProduktSection
         legend="§ 2 · Eigene Verträge"
-        note="Sparpläne, Versicherungen, betriebliche Vorsorge. Reihenfolge folgt der Sparform."
+        note="Sparpläne, Versicherungen, betriebliche Vorsorge."
       >
         {rows.length === 0 ? (
           <p className="produkte-eingaben-panel__empty">
@@ -774,7 +774,7 @@ function CombinePanel({
           an add tile (multiple instances per product are allowed). */}
       <DProduktSection
         legend="§ 3 · Sparformen, die du noch hinzufügen kannst"
-        note="Wenn du eine davon hast, erfassen wir sie mit ihren spezifischen Steuer- und Förderregeln."
+        note="Wähle aus, was du schon hast."
       >
         <div className="produkte-eingaben-panel__sparform-grid">
           {sparformIds.map((productId) => {

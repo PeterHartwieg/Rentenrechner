@@ -187,12 +187,9 @@
     width: 100%;
     max-height: 100%;
     min-height: 100%;
-    /* Reserve room above the bottom tab bar + iOS safe-area inset so the
-       last row of the dialog body (typically the sticky footer / CTA) is
-       always reachable. */
-    padding-bottom: calc(
-      var(--rw-mobile-nav-height) + env(safe-area-inset-bottom, 0px)
-    );
+    /* The dialog covers the bottom tab bar, so only the iOS safe-area inset
+       needs room below the sticky footer. */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     border-left: 0;
     border-right: 0;
     border-bottom: 0;

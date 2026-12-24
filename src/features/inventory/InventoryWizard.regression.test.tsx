@@ -6,7 +6,7 @@ import { createFreshOnboardingScenario } from './onboardingDraft'
 
 afterEach(cleanup)
 function setup(overrides: Partial<Omit<InventoryWizardProps, 'onComplete' | 'onDismiss'>> = {}) {
-  const props = { scenario: createFreshOnboardingScenario(), mode: 'edit' as const, initialStep: 'pension' as const, onComplete: vi.fn(), onDismiss: vi.fn(), ...overrides }
+  const props = { scenario: createFreshOnboardingScenario(), mode: 'edit' as const, section: 'pension' as const, onComplete: vi.fn(), onDismiss: vi.fn(), ...overrides }
   const view = render(<InventoryWizard {...props} />)
   return { ...props, ...view }
 }
@@ -18,14 +18,15 @@ async function disclose(title: string, fieldLabel: string) {
 }
 
 describe('profile and pension editing', () => {
-  it.each(['profile', 'pension'] as const)('opens %s as a single edit step; dismiss leaves the scenario untouched', (initialStep) => {
-    const props = setup({ initialStep })
+  it.each(['profile', 'pension'] as const)('opens the form for %s; dismiss leaves the scenario untouched', (section) => {
+    const props = setup({ section })
     const before = JSON.stringify(props.scenario)
-    expect(screen.queryByText(/von 2/)).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Weiter' })).toBeNull()
-    if (initialStep === 'profile') change('Dein Alter', '42')
+    // Both sections stay on screen; `section` only decides where focus starts.
+    const region = screen.getByRole('region', { name: section === 'profile' ? 'Über dich' : 'Deine Rente' })
+    expect(region).toContainElement(document.activeElement as HTMLElement)
+    if (section === 'profile') change('Dein Alter', '42')
     else { fireEvent.click(screen.getByLabelText('Renteninformation liegt vor')); change('Monatsrente aus deiner Renteninformation (€ brutto)', '2400') }
-    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Plan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     expect(props.onDismiss).toHaveBeenCalledOnce()
     expect(props.onComplete).not.toHaveBeenCalled()
     expect(JSON.stringify(props.scenario)).toBe(before)
@@ -46,7 +47,7 @@ describe('profile and pension editing', () => {
   it('blocks negative career pauses, keeps the invalid value and focuses the summary', async () => {
     const props = setup()
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    await disclose('Pausen berücksichtigen', 'Jahre ohne Arbeit (grob)')
+    await disclose('Pausen oder genaue Werte', 'Jahre ohne Arbeit (grob)')
     change('Jahre ohne Arbeit (grob)', '-3')
     save()
     expect(props.onComplete).not.toHaveBeenCalled()
@@ -61,8 +62,8 @@ describe('profile and pension editing', () => {
   it('QA-13: an unknown work gap states the 0 years it uses and commits 0 pause years', async () => {
     const props = setup()
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', '22')
-    await disclose('Pausen berücksichtigen', 'Jahre ohne Arbeit (grob)')
+    change('Berufsstart mit Alter', '22')
+    await disclose('Pausen oder genaue Werte', 'Jahre ohne Arbeit (grob)')
     fireEvent.click(screen.getByLabelText('Jahre ohne Arbeit (grob): Weiß ich nicht'))
     expect(screen.getByText('Ohne Angaben rechnen wir mit 0 Jahren Pause.')).toBeDefined()
     save()
@@ -74,11 +75,11 @@ describe('profile and pension editing', () => {
   it('rejects a start after current age and negative direct years without clipping', async () => {
     const props = setup()
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', String(props.scenario.profile.age + 1))
+    change('Berufsstart mit Alter', String(props.scenario.profile.age + 1))
     save()
     expect(props.onComplete).not.toHaveBeenCalled()
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', '20')
-    fireEvent.click(screen.getByText('Ich kenne meine Beitragsjahre'))
+    change('Berufsstart mit Alter', '20')
+    fireEvent.click(screen.getByText('Pausen oder genaue Werte'))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Beitragsjahre direkt eingeben' })).toBeDefined())
     fireEvent.click(screen.getByRole('button', { name: 'Beitragsjahre direkt eingeben' }))
     change('Bisherige Beitragsjahre', '-2')
@@ -90,11 +91,11 @@ describe('profile and pension editing', () => {
   it('retains career and document raw values when switching methods', () => {
     setup()
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    change('Mit welchem Alter hast du angefangen zu arbeiten?', '19')
+    change('Berufsstart mit Alter', '19')
     fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
     change('Monatsrente aus deiner Renteninformation (€ brutto)', '1900')
     fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-    expect((screen.getByLabelText('Mit welchem Alter hast du angefangen zu arbeiten?') as HTMLInputElement).value).toBe('19')
+    expect((screen.getByLabelText('Berufsstart mit Alter') as HTMLInputElement).value).toBe('19')
     fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
     expect((screen.getByLabelText('Monatsrente aus deiner Renteninformation (€ brutto)') as HTMLInputElement).value).toBe('1900')
   })
@@ -117,9 +118,9 @@ describe('profile and pension editing', () => {
   })
 
   it('does not reseed an in-flight draft when the same scenario id rerenders', () => {
-    const props = setup({ initialStep: 'profile' })
+    const props = setup({ section: 'profile' })
     change('Dein Alter', '48')
-    props.rerender(<InventoryWizard scenario={{ ...props.scenario }} mode="edit" initialStep="profile" onComplete={props.onComplete} onDismiss={vi.fn()} />)
+    props.rerender(<InventoryWizard scenario={{ ...props.scenario }} mode="edit" section="profile" onComplete={props.onComplete} onDismiss={vi.fn()} />)
     expect((screen.getByLabelText('Dein Alter') as HTMLInputElement).value).toBe('48')
     save()
     expect(props.onComplete.mock.calls[0][0].profile.age).toBe(48)

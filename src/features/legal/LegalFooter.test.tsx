@@ -68,7 +68,7 @@ describe('LegalFooter', () => {
 
   it('unfolds the support block when a link points into it', () => {
     const { container } = renderFooter()
-    const support = container.querySelector('details')!
+    const support = container.querySelector<HTMLDetailsElement>('details.app-footer-support')!
     expect(support.open).toBe(false)
     window.location.hash = '#unterstuetzen'
     fireEvent(window, new HashChangeEvent('hashchange'))

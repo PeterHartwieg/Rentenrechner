@@ -57,7 +57,7 @@ function buildResult(assumptions: ScenarioAssumptions, profile: PersonalProfile 
 const NOOP = () => undefined
 
 describe('VergleichPage — R1 layout', () => {
-  it('renders kicker, H1, and lead paragraph', () => {
+  it('renders H1 and lead paragraph', () => {
     const result = buildResult(defaultAssumptions)
     const { container } = render(
       inShell(
@@ -71,7 +71,6 @@ describe('VergleichPage — R1 layout', () => {
         />,
       ),
     )
-    expect(container.querySelector('.vergleich-kicker')).not.toBeNull()
     expect(container.querySelector('.vergleich-headline')).not.toBeNull()
     expect(container.querySelector('.vergleich-lead')).not.toBeNull()
   })
@@ -175,7 +174,7 @@ describe('VergleichPage — R1 layout', () => {
     expect(disclosures.length).toBe(3)
     expect([...disclosures].every((details) => !details.hasAttribute('open'))).toBe(true)
     const text = container.textContent ?? ''
-    expect(text).toContain('Wofür welche Sparform spricht')
+    expect(text).toContain('Was für und gegen jede Sparform spricht')
     // The legacy "Sechs Sparformen im Überblick" heading is gone in R1 — the
     // table has no section number above it.
     expect(text).not.toContain('Sechs Sparformen im Überblick')
@@ -247,7 +246,7 @@ describe('VergleichPage — R1 layout', () => {
     expect(links.length).toBe(2)
     // The existing drill-in to /vergleich/details carries the active scenario.
     expect(links[0].getAttribute('href')).toBe('/vergleich/details/?scenario=basis')
-    expect(links[0].textContent ?? '').toContain('Wohin geht das Geld')
+    expect(links[0].textContent ?? '').toContain('Aufschlüsselung pro Sparform')
     // The /kapital drill-in names its origin so the dual-source page renders
     // the comparison rather than the saved plan (F2).
     expect(links[1].getAttribute('href')).toBe('/kapital/?quelle=vergleich&scenario=basis')

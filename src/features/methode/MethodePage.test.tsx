@@ -53,7 +53,7 @@ describe('MethodePage — /methode route content', () => {
       'Rendite des Sicherheitsanteils und den gesetzlichen Glidepath',
     )
     expect(table.nextElementSibling?.textContent).toContain(
-      'In Mein Plan kannst du in den Vertragsdetails unter „Erwartete Marktrendite vor Kosten“ eine eigene Marktrendite festlegen, die den Szenariowert für diesen Vertrag in allen drei Szenarien ersetzt.',
+      'In Mein Ergebnis kannst du in den Vertragsdetails unter „Erwartete Marktrendite vor Kosten“ eine eigene Marktrendite festlegen, die den Szenariowert für diesen Vertrag in allen drei Szenarien ersetzt.',
     )
     expect(table.nextElementSibling?.textContent).toContain(
       'Diese vertragsspezifische Rendite wird in den Vertragsdetails, im Druckbericht und im CSV-Export ausgewiesen.',
@@ -219,14 +219,6 @@ describe('MethodePage — /methode route content', () => {
     const { container } = render(inShell(<MethodePage />))
     expect(container.textContent).toContain('Modellrechnung')
     expect(container.textContent).toMatch(/keine Anlage-, Steuer- oder Rechtsberatung/i)
-  })
-
-  it('marks Methode as the active chrome nav tab when wrapped in AppShell', () => {
-    const { container } = render(inShell(<MethodePage />))
-    // The chrome's desktop nav renders the "Methode" tab with the active class
-    // when the route is `/methode` (per chromeRoutes.routeToNavId).
-    const active = container.querySelector('.rw-app-header__nav-item--active')
-    expect(active?.textContent).toBe('Methode')
   })
 
   it('renders the page without throwing at every viewport', () => {

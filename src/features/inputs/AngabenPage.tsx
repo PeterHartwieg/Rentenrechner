@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode, type SetStateAction } from 'react'
+import { useCallback, useEffect, type SetStateAction } from 'react'
 import './AngabenPage.css'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import { RULES_YEAR } from '../../rules'
@@ -8,7 +8,6 @@ import { ROUTES } from '../../app/useRoute'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 import { useAngabenState } from '../../app/useAngabenState'
 import type { WorkspaceUiState } from '../../app/useWorkspaceUiState'
-import { useViewport } from '../../ui/chrome/useViewport'
 import { buildStateJson } from '../../storage'
 import { downloadJsonBlob } from '../../app/downloadJsonBlob'
 import { AngabenPersonSection } from './sections/AngabenPersonSection'
@@ -16,14 +15,15 @@ import { AngabenEinkommenSection } from './sections/AngabenEinkommenSection'
 import { AngabenRenteneintrittSection } from './sections/AngabenRenteneintrittSection'
 import { useScenarioLibrary } from '../../app/useScenarioLibrary'
 import { AngabenAnnahmenSection } from './sections/AngabenAnnahmenSection'
-import { DStepIndicator } from './DStepIndicator'
+import { focusUnreadableField } from './focusUnreadableField'
+import { PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 
 interface Props {
-  navigate?: (target: Route) => void
+  navigate?: (target: Route, search?: string) => void
   /**
-   * Workspace UI state lifted from `App`. Schritt 1 (`AngabenPage`) does not
+   * Workspace UI state lifted from `App`. `AngabenPage` does not
    * itself consume `selectedScenarioId` — the per-product input surface that
-   * does was moved to Schritt 2 (`AngabenProduktePage`) in PR 2. The prop is
+   * does was moved to `AngabenProduktePage` in PR 2. The prop is
    * kept on both pages so `App.tsx` can pass the same lifted store to either
    * page without a branch on route variant.
    *
@@ -33,7 +33,7 @@ interface Props {
 }
 
 interface Section {
-  /** Stable fragment id — used for `<h2 id>`, TOC `href`, and aria-current.
+  /** Stable fragment id — used for `<h2 id>` and deep links.
    *  Year-free so `/eingaben#person` keeps working when `RULES_YEAR` rolls
    *  forward. Mirrors the MethodePage pattern. */
   readonly id: string
@@ -46,7 +46,7 @@ interface Section {
 // Sections rendered in this order. Section 4 ("Annahmen") folds in the
 // pre-redesign Annahmen tab; the chrome nav drops Annahmen entirely. The
 // former § 5 "Produkt-Eingaben" / "Meine Verträge" section has moved to a
-// dedicated Schritt-2 page (`/eingaben/produkte`) — see `AngabenProduktePage`.
+// dedicated page (`/eingaben/produkte`) — see `AngabenProduktePage`.
 const SECTIONS: ReadonlyArray<Section> = [
   { id: 'person', n: '§ 1', title: 'Person' },
   { id: 'einkommen', n: '§ 2', title: 'Einkommen' },
@@ -80,75 +80,6 @@ const RESOLVED_RENDITEN: Readonly<Record<ScenarioId, number>> = (() => {
   }
   return out
 })()
-
-/**
- * Right-rail aside card. Renders a single explanation card. The card is
- * always expanded on tablet + desktop (the kicker is decorative). On phone
- * the kicker becomes a `<button>` that toggles the card body; markup carries
- * `aria-expanded` and `aria-controls` per WAI-ARIA disclosure pattern.
- *
- * Implementation note: the body is always present in the DOM so screen
- * readers parse the full source on tablet + desktop without depending on JS
- * state. On phone the body is hidden via the native `hidden` attribute when
- * collapsed; React sets `hidden={isPhone && !open}` directly on the body
- * wrapper so no CSS selector is needed. Toggling the button flips that
- * boolean and updates the `aria-expanded` value; the body re-displays
- * without a remount. Keyboard a11y comes for free from the native
- * `<button>` element (Enter / Space toggle).
- *
- * On desktop + tablet the button is `disabled` so the click handler never
- * fires and the body stays visible. The kicker keeps its visual styling on
- * desktop + tablet via CSS.
- */
-function AngabenAsideCard({
-  kicker,
-  bodyId,
-  children,
-}: {
-  kicker: string
-  /** Stable id used by `aria-controls`. Must be unique on the page. */
-  bodyId: string
-  children: ReactNode
-}) {
-  const viewport = useViewport()
-  // Default phone state: collapsed. Desktop + tablet: body always rendered,
-  // but `expanded` is still true so the aria-expanded value reads "true" for
-  // assistive tech parsing the rendered DOM.
-  const isPhone = viewport === 'phone'
-  const [open, setOpen] = useState<boolean>(false)
-  const expanded = isPhone ? open : true
-
-  return (
-    <div className="angaben-aside-card">
-      <button
-        type="button"
-        className="angaben-aside-toggle"
-        // Desktop + tablet: the button is `disabled` so click and keyboard
-        // activation are no-ops and the element is removed from the tab
-        // order. This is acceptable because the card body is always visible
-        // on these viewports — AT users access the content directly without
-        // needing to interact with the toggle. On phone the button is
-        // enabled and drives the disclosure (`aria-expanded` + `hidden`).
-        disabled={!isPhone}
-        aria-expanded={expanded}
-        aria-controls={bodyId}
-        onClick={() => {
-          if (!isPhone) return
-          setOpen((v) => !v)
-        }}
-      >
-        <span className="angaben-aside-kicker">{kicker}</span>
-        <span className="angaben-aside-chevron" aria-hidden="true">
-          {expanded ? '▾' : '▸'}
-        </span>
-      </button>
-      <div id={bodyId} className="angaben-aside-body-wrap" hidden={isPhone && !open}>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 
 /**
  * Compare-mode-only wrapper around `AngabenAnnahmenSection` that mounts
@@ -201,20 +132,10 @@ function CompareModeAnnahmenSection({
  * A form page: label above, value cell, contextual hint below. Not routed
  * through `ArticleLayout` and not part of `isEditorialChromeRoute`.
  *
- * Layout pattern mirrors `MethodePage`:
- *   - left rail: sticky TOC of `<h2 id>` anchors with `aria-current`
- *     reflecting the active section + post-hydration scroll-to-hash retry.
- *   - center: H1 (from registry) + lead paragraph + four § sections
- *     (Person / Einkommen / Renteneintritt / Annahmen). Each section lives
- *     in its own file under `sections/AngabenXxxSection.tsx` — the page
- *     shell is a thin orchestrator that owns ephemeral state and wires the
- *     setters in. Round-1 review feedback: the inline implementation drifted
- *     from the `src/features/inputs/sections/` convention used by other
- *     input surfaces (PayoutModeSection, FeeSection, etc.).
- *   - right rail: "Warum wir das fragen" explanations + storage / source
- *     note. On phone each card folds into a button-triggered disclosure
- *     (round-1 review: the PR objective wanted phone collapse and we shipped
- *     a CSS-reorder that left both cards expanded).
+ * One column: H1 + summary (from the registry), four § sections (Person /
+ * Einkommen / Renteneintritt / Annahmen, each in `sections/AngabenXxxSection.tsx`),
+ * the footer actions, and two folded notes ("Warum wir das fragen",
+ * "Datenhaltung"). The primary action opens the result.
  *
  * State scope: profile / assumptions flow through `useAngabenState`
  * (issue #282 — mode-aware binding). The hook captures the active mode once
@@ -253,8 +174,8 @@ export function AngabenPage({ navigate }: Props) {
   // Mode-aware state binding (issue #282). `useAngabenState` captures the
   // active session mode once at mount and routes reads + writes to either the
   // compare-mode singleton (STORAGE_KEY_V1) or the combine-mode workspace
-  // (STORAGE_KEY_V2). Both `/eingaben` Schritt 1 (this page) and `/eingaben/
-  // produkte` Schritt 2 mount the SAME hook so the per-page navigation
+  // (STORAGE_KEY_V2). Both `/eingaben` (this page) and `/eingaben/
+  // produkte` mount the SAME hook so the per-page navigation
   // round-trips through localStorage and the unified-state contract holds.
   // The hook exposes the same `{ profile, setProfile, assumptions,
   // setAssumptions }` shape that `useCalculatorState` does — the four
@@ -297,9 +218,6 @@ export function AngabenPage({ navigate }: Props) {
     [setAssumptions],
   )
 
-  // Active-anchor state for the TOC `aria-current="location"` highlight.
-  const [activeAnchor, setActiveAnchor] = useState<string | null>(null)
-
   useEffect(() => {
     if (typeof window === 'undefined') return
     // Direct-fragment-load retry (mirrors MethodePage): the browser fires
@@ -309,27 +227,6 @@ export function AngabenPage({ navigate }: Props) {
       const target = document.getElementById(window.location.hash.slice(1))
       if (target) target.scrollIntoView()
     }
-  }, [])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveAnchor(entry.target.id)
-            break
-          }
-        }
-      },
-      { rootMargin: '-30% 0px -60% 0px' },
-    )
-    for (const section of SECTIONS) {
-      const el = document.getElementById(section.id)
-      if (el) observer.observe(el)
-    }
-    return () => observer.disconnect()
   }, [])
 
   return (
@@ -352,44 +249,6 @@ export function AngabenPage({ navigate }: Props) {
           <span className="angaben-breadcrumb-cluster">Angaben</span>
         </nav>
 
-        <div className="angaben-step-header">
-          <div className="angaben-kicker">Mein Plan · Schritt 1 von 2</div>
-          <DStepIndicator current={1} />
-        </div>
-
-        <div className="angaben-grid">
-          {/* Left rail — TOC. Hidden on tablet + phone via CSS. */}
-          <aside className="angaben-toc" aria-label="In diesem Dokument">
-            <div className="angaben-toc-kicker">In diesem Dokument</div>
-            <ol className="angaben-toc-list">
-              {SECTIONS.map((section, i) => {
-                const isActive =
-                  activeAnchor === section.id || (activeAnchor === null && i === 0)
-                const label = section.title
-                return (
-                  <li
-                    key={section.id}
-                    className={
-                      isActive
-                        ? 'angaben-toc-item angaben-toc-item--active'
-                        : 'angaben-toc-item'
-                    }
-                  >
-                    <a
-                      href={`#${section.id}`}
-                      className="angaben-toc-link"
-                      aria-current={isActive ? 'location' : undefined}
-                    >
-                      <span className="angaben-toc-num">{section.n}</span>
-                      {label}
-                    </a>
-                  </li>
-                )
-              })}
-            </ol>
-          </aside>
-
-          {/* Center — the receipt body. */}
           <article className="angaben-body">
             <h1 className="angaben-headline">{route.h1}</h1>
             <p className="angaben-summary">{route.summary}</p>
@@ -464,8 +323,8 @@ export function AngabenPage({ navigate }: Props) {
               />
             )}
 
-            {/* PR 2 footer button row — Schritt-1 → Schritt-2 navigation +
-                compare-mode reset + JSON export. The reset button is
+            {/* Footer: result first, then contracts, compare-mode reset and
+                JSON export. The reset button is
                 compare-mode only (combine-mode has no parallel reset surface
                 because the workspace is multi-instance and per-contract).
                 Buttons do not need `shouldUseSpaNavigation` — there is no
@@ -476,31 +335,28 @@ export function AngabenPage({ navigate }: Props) {
                 type="button"
                 className="angaben-footer__btn angaben-footer__btn--primary"
                 onClick={(event) => {
-                  // A number field whose typed text cannot be read keeps its
-                  // draft; saving now would persist the last valid value
-                  // instead of what the user sees. Stay and point at it.
-                  // Untouched stored values are never a reason to block, even
-                  // when this editor's range is narrower than the wizard's.
-                  const invalid = event.currentTarget
-                    .closest('.angaben-main')
-                    ?.querySelector<HTMLInputElement>('input[data-number-unreadable]')
-                  if (invalid) {
-                    invalid.focus()
-                    invalid.reportValidity()
-                    return
-                  }
-                  // "Speichern" should mean saved: persist before navigating so
-                  // a first-time visitor who later reaches `/` lands on the
-                  // dashboard, not the landing page (Codex P2, PR #344). The
-                  // critical path is the Schritt-2 "Plan ansehen" CTA; this is
-                  // the consistency mirror on Schritt 1. QA-06: without a plan
-                  // yet, these Angaben start it, so Schritt 2 edits the plan's
-                  // own contracts and "Plan ansehen" opens that plan.
+                  if (focusUnreadableField(event.currentTarget)) return
+                  // Persist before navigating so `/` opens the result, not the
+                  // landing page (Codex P2, PR #344). QA-06: without a plan
+                  // yet, these Angaben start it.
+                  angabenState.saveAndStartPlan()
+                  // This page has no pension question. If the answer is still
+                  // missing, the result page asks for it right away.
+                  navigate?.(ROUTES.home, PENSION_PROMPT_SEARCH)
+                }}
+              >
+                Ergebnis anzeigen
+              </button>
+              <button
+                type="button"
+                className="angaben-footer__btn angaben-footer__btn--secondary"
+                onClick={(event) => {
+                  if (focusUnreadableField(event.currentTarget)) return
                   angabenState.saveAndStartPlan()
                   navigate?.(ROUTES.eingabenProdukte)
                 }}
               >
-                Speichern und weiter zu Verträgen
+                Verträge bearbeiten
               </button>
               {mode === 'compare' && resetToDefaults && (
                 <button
@@ -510,7 +366,7 @@ export function AngabenPage({ navigate }: Props) {
                   resetToDefaults()
                 }}
                 >
-                  Standardwerte wiederherstellen
+                  Zurücksetzen
                 </button>
               )}
               <button
@@ -527,15 +383,9 @@ export function AngabenPage({ navigate }: Props) {
                 Als JSON exportieren ↓
               </button>
             </div>
-          </article>
 
-          {/* Right rail — "Warum wir das fragen". Folds below body on phone
-              and each card collapses into a button-triggered disclosure. */}
-          <aside className="angaben-aside">
-            <AngabenAsideCard
-              kicker="Warum wir das fragen"
-              bodyId="angaben-aside-warum"
-            >
+            <details className="angaben-aside">
+              <summary>Warum wir das fragen</summary>
               <ul className="angaben-aside-list">
                 <li className="angaben-aside-list-item">
                   <span className="angaben-aside-list-key">§ Person</span>
@@ -567,12 +417,10 @@ export function AngabenPage({ navigate }: Props) {
                   </span>
                 </li>
               </ul>
-            </AngabenAsideCard>
+            </details>
 
-            <AngabenAsideCard
-              kicker="Datenhaltung"
-              bodyId="angaben-aside-datenhaltung"
-            >
+            <details className="angaben-aside">
+              <summary>Datenhaltung</summary>
               <p className="angaben-aside-body">
                 <strong>Lokal im Browser.</strong> Alter, Steuerklasse,
                 Einkommen, Renteneintrittsalter und die Renditeannahmen werden
@@ -599,9 +447,8 @@ export function AngabenPage({ navigate }: Props) {
                 </a>
                 .
               </p>
-            </AngabenAsideCard>
-          </aside>
-        </div>
+            </details>
+          </article>
       </div>
 
       <p className="angaben-stand">

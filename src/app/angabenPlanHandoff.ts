@@ -4,9 +4,8 @@
  *
  * A first-time visitor who opens "Angaben" from the header edits the
  * compare-mode singleton (STORAGE_KEY_V1). Before this hand-off the plan on `/`
- * ignored that state: "Speichern und Plan ansehen" landed on the empty
- * "Dein Plan beginnt hier." screen and the quick estimate opened with empty
- * fields. Both entry points now end in the same saved plan.
+ * ignored that state: it landed on the empty start screen and the quick
+ * estimate opened with empty fields. Both entry points now end in the same saved plan.
  *
  * Pure and React-free. What it carries and how it labels it:
  *
@@ -41,6 +40,12 @@ const TRACKED_PROFILE_FIELDS = [
   'pPVMonthlyPremium',
   'desiredNetMonthlyPension',
 ] as const satisfies readonly (keyof PersonalProfile)[]
+
+/**
+ * Search flag on `/` that opens the form at the pension question. "Deine
+ * Angaben" sets it; `Calculator` honours it only while the pension is open.
+ */
+export const PENSION_PROMPT_SEARCH = '?rentenangabe=offen'
 
 export interface PlanHandoffOptions {
   /** Mark a never-given statutory pension as "Später ergänzen". */
@@ -126,7 +131,7 @@ export function planScenarioFromComparison(
 }
 
 /**
- * The workspace "Speichern und …" on a compare-mode Angaben page commits, or
+ * The workspace "Ergebnis anzeigen" on a compare-mode Angaben page commits, or
  * `null` when a plan already exists (its own edits stay authoritative).
  */
 export function startPlanFromComparison(
