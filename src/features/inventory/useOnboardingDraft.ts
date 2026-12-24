@@ -51,7 +51,7 @@ export interface UseOnboardingDraftOptions {
   scenario: Scenario
   /** Which step to open on. Defaults to `'profile'`. */
   initialStep?: OnboardingStep
-  /** Rule set override; defaults to the active `de2026Rules` inside the pure helpers. */
+  /** Rule set override; defaults to `activeRules` inside the pure helpers. */
   rules?: GermanRules
   /**
    * Onboarding mode: core fields still carrying a model default (`assumed`) are

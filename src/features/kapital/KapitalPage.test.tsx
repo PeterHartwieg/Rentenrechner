@@ -23,7 +23,7 @@ import { AppShell } from '../../ui/chrome/AppShell'
 import { pathToRoute } from '../../app/useRoute'
 import { useCalculatorState } from '../../app/useCalculatorState'
 import { simulateRetirementComparison } from '../../engine/simulate'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { formatCurrency } from '../../utils/format'
 import { addInstanceToWorkspace } from '../inventory/inventoryHelpers'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
@@ -260,7 +260,7 @@ describe('KapitalPage — scenario query and picker', () => {
     window.history.replaceState(null, '', `/kapital?quelle=vergleich&scenario=${query}`)
     const state = renderHook(() => useCalculatorState())
     const { profile, assumptions } = state.result.current
-    const results = simulateRetirementComparison(profile, assumptions, de2026Rules).products
+    const results = simulateRetirementComparison(profile, assumptions, activeRules).products
     state.unmount()
     // The default order starts with konservativ; basis must be found by ID.
     expect(assumptions.returnScenarios[0].id).toBe('konservativ')
@@ -280,8 +280,8 @@ describe('KapitalPage — scenario query and picker', () => {
     const state = renderHook(() => useCalculatorState())
     const { profile, assumptions } = state.result.current
     const results = mode === 'compare'
-      ? simulateRetirementComparison(profile, assumptions, de2026Rules).products
-      : Object.values(runCombineSimulation(ws, de2026Rules).perInstance).flat()
+      ? simulateRetirementComparison(profile, assumptions, activeRules).products
+      : Object.values(runCombineSimulation(ws, activeRules).perInstance).flat()
     state.unmount()
     const quelle = mode === 'compare' ? 'vergleich' : 'plan'
     window.history.replaceState({ retained: true }, '', `/kapital?quelle=${quelle}&scenario=konservativ#kapital-wendepunkte`)

@@ -32,7 +32,7 @@ import { seedCompareFromWorkspace } from '../../app/compareSeed'
 import { loadSavedWorkspace } from '../../storage'
 import { hasStartedPlan } from '../../app/portfolioState'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { buildExportCsv, downloadCsv } from '../../utils/csvExport'
 import { buildShareUrl } from '../../utils/urlShare'
 import type { LandingChoice } from '../landing/LandingPage'
@@ -214,7 +214,7 @@ export function VergleichJourneyPage({ navigate, pendingChoice, onPendingChoiceC
       insuranceOtherAnnualIncome: assumptions.insurance.monthlyOtherRetirementIncome * 12,
       avdOtherAnnualIncome: assumptions.altersvorsorgedepot.monthlyOtherRetirementIncome * 12,
       riesterOtherAnnualIncome: assumptions.riester.monthlyOtherRetirementIncome * 12,
-      rules: de2026Rules,
+      rules: activeRules,
       inflationRate: assumptions.inflationRate,
     })
     downloadCsv('rentenwiki-export.csv', csv)

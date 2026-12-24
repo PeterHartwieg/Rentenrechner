@@ -32,7 +32,7 @@ import type { InputStatus } from '../../domain/inputStatus'
 import type { Scenario, WhatIfScenario, Workspace } from '../../domain/workspace'
 import { getProductMeta } from '../../engine/productManifest'
 import type { ProductId } from '../../engine/productRegistry'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { generateContractDecisions } from '../../app/contractDecisions'
 import { rebasePlanSummary, selectPlanSummary, type PlanSummary } from '../../app/planSummary'
@@ -420,7 +420,7 @@ export function useAlternativenFlow({
   scenarioId,
   requestedWhatIfId,
   onOpenSaved,
-  rules = de2026Rules,
+  rules = activeRules,
 }: UseAlternativenFlowInput): AlternativenFlow {
   const [draft, setDraft] = useState<AlternativenDraft>(EMPTY_DRAFT)
   const [previewState, setPreviewState] = useState<PreviewState | null>(null)

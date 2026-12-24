@@ -11,6 +11,7 @@
  */
 
 import type { ContractDecision } from '../app/contractDecisions'
+import { RULES_YEAR } from '../rules'
 
 // ---------------------------------------------------------------------------
 // Overview step intro
@@ -29,7 +30,7 @@ export const OPTIMIERE_DISCLAIMER_HEADING = 'Hinweis: Modellrechnung, keine Bera
 
 export const OPTIMIERE_DISCLAIMER_PARAGRAPHS: readonly string[] = [
   'Mit „Optimiere deine Vorsorge“ kannst du durchspielen, was passiert, wenn du an deinen bestehenden Verträgen etwas änderst — zum Beispiel Beiträge erhöhst, einen Vertrag beitragsfrei stellst, kündigst oder zu einem anderen Anbieter überträgst.',
-  'Das Tool erstellt dazu unverbindliche Modellrechnungen auf Basis deiner Eingaben und der gesetzlichen Werte für 2026. **Es ersetzt keine persönliche Beratung durch Steuer-, Renten- oder Versicherungsexpertinnen und ‑experten.**',
+  `Das Tool erstellt dazu unverbindliche Modellrechnungen auf Basis deiner Eingaben und der gesetzlichen Werte für ${RULES_YEAR}. **Es ersetzt keine persönliche Beratung durch Steuer-, Renten- oder Versicherungsexpertinnen und ‑experten.**`,
   'Vor einer echten Vertragsänderung — vor allem bei Kündigung, Übertragung oder Reduzierung von Garantien — sprich bitte mit einer unabhängigen Fachperson. Stornoabzüge, Steuerprivilegien und Zulagenrückforderungen hängen vom konkreten Vertrag ab und können hier nur näherungsweise geschätzt werden.',
   'Wenn du fortfährst, bleibt dein bestehender Plan unverändert. Du erstellst nur What-if-Szenarien, die du jederzeit wieder löschen kannst.',
 ]

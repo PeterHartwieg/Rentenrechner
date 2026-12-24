@@ -5,7 +5,7 @@ import type {
   PersonalProfile,
   StatutoryPensionAssumptions,
 } from '../../domain'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { estimateCareerPension, estimateEpFromYears } from './inventoryHelpers'
 
@@ -25,7 +25,7 @@ const SALARY_INPUT_STATUS_KEY = 'profile.grossSalaryYear'
 export function estimateEntgeltpunkteForMethod(
   method: PensionEntryMethod | undefined,
   answers: { age: number | null; grossSalaryYear: number | null },
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): number | null {
   const { age, grossSalaryYear: salary } = answers
   // No salary and a zero salary are the same case: the preview
@@ -82,7 +82,7 @@ export function refreshEstimatedEntgeltpunkte(
   statutoryPension: StatutoryPensionAssumptions,
   profile: Pick<PersonalProfile, 'age' | 'grossSalaryYear'>,
   inputStatus: InputStatusMap | undefined,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): { statutoryPension: StatutoryPensionAssumptions; inputStatus: InputStatusMap | undefined } {
   const unchanged = { statutoryPension, inputStatus }
   const kind = statutoryPension.pensionEntryMethod?.kind

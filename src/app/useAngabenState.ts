@@ -9,7 +9,7 @@ import type {
   WorkspaceAssumptionsV2,
 } from '../domain/workspace'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import {
   addArchivedEntry,
   type SavedScenario,
@@ -539,7 +539,7 @@ export function useAngabenState(): UseAngabenStateApi {
             prevAssumptions.statutoryPension,
             nextProfile,
             prevAssumptions.inputStatus,
-            de2026Rules,
+            activeRules,
           )
           return {
             ...prev,
@@ -669,7 +669,7 @@ export function useAngabenState(): UseAngabenStateApi {
         ),
         defaultAssumptions,
         defaultProfile,
-        de2026Rules,
+        activeRules,
       ),
     )
   }, [])
@@ -684,7 +684,7 @@ export function useAngabenState(): UseAngabenStateApi {
           target,
           { ...current, contributionInput: { kind: 'net' } },
           compareProfile,
-          de2026Rules,
+          activeRules,
         ),
       )
     },
@@ -704,7 +704,7 @@ export function useAngabenState(): UseAngabenStateApi {
             },
           },
           compareProfile,
-          de2026Rules,
+          activeRules,
         ),
       )
     },

@@ -144,7 +144,7 @@ For the full module map (combine mode, projection, transfer, funding, allowance,
 |------|------|
 | `src/rules/de2026.ts` | All year-specific 2026 statutory values. Update once a year. Never hardcode statutory numbers in the engine. |
 | `src/rules/legalConstants.ts` | Cross-year statutory constants (1/120 SGB V, Fünftelregelung divisor, §20 Abs. 1 Nr. 6 EStG thresholds, halbeinkünfte factor). Change only on law amendment. |
-| `src/rules/index.ts` | Single swap-point: add `de2027.ts`, change one line, run tests. |
+| `src/rules/active.ts` | Single swap-point: one line selects the year file. Rehearse with `npm run test:rollover`; import `activeRules` from `src/rules`, never a year file. |
 
 ### Engine — core math
 

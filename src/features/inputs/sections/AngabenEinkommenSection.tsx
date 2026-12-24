@@ -9,7 +9,6 @@ import {
   resolveNettoBelastungTarget,
   syncMonthlyContributions,
 } from '../../../utils/syncContributions'
-import { de2026Rules } from '../../../rules/de2026'
 
 /**
  * `§ 2 Einkommen` for `/eingaben`. Extracted from `AngabenPage.tsx` so the
@@ -82,8 +81,8 @@ export function AngabenEinkommenSection({
   // call is correct in every contribution mode.
   const derivedBavGross = useMemo(() => {
     if (mode !== 'compare') return 0
-    const target = resolveNettoBelastungTarget(profile, assumptions, de2026Rules)
-    return syncMonthlyContributions(target, assumptions, profile, de2026Rules)
+    const target = resolveNettoBelastungTarget(profile, assumptions, activeRules)
+    return syncMonthlyContributions(target, assumptions, profile, activeRules)
       .bav.monthlyGrossConversion
   }, [mode, assumptions, profile])
 

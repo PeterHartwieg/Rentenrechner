@@ -18,6 +18,7 @@ import { BavRechnerPage } from './BavRechnerPage'
 import { EtfVsBavPage } from './EtfVsBavPage'
 import { PageNotFound } from './PageNotFound'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
+import { RULES_YEAR } from '../../rules'
 
 afterEach(() => {
   cleanup()
@@ -61,7 +62,7 @@ describe('RentenluckeRechnerPage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<RentenluckeRechnerPage />, '/rentenluecke-rechner'))
     expect(container.textContent).toContain('Stand: 2026-05-06')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -223,7 +224,7 @@ describe('BasisrenteRechnerPage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<BasisrenteRechnerPage />, '/basisrente-rechner'))
     expect(container.textContent).toContain('Stand: 2026-05-06')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -335,7 +336,7 @@ describe('PrivateRentenversicherungRechnerPage — visible content for prerender
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<PrivateRentenversicherungRechnerPage />, '/private-rentenversicherung-rechner'))
     expect(container.textContent).toContain('Stand: 2026-05-06')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -448,7 +449,7 @@ describe('RiesterRechnerPage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<RiesterRechnerPage />, '/riester-rechner'))
     expect(container.textContent).toContain('Stand: 2026-10-31')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -569,7 +570,7 @@ describe('AltersvorsorgedepotRechnerPage — visible content for prerender', () 
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<AltersvorsorgedepotRechnerPage />, '/altersvorsorgedepot-rechner'))
     expect(container.textContent).toContain('Stand: 2026-10-31')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -690,7 +691,7 @@ describe('RiesterVsAltersvorsorgedepotPage — visible content for prerender', (
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<RiesterVsAltersvorsorgedepotPage />, '/riester-vs-altersvorsorgedepot'))
     expect(container.textContent).toContain('Stand: 2026-10-31')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -815,7 +816,7 @@ describe('RenteNettoBerechnePage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line that JSON-LD dateModified references', () => {
     const { container } = render(inShell(<RenteNettoBerechnePage />, '/rente-netto-berechnen'))
     expect(container.textContent).toContain('Stand: 2026-05-06')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer (compliance — every public page must)', () => {
@@ -912,7 +913,7 @@ describe('AltersvorsorgeproduktePage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line', () => {
     const { container } = render(inShell(<AltersvorsorgeproduktePage />, '/altersvorsorgeprodukte-vergleichen'))
     expect(container.textContent).toContain('Stand: 2026-08-02')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer', () => {
@@ -1024,7 +1025,7 @@ describe('BavRechnerPage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line', () => {
     const { container } = render(inShell(<BavRechnerPage />, '/bav-rechner'))
     expect(container.textContent).toContain('Stand: 2026-05-06')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer', () => {
@@ -1154,7 +1155,7 @@ describe('EtfVsBavPage — visible content for prerender', () => {
   it('renders the visible "Stand 2026" line', () => {
     const { container } = render(inShell(<EtfVsBavPage />, '/etf-vs-bav'))
     expect(container.textContent).toContain('Stand: 2026-05-06')
-    expect(container.textContent).toContain('Deutschland 2026')
+    expect(container.textContent).toContain(`Deutschland ${RULES_YEAR}`)
   })
 
   it('renders the not-advice disclaimer', () => {

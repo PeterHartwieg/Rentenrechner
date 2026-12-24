@@ -9,9 +9,10 @@
  *      same-year amendment bumps `revision` and re-points the affected
  *      `source` in the same commit. (Done for 2027 in #488: `de2027.ts`
  *      exists and is exported below, but is NOT active yet.)
- *   2. Change the `activeRules` re-export below to point at the new year —
- *      only on/after January 1 of that year, never earlier: switching early
- *      would apply next year's BBG / caps to still-current calculations.
+ *   2. Change the one re-export in `active.ts` to the new year file — only
+ *      on/after January 1 of that year, never earlier: switching early would
+ *      apply next year's BBG / caps to still-current calculations.
+ *      `npm run test:rollover` rehearses exactly this change.
  *   3. Run tests; goldens that depend on annual rates may need updates — and
  *      every new value set needs its own external captures before it may ship
  *      (see docs/rules-versioning.md).
@@ -21,16 +22,7 @@
  * `legalConstants.ts` and are year-independent — they change only when the
  * underlying law changes.
  */
-// TODO(2027-01-01, #488): swap to `import { de2027Rules as activeRules, de2027RulesMetadata } from './de2027'`
-// and point activeRulesMetadata / activeRuleSetIdentity / rulesMetadataById at de2027RulesMetadata.
-// The same change must re-point the production modules that import `de2026Rules` directly
-// instead of `activeRules` (`grep -rl "rules/de2026'" src --include=*.ts --include=*.tsx`).
-// API: `src/api/rules.ts` keeps 2026 requestable via `RETAINED_API_RULE_SETS` (resolver and
-// manifest share `SUPPORTED_RULE_YEARS`); after the swap verify explicit `ruleYear: 2026`
-// still resolves to de2026Rules and an omitted year resolves to 2027.
-// Displays reading `healthAndCareCapMonth` as a combined KV/PV ceiling must show the separate
-// PV ceiling (`careCapMonth`) once they differ: `KvPvLastPanel` (`monthlyKvPvBbg` prop).
-import { de2026Rules as activeRules, de2026RulesMetadata } from './de2026'
+import { activeRules, activeRulesMetadata } from './active'
 import { de2026Rules } from './de2026'
 import { de2027Rules } from './de2027'
 import { legalRuleData } from './legalConstants'
@@ -38,7 +30,15 @@ import type { GermanRules } from '../domain'
 import { ruleSetFingerprint, ruleSetIdentity } from './ruleMetadata'
 import type { RuleSetIdentity, RuleSetMetadata } from './ruleMetadata'
 
-export { activeRules }
+/**
+ * `activeRulesMetadata` is the provenance for the active rule set. Scenario
+ * runner and UI stamp it onto every result (`ruleSetId`, `ruleYear`,
+ * `revision`, `calculationModel`) instead of inventing their own versioning.
+ * See docs/rules-versioning.md: an ID identifies what produced a result, it
+ * does not reproduce it — replay needs the exact engine revision plus a
+ * complete rule snapshot.
+ */
+export { activeRules, activeRulesMetadata }
 // Every compiled year file stays importable (#171: past rule years remain
 // queryable). Only `activeRules` feeds calculations; the calendar never
 // selects a year file (see currentYear.ts).
@@ -71,13 +71,23 @@ export const RULES_YEAR: number = activeRules.year
 export const COMPILED_RULE_SETS: readonly GermanRules[] = [de2026Rules, de2027Rules]
 
 /**
- * Provenance for the active rule set. Scenario runner and UI stamp this onto
- * every result (`ruleSetId`, `ruleYear`, `revision`, `calculationModel`)
- * instead of inventing their own versioning. See docs/rules-versioning.md:
- * an ID identifies what produced a result, it does not reproduce it — replay
- * needs the exact engine revision plus a complete rule snapshot.
+ * First compiled year from which a value has applied unchanged up to the active
+ * year. A new year file may carry an older value forward until the new one is
+ * published (Basiszins in January, Rentenwert in July), so a label has to name
+ * the year the value was set for, not the active rule year.
  */
-export const activeRulesMetadata: RuleSetMetadata = de2026RulesMetadata
+export function ruleValueYear(
+  select: (rules: GermanRules) => number,
+  rules: GermanRules = activeRules,
+): number {
+  let year = rules.year
+  for (const earlier of [...COMPILED_RULE_SETS].reverse()) {
+    if (earlier.year >= year) continue
+    if (earlier.year !== year - 1 || select(earlier) !== select(rules)) break
+    year = earlier.year
+  }
+  return year
+}
 
 /**
  * Compact identity stamp for results produced by the currently compiled rule
@@ -92,7 +102,7 @@ export const activeRulesMetadata: RuleSetMetadata = de2026RulesMetadata
 export const activeRuleSetIdentity: RuleSetIdentity = ruleSetIdentity(
   activeRules,
   legalRuleData,
-  de2026RulesMetadata,
+  activeRulesMetadata,
 )
 
 /**
@@ -105,9 +115,9 @@ export const activeRuleSetIdentity: RuleSetIdentity = ruleSetIdentity(
  * different rules", never as a silent pass-through.
  */
 export function rulesMetadataById(identity: RuleSetIdentity): RuleSetMetadata | null {
-  if (identity.ruleSetId !== de2026RulesMetadata.ruleSetId) return null
-  if (identity.ruleYear !== de2026RulesMetadata.ruleYear) return null
-  if (identity.revision !== de2026RulesMetadata.revision) return null
+  if (identity.ruleSetId !== activeRulesMetadata.ruleSetId) return null
+  if (identity.ruleYear !== activeRulesMetadata.ruleYear) return null
+  if (identity.revision !== activeRulesMetadata.revision) return null
   if (identity.contentFingerprint !== ruleSetFingerprint(activeRules, legalRuleData)) return null
-  return de2026RulesMetadata
+  return activeRulesMetadata
 }

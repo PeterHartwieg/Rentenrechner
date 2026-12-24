@@ -7,7 +7,7 @@ import { LueckeSchliessenModal } from './LueckeSchliessenModal'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { migrateV1ToV2 } from '../../storage'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { eachViewport, mockViewport } from '../../test/viewport'
 import { realDeflator } from '../../app/planSummary'
 import { solveTargetContribution } from '../../app/targetContribution'
@@ -31,7 +31,7 @@ function setup() {
       bav: { ...defaultAssumptions.bav, monthlyGrossConversion: 100 },
     } as unknown as Record<string, unknown>,
   )
-  const bundle = runCombineSimulation(ws, de2026Rules)
+  const bundle = runCombineSimulation(ws, activeRules)
   const basisId = ws.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')?.id
     ?? ws.baseline.assumptions.returnScenarios[0].id
   return {
@@ -371,7 +371,7 @@ describe('LueckeSchliessenModal — target contribution solver (F07)', () => {
     const ctx = withTarget(300)
     const target = ctx.workspace.baseline.profile.desiredNetMonthlyPension!
     const etfId = ctx.workspace.baseline.assumptions.etf[0].instanceId
-    const expected = solveTargetContribution(ctx.workspace, de2026Rules, etfId, target, 'basis')
+    const expected = solveTargetContribution(ctx.workspace, activeRules, etfId, target, 'basis')
     expect(expected).not.toBeNull()
     expect(expected!.additionalMonthly).toBeGreaterThan(0)
 

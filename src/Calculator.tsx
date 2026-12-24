@@ -23,7 +23,7 @@ import { VergleichPage } from './features/vergleich/VergleichPage'
 import type { ProductId } from './domain'
 import { computeBavMinimumEntitlement } from './engine/bavWarnings'
 import { deriveCombinePerInstanceTaxModes } from './app/combineCsvWiring'
-import { de2026Rules } from './rules/de2026'
+import { activeRules } from './rules'
 import { buildAllProductsSimulation } from './app/buildAllProductsSimulation'
 import { buildCombinePortfolioCsv, buildExportCsv, downloadCsv } from './utils/csvExport'
 import { hasShareStateInUrl } from './utils/urlShareDetect'
@@ -375,7 +375,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     isCombineMode,
     workspace: portfolioState.workspace,
     combinedByScenarioId: combineSimulation.combinedByScenarioId,
-    rules: de2026Rules,
+    rules: activeRules,
     // A blocked household total has no valid baseline to perturb (#494).
     canShowHouseholdTotal: readiness.canShowHouseholdTotal,
   })
@@ -418,13 +418,13 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
       insuranceOtherAnnualIncome: assumptions.insurance.monthlyOtherRetirementIncome * 12,
       avdOtherAnnualIncome: assumptions.altersvorsorgedepot.monthlyOtherRetirementIncome * 12,
       riesterOtherAnnualIncome: assumptions.riester.monthlyOtherRetirementIncome * 12,
-      rules: de2026Rules,
+      rules: activeRules,
       inflationRate: assumptions.inflationRate,
     })
     downloadCsv('rentenwiki-export.csv', csv)
   }
 
-  const { annualMin: bavMinAnnual, monthlyMin: bavMinMonthly } = computeBavMinimumEntitlement(de2026Rules)
+  const { annualMin: bavMinAnnual, monthlyMin: bavMinMonthly } = computeBavMinimumEntitlement(activeRules)
 
   // In combine mode the toolbar must read from and write to the workspace
   // baseline assumptions so that scenario/MC changes propagate to
@@ -491,7 +491,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     () =>
       selectPlanSummary(planWorkspace, combineSimulation, combineBasisScenarioId, {
         simulationError: combineSimulation.error,
-        rules: de2026Rules,
+        rules: activeRules,
       }),
     [planWorkspace, combineSimulation, combineBasisScenarioId],
   )
@@ -501,7 +501,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     () => planSummary.readiness.canShowHouseholdTotal ? null
       : selectPartialPlanSummary(planWorkspace, combineSimulation, combineBasisScenarioId, {
         simulationError: combineSimulation.error,
-        rules: de2026Rules,
+        rules: activeRules,
       }),
     [planSummary, planWorkspace, combineSimulation, combineBasisScenarioId],
   )
@@ -558,7 +558,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     if (!combineExportBundle) return
     const csv = buildCombinePortfolioCsv({
       ...combineExportBundle,
-      rules: de2026Rules,
+      rules: activeRules,
       profile: combineProfile,
       inflationRate:
         combineExportBundle.inflationRate ??
@@ -594,7 +594,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             selectedScenarioId={combineBasisScenarioId}
             selectedScenarioLabel={combineBasisLabel}
             combinedForScenario={combineBasisResult}
-            rules={de2026Rules}
+            rules={activeRules}
             navigate={navigate}
             summary={planSummary}
             partialSummary={partialPlanSummary ?? undefined}
@@ -628,7 +628,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
                 <AssumptionsPanel
                   show={ui.showAssumptions}
                   onToggle={() => ui.setShowAssumptions((v) => !v)}
-                  rules={de2026Rules}
+                  rules={activeRules}
                   bavMinAnnual={bavMinAnnual}
                   bavMinMonthly={bavMinMonthly}
                 />

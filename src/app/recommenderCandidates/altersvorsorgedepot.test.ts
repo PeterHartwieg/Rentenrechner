@@ -15,14 +15,14 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import {
   buildWhatIfFromCandidate,
   recommendNextEuro,
   type RecommendNextEuroInput,
 } from '../recommender'
 import { runCombineSimulation } from '../useCombineSimulation'
-import { maxAvdMonthlyOwnContribution } from '../../engine/altersvorsorgedepot'
+import { avdFirstContributionYearIndex, maxAvdMonthlyOwnContribution } from '../../engine/altersvorsorgedepot'
 import { buildPortfolioFunding } from '../../engine/portfolioFunding'
 import { makeAvdCandidate } from './altersvorsorgedepot'
 import { buildBerndWorkspace, buildGeneratorContext } from './testHelpers'
@@ -48,7 +48,7 @@ describe('makeAvdCandidate — visible candidate behavior', () => {
 
   it('clamps the gross to the AltZertG per-contract monthly cap', () => {
     const ws = buildBerndWorkspace()
-    const capMonthly = maxAvdMonthlyOwnContribution(de2026Rules)
+    const capMonthly = maxAvdMonthlyOwnContribution(activeRules)
     const g = buildGeneratorContext(ws, capMonthly + 200)
     const draft = makeAvdCandidate(g)!
     expect(draft.grossMonthlyEUR).toBeCloseTo(capMonthly, 4)
@@ -60,7 +60,7 @@ describe('makeAvdCandidate — visible candidate behavior', () => {
     ws.baseline.profile.childBirthYears = [2018]
     ws.baseline.assumptions.riester = []
     ws.baseline.assumptions.altersvorsorgedepot = []
-    const capMonthly = maxAvdMonthlyOwnContribution(de2026Rules)
+    const capMonthly = maxAvdMonthlyOwnContribution(activeRules)
     const draft = makeAvdCandidate(buildGeneratorContext(ws, capMonthly + 100))!
 
     // Zulagen do not count towards the AltZertG ceiling.
@@ -75,9 +75,9 @@ describe('makeAvdCandidate — visible candidate behavior', () => {
     const ws = buildBerndWorkspace()
     const g = buildGeneratorContext(ws, 200)
     const created = makeAvdCandidate(g)!.newInstance as AltersvorsorgedepotInstance
-    expect(created.contractStartYear).toBe(de2026Rules.altersvorsorgedepot.productStartYear)
+    expect(created.contractStartYear).toBe(activeRules.altersvorsorgedepot.productStartYear)
     expect(created.eligibility.ageAtContractStart).toBe(
-      ws.baseline.profile.age + de2026Rules.altersvorsorgedepot.productStartYear - de2026Rules.year,
+      ws.baseline.profile.age + activeRules.altersvorsorgedepot.productStartYear - activeRules.year,
     )
   })
 
@@ -91,16 +91,16 @@ describe('makeAvdCandidate — visible candidate behavior', () => {
       const draft = makeAvdCandidate(buildGeneratorContext(ws, 200))!
       const created = draft.newInstance as AltersvorsorgedepotInstance
       ws.baseline.assumptions.altersvorsorgedepot.push(created)
-      const funding = buildPortfolioFunding(ws, de2026Rules)
+      const funding = buildPortfolioFunding(ws, activeRules)
       expect(created.eligibility.claimsChildAllowance).toBe(false)
       // 2027: one Kinderzulage per child for the saver, shared by the pooled
       // contracts (the switched Riester contract included), never doubled.
-      const firstAvdYear = de2026Rules.altersvorsorgedepot.productStartYear - de2026Rules.year
+      const firstAvdYear = activeRules.altersvorsorgedepot.productStartYear - activeRules.year
       const total = [
         ...Object.values(funding.altersvorsorgedepotYearlyByInstanceId),
         ...Object.values(funding.riesterYearlyByInstanceId),
       ].reduce((sum, schedule) => sum + schedule[firstAvdYear].childAllowanceAnnual, 0)
-      expect(total).toBeCloseTo(2 * de2026Rules.altersvorsorgedepot.childAllowanceMax, 8)
+      expect(total).toBeCloseTo(2 * activeRules.altersvorsorgedepot.childAllowanceMax, 8)
     },
   )
 
@@ -118,26 +118,26 @@ describe('makeAvdCandidate — visible candidate behavior', () => {
       const draft = makeAvdCandidate(buildGeneratorContext(ws, 200))!
       const created = draft.newInstance as AltersvorsorgedepotInstance
       ws.baseline.assumptions.altersvorsorgedepot.push(created)
-      const funding = buildPortfolioFunding(ws, de2026Rules)
+      const funding = buildPortfolioFunding(ws, activeRules)
       expect(funding.altersvorsorgedepotByInstanceId[created.instanceId].childAllowanceAnnual).toBe(600)
     },
   )
 
-  it('uses the age at the 2027 start and keeps the full ceiling with a career-starter bonus', () => {
+  it('uses the age at the product start and keeps the full ceiling with a career-starter bonus', () => {
     const ws = buildBerndWorkspace()
     ws.baseline.profile.age = 23
-    const cap = maxAvdMonthlyOwnContribution(de2026Rules)
+    const cap = maxAvdMonthlyOwnContribution(activeRules)
     const draft = makeAvdCandidate(buildGeneratorContext(ws, cap + 100))!
     const created = draft.newInstance as AltersvorsorgedepotInstance
 
     expect(draft.grossMonthlyEUR).toBe(cap)
-    expect(created.eligibility.ageAtContractStart).toBe(24)
+    expect(created.eligibility.ageAtContractStart).toBe(23 + avdFirstContributionYearIndex(activeRules))
     expect(created.eligibility.careerStarterBonusUsed).toBe(false)
   })
 
   it('does NOT clamp when marginal stays below the per-contract cap', () => {
     const ws = buildBerndWorkspace()
-    const capMonthly = de2026Rules.altersvorsorgedepot.contractContributionCapAnnual / 12
+    const capMonthly = activeRules.altersvorsorgedepot.contractContributionCapAnnual / 12
     const g = buildGeneratorContext(ws, Math.min(200, capMonthly - 1))
     const draft = makeAvdCandidate(g)!
     expect(draft.cappedToRemaining).toBe(false)
@@ -167,7 +167,7 @@ describe('makeAvdCandidate — ranking inputs', () => {
     const draft = makeAvdCandidate(g)!
     // No AV-Depot inflow in 2026.
     const contributionYears = g.yearsToRetirement -
-      (de2026Rules.altersvorsorgedepot.productStartYear - de2026Rules.year)
+      (activeRules.altersvorsorgedepot.productStartYear - activeRules.year)
     expect(draft.candidateResult.totalProductContributions).toBeCloseTo(
       draft.grossMonthlyEUR * 12 * contributionYears,
       1,
@@ -193,13 +193,13 @@ describe('makeAvdCandidate — ranking inputs', () => {
 
 describe('makeAvdCandidate — materialized what-if effects', () => {
   function buildInput(ws: ReturnType<typeof buildBerndWorkspace>, eur: number): RecommendNextEuroInput {
-    const bundle = runCombineSimulation(ws, de2026Rules)
+    const bundle = runCombineSimulation(ws, activeRules)
     const basisId =
       ws.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')?.id ??
       ws.baseline.assumptions.returnScenarios[0].id
     return {
       workspace: ws,
-      rules: de2026Rules,
+      rules: activeRules,
       marginalMonthlyEUR: eur,
       baselinePerInstance: bundle.perInstance,
       baselineCombined: bundle.combinedByScenarioId[basisId],
@@ -226,7 +226,7 @@ describe('makeAvdCandidate — materialized what-if effects', () => {
   it('preserves the career-starter eligibility used to size a saved AVD candidate', () => {
     const ws = buildBerndWorkspace()
     ws.baseline.profile.age = 23
-    const cap = maxAvdMonthlyOwnContribution(de2026Rules)
+    const cap = maxAvdMonthlyOwnContribution(activeRules)
     const candidates = recommendNextEuro(buildInput(ws, cap + 100))
     const cand = candidates.find((c) => c.productId === 'altersvorsorgedepot')
     expect(cand).toBeDefined()
@@ -236,7 +236,7 @@ describe('makeAvdCandidate — materialized what-if effects', () => {
 
     expect(added.monthlyOwnContribution).toBeCloseTo(cand!.grossMonthlyEUR, 8)
     // Age at the start of 2027, the first AV-Depot year.
-    expect(added.eligibility.ageAtContractStart).toBe(24)
+    expect(added.eligibility.ageAtContractStart).toBe(23 + avdFirstContributionYearIndex(activeRules))
     expect(added.eligibility.careerStarterBonusUsed).toBe(false)
   })
 
@@ -254,7 +254,7 @@ describe('makeAvdCandidate — materialized what-if effects', () => {
       careerStarterBonusUsed: false,
     }
 
-    const cap = maxAvdMonthlyOwnContribution(de2026Rules)
+    const cap = maxAvdMonthlyOwnContribution(activeRules)
     const draft = makeAvdCandidate(buildGeneratorContext(ws, cap + 100))!
     const created = draft.newInstance as AltersvorsorgedepotInstance
 
@@ -262,15 +262,15 @@ describe('makeAvdCandidate — materialized what-if effects', () => {
     expect(created.eligibility.careerStarterBonusUsed).toBe(false)
 
     ws.baseline.assumptions.altersvorsorgedepot.push(created)
-    const funding = buildPortfolioFunding(ws, de2026Rules)
+    const funding = buildPortfolioFunding(ws, activeRules)
     const funded = Object.values(funding.altersvorsorgedepotByInstanceId)
     // One bonus for the saver, split across both contracts by contribution share.
     expect(
       funded.reduce((sum, entry) => sum + entry.careerStarterBonusAnnual, 0),
-    ).toBeCloseTo(de2026Rules.altersvorsorgedepot.careerStarterBonus, 8)
+    ).toBeCloseTo(activeRules.altersvorsorgedepot.careerStarterBonus, 8)
     expect(
       funding.altersvorsorgedepotByInstanceId[existing.instanceId].careerStarterBonusAnnual,
-    ).toBeCloseTo(de2026Rules.altersvorsorgedepot.careerStarterBonus * 1_200 / (1_200 + cap * 12), 8)
+    ).toBeCloseTo(activeRules.altersvorsorgedepot.careerStarterBonus * 1_200 / (1_200 + cap * 12), 8)
   })
 
   it('carries historical career-starter use from a surrendered contract', () => {

@@ -32,7 +32,7 @@ import type { Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { StatutoryPensionAssumptions, PensionBaselineType } from '../../domain/products/grv'
 import { assumedChildBirthYearIndices, type InputStatus, type InputStatusMap, type PensionEntryMethod } from '../../domain/inputStatus'
 import { resolveInputStatus } from '../results/provenanceHelpers'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
 import { newScenarioId } from '../../app/workspaceIdentity'
 import { applyPensionPoints } from './pensionPoints'
@@ -781,7 +781,7 @@ const FAILURE_MESSAGES: Record<CareerEstimateFailure, string> = {
 export function estimateFromPensionDraft(
   draft: PensionDraft,
   profile: ProfileDraft,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): PensionDraftEstimate {
   const assumptions: PensionEstimateAssumptions = {
     durchschnittsentgelt: rules.socialSecurity.durchschnittsentgelt,
@@ -1082,7 +1082,7 @@ export function applyOnboardingToScenario(
   scenario: Scenario,
   profileDraft: ProfileDraft,
   pensionDraft: PensionDraft,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): Scenario {
   const status: InputStatusMap = { ...(scenario.assumptions.inputStatus ?? {}) }
   const prev = scenario.profile

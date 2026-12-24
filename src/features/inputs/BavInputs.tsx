@@ -352,7 +352,7 @@ export function BavInputs({
                     KV-Basis: {formatCurrency(kvBase, 0)} · KV: {formatCurrency(kvMonthly, 0)} ·
                     PV: {formatCurrency(pvMonthly, 0)}{' '}
                     {kvdrMember
-                      ? '(Pflichtversichert in Rente: Freibetrag 197,75 EUR auf bAV-Rente)'
+                      ? `(Pflichtversichert in Rente: Freibetrag ${formatCurrency(rules.socialSecurity.kvFreibetragVersorgungMonthly, 2)} auf bAV-Rente)`
                       : '(Freiwillig versichert: volle bAV-Rente als Beitragsgrundlage)'}
                   </p>
                 )

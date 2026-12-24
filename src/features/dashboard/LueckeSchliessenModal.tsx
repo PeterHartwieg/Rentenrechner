@@ -5,7 +5,7 @@ import type { CombinedResult } from '../../engine/portfolioCombine'
 import type { ProductResult } from '../../domain/results'
 import type { BavEmployerOfferInput, RecommendedCandidate } from '../../app/recommender'
 import { solveTargetContribution, type TargetContribution } from '../../app/targetContribution'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { ModalSlot } from '../../ui/chrome/ModalSlot'
 import { NumberField } from '../../ui/NumberField'
 import { formatCurrency, formatPercent } from '../../utils/format'
@@ -158,7 +158,7 @@ export function LueckeSchliessenModal({
       setSolver({ kind: 'no-result' })
       return
     }
-    const result = solveTargetContribution(workspace, de2026Rules, solverEtf.instanceId, targetMonthly, scenario.id)
+    const result = solveTargetContribution(workspace, activeRules, solverEtf.instanceId, targetMonthly, scenario.id)
     if (!result) {
       setSolver({ kind: 'no-result' })
     } else if (result.additionalMonthly <= 0) {
@@ -169,7 +169,7 @@ export function LueckeSchliessenModal({
   }
 
   const figuresContext = useMemo(
-    () => ({ workspace, baselineCombined, rules: de2026Rules, selectedScenarioId }),
+    () => ({ workspace, baselineCombined, rules: activeRules, selectedScenarioId }),
     [workspace, baselineCombined, selectedScenarioId],
   )
   const savedFigures = savedCandidate ? candidateFigures(savedCandidate, figuresContext) : null

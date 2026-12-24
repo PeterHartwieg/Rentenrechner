@@ -40,6 +40,7 @@ import type {
   EtfDraft,
   ProductDraftState,
 } from './types'
+import { RULES_YEAR } from '../../rules'
 import type { EvidenceState } from '../../domain/instances'
 
 afterEach(cleanup)
@@ -462,7 +463,7 @@ describe('InstanceCard — placeholder defaults are not confirmable estimates (#
     render(
       <BavCard
         draft={makeBavDraft({
-          contractStartYear: new Date().getFullYear(),
+          contractStartYear: RULES_YEAR,
           currentValueEUR: 0,
           effektivkostenPct: 0,
           evidenceMap: {},

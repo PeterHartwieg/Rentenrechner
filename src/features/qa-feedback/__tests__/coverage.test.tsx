@@ -621,6 +621,7 @@ describe('qaTarget — convenience helper', () => {
 
 import { defaultAssumptions, defaultProfile } from '../../../data/defaultScenario'
 import { de2026Rules } from '../../../rules/de2026'
+import { RULES_YEAR } from '../../../rules'
 import { BasisrenteInputs } from '../../inputs/BasisrenteInputs'
 import { RiesterInputs } from '../../inputs/RiesterInputs'
 import { AltersvorsorgedepotInputs } from '../../inputs/AltersvorsorgedepotInputs'
@@ -908,14 +909,14 @@ describe('CalculationWarnings — individual warning cards selectable (issue 3)'
     }
   })
 
-  it('known card id "2026-steuerregeln" is present', () => {
+  it('known card id "<rule year>-steuerregeln" is present', () => {
     const { container } = render(
       <QaFeedbackProvider>
         <CalculationWarnings />
       </QaFeedbackProvider>,
     )
     expect(
-      container.querySelector('[data-qa-target="results.berechnungshinweise.card.2026-steuerregeln"]'),
+      container.querySelector(`[data-qa-target="results.berechnungshinweise.card.${RULES_YEAR}-steuerregeln"]`),
     ).not.toBeNull()
   })
 

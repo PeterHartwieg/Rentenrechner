@@ -13,7 +13,7 @@ import {
   ctxNumber,
 } from '../content/recommendationCopy'
 import { productReason, sensitivityHint } from '../features/results/decisionLogic'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import { makeCombinedResult } from '../test/factories'
 import { defaultWorkspace } from '../storage'
 import { buildPortfolioFunding } from '../engine/portfolioFunding'
@@ -283,7 +283,7 @@ describe('re-expressed rules vs decisionLogic', () => {
 // ---------------------------------------------------------------------------
 
 // bAV §3 Nr. 63 annual cap for 2026: 101,400 × 0.08 = 8,112 EUR/year = 676 EUR/month
-const BAV_CAP_MONTHLY = (de2026Rules.socialSecurity.pensionCapYear * de2026Rules.bav.taxFreePctOfPensionCap) / 12
+const BAV_CAP_MONTHLY = (activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap) / 12
 
 const INSTANCE_COMMON = {
   label: 'Test',
@@ -513,7 +513,7 @@ describe('bav_cap_remaining rule', () => {
     const atoms = runRules(input)
     const atom = atoms.find((a) => a.id === 'bav_cap_remaining')!
     expect(atom).toBeDefined()
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     expect(funding.headroom.bav.employerAnnual).toBeGreaterThan(0)
     expect(ctxNumber(atom.context, 'usedPct')).toBeCloseTo(funding.headroom.bav.usedPct, 8)
     expect(ctxNumber(atom.context, 'remainingMonthly')).toBeCloseTo(
@@ -546,7 +546,7 @@ describe('bav_cap_remaining rule', () => {
     const surrendered = makeBavInstance({ instanceId: 'bav-gone', status: 'surrendered', monthlyGrossConversion: 800 })
     const input = makeCapInput({ bav: [active, surrendered] })
     const atom = runRules(input).find((a) => a.id === 'bav_cap_remaining')!
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     expect(ctxNumber(atom.context, 'usedPct')).toBeCloseTo(funding.headroom.bav.usedPct, 8)
     expect(funding.bavByInstanceId['bav-gone']).toBeUndefined()
   })
@@ -586,9 +586,9 @@ describe('basisrente_cap_remaining rule', () => {
     // usedPct > 0 because GRV contributions count toward the Schicht-1 cap
     expect(ctxNumber(atom.context, 'usedPct')).toBeGreaterThan(0)
     // No Basisrente contributions → remainingAnnual = schicht1Cap - grvContribs
-    const schicht1Cap = de2026Rules.basisrente.schicht1CapSingle
-    const pensionBase = Math.min(75_000, de2026Rules.socialSecurity.pensionCapYear)
-    const grvTotal = pensionBase * (de2026Rules.socialSecurity.pensionEmployeeRate + de2026Rules.socialSecurity.pensionEmployerRate)
+    const schicht1Cap = activeRules.basisrente.schicht1CapSingle
+    const pensionBase = Math.min(75_000, activeRules.socialSecurity.pensionCapYear)
+    const grvTotal = pensionBase * (activeRules.socialSecurity.pensionEmployeeRate + activeRules.socialSecurity.pensionEmployerRate)
     const expected = Math.max(0, schicht1Cap - grvTotal)
     expect(ctxNumber(atom.context, 'remainingAnnual')).toBeCloseTo(expected, 1)
   })
@@ -606,7 +606,7 @@ describe('basisrente_cap_remaining rule', () => {
   it('at schicht-1 cap → usedPct clamped at 1', () => {
     // Gross salary = 0 (no GRV contribution); Basisrente contribution fills the entire cap
     const basInst = makeBasisrenteInstance({
-      monthlyGrossContribution: de2026Rules.basisrente.schicht1CapSingle / 12,
+      monthlyGrossContribution: activeRules.basisrente.schicht1CapSingle / 12,
     })
     const input = makeCapInput({ grossSalaryYear: 0, basisrente: [basInst] })
     const atom = runRules(input).find((a) => a.id === 'basisrente_cap_remaining')!
@@ -630,7 +630,7 @@ describe('riester_cap_remaining rule', () => {
     const atom = runRules(input).find((a) => a.id === 'riester_cap_remaining')!
     expect(atom).toBeDefined()
     expect(ctxNumber(atom.context, 'usedPct')).toBe(0)
-    expect(ctxNumber(atom.context, 'topUpToCap')).toBeCloseTo(de2026Rules.riester.annualCapInclAllowances, 2)
+    expect(ctxNumber(atom.context, 'topUpToCap')).toBeCloseTo(activeRules.riester.annualCapInclAllowances, 2)
     expect(ctxNumber(atom.context, 'allowanceCovered')).toBe(0)
   })
 
@@ -638,22 +638,22 @@ describe('riester_cap_remaining rule', () => {
     const riesterInst = makeRiesterInstance({ monthlyOwnContribution: 100 })
     const input = makeCapInput({ riester: [riesterInst] })
     const atom = runRules(input).find((a) => a.id === 'riester_cap_remaining')!
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     const actualAllowance = funding.riesterByInstanceId[riesterInst.instanceId].totalAllowanceAnnual
-    expect(actualAllowance).toBeLessThan(de2026Rules.riester.grundzulage)
+    expect(actualAllowance).toBeLessThan(activeRules.riester.grundzulage)
     expect(ctxNumber(atom.context, 'allowanceCovered')).toBeCloseTo(actualAllowance, 8)
     // Top-up sizing reserves the full allowance that the higher contribution
     // will earn, rather than today's smaller prorated amount.
     expect(ctxNumber(atom.context, 'topUpToCap')).toBeCloseTo(
-      de2026Rules.riester.annualCapInclAllowances -
+      activeRules.riester.annualCapInclAllowances -
         100 * 12 -
-        de2026Rules.riester.grundzulage,
+        activeRules.riester.grundzulage,
       1,
     )
   })
 
   it('at full cap → usedPct: 1, topUpToCap: 0, priority high', () => {
-    const ownMonthly = (de2026Rules.riester.annualCapInclAllowances - de2026Rules.riester.grundzulage) / 12
+    const ownMonthly = (activeRules.riester.annualCapInclAllowances - activeRules.riester.grundzulage) / 12
     const riesterInst = makeRiesterInstance({ monthlyOwnContribution: ownMonthly })
     const input = makeCapInput({ riester: [riesterInst] })
     const atom = runRules(input).find((a) => a.id === 'riester_cap_remaining')!
@@ -676,7 +676,7 @@ describe('riester_cap_remaining rule', () => {
     })
     const input = makeCapInput({ riester: [inst1, inst2] })
     const atom = runRules(input).find((a) => a.id === 'riester_cap_remaining')!
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     const actualAllowances = Object.values(funding.riesterByInstanceId).map(
       (entry) => entry.totalAllowanceAnnual,
     )
@@ -684,14 +684,14 @@ describe('riester_cap_remaining rule', () => {
       Math.max(...actualAllowances),
       8,
     )
-    expect(ctxNumber(atom.context, 'allowanceCovered')).toBeLessThan(de2026Rules.riester.grundzulage)
+    expect(ctxNumber(atom.context, 'allowanceCovered')).toBeLessThan(activeRules.riester.grundzulage)
   })
 
   it('one Riester instance reports its prorated allowance', () => {
     const inst = makeRiesterInstance({ monthlyOwnContribution: 50 })
     const input = makeCapInput({ riester: [inst] })
     const atom = runRules(input).find((a) => a.id === 'riester_cap_remaining')!
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     expect(ctxNumber(atom.context, 'allowanceCovered')).toBeCloseTo(
       funding.riesterByInstanceId[inst.instanceId].totalAllowanceAnnual,
       8,
@@ -716,11 +716,11 @@ describe('riester_cap_remaining rule', () => {
       combinedResult: makeCombinedResult(),
     }
     const atom = runRules(input).find((a) => a.id === 'riester_cap_remaining')!
-    const funding = buildPortfolioFunding(wsWithChildren, de2026Rules)
+    const funding = buildPortfolioFunding(wsWithChildren, activeRules)
     const actualAllowance = funding.riesterByInstanceId[inst.instanceId].totalAllowanceAnnual
     expect(ctxNumber(atom.context, 'allowanceCovered')).toBeCloseTo(actualAllowance, 8)
     expect(actualAllowance).toBeLessThan(
-      de2026Rules.riester.grundzulage + 2 * de2026Rules.riester.childAllowancePost2007,
+      activeRules.riester.grundzulage + 2 * activeRules.riester.childAllowancePost2007,
     )
   })
 
@@ -734,7 +734,7 @@ describe('riester_cap_remaining rule', () => {
         profile: { ...ws.baseline.profile, grossSalaryYear: 60_000, childBirthYears: [2010, 2014] },
       },
     }
-    const funding = buildPortfolioFunding(wsWithChildren, de2026Rules)
+    const funding = buildPortfolioFunding(wsWithChildren, activeRules)
     const input: RuleEngineInput = {
       workspace: wsWithChildren,
       simulationResult: { products: [] },
@@ -772,7 +772,7 @@ describe('avd_cap_remaining rule', () => {
     const atoms = runRules(input).filter((a) => a.id === 'avd_cap_remaining')
     expect(atoms).toHaveLength(1)
     const atom = atoms[0]
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     const headroom = funding.headroom.altersvorsorgedepotByInstanceId['avd-test']
     expect(headroom.allowanceAnnual).toBeGreaterThan(0)
     expect(ctxNumber(atom.context, 'usedPct')).toBeCloseTo(headroom.usedPct, 8)
@@ -781,7 +781,7 @@ describe('avd_cap_remaining rule', () => {
   })
 
   it('at cap → usedPct: 1, priority high', () => {
-    const capMonthly = de2026Rules.altersvorsorgedepot.contractContributionCapAnnual / 12
+    const capMonthly = activeRules.altersvorsorgedepot.contractContributionCapAnnual / 12
     const avdInst = makeAvdInstance({ monthlyOwnContribution: capMonthly })
     const input = makeCapInput({ altersvorsorgedepot: [avdInst] })
     const atom = runRules(input).find((a) => a.id === 'avd_cap_remaining')!
@@ -790,7 +790,7 @@ describe('avd_cap_remaining rule', () => {
   })
 
   it('two AVD instances → two atoms, each against its own cap (per-contract semantics)', () => {
-    const capMonthly = de2026Rules.altersvorsorgedepot.contractContributionCapAnnual / 12
+    const capMonthly = activeRules.altersvorsorgedepot.contractContributionCapAnnual / 12
     const avd1 = makeAvdInstance({ instanceId: 'avd-1', monthlyOwnContribution: 200 })
     const avd2 = makeAvdInstance({ instanceId: 'avd-2', monthlyOwnContribution: capMonthly })
     const input = makeCapInput({ altersvorsorgedepot: [avd1, avd2] })
@@ -798,7 +798,7 @@ describe('avd_cap_remaining rule', () => {
     expect(atoms).toHaveLength(2)
     const atom1 = atoms.find((a) => a.context['instanceId'] === 'avd-1')!
     const atom2 = atoms.find((a) => a.context['instanceId'] === 'avd-2')!
-    const funding = buildPortfolioFunding(input.workspace!, de2026Rules)
+    const funding = buildPortfolioFunding(input.workspace!, activeRules)
     expect(ctxNumber(atom1.context, 'usedPct')).toBeCloseTo(
       funding.headroom.altersvorsorgedepotByInstanceId['avd-1'].usedPct,
       8,
@@ -823,7 +823,7 @@ describe('sparerpauschbetrag_remaining rule', () => {
     const atom = runRules(input).find((a) => a.id === 'sparerpauschbetrag_remaining')!
     expect(atom).toBeDefined()
     expect(ctxNumber(atom.context, 'usedAnnual')).toBe(0)
-    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(de2026Rules.capitalGains.saverAllowance)
+    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(activeRules.capitalGains.saverAllowance)
     expect(atom.context['married']).toBe(false)
   })
 
@@ -831,7 +831,7 @@ describe('sparerpauschbetrag_remaining rule', () => {
     const input = makeCapInput({ hasPartner: true })
     const atom = runRules(input).find((a) => a.id === 'sparerpauschbetrag_remaining')!
     expect(atom.context['married']).toBe(true)
-    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(de2026Rules.capitalGains.saverAllowance * 2)
+    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(activeRules.capitalGains.saverAllowance * 2)
   })
 
   it('ETF product with payout row uses saverAllowanceUsed', () => {
@@ -851,7 +851,7 @@ describe('sparerpauschbetrag_remaining rule', () => {
     const input = makeCapInput({}, [etfProduct])
     const atom = runRules(input).find((a) => a.id === 'sparerpauschbetrag_remaining')!
     expect(ctxNumber(atom.context, 'usedAnnual')).toBe(800)
-    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(de2026Rules.capitalGains.saverAllowance - 800)
+    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(activeRules.capitalGains.saverAllowance - 800)
   })
 
   it('ETF product with accumulation rows uses first-year cumulativeVorabpauschale', () => {
@@ -872,7 +872,7 @@ describe('sparerpauschbetrag_remaining rule', () => {
     const input = makeCapInput({}, [etfProduct])
     const atom = runRules(input).find((a) => a.id === 'sparerpauschbetrag_remaining')!
     expect(ctxNumber(atom.context, 'usedAnnual')).toBe(350)
-    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(de2026Rules.capitalGains.saverAllowance - 350)
+    expect(ctxNumber(atom.context, 'remainingAnnual')).toBe(activeRules.capitalGains.saverAllowance - 350)
   })
 })
 

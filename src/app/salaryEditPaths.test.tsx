@@ -20,7 +20,7 @@ import {
   profileDraftFromScenario,
 } from '../features/inventory/onboardingDraft'
 import { estimateEpFromYears } from '../features/inventory/inventoryHelpers'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules, de2026Rules } from '../rules'
 import { defaultWorkspace, STORAGE_KEY_V2 } from '../storage'
 import { deepCloneScenario, getWorkspaceSnapshot, setWorkspaceStore } from './portfolioState'
 import { runCombineSimulation } from './useCombineSimulation'
@@ -51,7 +51,7 @@ function workspaceOf(baseline: Scenario): Workspace {
 }
 
 function basisNet(ws: Workspace): number {
-  const bundle = runCombineSimulation(ws, de2026Rules)
+  const bundle = runCombineSimulation(ws, activeRules)
   return bundle.combinedByScenarioId['basis'].monthlyNetIncome
 }
 
@@ -93,9 +93,9 @@ describe('QA-07: salary edit paths agree', () => {
     expect(viaAngaben.assumptions.statutoryPension).toEqual(viaWizard.assumptions.statutoryPension)
     expect(viaAngaben.assumptions.inputStatus).toEqual(viaWizard.assumptions.inputStatus)
 
-    // 23 career years at the new salary, the figure both previews show (24,35).
-    const expectedEp = estimateEpFromYears(45 - 22, 55_000, de2026Rules)
-    expect(expectedEp).toBeCloseTo(24.35, 2)
+    // 23 career years at the new salary, the figure both previews show (24,35 with 2026 values).
+    const expectedEp = estimateEpFromYears(45 - 22, 55_000, activeRules)
+    expect(estimateEpFromYears(45 - 22, 55_000, de2026Rules)).toBeCloseTo(24.35, 2)
     expect(viaAngaben.assumptions.statutoryPension.currentEntgeltpunkte).toBeCloseTo(expectedEp, 10)
 
     const netWizard = basisNet(workspaceOf(viaWizard))

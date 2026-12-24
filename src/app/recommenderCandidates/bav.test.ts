@@ -21,7 +21,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { defaultAssumptions } from '../../data/defaultScenario'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { migrateV1ToV2 } from '../../storage'
 import {
   buildWhatIfFromCandidate,
@@ -101,7 +101,7 @@ describe('makeBavCandidate — visible candidate behavior', () => {
       instanceId: 'bav-offer-id',
       label: 'bAV-Angebot',
       status: 'offered',
-      contractStartYear: de2026Rules.year,
+      contractStartYear: activeRules.year,
       currentValueEUR: 0,
       evidenceMap: {},
       monthlyGrossConversion: 0,
@@ -120,7 +120,7 @@ describe('makeBavCandidate — visible candidate behavior', () => {
   it('returns null when the §3 Nr. 63 cap is fully used', () => {
     const ws = buildBerndWorkspace()
     const capMonthly =
-      (de2026Rules.socialSecurity.pensionCapYear * de2026Rules.bav.taxFreePctOfPensionCap) / 12
+      (activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap) / 12
     ws.baseline.assumptions.bav = ws.baseline.assumptions.bav.map((b) => ({
       ...b,
       monthlyGrossConversion: capMonthly,
@@ -134,10 +134,13 @@ describe('makeBavCandidate — reasons', () => {
   it('flags cappedToRemaining when desired marginal exceeds the headroom', () => {
     const ws = buildBerndWorkspace()
     const capMonthly =
-      (de2026Rules.socialSecurity.pensionCapYear * de2026Rules.bav.taxFreePctOfPensionCap) / 12
+      (activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap) / 12
     ws.baseline.assumptions.bav = ws.baseline.assumptions.bav.map((b) => ({
       ...b,
       monthlyGrossConversion: capMonthly - 50,
+      // The subsidy also uses cap headroom and would fill the last 50 EUR
+      // whenever the salary lies below the year's KV ceiling.
+      statutoryMinimumSubsidyEnabled: false,
     }))
     const g = buildGeneratorContext(ws, 400)
     const draft = makeBavCandidate(g)
@@ -154,9 +157,12 @@ describe('makeBavCandidate — reasons', () => {
 
   it('fixed employer funding consumes cap headroom before employee gross reaches the headline cap', () => {
     const ws = buildBerndWorkspace()
+    const capMonthly =
+      (activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap) / 12
     ws.baseline.assumptions.bav = ws.baseline.assumptions.bav.map((instance) => ({
       ...instance,
-      monthlyGrossConversion: 600,
+      // 1 EUR/month below the cap once the 75 EUR employer amount is added.
+      monthlyGrossConversion: capMonthly - 75 - 1,
       statutoryMinimumSubsidyEnabled: false,
       contractualMatchPercent: 0,
       contractualFixedMonthly: 75,
@@ -268,13 +274,13 @@ describe('makeBavCandidate — ranking inputs', () => {
 
 describe('makeBavCandidate — materialized what-if effects', () => {
   function buildInput(ws: ReturnType<typeof buildBerndWorkspace>, eur: number): RecommendNextEuroInput {
-    const bundle = runCombineSimulation(ws, de2026Rules)
+    const bundle = runCombineSimulation(ws, activeRules)
     const basisId =
       ws.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')?.id ??
       ws.baseline.assumptions.returnScenarios[0].id
     return {
       workspace: ws,
-      rules: de2026Rules,
+      rules: activeRules,
       marginalMonthlyEUR: eur,
       baselinePerInstance: bundle.perInstance,
       baselineCombined: bundle.combinedByScenarioId[basisId],
@@ -290,7 +296,7 @@ describe('makeBavCandidate — materialized what-if effects', () => {
         instanceId: 'bav-offer-test',
         label: 'bAV-Angebot',
         status: 'offered',
-        contractStartYear: de2026Rules.year,
+        contractStartYear: activeRules.year,
         currentValueEUR: 0,
         evidenceMap: {},
         monthlyGrossConversion: 200,

@@ -20,7 +20,8 @@ active-2026 results are byte-identical (external goldens green).
 |------|------|----------|----------------|
 | Year-specific statutory values | `src/rules/de2026.ts` | Tariff zones + coefficients, Grundfreibetrag, Soli-Freigrenze, BBG, Rentenwert, Basiszins | Once a year (plus mid-year announcements like the Basiszins) |
 | Cross-year statutory constants | `src/rules/legalConstants.ts` | Soli rate 5.5 %, Milderungszone 11.9 %, §39b KV+PV+AV cap 1 900, 1/160 BetrAVG divisor, 1/120 spreading, Fünftelregelung divisor, cohort tables | Only on law amendment |
-| Active-set swap point | `src/rules/index.ts` | `activeRules` re-export, `activeRulesMetadata`, `activeRuleSetIdentity`, `rulesMetadataById` | One line per year flip |
+| Active-set swap point | `src/rules/active.ts` | `activeRules`, `activeRulesMetadata` | One line per year flip |
+| Derived rule identity | `src/rules/index.ts` | `RULES_YEAR`, `activeRuleSetIdentity`, `rulesMetadataById`, `COMPILED_RULE_SETS`, `ruleValueYear` | Follows the swap point; `COMPILED_RULE_SETS` gains each new year file |
 | Algorithm identity | `src/rules/ruleMetadata.ts` | `TAX_CALCULATION_MODEL`, replay/projection caveats | Only when the implemented formula changes |
 
 The engine reads all of these — `src/engine/**` must contain no statutory
@@ -127,8 +128,9 @@ officially published 2027 values (SVBezGrV 2027, Ø Zusatzbeitrag, RV rate)
 and carries 2026 law, with dated TODOs, for everything still draft or
 unpublished (ESt-Reformgesetz 2027, Basiszins, Rentenwert, PNOG Pflege rates).
 Step 3 (the swap) is deliberately deferred to 2027-01-01; see the dated TODO
-in `src/rules/index.ts`, which also lists the direct `de2026Rules` imports
-that must move to `activeRules` in the same change. From 2027 the KV and PV
+in `src/rules/active.ts`. Production code reads `activeRules` only (ESLint
+rejects year-file imports outside `src/rules/`), so no other module has to
+move. From 2027 the KV and PV
 contribution ceilings differ, so the year files carry `careCapYear` /
 `careCapMonth` for Pflege next to the KV fields.
 
@@ -141,11 +143,12 @@ contribution ceilings differ, so the year files carry `careCapYear` /
    `ruleSetId`, `ruleYear`, `revision` (start again at 1 for the new year),
    `effectiveFrom` per area, and the `source` strings pointing at the new
    captures.
-3. **Flip the swap point.** In `src/rules/index.ts`, import `de2027` instead of
-   `de2026` and re-export it as `activeRules`. `RULES_YEAR`,
-   `activeRulesMetadata`, and `activeRuleSetIdentity` follow automatically; the
-   drift tripwire in `src/rules/ruleMetadata.test.ts` fails if the metadata was
-   not carried.
+3. **Flip the swap point.** In `src/rules/active.ts`, change `de2026` to
+   `de2027` in the one re-export line. `RULES_YEAR` and
+   `activeRuleSetIdentity` follow automatically, as do the year in
+   disclaimers, exports and labels; the drift tripwire in
+   `src/rules/ruleMetadata.test.ts` fails if the metadata was not carried. See
+   "Rehearse the swap" for what else belongs in that change.
 4. **Same-year amendment?** If values for the *current* year change after
    publication (a Nachtrag, a corrected Bekanntmachung, a mid-year Basiszins
    step), bump `revision` in that year file's metadata. The `ruleSetId` stays
@@ -166,6 +169,38 @@ contribution ceilings differ, so the year files carry `careCapYear` /
    year's outputs will fail; update them only because the *rule year* changed,
    and only per the oracle-snapshot guardrail in `CLAUDE.md` (the issue body
    must justify it).
+
+## Rehearse the swap
+
+`npm run test:rollover` runs the unit tests twice without changing a source
+file (`scripts/rollover-rehearsal.mjs`, `vitest.rollover.config.ts`):
+
+- `clock`: 2 January of next year with the current rules. This is what `main`
+  sees between New Year and the swap. A failure here blocks deploys.
+- `rules`: the same date with next year's rule file active. A failure here is
+  either a real defect that the swap would ship or a test that assumes the
+  current year.
+
+Run one pass with `npm run test:rollover -- rules`, optionally followed by
+Vitest file filters. Run it when a new year file is added and again before the
+swap. If next year's file does not exist yet, the command exits without
+testing. `src/rules/ruleYearSwap.test.tsx` checks the exports, disclaimers and
+saved-state migration with the other compiled year in every normal test run.
+
+Tests that pin a number of one year must name that year file (`de2026Rules`).
+Tests about the app's current behaviour use `activeRules` or `RULES_YEAR`.
+
+The swap change itself also contains these steps, which the rehearsal does not
+cover:
+
+1. Re-capture the scenario baselines with
+   `npm run scenario:update -- --reason "..."`. They are captured per rule
+   year, so the `rules` pass skips `src/test/scenarioReports/`.
+2. Update the static article pages and dates listed in
+   `docs/seo/yearly-update-checklist.md`. Their worked examples are written
+   text and do not follow `activeRules`.
+3. Check the source links next to the values in `AssumptionsPanel.tsx`; they
+   point to the publication for one year.
 
 ## Algorithm-change workflow
 

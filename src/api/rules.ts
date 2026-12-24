@@ -10,6 +10,7 @@
 import type { GermanRules } from '../domain'
 import type { ApiResult } from './contracts'
 import { API_VERSION, success, error } from './contracts'
+// eslint-disable-next-line no-restricted-imports -- retained years stay requestable by name
 import { activeRules, de2026Rules } from '../rules'
 
 /**
