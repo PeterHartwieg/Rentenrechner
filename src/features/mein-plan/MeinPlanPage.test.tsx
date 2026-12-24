@@ -670,6 +670,26 @@ describe('MeinPlanPage — default overview', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Deine Rente im Überblick')
   })
 
+  it('shows the household net per age, starting at the plan total', () => {
+    const props = buildOverviewProps()
+    render(<MeinPlanPage {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
+    const cells = Array.from(screen.getByTestId('plan-duration-household-net').querySelectorAll('td')).map((td) => td.textContent)
+    expect(cells[0]).toBe(formatCurrency(props.summary.netMonthlyTotalReal))
+    expect(cells[1]).toBe(cells[0])
+    // The ETF drawdown has ended by the last checkpoint.
+    expect(cells.at(-1)).not.toBe(cells[0])
+  })
+
+  it('names sources only when the statutory pension is not payable at the Rentenbeginn', () => {
+    const early = buildCombineWorkspace()
+    early.baseline.profile.retirementAge = 61
+    render(<MeinPlanPage {...buildOverviewProps(early)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
+    expect(screen.getByTestId('plan-duration-checkpoints')).toBeVisible()
+    expect(screen.queryByTestId('plan-duration-household-net')).not.toBeInTheDocument()
+  })
+
   it.each([2400, 0])('saves an explicitly entered target of %s euros', (value) => {
     const onSetTarget = vi.fn()
     render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)

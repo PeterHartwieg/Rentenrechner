@@ -16,6 +16,7 @@ import type { Route } from '../../app/useRoute'
 import { householdMonthlyReal, realDeflator, type PlanSourceRow, type PlanSummary } from '../../app/planSummary'
 import { householdMonthlyAtRetirementNominal, splitHouseholdMonthly } from '../../engine/moneyBasis'
 import type { ResultReadiness } from '../../app/resultReadiness'
+import { selectRetirementTimeline } from '../../app/retirementTimeline'
 import type { PartialPlanSummary } from '../../app/partialPlanSummary'
 import { countContractsWithOwnReturn, ownReturnAnnotation } from '../../app/contractReturns'
 import { ROUTES, routeToHref } from '../../app/useRoute'
@@ -169,6 +170,16 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
     })
   }, [analysisOpen, planNotStarted, canShow, hasContracts, workspace, props.combinedForScenario, props.rules, props.selectedScenarioId])
 
+  // QA-08: with a GRV that is not payable yet, later ages would be understated.
+  const statutoryNotPayable = summary.rows.some((row) => row.notPayableAtRetirement)
+  const incomeTimeline = useMemo(() => {
+    if (!showDuration || !canShow || statutoryNotPayable || !props.combinedForScenario) return undefined
+    return selectRetirementTimeline({
+      workspace, perInstance: props.perInstance, combined: props.combinedForScenario,
+      scenarioId: props.selectedScenarioId, rules: props.rules,
+    })
+  }, [showDuration, canShow, statutoryNotPayable, workspace, props.perInstance, props.combinedForScenario, props.selectedScenarioId, props.rules])
+
   useEffect(() => {
     function openFragment() {
       if (window.location.hash === '#mein-plan-sensitivitaet') {
@@ -225,7 +236,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
     <div className="mein-plan-view-back">
       <button type="button" className="plan-overview__link" onClick={() => setShowDuration(false)}>← Zurück zum Plan</button>
     </div>
-    <PlanDurationSummary rows={summary.rows} onOpenKapital={openKapital} canShowAmounts={canShow}
+    <PlanDurationSummary rows={summary.rows} incomeTimeline={incomeTimeline} onOpenKapital={openKapital} canShowAmounts={canShow}
       retirementAge={profile.retirementAge} targetMonthly={profile.desiredNetMonthlyPension}
       onEditSharedHorizon={() => navigate?.(ROUTES.eingaben, undefined, '#renteneintritt')} />
   </div>

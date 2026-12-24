@@ -6,6 +6,7 @@ import {
 } from '../engine/exportProjection'
 import type { WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type { CombinedResult } from '../engine/portfolioCombine'
+import type { RetirementIncomeTimeline } from '../engine/retirementIncomeTimeline'
 import { householdAtRetirementNominal, realDeflator } from '../engine/moneyBasis'
 import { formatExportProvenance } from '../features/results/provenanceHelpers'
 
@@ -179,8 +180,8 @@ export function buildExportCsv(opts: ExportOptions): string {
 //
 // Drives "Mein Plan" exports off `simulatePortfolio` + `combinePortfolio`
 // output rather than singleton compare-mode data. Disclaimer remains the
-// first block per the publication guardrails (CLAUDE.md). Produces five
-// sections — at parity with compare-mode `buildExportCsv`:
+// first block per the publication guardrails (CLAUDE.md). Produces up
+// to six sections — at parity with compare-mode `buildExportCsv`:
 //   - Section 0: Disclaimer (verbatim shared with the compare-mode export)
 //   - Section 1: Combined retirement income (per scenario) — the headline
 //     monthly net the dashboard shows
@@ -190,6 +191,8 @@ export function buildExportCsv(opts: ExportOptions): string {
 //     from `r.rows[]`, same column set as compare-mode "Jahres-Cashflows"
 //   - Section 4: Rentenphase (ETF-Entnahme) je ETF-Instanz — per ETF
 //     instance yearly payout schedule, same columns as compare-mode section
+//   - Section 5: Haushaltseinkommen nach Alter — household net per retirement
+//     year, re-taxed over the contracts still paying (combine-mode only)
 // ---------------------------------------------------------------------------
 
 export interface CombinePortfolioCsvOptions {
@@ -215,6 +218,11 @@ export interface CombinePortfolioCsvOptions {
   jointFiling?: boolean
   /** Active modeled inflation assumption for export disclosure. */
   inflationRate?: number
+  /**
+   * Household income by age per scenario id (`selectRetirementTimelines`).
+   * Section 5 is omitted when absent.
+   */
+  incomeTimelineByScenarioId?: Record<string, RetirementIncomeTimeline>
   /**
    * Set by the caller when `selectResultReadiness` says the household total may
    * not be shown (`canShowHouseholdTotal === false`). Every net retirement-income
@@ -360,7 +368,39 @@ export function buildCombinePortfolioCsv(opts: CombinePortfolioCsvOptions): stri
     }
   }
 
+  if (opts.incomeTimelineByScenarioId) addIncomeTimeline(lines, opts, opts.incomeTimelineByScenarioId)
+
   return lines.join('\n')
+}
+
+// Section 5: household net per retirement year. Real columns are in today's
+// euros, the nominal column in euros of the year the age is reached.
+function addIncomeTimeline(
+  lines: string[],
+  opts: CombinePortfolioCsvOptions,
+  timelines: Record<string, RetirementIncomeTimeline>,
+): void {
+  const blocked = opts.householdTotalBlocked !== undefined
+  const target = opts.profile?.desiredNetMonthlyPension ?? 0
+  lines.push('')
+  lines.push('Haushaltseinkommen nach Alter')
+  lines.push(csvCell('Steuer und KV/PV je Alter neu berechnet auf die dann noch laufenden Zahlungen. Steuertarif, Beitragssätze und Kaufkraft der gesetzlichen Rente unverändert angenommen.'))
+  lines.push(csvRow('Szenario', 'Alter', 'Netto mtl. (EUR nominal im jeweiligen Jahr)', 'Netto mtl. (heutige EUR)', 'davon gesetzl. Rente abzgl. private KV/PV (heutige EUR)', 'davon Verträge (heutige EUR)', 'Wunschrente mtl. (heutige EUR)', 'Fehlbetrag mtl. (heutige EUR)', 'Zahlende Verträge'))
+  for (const [scenarioId, timeline] of Object.entries(timelines)) {
+    for (const point of timeline.points) {
+      lines.push(csvRow(
+        opts.scenarioLabels[scenarioId] ?? scenarioId,
+        point.age,
+        blocked ? '' : n(point.netMonthlyNominal),
+        blocked ? '' : n(point.netMonthlyReal),
+        blocked ? '' : n(point.statutoryNetMonthlyReal),
+        blocked ? '' : n(point.contractsNetMonthlyReal),
+        target > 0 ? n(target) : '',
+        blocked || target <= 0 ? '' : n(Math.max(0, target - point.netMonthlyReal)),
+        point.payingInstanceIds.join('; '),
+      ))
+    }
+  }
 }
 
 export function downloadCsv(filename: string, content: string): void {

@@ -29,6 +29,7 @@ import { buildCombinePortfolioCsv, buildExportCsv, downloadCsv } from './utils/c
 import { hasShareStateInUrl } from './utils/urlShareDetect'
 import { householdTotalBlockedLabels, selectResultReadiness } from './app/resultReadiness'
 import { selectPlanSummary } from './app/planSummary'
+import { selectRetirementTimelines } from './app/retirementTimeline'
 import { selectPartialPlanSummary } from './app/partialPlanSummary'
 import type { PlanSourceRow } from './app/planSummary'
 import { useCalculatorState } from './app/useCalculatorState'
@@ -563,6 +564,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
       inflationRate:
         combineExportBundle.inflationRate ??
         portfolioState.workspace.baseline.assumptions.inflationRate,
+      incomeTimelineByScenarioId: selectRetirementTimelines(planWorkspace, combineSimulation, de2026Rules),
       householdTotalBlocked,
     })
     downloadCsv('rentenwiki-export.csv', csv)
