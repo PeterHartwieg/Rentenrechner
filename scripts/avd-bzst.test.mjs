@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyToTable, compare, parseCsv, readCertificates } from './avd-bzst.mjs'
+import { applyToTable, buildSnapshot, compare, parseCsv, readCertificates } from './avd-bzst.mjs'
 
 const HEADER = 'Ursprünglicher Anbieter;Aktueller Inhaber des Zertifikats;Anbieteranschrift;Produktname;Typ;'
   + 'Zertifizierungs-nummer;wirksam ab;Verzicht ab;Widerruf ab;Rücknahme ab'
@@ -34,6 +34,7 @@ describe('readCertificates', () => {
     ])
     expect(fresh.basisrenten).toEqual(['006703'])
     expect(fresh.beendet).toEqual(['006704'])
+    expect(fresh.wirksam2027).toBe(3)
   })
 
   it('finds columns by name, not by position', () => {
@@ -75,7 +76,12 @@ describe('applyToTable', () => {
     })
     expect(next.rows.map((r) => r.zertifizierung)).toEqual(['zertifiziert', 'unklar', 'nicht_in_liste'])
     expect(next.hinweis).toBe('Liste, Stand 23.12.2026, von uns geprüft am 24.12.2026.')
-    expect(next.zertifizierungQuelle).toMatchObject({ zertifikateWirksam2027: 4, davonAltersvorsorgevertraegeOhneVerzicht: 2 })
+    expect(next.zertifizierungQuelle).toMatchObject({ zertifikateWirksam2027: 3, davonAltersvorsorgevertraegeOhneVerzicht: 2 })
+  })
+
+  it('keeps the count of effective certificates out of the snapshot', () => {
+    const next = buildSnapshot({ ausgenommen: {} }, readCertificates(LIST), dates)
+    expect(Object.keys(next)).toEqual(['ausgenommen', 'listeVom', 'geprueft', 'zertifikate', 'basisrenten', 'beendet'])
   })
 
   it('refuses a row whose certificate is no longer active', () => {

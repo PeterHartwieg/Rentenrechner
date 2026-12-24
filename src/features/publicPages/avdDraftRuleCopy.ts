@@ -90,6 +90,7 @@ export const AVD_GLIDEPATH_SECOND_YEARS_WORD = deWord(avd.glidepathSecondCheckpo
 // --- Quoted by the guide only, not used by the engine ----------------------
 
 export const FRUEHSTART_MONTHLY = de(fruehstartRente.monthlyAmount)
+export const FRUEHSTART_JANUARY_2026 = de(fruehstartRente.january2026Amount)
 export const FRUEHSTART_START_AGE = de(fruehstartRente.startAge)
 export const FRUEHSTART_END_AGE = de(fruehstartRente.endAge)
 export const FRUEHSTART_LATE_CONTRACT_AGE = de(fruehstartRente.lateContractAgeLimit)

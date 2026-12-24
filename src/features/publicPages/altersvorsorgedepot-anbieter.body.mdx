@@ -19,7 +19,7 @@ import {
 import {
   ANBIETER_ANNOUNCED, ANBIETER_CERTIFIED, ANBIETER_NOT_LISTED, ANBIETER_RUMOURED, ANBIETER_TOTAL,
   ANBIETER_UNCLEAR, ANBIETER_WAITLIST, BZST_ASSIGNED, BZST_BASISRENTEN, BZST_CERTIFICATES, BZST_CHECKED_DATE,
-  BZST_EXCLUDED, BZST_LIST_DATE, BZST_WITHDRAWN, TABLE_DATE, certificateCount,
+  BZST_EFFECTIVE_SPLIT, BZST_EXCLUDED, BZST_LIST_DATE, BZST_WITHDRAWN, TABLE_DATE, certificateCount,
 } from '../avdAnbieter/anbieterStats'
 
 {/* Source: AV-Depot handoff v2 (anbieter-v2.de.md, Stand 2026-11-07), updated since.
@@ -32,7 +32,7 @@ import {
 
 ## Kurzantwort
 
-- **Zertifiziert:** Nach der [Liste des Bundeszentralamts für Steuern (BZSt)](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html) vom {BZST_LIST_DATE} sind {BZST_CERTIFICATES} Altersvorsorgeprodukte zertifiziert, die ab dem 01.01.2027 abgeschlossen werden können. In unserer Übersicht haben {ANBIETER_CERTIFIED} von {ANBIETER_TOTAL} Anbietern mindestens ein solches Zertifikat; {ANBIETER_NOT_LISTED} stehen nicht in der Liste, bei {ANBIETER_UNCLEAR} ist die Zuordnung unklar. Ein Zertifikat ist keine Bewertung von Kosten oder Qualität.
+- **Zertifiziert:** Nach der [Liste des Bundeszentralamts für Steuern (BZSt)](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html) vom {BZST_LIST_DATE} sind {BZST_CERTIFICATES} Altersvorsorgeprodukte zertifiziert, {BZST_EFFECTIVE_SPLIT}. In unserer Übersicht haben {ANBIETER_CERTIFIED} von {ANBIETER_TOTAL} Anbietern mindestens ein solches Zertifikat; {ANBIETER_NOT_LISTED} stehen nicht in der Liste, bei {ANBIETER_UNCLEAR} ist die Zuordnung unklar. Ein Zertifikat ist keine Bewertung von Kosten oder Qualität.
 - **Abschließbar:** Verträge sind frühestens ab dem 01.01.2027 möglich, nur mit zertifizierten Produkten. Am {TABLE_DATE} war noch kein Angebot abschließbar.
 - **Warteliste oder Vormerkung:** {ANBIETER_WAITLIST} Anbieter, darunter Trade Republic, Scalable Capital, ING, comdirect, flatex, quirion und Smartbroker+.
 - **Angekündigt:** {ANBIETER_ANNOUNCED} Anbieter, darunter Deka/Sparkassen, DKB, Consorsbank und Union Investment.
@@ -74,13 +74,13 @@ import {
 - **Depotgebühr** zeigt die Depotgebühr in Euro im Jahr, soweit der Anbieter sie beziffert.
 - **Mindestbeitrag** ist der Mindestbeitrag des Anbieters, soweit veröffentlicht. Monatsangaben rechnen wir zum Sortieren auf ein Jahr um (× 12). Für die Zulagen gilt unabhängig davon ein gesetzlicher Mindesteigenbeitrag von {AVD_MINIMUM_OWN_CONTRIBUTION} Euro im Jahr.
 - **Stand** ist das Datum, an dem wir die Angabe zuletzt geprüft haben oder an dem die Quelle veröffentlicht wurde.
-- **Zertifizierung** zeigt, ob die BZSt-Liste (Stand {BZST_LIST_DATE}) für den Anbieter ein ab 01.01.2027 wirksames Zertifikat nennt. „Nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners, zum Beispiel einer Depotbank, zertifiziert sein. „Zuordnung unklar“ steht dort, wo die Liste einen möglichen Bezug nennt, den wir nicht sicher zuordnen können. Wir nennen Zertifikatsnummern und Produktnamen laut BZSt.
+- **Zertifizierung** zeigt, ob die BZSt-Liste (Stand {BZST_LIST_DATE}) für den Anbieter ein Zertifikat nach den neuen Regeln nennt. „Nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners, zum Beispiel einer Depotbank, zertifiziert sein. „Zuordnung unklar“ steht dort, wo die Liste einen möglichen Bezug nennt, den wir nicht sicher zuordnen können. Wir nennen Zertifikatsnummern und Produktnamen laut BZSt.
 - **Link** führt über rentenwiki.de/go/… zur Seite des Anbieters. Dabei zählen wir derzeit keine Klicks. Du verlässt dann rentenwiki.de. Abschluss und Vertrag laufen ausschließlich beim Anbieter.
 
 <h2 id="methode">Methodik und Quellen</h2>
 
 - **Quellen:** Für jeden Eintrag verlinken wir die Quelle, vorrangig die Seite oder Pressemitteilung des Anbieters. Medienberichte nutzen wir nur, wenn es keine Anbieterquelle gibt. Diese Einträge stehen immer in der Gruppe „unbestätigt“.
-- **Zertifizierung:** Quelle ist die [Liste aller erteilten Zertifikate des BZSt](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html), Stand {BZST_LIST_DATE}, von uns geprüft am {BZST_CHECKED_DATE}. Von den {BZST_CERTIFICATES} Zertifikaten für Altersvorsorgeverträge, die ab dem 01.01.2027 wirksam sind, ordnen wir {BZST_ASSIGNED} einem Anbieter in der Tabelle zu. Die übrigen {BZST_EXCLUDED} sind Bauspar-Produkte (Eigenheimrente) und keine Depots. Nicht mitgezählt sind {BZST_BASISRENTEN} Basisrenten und {BZST_WITHDRAWN} Zertifikate, die der Anbieter wieder aufgegeben hat. Ist ein Produkt auf eine Partnerbank zertifiziert, steht es beim Anbieter, wenn der Produktname oder die Anbieterseite das erkennen lässt, sonst bei der Partnerbank. Die BZSt-Liste wird fortlaufend geändert; maßgeblich ist die Veröffentlichung im Bundessteuerblatt.
+- **Zertifizierung:** Quelle ist die [Liste aller erteilten Zertifikate des BZSt](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html), Stand {BZST_LIST_DATE}, von uns geprüft am {BZST_CHECKED_DATE}. Sie nennt {BZST_CERTIFICATES} Zertifikate für Altersvorsorgeverträge nach den neuen Regeln, {BZST_EFFECTIVE_SPLIT}. Von den {BZST_CERTIFICATES} Zertifikaten ordnen wir {BZST_ASSIGNED} einem Anbieter in der Tabelle zu. Die übrigen {BZST_EXCLUDED} sind Bauspar-Produkte (Eigenheimrente) und keine Depots. Nicht mitgezählt sind {BZST_BASISRENTEN} Basisrenten und {BZST_WITHDRAWN} Zertifikate, die der Anbieter wieder aufgegeben hat. Ist ein Produkt auf eine Partnerbank zertifiziert, steht es beim Anbieter, wenn der Produktname oder die Anbieterseite das erkennen lässt, sonst bei der Partnerbank. Die BZSt-Liste wird fortlaufend geändert; maßgeblich ist die Veröffentlichung im Bundessteuerblatt.
 - **Aufnahme:** Wir nehmen nur Anbieter auf, die Verbrauchern einen eigenen Vertrag anbieten wollen. Reine Fondsanbieter, technische Dienstleister und Banken, die nur Produkte eines anderen Anbieters vermitteln, sind nicht aufgeführt. Einträge ohne Quelle nehmen wir nicht auf. Zertifikatsinhaber aus der BZSt-Liste nehmen wir zusätzlich auf, auch wenn wir keine eigene Angebotsseite des Anbieters kennen.
 - **Unsicherheit:** Ist eine Angabe nicht ausreichend belegt, ordnen wir den Anbieter als „unbestätigt“ ein.
 - **Kein Ranking:** Wir vergeben keine Noten und keine Platzierungen. Wir nennen keinen „Testsieger“.

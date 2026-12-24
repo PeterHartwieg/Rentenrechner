@@ -14,7 +14,8 @@ import {
   AVD_TRANSFER_COST_NEW_PROVIDER, AVD_TRANSFER_COST_OLD_PROVIDER, EX3,
   AVD_FIRST_UNSUBSIDISED_CONTRACT_WORD, AVD_GUARANTEE_FULL, AVD_GUARANTEE_PARTIAL, AVD_MAX_CONTRACTS_WORD,
   AVD_SELF_EMPLOYED_AGE_LIMIT, AVD_STANDARD_FUND_COUNT_WORD, AVD_TRANSFER_COST_WINDOW_YEARS_WORD,
-  AVD_ANNUITY_GUARANTEE_LONG, AVD_ANNUITY_GUARANTEE_SHORT, FRUEHSTART_END_AGE, FRUEHSTART_MONTHLY,
+  AVD_ANNUITY_GUARANTEE_LONG, AVD_ANNUITY_GUARANTEE_SHORT, FRUEHSTART_END_AGE, FRUEHSTART_JANUARY_2026,
+  FRUEHSTART_MONTHLY,
   FRUEHSTART_START_AGE,
 } from './avdDraftRuleCopy'
 
@@ -60,10 +61,13 @@ describe('altersvorsorgedepot-gesetz.faq.json amounts match src/rules', () => {
     ]],
     ['Was passiert mit dem Altersvorsorgedepot im Todesfall?', [
       `Mindestdauer von ${AVD_ANNUITY_GUARANTEE_SHORT} oder ${AVD_ANNUITY_GUARANTEE_LONG} Jahren`,
+      `nicht zurückgezahlt werden, wenn das Kind vor Vollendung des ${FRUEHSTART_END_AGE}. Lebensjahres stirbt`,
     ]],
     ['Was ist die Frühstart-Rente?', [
       `${FRUEHSTART_MONTHLY} Euro im Monat`,
       `vom vollendeten ${FRUEHSTART_START_AGE}. Lebensjahr bis zum Monat vor dem ${FRUEHSTART_END_AGE}. Geburtstag`,
+      `im Januar 2026 anspruchsberechtigt war, erhält für diesen Monat ${FRUEHSTART_JANUARY_2026} Euro`,
+      `Stirbt das Kind vor Vollendung des ${FRUEHSTART_END_AGE}. Lebensjahres`,
     ]],
   ] as const)('%s', (q, phrases) => {
     const a = answer(gesetzFaq, q)

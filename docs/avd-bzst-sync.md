@@ -30,6 +30,20 @@ snapshot disagree.
    expected numbers), and `dateModified` in `src/seo/publicRouteRegistry.ts`.
    Counts in the page text update themselves via `anbieterStats.ts`.
 
+## Counts
+
+The two counts in `zertifizierungQuelle` overlap but neither contains the other:
+
+- `zertifikateWirksam2027` counts every certificate effective on or after
+  01.01.2027, including Basisrenten and certificates given up again.
+- `davonAltersvorsorgevertraegeOhneVerzicht` counts active certificates for
+  Altersvorsorgeverträge from the 2027 generation (effective from 01.10.2026 on).
+
+List of 23.12.2026: 265 = 261 active + 2 Basisrenten + 2 given up (Allianz 006639
+and 006641). 262 = the same 261 + Upvest 006843, effective since 10.12.2026.
+The page text names that one early certificate (`BZST_EFFECTIVE_SPLIT` in
+`anbieterStats.ts`); a test fails if a later list has none or more than one.
+
 The script never changes costs, links or provider status. `/go/` redirects in
 `public/_redirects` only change when a row gains or loses its `url`.
 

@@ -32,6 +32,17 @@ export const ANBIETER_UNCLEAR = countMatch('unklar')
 export const BZST_LIST_DATE = germanDate(bzst.listeVom)
 export const BZST_CHECKED_DATE = germanDate(bzst.geprueft)
 export const BZST_CERTIFICATES = bzst.zertifikate.length
+
+const RULES_START = '2027-01-01'
+const early = bzst.zertifikate.filter((z) => z.wirksamAb < RULES_START)
+
+/** Certificates effective from the start of the new rules on, and those already effective before. */
+export const BZST_EFFECTIVE_2027 = BZST_CERTIFICATES - early.length
+/** Worded for the single early certificate; `anbieterStats.test.ts` fails if that changes. */
+export const BZST_EFFECTIVE_SPLIT =
+  `davon ${BZST_EFFECTIVE_2027} ab dem ${germanDate(RULES_START)} und eines ` +
+  `(Upvest, ${early[0]?.nr}) bereits seit dem ${germanDate(early[0]?.wirksamAb ?? '')} wirksam`
+
 export const BZST_EXCLUDED = Object.keys(bzst.ausgenommen).length
 export const BZST_ASSIGNED = BZST_CERTIFICATES - BZST_EXCLUDED
 export const BZST_BASISRENTEN = bzst.basisrenten.length

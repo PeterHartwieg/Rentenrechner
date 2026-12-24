@@ -23,6 +23,8 @@ export const SNAPSHOT_PATH = path.join(ROOT, 'src/features/avdAnbieter/bzstZerti
 
 /** Certificates under the 2027 rules were issued with effect from autumn 2026 on. */
 const FIRST_RELEVANT_DATE = '2026-10-01'
+/** The 2027 rules apply from this day; a few certificates took effect earlier. */
+const RULES_START = '2027-01-01'
 
 /** Columns are found by header text: the BZSt has already reordered them once. */
 const HEADERS = {
@@ -69,7 +71,10 @@ export function germanDate(iso) {
   return `${d}.${m}.${y}`
 }
 
-/** All certificates effective from autumn 2026 on, split by whether they count. */
+/**
+ * All certificates effective from autumn 2026 on, split by whether they count.
+ * `wirksam2027` counts those of every kind that take effect on or after 01.01.2027.
+ */
 export function readCertificates(csvText) {
   const rows = parseCsv(csvText)
   const headerIndex = rows.findIndex((r) => r.some((cell) => HEADERS.nr.test(clean(cell))))
@@ -81,12 +86,13 @@ export function readCertificates(csvText) {
     return [key, index]
   }))
 
-  const result = { zertifikate: [], basisrenten: [], beendet: [] }
+  const result = { zertifikate: [], basisrenten: [], beendet: [], wirksam2027: 0 }
   for (const cells of rows.slice(headerIndex + 1)) {
     const wirksamAb = isoDate(cells[column.wirksamAb])
     if (wirksamAb === null || wirksamAb < FIRST_RELEVANT_DATE) continue
     const nr = clean(cells[column.nr])
     if (!/^\d{6}$/.test(nr)) throw new Error(`BZSt CSV: bad certificate number "${nr}"`)
+    if (wirksamAb >= RULES_START) result.wirksam2027++
     const ended = [column.verzichtAb, column.widerrufAb, column.ruecknahmeAb].some((i) => clean(cells[i]) !== '')
     if (clean(cells[column.typ]) !== 'A') result.basisrenten.push(nr)
     else if (ended) result.beendet.push(nr)
@@ -149,7 +155,7 @@ export function applyToTable(table, fresh, { listDate, checked }) {
       ...source,
       stand: listDate,
       geprueft: checked,
-      zertifikateWirksam2027: fresh.zertifikate.length + fresh.basisrenten.length + fresh.beendet.length,
+      zertifikateWirksam2027: fresh.wirksam2027,
       davonAltersvorsorgevertraegeOhneVerzicht: fresh.zertifikate.length,
       werte,
     },
@@ -174,7 +180,8 @@ export function applyToTable(table, fresh, { listDate, checked }) {
 }
 
 export function buildSnapshot(snapshot, fresh, { listDate, checked }) {
-  return { ...snapshot, listeVom: listDate, geprueft: checked, ...fresh }
+  const { zertifikate, basisrenten, beendet } = fresh
+  return { ...snapshot, listeVom: listDate, geprueft: checked, zertifikate, basisrenten, beendet }
 }
 
 function readJson(file) {

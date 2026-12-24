@@ -90,15 +90,16 @@
   },
   {
     "q": "Was passiert mit dem Altersvorsorgedepot im Todesfall?",
-    "a": "Wird das Guthaben auf einen Altersvorsorgevertrag des Ehepartners übertragen, bleibt die Förderung unter bestimmten Voraussetzungen erhalten. Wird es an Erben ausgezahlt, müssen die darauf entfallenden Zulagen und Steuervorteile zurückgezahlt werden. Bei einer lebenslangen Rente kannst du eine Mindestdauer von 10 oder 20 Jahren vereinbaren (§ 93 Abs. 1 EStG, § 1 Abs. 1 Satz 1 Nr. 2 AltZertG).",
+    "a": "Wird das Guthaben auf einen Altersvorsorgevertrag des Ehepartners übertragen, bleibt die Förderung unter bestimmten Voraussetzungen erhalten. Wird es an Erben ausgezahlt, müssen die darauf entfallenden Zulagen und Steuervorteile zurückgezahlt werden. Die Frühstart-Rente muss dagegen nicht zurückgezahlt werden, wenn das Kind vor Vollendung des 18. Lebensjahres stirbt (§ 15 Frühstartrentengesetz). Bei einer lebenslangen Rente kannst du eine Mindestdauer von 10 oder 20 Jahren vereinbaren (§ 93 Abs. 1 EStG, § 1 Abs. 1 Satz 1 Nr. 2 AltZertG).",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
-      "https://www.gesetze-im-internet.de/estg/__93.html"
+      "https://www.gesetze-im-internet.de/estg/__93.html",
+      "https://www.recht.bund.de/bgbl/1/2026/371/VO.html"
     ]
   },
   {
     "q": "Was ist die Frühstart-Rente?",
-    "a": "Eine staatliche Zahlung für Kinder von 10 Euro im Monat, vom vollendeten 6. Lebensjahr bis zum Monat vor dem 18. Geburtstag. Das Geld fließt in ein zertifiziertes Standarddepot auf den Namen des Kindes. Den Anfang machen Kinder, die im Jahr 2026 oder am 31.12.2025 ihr 6. Lebensjahr vollendet haben. Gibt es keinen Vertrag, legt der Bund das Geld gemeinsam am Kapitalmarkt an. Grundlage ist das Frühstartrentengesetz, verkündet am 11.12.2026 (BGBl. 2026 I Nr. 371); es gilt zum überwiegenden Teil ab dem 1. Januar 2027.",
+    "a": "Eine staatliche Zahlung für Kinder von 10 Euro im Monat, vom vollendeten 6. Lebensjahr bis zum Monat vor dem 18. Geburtstag. Das Geld fließt in ein zertifiziertes Standarddepot auf den Namen des Kindes. Den Anfang machen Kinder, die im Jahr 2026 oder am 31.12.2025 ihr 6. Lebensjahr vollendet haben. Wer es am 31.12.2025 vollendet hat und im Januar 2026 anspruchsberechtigt war, erhält für diesen Monat 20 Euro. Gibt es keinen Vertrag, legt der Bund das Geld gemeinsam am Kapitalmarkt an. Stirbt das Kind vor Vollendung des 18. Lebensjahres, muss die Frühstart-Rente nicht zurückgezahlt werden. Grundlage ist das Frühstartrentengesetz, verkündet am 11.12.2026 (BGBl. 2026 I Nr. 371); es gilt zum überwiegenden Teil ab dem 1. Januar 2027.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/371/VO.html"
     ]

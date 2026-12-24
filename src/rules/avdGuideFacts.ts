@@ -11,6 +11,8 @@
 export const fruehstartRente = {
   /** § 2 Abs. 1: EUR per month of entitlement. */
   monthlyAmount: 10,
+  /** § 30 Abs. 1 Satz 4: EUR for January 2026 if the 6th year was completed on 31.12.2025. */
+  january2026Amount: 20,
   /** § 1 Abs. 2 Nr. 1: completed years at which entitlement starts and ends. */
   startAge: 6,
   endAge: 18,

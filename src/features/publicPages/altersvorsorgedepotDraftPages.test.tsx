@@ -210,6 +210,17 @@ describe('/altersvorsorgedepot-anbieter', () => {
   })
 })
 
+describe('certificate count', () => {
+  it.each([
+    ['provider page', AltersvorsorgedepotAnbieterPage],
+    ['law page', AltersvorsorgedepotGesetzPage],
+  ])('%s does not date all certificates to 01.01.2027', (_, Page) => {
+    const text = render(<Page />).container.textContent ?? ''
+    expect(text).toContain('zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem 10.12.2026 wirksam')
+    expect(text).not.toMatch(/262[^.]*, die ab dem 01\.01\.2027/)
+  })
+})
+
 describe('/altersvorsorgedepot-gesetz', () => {
   it('exposes #fruehstart-rente and links to the provider page and calculator', () => {
     const { container } = render(<AltersvorsorgedepotGesetzPage />)
@@ -226,6 +237,10 @@ describe('/altersvorsorgedepot-gesetz', () => {
     expect(text).toContain('BGBl. 2026 I Nr. 371')
     expect(text).not.toMatch(/Verkündung[^.]*steht noch aus/)
     expect(text).not.toMatch(/bereiten wir noch auf/)
+    expect(text).toContain('Für Januar 2026 sind es 20 Euro, wenn das Kind am 31.12.2025')
+    expect(text).toContain('Stirbt das Kind vor Vollendung des 18. Lebensjahres, muss die Frühstart-Rente nicht')
+    expect(text).toContain('Wird vor dem 35. Geburtstag ein Vertrag abgeschlossen')
+    expect(text).not.toContain('bis zum 35. Geburtstag')
   })
 
   it('shows no draft markers', () => {

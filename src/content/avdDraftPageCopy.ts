@@ -22,8 +22,8 @@ export const AVD_ANBIETER_PAGE_COPY = {
     'Ab dem 1. Januar 2027 kannst du ein gefördertes Altersvorsorgedepot (AV-Depot) abschließen. ' +
     'Zum Stand 23.12.2026 ist noch kein Angebot abschließbar. Nach der Liste des ' +
     'Bundeszentralamts für Steuern (BZSt) vom 23.12.2026 sind 262 Altersvorsorgeprodukte ' +
-    'zertifiziert, die ab dem 01.01.2027 abgeschlossen werden können. Unsere Übersicht zeigt ' +
-    '106 Anbieter, die eine Warteliste führen, ein Angebot angekündigt haben, als möglicher ' +
+    'zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem ' +
+    '10.12.2026 wirksam. Unsere Übersicht zeigt 106 Anbieter, die eine Warteliste führen, ein Angebot angekündigt haben, als möglicher ' +
     'Anbieter genannt werden oder ein Zertifikat haben, und nennt für jeden den ' +
     'Zertifizierungsstatus laut BZSt. Für jeden Anbieter nennen wir außerdem den Stand, die ' +
     'Kosten laut Anbieter und die Quelle. Wir bewerten und rangieren keine Anbieter.',

@@ -43,8 +43,26 @@ describe('provider table and BZSt snapshot agree', () => {
   })
 })
 
+describe('effective dates', () => {
+  it('has one certificate effective before 2027, as the page text says', () => {
+    const early = bzst.zertifikate.filter((z) => z.wirksamAb < '2027-01-01')
+    expect(early).toEqual([
+      { nr: '006843', produkt: 'Standarddepot', inhaber: 'Upvest Securities GmbH', wirksamAb: '2026-12-10' },
+    ])
+    expect(stats.BZST_EFFECTIVE_SPLIT)
+      .toBe('davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem 10.12.2026 wirksam')
+  })
+
+  it('counts certificates in the table source as documented in docs/avd-bzst-sync.md', () => {
+    const source = rawTable.zertifizierungQuelle
+    expect(source.davonAltersvorsorgevertraegeOhneVerzicht).toBe(stats.BZST_CERTIFICATES)
+    expect(source.zertifikateWirksam2027)
+      .toBe(stats.BZST_EFFECTIVE_2027 + stats.BZST_BASISRENTEN + stats.BZST_WITHDRAWN)
+  })
+})
+
 describe('literals outside the page bodies quote the same numbers', () => {
-  const certificates = `vom ${stats.BZST_LIST_DATE} sind ${stats.BZST_CERTIFICATES} Altersvorsorgeprodukte`
+  const certificates = `vom ${stats.BZST_LIST_DATE} sind ${stats.BZST_CERTIFICATES} Altersvorsorgeprodukte zertifiziert, ${stats.BZST_EFFECTIVE_SPLIT}`
 
   it('page summaries', () => {
     expect(AVD_ANBIETER_PAGE_COPY.summary).toContain(certificates)
