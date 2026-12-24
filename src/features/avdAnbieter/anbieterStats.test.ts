@@ -3,6 +3,7 @@ import rawTable from '../publicPages/altersvorsorgedepot-anbieter.table.json'
 import anbieterFaq from '../publicPages/altersvorsorgedepot-anbieter.faq.json'
 import { AVD_ANBIETER_PAGE_COPY, AVD_GESETZ_PAGE_COPY } from '../../content/avdDraftPageCopy'
 import bzst from './bzstZertifikate.json'
+import kennzahlen from './bzstKennzahlen.json'
 import { parseAnbieterTable } from './anbieterTable'
 import * as stats from './anbieterStats'
 
@@ -44,6 +45,16 @@ describe('provider table and BZSt snapshot agree', () => {
 })
 
 describe('effective dates', () => {
+  it('keeps the small figures file in step with the snapshot', () => {
+    expect(kennzahlen).toEqual({
+      listeVom: bzst.listeVom,
+      regelstart: '2027-01-01',
+      zertifikate: bzst.zertifikate.length,
+      vorRegelstart: bzst.zertifikate.filter((z) => z.wirksamAb < '2027-01-01')
+        .map(({ nr, wirksamAb }) => ({ nr, wirksamAb })),
+    })
+  })
+
   it('has one certificate effective before 2027, as the page text says', () => {
     const early = bzst.zertifikate.filter((z) => z.wirksamAb < '2027-01-01')
     expect(early).toEqual([

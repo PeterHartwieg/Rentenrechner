@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { applyToTable, buildSnapshot, compare, parseCsv, readCertificates } from './avd-bzst.mjs'
+import {
+  applyToTable, buildSnapshot, buildSummary, compare, parseCsv, readCertificates, unconfirmedHolders,
+} from './avd-bzst.mjs'
 
 const HEADER = 'Ursprünglicher Anbieter;Aktueller Inhaber des Zertifikats;Anbieteranschrift;Produktname;Typ;'
   + 'Zertifizierungs-nummer;wirksam ab;Verzicht ab;Widerruf ab;Rücknahme ab'
@@ -46,7 +48,7 @@ describe('readCertificates', () => {
 })
 
 describe('compare', () => {
-  it('reports unassigned, vanished, duplicate and changed certificates', () => {
+  it('reports unassigned, vanished, duplicate and renamed certificates', () => {
     const snapshot = {
       ausgenommen: { '006600': 'Bausparen' },
       zertifikate: [{ nr: '006701', produkt: 'Alter Name', inhaber: 'Bank AG' }],
@@ -55,7 +57,24 @@ describe('compare', () => {
     expect(diff.unassigned.map((z) => z.nr)).toEqual(['006702'])
     expect(diff.vanished).toEqual([{ nr: '006600', slug: '(ausgenommen)' }, { nr: '006650', slug: 'a' }])
     expect(diff.duplicates).toEqual(['006701'])
-    expect(diff.changed).toHaveLength(1)
+    expect(diff.renamed.map((c) => c.after.nr)).toEqual(['006701'])
+    expect(diff.holderChanged).toEqual([])
+  })
+
+  it('keeps a holder change open until exactly that number is confirmed', () => {
+    const snapshot = {
+      ausgenommen: {},
+      zertifikate: [
+        { nr: '006701', produkt: 'Depot', inhaber: 'Andere Bank AG' },
+        { nr: '006702', produkt: 'Alter Name', inhaber: 'Andere Bank AG' },
+      ],
+    }
+    const diff = compare(readCertificates(LIST), snapshot, table([row('a', ['006701', '006702'])]))
+    expect(diff.renamed).toEqual([])
+    expect(unconfirmedHolders(diff, []).map((c) => c.after.nr)).toEqual(['006701', '006702'])
+    expect(unconfirmedHolders(diff, ['006701']).map((c) => c.after.nr)).toEqual(['006702'])
+    expect(unconfirmedHolders(diff, ['006701', '006702'])).toEqual([])
+    expect(() => unconfirmedHolders(diff, ['006703'])).toThrow(/006703/)
   })
 })
 
@@ -82,6 +101,16 @@ describe('applyToTable', () => {
   it('keeps the count of effective certificates out of the snapshot', () => {
     const next = buildSnapshot({ ausgenommen: {} }, readCertificates(LIST), dates)
     expect(Object.keys(next)).toEqual(['ausgenommen', 'listeVom', 'geprueft', 'zertifikate', 'basisrenten', 'beendet'])
+  })
+
+  it('summarises the figures the pages quote', () => {
+    const next = buildSnapshot({ ausgenommen: {} }, readCertificates(LIST), dates)
+    expect(buildSummary(next)).toEqual({
+      listeVom: '2026-12-23',
+      regelstart: '2027-01-01',
+      zertifikate: 2,
+      vorRegelstart: [{ nr: '006701', wirksamAb: '2026-12-10' }],
+    })
   })
 
   it('refuses a row whose certificate is no longer active', () => {

@@ -99,7 +99,8 @@ function MindestbeitragCell({ row }: { row: AnbieterRow }) {
   } else if (row.mindestbeitrag_eur_jahr !== null) {
     value = <span className="anbieter-num">{formatCurrency(row.mindestbeitrag_eur_jahr)} im Jahr</span>
   } else {
-    value = <KeineAngabe />
+    // A stated minimum that is no yearly amount ("Sparrate ab 1 €") stays readable, but unsorted.
+    value = <TextOrNa text={row.mindestbeitrag} />
   }
   return (
     <>

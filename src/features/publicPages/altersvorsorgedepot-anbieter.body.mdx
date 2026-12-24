@@ -1,7 +1,9 @@
 import { Faq } from './Faq'
 import faq from './altersvorsorgedepot-anbieter.faq.json'
 import anbieterTable from './altersvorsorgedepot-anbieter.table.json'
+import kindervertraege from '../avdAnbieter/kindervertraege.json'
 import { AnbieterTabelle } from '../avdAnbieter/AnbieterTabelle'
+import { KindervertragTabelle } from '../avdAnbieter/KindervertragTabelle'
 import {
   AVD_BASIC_ALLOWANCE_MAX, AVD_BREAK_EVEN_RATE, AVD_BREAK_EVEN_RATE_ROUNDED, AVD_CAREER_STARTER_AGE_LIMIT,
   AVD_CAREER_STARTER_BONUS, AVD_CHILD_ALLOWANCE_MAX, AVD_CHILD_ALLOWANCE_RATE, AVD_CONTRACT_CONTRIBUTION_CAP,
@@ -37,6 +39,7 @@ import {
 - **Warteliste oder Vormerkung:** {ANBIETER_WAITLIST} Anbieter, darunter Trade Republic, Scalable Capital, ING, comdirect, flatex, quirion und Smartbroker+.
 - **Angekündigt:** {ANBIETER_ANNOUNCED} Anbieter, darunter Deka/Sparkassen, DKB, Consorsbank und Union Investment.
 - **Unbestätigt:** {ANBIETER_RUMOURED} Einträge, bei denen es nur allgemeine Informationen oder Medienberichte gibt.
+- **Verträge für Kinder:** Was einzelne Anbieter zur Frühstart-Rente sagen, steht im Abschnitt [Kinderverträge](#kindervertraege).
 - **Förderung:** Die Zulagen sind gesetzlich festgelegt und bei jedem Anbieter gleich. Die Regeln erklären wir auf der Seite [Altersvorsorgedepot-Gesetz](/altersvorsorgedepot-gesetz/).
 - **Wovon die Förderung abhängt:** von Kindern, Einkommen und Beitragshöhe, vom Alter und von einem bestehenden Riester-Vertrag. Rechenbeispiele stehen im Abschnitt [So wirkt die Förderung in typischen Situationen](#fuer-wen).
 
@@ -129,11 +132,11 @@ Broker mit der Baader Bank als Depotbank, Warteliste. Angekündigt ist ein Stand
 
 ### Trade Republic
 
-Neobroker, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depot und Sparplan 0 Euro; das Standarddepot ist laut Anbieter durch Erstattung der ETF-Kosten (TER) kostenfrei; in der flexiblen Variante werden die ETF-Kosten für mehr als 50 ETFs erstattet. Stand: 07.11.2026. Zertifizierung: zertifiziert ({certificateCount('trade-republic')} laut BZSt, Stand {BZST_LIST_DATE}).
+Neobroker, Warteliste. Angekündigt sind ein Standarddepot, ein Depot für Selbstentscheider und eine Vermögensverwaltung. Kosten laut Anbieter: Depot und Sparplan 0 Euro; das Standarddepot ist laut Anbieter „komplett kostenfrei“; im Depot für Selbstentscheider entfallen bei Dutzenden ETFs die Produktkosten; die Vermögensverwaltung kostet 0,30 Prozent Verwaltungsgebühr im Jahr. Stand: 24.12.2026. Zertifizierung: zertifiziert ({certificateCount('trade-republic')} laut BZSt, Stand {BZST_LIST_DATE}).
 
 ### Union Investment
 
-Fondsgesellschaft der Volks- und Raiffeisenbanken, angekündigt. Angekündigt sind ein Standarddepot, ein AV-Depot ohne Garantie und ein Garantieprodukt (100 Prozent). Kosten: kein Ausgabeaufschlag; weitere Kostenzahlen hat der Anbieter auf seiner Seite nicht veröffentlicht. Stand: 07.11.2026. Zertifizierung: zertifiziert ({certificateCount('union-investment')} laut BZSt, Stand {BZST_LIST_DATE}).
+Fondsgesellschaft der Volks- und Raiffeisenbanken, angekündigt. Angekündigt sind ein Standarddepot, ein AV-Depot ohne Garantie und ein Garantieprodukt (100 Prozent). Kosten: kein Ausgabeaufschlag; weitere Kosten sind uns nicht bekannt. Stand: 07.11.2026. Zertifizierung: zertifiziert ({certificateCount('union-investment')} laut BZSt, Stand {BZST_LIST_DATE}).
 
 ## Kosten: Worauf es beim Vergleich ankommt
 
@@ -143,7 +146,7 @@ Die Förderung ist überall gleich. Unterschiede gibt es vor allem bei den Koste
 - Beim **Standarddepot** dürfen die Effektivkosten höchstens **{AVD_STANDARD_COST_CAP} Prozent** im Jahr betragen.
 - **Abschluss- und Vertriebskosten** müssen gleichmäßig über die Ansparphase verteilt werden. Ausnahme: Der Anbieter darf sie stattdessen als Prozentsatz von den eingezahlten Beiträgen einschließlich der Zulagen abziehen (§ 1 Abs. 1 Satz 1 Nr. 8 AltZertG).
 
-Viele Anbieter haben noch keine Effektivkosten veröffentlicht. Werbeaussagen wie „0 Euro Depotgebühr“ oder „ETF-Kosten übernommen“ beschreiben oft nur einen Teil der Kosten oder einen begrenzten Zeitraum. Wie sich unterschiedliche Kosten über viele Jahre auswirken, kannst du mit dem [Altersvorsorgedepot-Rechner](/altersvorsorgedepot-rechner/) durchrechnen.
+Von vielen Anbietern kennen wir noch keine Effektivkosten. Werbeaussagen wie „0 Euro Depotgebühr“ oder „ETF-Kosten übernommen“ beschreiben oft nur einen Teil der Kosten oder einen begrenzten Zeitraum. Wie sich unterschiedliche Kosten über viele Jahre auswirken, kannst du mit dem [Altersvorsorgedepot-Rechner](/altersvorsorgedepot-rechner/) durchrechnen.
 
 ## Anbieter wechseln: Gebühr und {AVD_TRANSFER_COST_WINDOW_YEARS}-Jahres-Regel
 
@@ -279,7 +282,13 @@ Ohne Pflichtversicherung in der Rentenversicherung und ohne mittelbare Berechtig
 
 Für Kinder der ersten Jahrgänge zahlt der Staat {FRUEHSTART_MONTHLY} Euro im Monat in ein zertifiziertes Standarddepot auf den Namen des Kindes. Das Gesetz ist am 11.12.2026 verkündet worden und gilt zum überwiegenden Teil ab dem 01.01.2027. Wer Anspruch hat, was ohne Vertrag passiert und welche Regeln gelten, steht auf der Seite [Altersvorsorgedepot-Gesetz](/altersvorsorgedepot-gesetz/#fruehstart-rente).
 
-Nicht jeder Anbieter öffnet Kinderverträge zum Start. Die Consorsbank nennt zum Beispiel erst einen Termin im Laufe des Jahres 2027 (Stand 23.12.2026). Generali führt ein eigenes „Generali Frühstart-Depot“ in der BZSt-Liste. Eine vollständige Übersicht haben wir noch nicht; frag vor dem Abschluss beim Anbieter nach.
+<h3 id="kindervertraege">Was Anbieter zu Kinderverträgen sagen</h3>
+
+Nicht jeder Anbieter öffnet Kinderverträge zum Start. Die Liste gibt wieder, was Anbieter auf ihren eigenen Seiten dazu sagen. Sie ist alphabetisch sortiert und keine Bewertung.
+
+<KindervertragTabelle data={kindervertraege} table={anbieterTable} />
+
+Die Liste ist nicht vollständig. Fehlt ein Anbieter, haben wir auf den geprüften Seiten keine klare Aussage gefunden, oder wir konnten die Seite nicht prüfen. Das heißt nicht, dass er keine Kinderverträge anbietet. Frag vor dem Abschluss beim Anbieter nach.
 
 ## Vor dem Abschluss: Warteliste und Prüfpunkte
 
@@ -312,6 +321,7 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 
 <h2 id="changelog">Changelog</h2>
 
+- **24.12.2026:** Übersicht ergänzt, was Anbieter zu Kinderverträgen für die Frühstart-Rente sagen. Seiten weiterer Anbieter geprüft (Stand in der Tabelle). Neue Kostenangaben bei Fidelity, R+V, bevestor, Sunrise und Trade Republic, neuer Mindestbeitrag bei LV 1871 und Sunrise. bevestor, beatvest und InterRisk stehen jetzt unter „Warteliste“, die Versicherungskammer Bayern unter „Angekündigt“. Entfernt: onvista bank (Geschäftsbetrieb eingestellt) und LYNX (Seite zum Altersvorsorgedepot nicht mehr abrufbar). Wo wir keine Kosten kennen, steht das jetzt so in der Tabelle; vorher hieß es, der Anbieter habe nichts veröffentlicht.
 - **23.12.2026:** Zertifizierungsstatus auf die BZSt-Liste vom 23.12.2026 umgestellt. Zwölf Zertifikatsinhaber neu aufgenommen. Produkte, die auf eine Partnerbank zertifiziert sind, stehen jetzt beim Anbieter, wenn Produktname oder Anbieterseite das belegen (zum Beispiel comdirect, finanzen.net zero, Traders Place, Tomorrow, UnitPlus). Das Zertifikat der Provinzial Lebensversicherung Hannover steht jetzt bei VGH. Kosten und Mindestbeiträge für die Anbieter aktualisiert, deren Seiten wir an diesem Tag geprüft haben (Stand in der Tabelle). Suche nach Anbieter und Produktname ergänzt. Abschnitt zur Frühstart-Rente nach der Verkündung des Gesetzes überarbeitet.
 - **09.12.2026:** Zertifizierungsstatus laut BZSt-Liste vom 03.12.2026 für alle Anbieter ergänzt (neue Spalte „Zertifizierung“); zehn Anbieter aus der BZSt-Liste neu aufgenommen; zehn Versicherer und Fondsplattformen von „unbestätigt“ auf „angekündigt“ gesetzt, weil sie ein Zertifikat haben. Kosten und Anbieterquellen nicht erneut geprüft.
 - **07.11.2026:** Re-Check von Status, Kosten und URLs für ausgewählte Anbieter (Trade Republic, Scalable Capital, ING, quirion, Smartbroker+, flatex, DKB, Consorsbank, Deka/Sparkassen, Union Investment, Deutsche Bank/DWS); Tabellen-Stand aktualisiert. Keine Statuswechsel; weiterhin kein abschließbares/zertifiziertes Angebot bekannt.

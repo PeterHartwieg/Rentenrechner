@@ -18,16 +18,16 @@ function clone(): Record<string, unknown> & { rows: Record<string, unknown>[] } 
   return JSON.parse(JSON.stringify(rawTable))
 }
 
-describe('anbieter table data (refresh 2026-12-23, BZSt list 23.12.2026)', () => {
-  it('is an object with 106 rows and the handoff metadata', () => {
+describe('anbieter table data (refresh 2026-12-24, BZSt list 23.12.2026)', () => {
+  it('is an object with 104 rows and the handoff metadata', () => {
     expect(Array.isArray(rawTable)).toBe(false)
-    expect(table.rows).toHaveLength(106)
-    expect(table.stand).toBe('2026-12-23')
+    expect(table.rows).toHaveLength(104)
+    expect(table.stand).toBe('2026-12-24')
     const counts = Object.fromEntries(table.statusOrder.map((s) => [s, table.rows.filter((r) => r.status === s).length]))
-    expect(counts).toEqual({ live: 0, waitlist: 32, announced: 63, rumoured: 11 })
+    expect(counts).toEqual({ live: 0, waitlist: 35, announced: 64, rumoured: 5 })
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
-    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(13)
+    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(15)
     expect(table.rows.find((r) => r.slug === 'growney')).toMatchObject({ status: 'waitlist', link_href: '/go/growney' })
     expect(table.typGruppen).toHaveLength(6)
     expect(table.statusOrder).toEqual(['live', 'waitlist', 'announced', 'rumoured'])
@@ -68,7 +68,7 @@ describe('anbieter table data (refresh 2026-12-23, BZSt list 23.12.2026)', () =>
   it('accepts the six BZSt certificate fields and validates them', () => {
     const counts = Object.fromEntries(['zertifiziert', 'nicht_in_liste', 'unklar']
       .map((z) => [z, table.rows.filter((r) => r.zertifizierung === z).length]))
-    expect(counts).toEqual({ zertifiziert: 86, nicht_in_liste: 16, unklar: 4 })
+    expect(counts).toEqual({ zertifiziert: 86, nicht_in_liste: 14, unklar: 4 })
     expect(table.rows.find((r) => r.slug === 'trade-republic')).toMatchObject({
       zertifizierung: 'zertifiziert',
       zertifizierung_status: 'zertifiziert (BZSt, Stand 23.12.2026)',
@@ -173,7 +173,7 @@ describe('sortRows', () => {
 
 describe('filterRows', () => {
   it('shows all rows without a selection', () => {
-    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(106)
+    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(104)
   })
 
   it('combines Typ and Status filters and keeps the current order', () => {
@@ -207,15 +207,25 @@ describe('filterRows', () => {
   })
 
   it('keeps single prices and ceilings the provider states itself', () => {
-    const stated = { apobank: 0.35, dkb: 0.19, 'finanzen-net-zero': 0.09, 'scalable-capital': 0.15, tomorrow: 0.85 }
+    const stated = { apobank: 0.35, bevestor: 0.1, dkb: 0.19, 'finanzen-net-zero': 0.09, fidelity: 0.35, 'scalable-capital': 0.15, tomorrow: 0.85 }
     for (const [slug, pct] of Object.entries(stated)) {
       expect(base.find((r) => r.slug === slug)?.kosten_pct_jahr, slug).toBe(pct)
     }
   })
 
+  it('derives no single cost from "ab" values', () => {
+    const row = base.find((r) => r.slug === 'ruv')
+    expect(row?.kosten_pct_jahr).toBeNull()
+    expect(row?.kosten_laut_anbieter).toContain('ab 0,73 %')
+  })
+
+  it('never claims that a provider has published nothing', () => {
+    for (const row of base) expect(row.kosten_laut_anbieter, row.slug).not.toMatch(/nicht veröffentlicht|Keine Angaben/)
+  })
+
   it('searches provider, product, holder and certificate number, ignoring case, umlauts and punctuation', () => {
     const search = (suche: string) => filterRows(base, { ...EMPTY_FILTERS, suche }).map((r) => r.slug).sort()
-    expect(search('   ')).toHaveLength(106)
+    expect(search('   ')).toHaveLength(104)
     expect(search('ampega')).toEqual(['fnz-bank'])
     expect(search('Oeffentliche Oldenburg')).toEqual(['oeffentliche-oldenburg'])
     expect(search('öffentliche oldenburg')).toEqual(['oeffentliche-oldenburg'])
