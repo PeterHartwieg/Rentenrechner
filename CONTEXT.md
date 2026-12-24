@@ -144,8 +144,9 @@ tests.
 | Legal pages (Impressum, Datenschutz, footer) | `src/features/legal/` |
 | Plan overview — the default plan surface (household total, source rows, target gap, undo notification) and the separate duration view | `src/features/mein-plan/PlanOverview.tsx`, `PlanDurationSummary.tsx` (selected by `MeinPlanPage` when a `summary` prop is supplied) |
 | Independent comparison journey at `/vergleich` (setup + result, compare-mode singleton only, own `PrintReport` mirror) | `src/features/vergleich/VergleichJourneyPage.tsx`, `VergleichJourneyView.tsx`, `VergleichResultCard.tsx` |
-| Contract picker + new-contract editor (`/vorsorge/neu`) | `src/features/vorsorge/{VorsorgeNeuPage,ContractPicker}.tsx` |
-| Contract editor for an existing instance (`/vertrag/:id/bearbeiten`) | `src/features/vertrag-detail/{VertragBearbeitenPage,ContractEditorHost,ContractEditor,ContractEditorField}.tsx` |
+| "Vorsorge hinzufügen": type choice + new-contract editor (`/vorsorge/neu`) | `src/features/vorsorge/{VorsorgeNeuPage,ContractPicker}.tsx`, copy in `src/content/vorsorgeTypes.ts` |
+| Contract editor for an existing instance (`/vertrag/:id/bearbeiten`) | `src/features/vertrag-detail/{VertragBearbeitenPage,ContractEditorHost,ContractEditor,ContractEditorField}.tsx`, labels + hints in `contractFieldCopy.ts` |
+| Effect of the last contract change on the result (before → after) | `src/app/planChange.ts` |
 | Contract draft model + hook (spec-driven fields, unknown handling, draft→instance patch) | `src/features/inventory/{contractDraft.ts,useContractDraft.ts}` |
 | One-screen onboarding / profile + pension editing (`scenario`, `mode`, `section`) | `src/features/inventory/{InventoryWizard,onboardingDraft,useOnboardingDraft}.tsx` |
 | Alternatives (what-if before/after, apply, rebase, remove, undo) | `src/features/alternativen/{AlternativenPage,useAlternativenFlow}.ts(x)` |

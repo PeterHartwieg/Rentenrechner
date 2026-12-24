@@ -36,6 +36,7 @@ import { de2026Rules } from '../../rules/de2026'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { generateContractDecisions } from '../../app/contractDecisions'
 import { rebasePlanSummary, selectPlanSummary, type PlanSummary } from '../../app/planSummary'
+import { undoNoticeText } from '../../app/portfolioState'
 import type {
   UsePortfolioStateApi,
   WhatIfApplyFailure,
@@ -699,7 +700,7 @@ export function useAlternativenFlow({
   // derived from it — the consumed handle id carries it until the next
   // mutation supersedes the notification.
   const notification: AlternativenNotification | null = lastUndo
-    ? { message: notificationMessage(lastUndo.label), canUndo: true }
+    ? { message: notificationMessage(undoNoticeText(lastUndo)), canUndo: true }
     : undoneHandleId !== null
       ? { message: ALTERNATIVEN_COPY.undone, canUndo: false }
       : null

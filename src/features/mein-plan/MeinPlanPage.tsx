@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import './MeinPlanPage.css'
-import { PlanOverview, type PlanTopicIntent } from './PlanOverview'
+import { PlanOverview, type PlanNotification, type PlanTopicIntent } from './PlanOverview'
 import { PlanDurationSummary } from './PlanDurationSummary'
 import { selectPlanOffers } from './planOffers'
 import { NumberField } from '../../ui/NumberField'
@@ -104,10 +104,12 @@ export interface MeinPlanPageProps {
    * onboarding wizard by itself.
    */
   planNotStarted?: boolean
-  /** "Vertrag hinzufügen" → `/vorsorge/neu`. */
+  /** "Vorsorge hinzufügen" → `/vorsorge/neu`. */
   onAddContract?: () => void
   /** Edit one source row → its `target`, else `/vertrag/:id/bearbeiten`. */
   onEditSource?: (row: PlanSourceRow) => void
+  /** Remove one contract row; the notification then offers the undo. */
+  onRemoveSource?: (row: PlanSourceRow) => void
   /** Edit the inputs, focused on the person. */
   onEditProfile?: () => void
   /** Edit the inputs, focused on the pension. */
@@ -119,7 +121,7 @@ export interface MeinPlanPageProps {
    * from `portfolioState.lastUndo`. Shown on the plan so a contract removed on
    * `/vertrag/:id/bearbeiten` is still undoable after the redirect back here.
    */
-  notification?: { message: string; onUndo?: () => void }
+  notification?: PlanNotification
   /**
    * Evaluate an unsigned offer against the plan. The plan lists offers apart
    * from counted sources; this opens whatever flow the host uses to price a
@@ -270,6 +272,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
         else if (row.instanceId) navigate?.(ROUTES.vertragBearbeiten(row.instanceId))
         else editPension()
       }}
+      onRemoveSource={props.onRemoveSource}
       onEditProfile={editProfile}
       onEditTarget={() => {
         // A stored 0 means "no target", so it opens as an empty field.

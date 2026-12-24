@@ -23,7 +23,7 @@ import type { ProductId } from '../../domain'
 import type { Workspace } from '../../domain/workspace'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
-import { usePortfolioState, type WorkspaceUndo } from '../../app/portfolioState'
+import { usePortfolioState } from '../../app/portfolioState'
 import {
   listWorkspaceInstances,
   type AnyWorkspaceInstance,
@@ -71,6 +71,8 @@ export interface ContractEditorHostProps {
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   /** Tick "Weiß ich nicht". Never writes 0, never touches a neighbouring field. */
   setFieldUnknown: (id: string) => void
+  /** Untick it. Brings back what was there, or leaves the field unanswered. */
+  restoreField: (id: string) => void
   errors: ContractDraftErrors
   dirty: boolean
   /**
@@ -81,11 +83,10 @@ export interface ContractEditorHostProps {
   /** Discard the draft and return to the plan. */
   cancel: () => void
   /**
-   * Remove this contract, cleaning up transfer references, pins and visibility.
-   * Returns the undo handle, or `null` when there is nothing to remove.
+   * Remove this contract, cleaning up transfer references, pins and
+   * visibility, and return to the result, which offers the undo.
    */
-  remove: () => WorkspaceUndo | null
-  undo: (handle: WorkspaceUndo) => void
+  remove: () => void
 }
 
 interface Props {
@@ -144,6 +145,7 @@ export function VertragBearbeitenPage({ instanceId, navigate }: Props) {
     fieldSpecs: contractDraft.visibleSpecs,
     patchField: contractDraft.patchField,
     setFieldUnknown: contractDraft.setFieldUnknown,
+    restoreField: contractDraft.restoreField,
     errors: contractDraft.errors,
     dirty: contractDraft.dirty,
     save: () => {
@@ -162,8 +164,11 @@ export function VertragBearbeitenPage({ instanceId, navigate }: Props) {
       return true
     },
     cancel: () => navigate(ROUTES.home),
-    remove: () => (found ? portfolioState.removeInstance(productId, instanceId) : null),
-    undo: portfolioState.undo,
+    remove: () => {
+      if (!found) return
+      portfolioState.removeInstance(productId, instanceId)
+      navigate(ROUTES.home)
+    },
   }
 
   return <ContractEditorHost key={instanceId} {...props} />

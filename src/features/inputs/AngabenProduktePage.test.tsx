@@ -66,6 +66,8 @@ interface MockProduktePanelProps {
   mode?: 'compare' | 'combine'
   selectedResults?: ProductResult[]
   baseline?: { profile?: { age?: number } }
+  onAddContract?: () => void
+  onEditContract?: (instanceId: string) => void
 }
 const produkteEingabenPanelSpy = vi.fn<(props: MockProduktePanelProps) => null>(
   () => null,
@@ -136,7 +138,25 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
     )
     const lead = container.querySelector('.angaben-summary')
     expect(lead).not.toBeNull()
-    expect(lead!.textContent).toContain('Trag ein, was du schon hast. Was fehlt, lässt du weg.')
+    expect(lead!.textContent).toContain('Was du schon hast, trägst du über „Vorsorge hinzufügen“ ein.')
+  })
+
+  it('sends "Vorsorge hinzufügen" and "Bearbeiten" to the shared form in both modes', () => {
+    const navigate = vi.fn()
+    const view = render(<AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />)
+    act(() => produkteEingabenPanelSpy.mock.lastCall![0].onAddContract!())
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
+    view.unmount()
+
+    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({ ...defaultWorkspace, mode: 'combine' }))
+    render(<AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />)
+    const panel = produkteEingabenPanelSpy.mock.lastCall![0]
+    expect(panel.mode).toBe('combine')
+    navigate.mockClear()
+    act(() => panel.onAddContract!())
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
+    act(() => panel.onEditContract!('etf-1'))
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'))
   })
 
   it('contains no "Rentenrechner" public copy (P0 brand guardrail)', () => {

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { defaultWorkspace, saveWorkspace, loadSavedWorkspace } from '../../storage'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
 import { ROUTES } from '../../app/useRoute'
+import { undoNoticeText, useWorkspaceUndoNotice } from '../../app/portfolioState'
 import { useContractDraft } from '../inventory/useContractDraft'
 import { INVENTORY_PRODUCT_REGISTRY, type MultiInstanceProductId } from '../inventory/inventoryProductRegistry'
 import type { ContractDraftPatch } from '../inventory/contractDraft'
@@ -31,7 +32,7 @@ function Harness({ productId = 'etf', onSave = () => {}, onCancel = () => {}, on
 const capital = () => screen.getByRole('spinbutton', { name: 'Aktueller Wert (€)' })
 const monthly = () => screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' })
 const unknownCapital = () => screen.getByRole('checkbox', { name: 'Aktueller Wert (€): Weiß ich nicht' })
-const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Zum Plan hinzufügen' }))
+const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Speichern und Ergebnis ansehen' }))
 const type = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } })
 const documentLabel = 'Ich habe diesen Wert aus einem Beleg (z. B. Kontoauszug, Vertragsunterlagen) übernommen'
 // The accessible name carries the field name (audit F20); the visible sentence stays generic.
@@ -108,19 +109,19 @@ describe('contract editor with real draft hook', () => {
     const onSave = vi.fn()
     render(<Harness onSave={onSave} />)
     type(capital(), '0'); type(monthly(), '100')
-    const disclosure = screen.getByText('Kosten & Auszahlung').closest('details')!
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    const disclosure = screen.getByText('Mehr Details').closest('details')!
+    fireEvent.click(screen.getByText('Mehr Details'))
     const name = screen.getByRole('textbox', { name: 'Eigener Name (optional)' })
     type(name, 'Mein Depot')
     const fee = screen.getByRole('spinbutton', { name: 'Laufende Fondskosten p.a. (TER) (%)' })
     type(fee, '0.35')
-    fireEvent.click(documentCheckbox('Laufende Fondskosten p.a. (TER)'))
+    fireEvent.click(documentCheckbox('Laufende Fondskosten p.a. (TER) (%)'))
     expect(fee).toHaveAccessibleDescription('lt. Beleg')
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     expect(disclosure).not.toHaveAttribute('open')
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     expect(name).toHaveValue('Mein Depot')
-    expect(fee).toHaveValue(0.35)
+    expect(fee).toHaveValue('0.35')
     expect(screen.getByText(/Die gemeinsame Entnahmedauer bis Alter 96/)).toBeInTheDocument()
     submit()
     expect(onSave.mock.calls[0][0].patch.annualAssetFee).toBeCloseTo(0.0035)
@@ -138,15 +139,19 @@ describe('contract editor with real draft hook', () => {
     expect(screen.getAllByText(documentLabel).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Wert aus Beleg bestätigen' })).not.toBeInTheDocument()
     expect(monthly()).toHaveAccessibleDescription('von dir')
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
-    const checkbox = documentCheckbox('Monatliche Sparrate')
-    expect(checkbox.closest('details')).toBe(screen.getByText('Kosten & Auszahlung').closest('details'))
-    expect(checkbox).toHaveAccessibleDescription('Monatliche Sparrate')
+    fireEvent.click(screen.getByText('Mehr Details'))
+    const checkbox = documentCheckbox('Monatliche Sparrate (€)')
+    // Confirming documents is its own closed step inside the details.
+    const evidence = screen.getByText('Werte aus Belegen bestätigen').closest('details')!
+    expect(checkbox.closest('details')).toBe(evidence)
+    expect(evidence).not.toHaveAttribute('open')
+    expect(screen.getByText('Mehr Details').closest('details')).toContainElement(evidence)
+    expect(checkbox).toHaveAccessibleDescription('Monatliche Sparrate (€)')
     expect(checkbox).not.toBeChecked()
     fireEvent.click(checkbox)
     expect(checkbox).toBeChecked()
     expect(monthly()).toHaveAccessibleDescription('lt. Beleg')
-    expect(capital()).toHaveAccessibleDescription('von dir')
+    expect(capital()).toHaveAccessibleDescription(/^von dir/)
     submit()
     expect(onSave.mock.lastCall![0].inputStatus.monthlyContribution).toBe('document')
     fireEvent.click(checkbox)
@@ -159,28 +164,28 @@ describe('contract editor with real draft hook', () => {
 
   it('offers no document confirmation for blank or unknown values and accepts entered zero', () => {
     render(<Harness />)
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
-    expect(screen.queryByRole('group', { name: 'Monatliche Sparrate' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Mehr Details'))
+    expect(screen.queryByRole('group', { name: 'Monatliche Sparrate (€)' })).not.toBeInTheDocument()
     type(monthly(), '0')
-    fireEvent.click(documentCheckbox('Monatliche Sparrate'))
+    fireEvent.click(documentCheckbox('Monatliche Sparrate (€)'))
     expect(monthly()).toHaveAccessibleDescription('lt. Beleg')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Monatliche Sparrate (€): Weiß ich nicht' }))
-    expect(screen.queryByRole('group', { name: 'Monatliche Sparrate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Monatliche Sparrate (€)' })).not.toBeInTheDocument()
   })
 
   it('opens details on invalid cost input and preserves the blank after blur', () => {
     const onSave = vi.fn()
     render(<Harness onSave={onSave} />)
     type(capital(), '0'); type(monthly(), '100')
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     const fee = screen.getByRole('spinbutton', { name: 'Laufende Fondskosten p.a. (TER) (%)' })
     type(fee, '')
     fireEvent.blur(fee)
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     submit()
     expect(onSave).not.toHaveBeenCalled()
-    expect(screen.getByText('Kosten & Auszahlung').closest('details')).toHaveAttribute('open')
-    expect(fee).toHaveValue(null)
+    expect(screen.getByText('Mehr Details').closest('details')).toHaveAttribute('open')
+    expect(fee).toHaveValue('')
     expect(fee).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('alert')).toHaveFocus()
   })
@@ -214,7 +219,7 @@ describe('contract editor with real draft hook', () => {
     render(<Harness productId="versicherung" />)
     type(screen.getByRole('spinbutton', { name: 'Jahr des Vertragsbeginns' }), '2000')
     expect(screen.getByRole('checkbox', { name: /Altvertrag.*Steuerfreiheits/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     const mode = screen.getByRole('combobox', { name: 'Auszahlungsform' })
     fireEvent.change(mode, { target: { value: 'zeitrente' } })
     expect(screen.getByRole('spinbutton', { name: 'Laufzeit der Zeitrente (Jahre)' })).toBeInTheDocument()
@@ -224,12 +229,12 @@ describe('contract editor with real draft hook', () => {
 
   it('renders only the allowed Basisrente mode and AVD-specific end age', () => {
     const view = render(<Harness productId="basisrente" />)
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     expect(screen.getByRole('combobox', { name: 'Auszahlungsform' }).querySelectorAll('option')).toHaveLength(1)
     view.unmount()
     render(<Harness productId="altersvorsorgedepot" />)
     expect(screen.getByRole('checkbox', { name: 'Unmittelbar förderberechtigt' })).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Kosten & Auszahlung'))
+    fireEvent.click(screen.getByText('Mehr Details'))
     fireEvent.change(screen.getByRole('combobox', { name: 'Auszahlungsform' }), { target: { value: 'certified_payout_plan' } })
     expect(screen.getByRole('spinbutton', { name: 'Auszahlplan bis Alter' })).toBeInTheDocument()
     expect(screen.queryByText(/Die gemeinsame Entnahmedauer/)).not.toBeInTheDocument()
@@ -248,20 +253,22 @@ it('opens result details for an existing instance through the host callback', ()
   expect(navigate).toHaveBeenCalledExactlyOnceWith(ROUTES.vertrag('etf-detail'))
 })
 
-it('removing through the real container keeps an undo action after the instance disappears', () => {
+it('removing goes back to the result, which offers the undo', () => {
   const workspace = structuredClone(defaultWorkspace)
   const instance = INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-remove')
   workspace.baseline.assumptions.etf = [{ ...instance, label: 'Mein Depot' }]
   saveWorkspace(workspace)
-  render(<VertragBearbeitenPage instanceId="etf-remove" navigate={vi.fn()} />)
+  const navigate = vi.fn()
+  render(<VertragBearbeitenPage instanceId="etf-remove" navigate={navigate} />)
   fireEvent.click(screen.getByRole('button', { name: 'Vorsorge entfernen' }))
-  expect(screen.getByRole('status')).toHaveTextContent('„Mein Depot“ entfernt.')
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(ROUTES.home)
   expect(loadSavedWorkspace()!.baseline.assumptions.etf).toHaveLength(0)
-  fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
+  const { result } = renderHook(() => useWorkspaceUndoNotice())
+  const handle = result.current.lastUndo!
+  expect(undoNoticeText(handle)).toBe('„Mein Depot“ entfernt')
+  act(() => { result.current.undo(handle) })
   expect(loadSavedWorkspace()!.baseline.assumptions.etf).toEqual(workspace.baseline.assumptions.etf)
-  expect(screen.getByRole('button', { name: 'Änderungen übernehmen' })).toBeInTheDocument()
 })
-
 
 it('saves a contract return as a ratio and clearing it restores the scenario value', () => {
   const onSave = vi.fn()
@@ -269,7 +276,7 @@ it('saves a contract return as a ratio and clearing it restores the scenario val
   type(capital(), '10000')
   type(monthly(), '100')
   const input = screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' })
-  expect(input).toHaveValue(null)
+  expect(input).toHaveValue('')
   type(input, '2.5')
   submit()
   expect(onSave.mock.lastCall![0].patch.expectedReturn).toBe(0.025)
@@ -289,9 +296,9 @@ it('clears an existing return through the saved plan and keeps its neighbour unc
   saveWorkspace(workspace)
   render(<VertragBearbeitenPage instanceId="etf-return" navigate={vi.fn()} />)
   const input = screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' })
-  expect(input).toHaveValue(2.5)
+  expect(input).toHaveValue('2.5')
   type(input, '')
-  fireEvent.click(screen.getByRole('button', { name: 'Änderungen übernehmen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }))
   const saved = loadSavedWorkspace()!.baseline.assumptions.etf
   expect(saved[0]).not.toHaveProperty('expectedReturn')
   expect(saved[1]).toEqual(workspace.baseline.assumptions.etf[1])
@@ -330,28 +337,190 @@ it('drops a stale unknown status for a cleared contract return on save', () => {
   saveWorkspace(workspace)
   render(<VertragBearbeitenPage instanceId="etf-stale" navigate={vi.fn()} />)
   type(screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' }), '')
-  fireEvent.click(screen.getByRole('button', { name: 'Änderungen übernehmen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }))
   const saved = loadSavedWorkspace()!.baseline.assumptions.etf[0]
   expect(saved).not.toHaveProperty('expectedReturn')
   expect(saved.inputStatus ?? {}).not.toHaveProperty('expectedReturn')
 })
 
+it('keeps a saved return when the new one cannot be read, and says so instead of saving', () => {
+  const workspace = structuredClone(defaultWorkspace)
+  const base = INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-typo')
+  workspace.baseline.assumptions.etf = [{ ...base, expectedReturn: 0.025 }]
+  saveWorkspace(workspace)
+  const navigate = vi.fn()
+  render(<VertragBearbeitenPage instanceId="etf-typo" navigate={navigate} />)
+  const input = screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' })
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }))
+  type(input, '3,5 %')
+  fireEvent.blur(input)
+  save()
+  expect(navigate).not.toHaveBeenCalled()
+  expect(loadSavedWorkspace()!.baseline.assumptions.etf[0].expectedReturn).toBe(0.025)
+  expect(input).toHaveValue('3,5 %')
+  expect(input.closest('details')).toHaveAttribute('open')
+  const alert = screen.getByRole('alert')
+  expect(alert).toHaveFocus()
+  fireEvent.click(within(alert).getByRole('button', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' }))
+  expect(input).toHaveFocus()
+
+  type(input, '3,5')
+  save()
+  expect(loadSavedWorkspace()!.baseline.assumptions.etf[0].expectedReturn).toBeCloseTo(0.035)
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(ROUTES.home)
+})
+
+it('emptying a return after a typo still removes the override', () => {
+  const onSave = vi.fn()
+  render(<Harness onSave={onSave} />)
+  type(capital(), '0'); type(monthly(), '100')
+  const input = screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' })
+  type(input, 'abc')
+  submit()
+  expect(onSave).not.toHaveBeenCalled()
+  type(input, '')
+  submit()
+  expect(onSave.mock.lastCall![0].patch).toHaveProperty('expectedReturn', undefined)
+})
+
 describe('ETF tax history before saving (QA-10)', () => {
   afterEach(cleanup)
-  it('names the missing tax fields before "Zum Plan hinzufügen" and clears once they are entered', () => {
+  it('asks for the tax fields next to the value, says what a gap costs, and clears once they are entered', () => {
     render(<Harness />)
+    const field = (id: string) => document.querySelector<HTMLElement>(`[data-contract-field="${id}"]`)!
     expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+    expect(field('historicalCostBasisEUR')).toBeNull()
     type(capital(), '10000')
     type(monthly(), '150')
     const note = screen.getByTestId('contract-editor-tax-basis-note')
     expect(note).toHaveTextContent('„Bisherige Anschaffungskosten / Beiträge“ und „Bisher angesetzte Vorabpauschalen“')
-    expect(note).toHaveTextContent('Deine übrigen Renten zeigt der Plan weiter, als Teilergebnis ohne dieses Depot.')
-    fireEvent.click(within(note).getByRole('button', { name: 'Jetzt ergänzen' }))
-    const field = (id: string) => document.querySelector<HTMLElement>(`[data-contract-field="${id}"]`)!
-    expect(field('historicalCostBasisEUR').contains(document.activeElement)).toBe(true)
+    expect(note).toHaveTextContent('Deine übrigen Renten siehst du dann als Teilergebnis ohne dieses Depot.')
+    // Both fields are on the first screen, not behind a closed disclosure.
+    expect(field('historicalCostBasisEUR').closest('details')).toBeNull()
+    expect(field('historicalVorabpauschaleEUR').closest('details')).toBeNull()
     type(within(field('historicalCostBasisEUR')).getByRole('spinbutton'), '8000')
     expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent('„Bisher angesetzte Vorabpauschalen“')
     type(within(field('historicalVorabpauschaleEUR')).getByRole('spinbutton'), '0')
     expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+  })
+
+  it('unticking "Weiß ich nicht" invents no zero: the field stays open until something is typed', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(capital(), '8000'); type(monthly(), '150')
+    const basis = screen.getByRole('spinbutton', { name: 'Bisherige Anschaffungskosten / Beiträge (€)' })
+    const vorab = screen.getByRole('spinbutton', { name: 'Bisher angesetzte Vorabpauschalen (€)' })
+    const unknown = (label: string) => screen.getByRole('checkbox', { name: `${label}: Weiß ich nicht` })
+    fireEvent.click(unknown('Bisherige Anschaffungskosten / Beiträge (€)'))
+    fireEvent.click(unknown('Bisher angesetzte Vorabpauschalen (€)'))
+    expect(basis).toHaveValue('')
+    expect(vorab).toHaveValue('')
+    expect(screen.getByTestId('contract-editor-tax-basis-note')).toBeInTheDocument()
+    submit()
+    expect(onSave).not.toHaveBeenCalled()
+
+    // An explicit zero is an answer, a second tick declines again.
+    type(vorab, '0')
+    fireEvent.click(unknown('Bisherige Anschaffungskosten / Beiträge (€)'))
+    submit()
+    const saved = onSave.mock.lastCall![0] as ContractDraftPatch
+    expect(saved.patch.historicalVorabpauschaleEUR).toBe(0)
+    expect(saved.inputStatus.historicalVorabpauschaleEUR).toBe('entered')
+    expect(saved.patch).not.toHaveProperty('historicalCostBasisEUR')
+    expect(saved.inputStatus.historicalCostBasisEUR).toBe('unknown')
+  })
+
+  it('ticking and unticking an unanswered core field leaves it unanswered', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(monthly(), '150')
+    fireEvent.click(unknownCapital())
+    fireEvent.click(unknownCapital())
+    expect(capital()).toHaveValue('')
+    submit()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+})
+
+describe('short form for a new contract', () => {
+  const field = (id: string) => document.querySelector<HTMLElement>(`[data-contract-field="${id}"]`)
+  const firstScreen = () => Array.from(document.querySelectorAll<HTMLElement>('[data-contract-field]'))
+    .filter((element) => !element.closest('details')).map((element) => element.dataset.contractField)
+
+  it.each([
+    ['etf', ['monthlyContribution', 'currentValueEUR']],
+    ['bav', ['monthlyGrossConversion', 'currentValueEUR', 'statutoryMinimumSubsidyEnabled']],
+    ['versicherung', ['monthlyContribution', 'currentValueEUR', 'contractStartYear']],
+    ['basisrente', ['monthlyGrossContribution', 'currentValueEUR']],
+    ['riester', ['monthlyOwnContribution', 'currentValueEUR', 'eligibility.directlyEligible']],
+  ] as const)('%s asks only for the essentials, contribution first', (productId, ids) => {
+    render(<Harness productId={productId} />)
+    expect(firstScreen()).toEqual(ids)
+    expect(screen.getByText('Mehr Details').closest('details')).not.toHaveAttribute('open')
+    // What was assumed in the meantime is named, not hidden.
+    expect(screen.getByTestId('contract-editor-assumed')).toHaveTextContent(/laufende Kosten .* pro Jahr/)
+  })
+
+  it('"Nein, ich fange neu an" drops the questions about the past and stores a zero balance', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(capital(), '10000')
+    expect(field('historicalCostBasisEUR')).not.toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Nein, ich fange neu an' }))
+    expect(firstScreen()).toEqual(['monthlyContribution'])
+    type(monthly(), '150')
+    submit()
+    const saved = onSave.mock.calls[0][0] as ContractDraftPatch
+    expect(saved.patch.currentValueEUR).toBe(0)
+    expect(saved.inputStatus.currentValueEUR).toBe('entered')
+    fireEvent.click(screen.getByRole('radio', { name: 'Ja, das habe ich schon' }))
+    expect(capital()).toHaveValue('10000')
+  })
+
+  it('reads German thousands and decimals', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(capital(), '8.000')
+    type(monthly(), '150,50')
+    type(screen.getByRole('spinbutton', { name: 'Laufende Fondskosten p.a. (TER) (%)' }), '0,35')
+    submit()
+    const { patch } = onSave.mock.calls[0][0] as ContractDraftPatch
+    expect(patch.currentValueEUR).toBe(8000)
+    expect(patch.monthlyContribution).toBe(150.5)
+    expect(patch.annualAssetFee).toBeCloseTo(0.0035)
+  })
+
+  it('names what is missing once, by the label on screen, and jumps there', () => {
+    render(<Harness />)
+    submit()
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Noch nicht gespeichert. Bitte prüfe:')
+    expect(within(alert).getAllByRole('button').map((button) => button.textContent))
+      .toEqual(['Monatliche Sparrate (€)', 'Aktueller Wert (€)'])
+    expect(field('currentValueEUR')).toHaveTextContent('Bitte einen Betrag eintragen oder „Weiß ich nicht“ ankreuzen.')
+    fireEvent.click(within(alert).getByRole('button', { name: 'Aktueller Wert (€)' }))
+    expect(capital()).toHaveFocus()
+  })
+
+  it('states a limit in the unit of the field', () => {
+    render(<Harness />)
+    type(capital(), '-1'); type(monthly(), '100')
+    type(screen.getByRole('spinbutton', { name: 'Laufende Fondskosten p.a. (TER) (%)' }), '500')
+    submit()
+    expect(field('currentValueEUR')).toHaveTextContent('Bitte mindestens 0 € eintragen.')
+    expect(field('annualAssetFee')).toHaveTextContent(/Bitte höchstens \d+ % eintragen\./)
+    expect(screen.getByText('Mehr Details').closest('details')).toHaveAttribute('open')
+  })
+
+  it('says why a hidden value blocks saving', () => {
+    render(<Harness productId="bav" />)
+    type(screen.getByRole('spinbutton', { name: 'Dein monatlicher Bruttobeitrag (€)' }), '100')
+    type(capital(), '0')
+    const mode = screen.getByLabelText('Auszahlungsform')
+    fireEvent.change(mode, { target: { value: 'zeitrente' } })
+    type(screen.getByRole('spinbutton', { name: 'Laufzeit der Zeitrente (Jahre)' }), '999')
+    fireEvent.change(mode, { target: { value: 'leibrente' } })
+    submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('Laufzeit der Zeitrente: Bitte höchstens')
   })
 })

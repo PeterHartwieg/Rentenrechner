@@ -754,7 +754,7 @@ describe('MeinPlanPage — default overview', () => {
     fireEvent.click(screen.getByRole('button', { name: /Gesetzliche Rente/ }))
     expect(onEditSource).toHaveBeenCalledWith(props.summary.rows[0])
     for (const [name, callback] of [
-      ['Vorsorge ergänzen', onAddContract], ['Angaben ändern', onEditProfile],
+      ['Vorsorge hinzufügen', onAddContract], ['Angaben ändern', onEditProfile],
     ] as const) {
       fireEvent.click(screen.getByRole('button', { name }))
       expect(callback).toHaveBeenCalledOnce()

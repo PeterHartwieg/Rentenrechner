@@ -21,7 +21,7 @@
 .contract-editor fieldset { min-width: 0; padding: 0; margin: 0 0 24px; border: 0; }
 .contract-editor legend { padding: 0; margin-bottom: 16px; font-weight: 600; }
 .contract-editor__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 24px; }
-.contract-editor__field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: var(--rw-text-sm); }
+.contract-editor__field { align-content: start; display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: var(--rw-text-sm); }
 .contract-editor__field > label { font-weight: 600; }
 .contract-editor__field > :is(input, select) {
   width: 100%; min-width: 0; min-height: 44px; padding: 10px;
@@ -29,12 +29,31 @@
   background: var(--rw-bg-paper); color: var(--rw-ink); font: inherit;
 }
 .contract-editor__field small, .contract-editor__note { color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }
-/* The adapter supplies one status line for all field types, including pending. */
-.contract-editor .unknown-number-field__hint { display: none; }
+/* The adapter supplies one status line for all field types, including pending,
+   and after a failed save one message instead of two. */
+.contract-editor .unknown-number-field__hint,
+.contract-editor [data-invalid] :is(.unknown-number-field__range, .field-warning) { display: none; }
+.contract-editor [data-invalid] :is(.unknown-number-field__input, .input-shell, select, input[type='text']) { border-color: var(--rw-accent); }
+.contract-editor__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.contract-editor h1:focus, .contract-picker h1:focus { outline: none; }
+.contract-editor__field .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-weight: 600; font-size: inherit; color: inherit; }
+.contract-editor__field .input-shell { min-height: 44px; font-weight: 400; }
+.contract-editor__choice { display: flex; flex-wrap: wrap; gap: 10px; }
+.contract-editor__choice > legend { margin-bottom: 10px; }
+.contract-editor__choice > label {
+  display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-height: 48px; padding: 10px 14px;
+  border: 1px solid var(--rw-rule); border-radius: var(--rw-radius); background: var(--rw-bg-paper); cursor: pointer;
+}
+.contract-editor__choice > label:has(input:checked) { border-color: var(--rw-accent); background: var(--rw-bg-paper-soft); font-weight: 600; }
+.contract-editor__choice input { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; accent-color: var(--rw-accent); }
+.contract-editor .contract-editor__choice > p { flex: 1 0 100%; margin: 0; }
+.contract-editor__grid + .contract-editor__note { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--rw-accent); background: var(--rw-bg-paper-soft); }
+.contract-editor__note > p:last-child { margin: 0; }
+.contract-editor .contract-editor__assumed { color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }
 .contract-editor__check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .contract-editor__check input { flex: 0 0 18px; width: 18px; height: 18px; accent-color: var(--rw-accent); }
-.contract-editor__details { border-block: 1px solid var(--rw-rule-soft); margin: 26px 0; padding: 16px 0; min-width: 0; }
-.contract-editor summary { cursor: pointer; min-height: 44px; font-weight: 600; }
+.contract-editor__details { border-block: 1px solid var(--rw-rule-soft); margin: 14px 0 26px; padding: 8px 0; min-width: 0; }
+.contract-editor summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
 .contract-editor__details > fieldset { margin-top: 20px; }
 .contract-editor__help { margin: 14px 0 22px; font-size: var(--rw-text-sm); }
 .contract-editor__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }
@@ -57,4 +76,5 @@
   .contract-editor__grid { grid-template-columns: minmax(0, 1fr); }
   .contract-editor__actions { flex-direction: column; }
   .contract-editor__actions button { width: 100%; }
+  .contract-editor header, .contract-picker header { margin: 10px 0 22px; }
 }

@@ -182,7 +182,7 @@ describe('PlanOverview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
     expect(p.onOpenDuration).toHaveBeenCalledOnce()
     for (const [name, callback] of [
-      ['Vorsorge ergänzen', p.onAddContract], ['Änderung ausprobieren', p.onTryAlternative],
+      ['Vorsorge hinzufügen', p.onAddContract], ['Änderung ausprobieren', p.onTryAlternative],
       ['Gespeicherte Alternativen (2)', p.onOpenSavedAlternatives], ['Angaben ändern', p.onEditProfile],
       ['Rentenlücke berechnen', p.onEditTarget],
     ] as const) { fireEvent.click(screen.getByRole('button', { name })); expect(callback).toHaveBeenCalledOnce() }
@@ -345,8 +345,8 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     render(<PlanOverview {...props({ topicIntent: intent })} />)
     const banner = screen.getByTestId('plan-topic-intent')
     expect(banner).toHaveTextContent('Das ist dein gespeichertes Ergebnis.')
-    expect(banner).toHaveTextContent('Ergänze Private Rentenversicherung oder vergleiche ein Beispiel.')
-    fireEvent.click(within(banner).getByRole('button', { name: 'Private Rentenversicherung ergänzen' }))
+    expect(banner).toHaveTextContent('Füge Private Rentenversicherung hinzu oder vergleiche ein Beispiel.')
+    fireEvent.click(within(banner).getByRole('button', { name: 'Private Rentenversicherung hinzufügen' }))
     fireEvent.click(within(banner).getByRole('button', { name: 'Beispiel vergleichen' }))
     fireEvent.click(within(banner).getByRole('button', { name: 'Ausblenden' }))
     expect(intent.onAddProduct).toHaveBeenCalledOnce()
@@ -358,7 +358,7 @@ describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12
     const intent = { onCompareExample: vi.fn(), onDismiss: vi.fn() }
     render(<PlanOverview {...props({ topicIntent: intent })} />)
     const banner = screen.getByTestId('plan-topic-intent')
-    expect(within(banner).queryByRole('button', { name: /ergänzen$/ })).not.toBeInTheDocument()
+    expect(within(banner).queryByRole('button', { name: /hinzufügen$/ })).not.toBeInTheDocument()
     expect(within(banner).getByRole('button', { name: 'Beispiel vergleichen' })).toBeVisible()
     cleanup()
     render(<PlanOverview {...props({ topicIntent: intent, hasStarted: false, hasContracts: false, summary: null })} />)

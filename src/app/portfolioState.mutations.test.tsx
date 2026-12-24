@@ -12,7 +12,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import type { EtfInstance } from '../domain/instances'
 import type { WhatIfScenario, Workspace } from '../domain/workspace'
-import { defaultWorkspace, loadSavedWorkspace } from '../storage'
+import { defaultWorkspace, loadSavedWorkspace, STORAGE_KEY_V2 } from '../storage'
 import { INVENTORY_PRODUCT_REGISTRY } from '../features/inventory/inventoryProductRegistry'
 import type { WorkspaceUndo } from './portfolioState'
 import {
@@ -20,7 +20,10 @@ import {
   deepCloneScenario,
   resetPortfolioStore,
   forkBaselineScenario,
+  getWorkspaceSnapshot,
   productArrayShapeMatches,
+  setWorkspaceStore,
+  updateWorkspaceStore,
   usePortfolioState,
   whatIfIsStale,
 } from './portfolioState'
@@ -405,6 +408,41 @@ describe('removeInstance', () => {
 // ---------------------------------------------------------------------------
 // what-ifs
 // ---------------------------------------------------------------------------
+
+describe('undo and writes that record none', () => {
+  function removed() {
+    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(populatedWorkspace()))
+    const { result } = renderHook(() => usePortfolioState())
+    let handle!: WorkspaceUndo
+    act(() => { handle = result.current.removeInstance('etf', 'etf-aaaa1111') })
+    expect(result.current.lastUndo).toBe(handle)
+    return { result, handle }
+  }
+
+  it.each([
+    ['setWorkspaceStore', () => setWorkspaceStore({ ...getWorkspaceSnapshot(), pinnedComparisonIds: [] })],
+    ['updateWorkspaceStore', () => { updateWorkspaceStore((w) => ({ ...w, pinnedComparisonIds: [] })) }],
+  ] as const)('%s from outside the hook withdraws the pending undo', (_name, write) => {
+    const { result, handle } = removed()
+    act(() => write())
+    const after = getWorkspaceSnapshot()
+    expect(result.current.lastUndo).toBeNull()
+    act(() => { expect(result.current.undo(handle)).toBe(false) })
+    expect(getWorkspaceSnapshot()).toBe(after)
+  })
+
+  it('an alternative saved after a removal is not lost to its undo', () => {
+    const { result } = removed()
+    act(() => { result.current.forkBaseline('Mehr sparen') })
+    expect(result.current.lastUndo).toBeNull()
+  })
+
+  it('a write that changes nothing keeps the undo', () => {
+    const { result, handle } = removed()
+    act(() => { updateWorkspaceStore((w) => w) })
+    expect(result.current.lastUndo).toBe(handle)
+  })
+})
 
 describe('removeWhatIf', () => {
   it('drops the alternative and its pin, and undo brings both back', () => {

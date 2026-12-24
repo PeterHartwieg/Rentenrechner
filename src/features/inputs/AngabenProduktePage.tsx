@@ -38,8 +38,8 @@ import { useNowSnapshot } from './useNowSnapshot'
  * `src/features/produkte/` — the new Sober D Produkte family ported from the
  * v3 design bundle. The combine branch passes through the workspace
  * `baseline.assumptions` instance arrays and wires the per-instance
- * "Bearbeiten" CTA to `ROUTES.vertrag(:instanceId)` plus the "Weitere
- * Optionen" kebab to the page-hosted `<ContractDecisionMenu>` modal. The
+ * "Bearbeiten" CTA to the shared form at `ROUTES.vertragBearbeiten(:instanceId)`
+ * plus the "Weitere Optionen" kebab to the page-hosted `<ContractDecisionMenu>` modal. The
  * legacy `<CombineDashboardSidebar>` (with its per-card editing UI) is
  * retired in this PR.
  *
@@ -105,7 +105,9 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
           <article className="angaben-body">
             <h1 className="angaben-headline">Deine Verträge und Sparformen</h1>
             <p className="angaben-summary">
-              Trag ein, was du schon hast. Was fehlt, lässt du weg.
+              {mode === 'combine'
+                ? 'Trag ein, was du schon hast. Was fehlt, lässt du weg.'
+                : 'Was du schon hast, trägst du über „Vorsorge hinzufügen“ ein. Darunter stehen die Sparformen aus deinem Vergleich.'}
             </p>
 
             <div className="angaben-produkte-body">
@@ -115,6 +117,7 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                 <CompareBody
                   angabenState={angabenState}
                   workspaceUi={effectiveWorkspaceUi}
+                  navigate={navigate}
                 />
               )}
             </div>
@@ -238,11 +241,13 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
 interface CompareBodyProps {
   angabenState: UseAngabenStateApi
   workspaceUi: WorkspaceUiState
+  navigate?: (target: Route) => void
 }
 
 function CompareBody({
   angabenState,
   workspaceUi,
+  navigate,
 }: CompareBodyProps) {
   const { profile, setProfile, assumptions, setAssumptions } = angabenState
   const resetToDefaults = angabenState.resetToDefaults
@@ -284,6 +289,7 @@ function CompareBody({
       insuranceResult={insuranceResult}
       tarifgebunden={ui.tarifgebunden}
       onTarifgebundenChange={ui.setTarifgebunden}
+      onAddContract={() => navigate?.(ROUTES.vorsorgeNeu)}
     />
   )
 }
@@ -307,7 +313,6 @@ function CombineBody({
     workspace,
     baseline,
     whatIfs,
-    addInstance,
     removeInstance,
     patchBaseline,
     addWhatIf,
@@ -319,7 +324,6 @@ function CombineBody({
     !workspace ||
     !baseline ||
     !whatIfs ||
-    !addInstance ||
     !removeInstance ||
     !patchBaseline ||
     !addWhatIf ||
@@ -354,8 +358,9 @@ function CombineBody({
         assumptions={baseline.assumptions}
         statutoryPensionResult={combineSimulation.statutoryPension}
         onPatchBaseline={patchBaseline}
-        addInstance={addInstance}
+        onAddContract={() => navigate?.(ROUTES.vorsorgeNeu)}
         removeInstance={removeInstance}
+        onEditContract={(instanceId) => navigate?.(ROUTES.vertragBearbeiten(instanceId))}
         onEditInstance={(_productId, instanceId) => {
           if (navigate) navigate(ROUTES.vertrag(instanceId))
         }}

@@ -1,6 +1,6 @@
 import { getCurrentYear } from '../../rules/currentYear'
 import { isStatutoryPensionOpen } from '../../app/resultReadiness'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type React from 'react'
 import './ProdukteEingabenPanel.css'
 import type {
@@ -45,7 +45,7 @@ import {
 } from './grvCard'
 import { GRVInputs } from '../inputs/GRVInputs'
 import { detectLegacyEpSeed } from '../inventory/inventoryHelpers'
-import { useWorkspaceUndoNotice } from '../../app/portfolioState'
+import { undoNoticeText, useWorkspaceUndoNotice } from '../../app/portfolioState'
 import {
   PRODUCT_UI_REGISTRY,
   type ProductInputsContext,
@@ -68,13 +68,12 @@ import type { PensionEntryMethod } from '../../domain/inputStatus'
  * entry, with inline-disclosure edit forms and § 3 quick-add tiles for the
  * disabled products. Combine-mode (PR 4): iterates the workspace's
  * per-product instance arrays (one `<DProduktRow>` per instance across
- * `MultiInstanceProductId`), wires "Bearbeiten" to the per-contract drill-in,
+ * `MultiInstanceProductId`), wires "Bearbeiten" to the shared contract form,
  * "Entfernen" to the workspace `removeInstance` mutator, and adds a
  * "Weitere Optionen" kebab-button that opens the page-hosted
- * `<ContractDecisionMenu>` modal. § 3 tiles in combine-mode always render
- * (combine-mode allows N instances per product) and each click calls
- * `addInstance(productId)` to seed a new contract via
- * `INVENTORY_PRODUCT_REGISTRY` defaults.
+ * `<ContractDecisionMenu>` modal. Adding happens on `/vorsorge/neu` only
+ * (`onAddContract`): a tile that dropped in a contract with model values put
+ * money into the result that nobody had entered.
  *
  * The props type is a discriminated union over `mode` so callers cannot mix
  * compare-mode singleton state with combine-mode workspace state on the same
@@ -122,8 +121,7 @@ const ALL_COMPARABLE_PRODUCT_IDS: readonly ProductId[] = [
  * All multi-instance product ids in canonical PRODUCT_REGISTRY sort order.
  *
  * Derived from PRODUCT_REGISTRY so that adding or reordering a product in
- * the registry automatically flows through to § 2 row order and § 3 tile
- * order here. The filter keeps only ids that exist as keys in
+ * the registry automatically flows through to § 2 row order here. The filter keeps only ids that exist as keys in
  * INVENTORY_PRODUCT_REGISTRY (i.e. multi-instance products — GRV is a
  * singleton and is not present there).
  */
@@ -181,6 +179,8 @@ interface ProdukteEingabenPanelCompareProps {
   onSyncMonthlyContribution: (targetNet: number) => void
   /** Compare-mode only: pins the AVD Eigenbeitrag. */
   onAvdOwnContributionChange?: (monthlyOwn: number) => void
+  /** Opens "Vorsorge hinzufügen", the one way to add an own contract. */
+  onAddContract?: () => void
 }
 
 interface ProdukteEingabenPanelCombineProps {
@@ -196,11 +196,13 @@ interface ProdukteEingabenPanelCombineProps {
   statutoryPensionResult?: SimulationResult['statutoryPension']
   /** Patch the baseline scenario (combine-mode only). Stamps `lastEditedAt`. */
   onPatchBaseline?: (patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => void
-  /** Add a default instance of the given product type (combine-mode). */
-  addInstance: (productId: MultiInstanceProductId) => void
+  /** Opens "Vorsorge hinzufügen", the one way to add a contract. */
+  onAddContract: () => void
   /** Remove an instance by productId + instanceId (combine-mode). */
   removeInstance: (productId: MultiInstanceProductId, instanceId: string) => void
-  /** "Bearbeiten" — navigate to the per-contract drill-in. */
+  /** "Bearbeiten" — the same form the result page opens. */
+  onEditContract: (instanceId: string) => void
+  /** "Details ansehen" — navigate to the read-only per-contract page. */
   onEditInstance: (productId: MultiInstanceProductId, instanceId: string) => void
   /** "Weitere Optionen" — open the page-hosted ContractDecisionMenu modal. */
   onOpenDecisionMenu?: (instanceId: string) => void
@@ -237,6 +239,7 @@ function ComparePanel({
   onTarifgebundenChange,
   onSyncMonthlyContribution,
   onAvdOwnContributionChange,
+  onAddContract,
 }: ProdukteEingabenPanelCompareProps) {
   // `onProfileChange` is part of the panel's public API; compare-mode does
   // not render an inline profile editor, so silence the unused-binding lint
@@ -301,15 +304,25 @@ function ComparePanel({
         )}
       </DProduktSection>
 
-      {/* § 2 — Eigene Verträge. Iterates `visibleProducts`. */}
+      {onAddContract && (
+        <DProduktSection
+          legend="Deine eigene Vorsorge"
+          note="Zählt zu deinem Ergebnis."
+        >
+          <AddContractButton onClick={onAddContract} />
+        </DProduktSection>
+      )}
+
+      {/* § 2 — products of the comparison. Iterates `visibleProducts`. These
+          never reach the result, so they are not called "Verträge". */}
       <DProduktSection
-        legend="§ 2 · Eigene Verträge"
-        note="Sparpläne, Versicherungen, betriebliche Vorsorge."
+        legend="§ 2 · Sparformen im Vergleich"
+        note="Beispielwerte für den Vergleich. Sie zählen nicht zu deinem Ergebnis."
       >
         {enabledOrdered.length === 0 ? (
           <p className="produkte-eingaben-panel__empty">
-            Du hast aktuell keine Verträge ausgewählt. Wähle unten in § 3 eine
-            Sparform aus, um sie zu vergleichen.
+            Du hast aktuell keine Sparform ausgewählt. Wähle unten in § 3 eine
+            aus, um sie zu vergleichen.
           </p>
         ) : (
           enabledOrdered.map((productId) => {
@@ -321,7 +334,8 @@ function ComparePanel({
                 <DProduktRow
                   kind={kindFor(productId)}
                   title={label}
-                  status="aktiv"
+                  status="im Vergleich"
+                  asideCopy="Nur im Vergleich."
                   fields={buildContractFieldsCompare(
                     productId,
                     profile,
@@ -387,11 +401,11 @@ function ComparePanel({
         )}
       </DProduktSection>
 
-      {/* § 3 — Sparformen, die du noch hinzufügen kannst. */}
+      {/* § 3 — products the comparison does not show yet. */}
       {disabledOrdered.length > 0 && (
         <DProduktSection
-          legend="§ 3 · Sparformen, die du noch hinzufügen kannst"
-          note="Wähle aus, was du schon hast."
+          legend="§ 3 · Weitere Sparformen vergleichen"
+          note="Ein Klick nimmt sie in den Vergleich auf."
         >
           <div className="produkte-eingaben-panel__sparform-grid">
             {disabledOrdered.map((productId) => {
@@ -424,17 +438,37 @@ function ComparePanel({
 // Entfernen / Optionen affordances back to the page-level mutators.
 // ---------------------------------------------------------------------------
 
+function AddContractButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="d-produkt-row__btn d-produkt-row__btn--primary produkte-eingaben-panel__add"
+      onClick={onClick}
+    >
+      Vorsorge hinzufügen
+    </button>
+  )
+}
+
 /**
- * "Vertrag entfernt · Rückgängig" for the combine panel. Reads the shared
+ * "„Mein Depot“ entfernt · Rückgängig" for the combine panel. Reads the shared
  * one-level undo handle from the workspace store, so it also surfaces a
- * removal made on another surface in the same session.
+ * removal made on another surface in the same session. "Entfernen" disappears
+ * with its row, so a removal made here moves focus to the notice.
  */
 function UndoNotice() {
   const { lastUndo, undo } = useWorkspaceUndoNotice()
+  const ref = useRef<HTMLDivElement>(null)
+  const seen = useRef(lastUndo?.id)
+  useEffect(() => {
+    if (seen.current === lastUndo?.id) return
+    seen.current = lastUndo?.id
+    if (document.activeElement === null || document.activeElement === document.body) ref.current?.focus()
+  }, [lastUndo?.id])
   if (!lastUndo) return null
   return (
-    <div className="produkte-eingaben-panel__undo" role="status">
-      <span>{lastUndo.label}</span>
+    <div className="produkte-eingaben-panel__undo" role="status" ref={ref} tabIndex={-1}>
+      <span>{undoNoticeText(lastUndo)}</span>
       <button type="button" onClick={() => undo(lastUndo)}>
         Rückgängig
       </button>
@@ -447,8 +481,9 @@ function CombinePanel({
   assumptions,
   statutoryPensionResult,
   onPatchBaseline,
-  addInstance,
+  onAddContract,
   removeInstance,
+  onEditContract,
   onEditInstance,
   onOpenDecisionMenu,
 }: ProdukteEingabenPanelCombineProps) {
@@ -516,11 +551,6 @@ function CombinePanel({
     }
   }
 
-  // Disabled-product tiles in § 3 — combine-mode always renders every multi-
-  // instance product as an "add" tile because users may want N instances of
-  // the same product. Singleton GRV is omitted.
-  const sparformIds = ALL_MULTI_INSTANCE_PRODUCT_IDS
-
   return (
     <section
       className="produkte-eingaben-panel"
@@ -528,11 +558,6 @@ function CombinePanel({
       data-mode="combine"
       aria-label="Verträge und Sparformen"
     >
-      {/* Undo status line. "Entfernen" below commits through the shared
-          workspace store, which records a one-level undo handle; this is the
-          local surface for it so a removal can be reversed without first
-          navigating back to the plan. Renders only while a handle is pending. */}
-      <UndoNotice />
       {/* § 1 — Gesetzliche Rente. Same DRV card shape; combine-mode sources
           values from `baseline.profile` + `baseline.assumptions.statutoryPension`.
           When the parent provides a `statutoryPensionResult`, the projected EP
@@ -653,10 +678,14 @@ function CombinePanel({
         legend="§ 2 · Eigene Verträge"
         note="Sparpläne, Versicherungen, betriebliche Vorsorge."
       >
+        <AddContractButton onClick={onAddContract} />
+        {/* "Entfernen" below commits through the shared workspace store, which
+            records a one-level undo handle. The line sits next to the rows, so
+            the undo is in view without going back to the result. */}
+        <UndoNotice />
         {rows.length === 0 ? (
           <p className="produkte-eingaben-panel__empty">
-            Du hast noch keinen Vertrag erfasst. Wähle unten in § 3 eine
-            Sparform aus.
+            Du hast noch keine eigene Vorsorge eingetragen.
           </p>
         ) : (
           rows.map(({ productId, instance }) => {
@@ -672,12 +701,11 @@ function CombinePanel({
             const canOpenMenu =
               onOpenDecisionMenu !== undefined &&
               (status === 'active' || status === 'paid_up')
-            // CX-PR4-2 R1: "Bearbeiten" now toggles an inline disclosure
-            // hosting the per-product editor (mirrors compare-mode PR 3
-            // pattern). "Details ansehen ›" is the new secondary affordance
-            // that opens the read-only /vertrag/:id detail page —
-            // `onEditInstance` is reused for that navigation slot. The kebab
-            // "Weitere Optionen ⋯" still opens ContractDecisionMenu.
+            // "Bearbeiten" opens the same form as the result page, so a
+            // contract has one editor. "Alle Felder" keeps the inline editor
+            // for inputs the form does not cover (e.g. Riester ownership and
+            // the previous year's income). "Details ansehen ›" opens the
+            // read-only page, "Weitere Optionen ⋯" the ContractDecisionMenu.
             const isOpen = expandedInstances.has(instance.instanceId)
             const uiEntry = PRODUCT_UI_REGISTRY[productId]
             const patchInstance = patchInstanceFactory(
@@ -705,8 +733,8 @@ function CombinePanel({
                   status={statusLabel(status)}
                   asideCopy={produktRowAsideCopy(status)}
                   fields={buildInstanceFieldsCombine(productId, instance)}
-                  primary={isOpen ? 'Schließen' : 'Bearbeiten'}
-                  onPrimary={toggleEditor}
+                  primary="Bearbeiten"
+                  onPrimary={() => onEditContract(instance.instanceId)}
                   secondary="Entfernen"
                   destructive
                   onSecondary={() =>
@@ -725,6 +753,15 @@ function CombinePanel({
                         data-testid={`produkte-details-btn-${instance.instanceId}`}
                       >
                         Details ansehen ›
+                      </button>
+                      <button
+                        type="button"
+                        className="produkte-eingaben-panel__menu-btn"
+                        onClick={toggleEditor}
+                        aria-expanded={isOpen}
+                        aria-label={`Alle Felder für ${titleLabel}`}
+                      >
+                        {isOpen ? 'Felder schließen' : 'Alle Felder'}
                       </button>
                       {canOpenMenu && (
                         <button
@@ -768,32 +805,6 @@ function CombinePanel({
             )
           })
         )}
-      </DProduktSection>
-
-      {/* § 3 — Sparformen quick-add. Combine-mode renders every product as
-          an add tile (multiple instances per product are allowed). */}
-      <DProduktSection
-        legend="§ 3 · Sparformen, die du noch hinzufügen kannst"
-        note="Wähle aus, was du schon hast."
-      >
-        <div className="produkte-eingaben-panel__sparform-grid">
-          {sparformIds.map((productId) => {
-            const meta = getProductMeta(productId)
-            const label = meta?.label ?? productId
-            return (
-              <DSparformOption
-                key={productId}
-                name={label}
-                sub={sparformDescriptions[productId]}
-                onClick={() => addInstance(productId)}
-              />
-            )
-          })}
-        </div>
-        {/* No generic "+ Vertrag hinzufügen" CTA here: it blind-added the
-            registry-first product (ETF), which is misleading vs. the copy
-            (Codex PR #347 R4). The per-product § 3 tiles above are the
-            explicit add-a-contract chooser. */}
       </DProduktSection>
     </section>
   )
@@ -1036,7 +1047,7 @@ function buildInstanceFieldsCombine(
               ? `${formatPercent(etf.annualContributionGrowthRate ?? 0, 1)} p.a.`
               : 'keine',
         },
-        { key: 'Anbieter', value: etf.anbieter ?? '—' },
+        { key: 'Anbieter', value: etf.anbieter || '—' },
       ]
     }
     case 'bav': {
@@ -1062,7 +1073,7 @@ function buildInstanceFieldsCombine(
           key: 'Auszahlung',
           value: payoutModeLabel(bav.payoutMode),
         },
-        { key: 'Anbieter', value: bav.anbieter ?? '—' },
+        { key: 'Anbieter', value: bav.anbieter || '—' },
       ]
     }
     case 'versicherung': {
@@ -1082,7 +1093,7 @@ function buildInstanceFieldsCombine(
         },
         { key: 'Auszahlung', value: payoutModeLabel(ins.payoutMode) },
         { key: 'Steuerlich', value: 'Schicht 3' },
-        { key: 'Anbieter', value: ins.anbieter ?? '—' },
+        { key: 'Anbieter', value: ins.anbieter || '—' },
       ]
     }
     case 'basisrente': {
@@ -1102,7 +1113,7 @@ function buildInstanceFieldsCombine(
         },
         { key: 'Steuerlich', value: 'Schicht 1 (§ 10 Abs. 3 EStG)' },
         { key: 'Auszahlung', value: 'Leibrente (pflicht)' },
-        { key: 'Anbieter', value: bs.anbieter ?? '—' },
+        { key: 'Anbieter', value: bs.anbieter || '—' },
       ]
     }
     case 'altersvorsorgedepot': {
@@ -1119,7 +1130,7 @@ function buildInstanceFieldsCombine(
           key: 'Auszahlung',
           value: avdPayoutModeLabel(avd.payoutMode),
         },
-        { key: 'Anbieter', value: avd.anbieter ?? '—' },
+        { key: 'Anbieter', value: avd.anbieter || '—' },
       ]
     }
     case 'riester': {
@@ -1138,7 +1149,7 @@ function buildInstanceFieldsCombine(
         },
         { key: 'Steuerlich', value: 'Schicht 2 (§ 22 Nr. 5 EStG)' },
         { key: 'Auszahlung', value: payoutModeLabel(ri.payoutMode) },
-        { key: 'Anbieter', value: ri.anbieter ?? '—' },
+        { key: 'Anbieter', value: ri.anbieter || '—' },
       ]
     }
     default:

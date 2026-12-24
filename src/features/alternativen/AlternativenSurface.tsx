@@ -108,7 +108,7 @@ export function AlternativenSurface(props: AlternativenHostProps) {
       <p className="alternativen__kicker">{open ? 'Gespeicherte Alternative' : 'Änderung ausprobieren'}</p>
       <h1 data-testid={open ? 'alternativen-open' : undefined}>{open ? open.label : contracts.length ? 'Was wäre, wenn …?' : 'Welche Vorsorge möchtest du verändern?'}</h1>
       {open ? <p className="alternativen__muted">Stand beim Speichern: {alternativeDate(open.savedAt)}</p>
-        : <p className="alternativen__lead">{contracts.length ? 'Du kannst Änderungen erst ansehen und dann übernehmen.' : 'Ergänze zuerst eine Sparform in deinem Plan.'}</p>}
+        : <p className="alternativen__lead">{contracts.length ? 'Du kannst Änderungen erst ansehen und dann übernehmen.' : 'Füge zuerst deine Vorsorge hinzu.'}</p>}
     </header>
 
     {props.notification && <div role="status" className="alternativen__notice">
@@ -139,7 +139,7 @@ export function AlternativenSurface(props: AlternativenHostProps) {
       </div>
       <p className="alternativen__muted">{STORAGE_NOTE}</p>
     </> : <>
-      {!contracts.length ? <div className="alternativen__actions"><button type="button" className="alternativen__primary" onClick={() => props.navigate(ROUTES.vorsorgeNeu)}>Sparform ergänzen</button></div> : <form className="alternativen__form" onSubmit={(event) => { event.preventDefault(); runPreview() }}>
+      {!contracts.length ? <div className="alternativen__actions"><button type="button" className="alternativen__primary" onClick={() => props.navigate(ROUTES.vorsorgeNeu)}>Vorsorge hinzufügen</button></div> : <form className="alternativen__form" onSubmit={(event) => { event.preventDefault(); runPreview() }}>
         {contracts.length === 1 ? <p><strong>{contracts[0].label}</strong></p> : <label className="alternativen__field">Sparform
           <select value={draft.instanceId ?? ''} onChange={(event) => edit(() => props.selectContract(event.target.value || null))}>
             <option value="">Sparform auswählen</option>

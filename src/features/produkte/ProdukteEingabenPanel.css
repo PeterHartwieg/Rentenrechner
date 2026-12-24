@@ -18,6 +18,51 @@
   line-height: 1.55;
 }
 
+.produkte-eingaben-panel .produkte-eingaben-panel__add {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-color: var(--rw-accent);
+  background: var(--rw-accent);
+  color: var(--rw-on-accent);
+  font-size: var(--rw-text-base);
+  font-weight: 600;
+}
+
+.produkte-eingaben-panel .produkte-eingaben-panel__add:hover {
+  border-color: var(--rw-accent-strong);
+  background: var(--rw-accent-strong);
+}
+
+.produkte-eingaben-panel__undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 14px;
+  border-left: 2px solid var(--rw-accent);
+  background: var(--rw-bg-paper-soft);
+  color: var(--rw-ink);
+  font-size: var(--rw-text-base);
+}
+
+.produkte-eingaben-panel__undo:focus-visible {
+  outline: 2px solid var(--rw-focus);
+  outline-offset: 2px;
+}
+
+.produkte-eingaben-panel__undo button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rw-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .produkte-eingaben-panel__sparform-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -278,47 +323,6 @@
   color: var(--rw-ink);
   line-height: 1;
   flex-shrink: 0;
-}
-
-/* ----- DAddVertragButton (combine-mode only; PR 4 mounts) ----------------- */
-
-.d-add-vertrag-button {
-  border: 1px dashed var(--rw-rule);
-  padding: 14px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  cursor: pointer;
-  background: var(--rw-bg-paper-soft);
-  font-family: var(--rw-font-sans);
-  text-align: left;
-  color: inherit;
-  width: 100%;
-}
-
-.d-add-vertrag-button__copy {
-  display: flex;
-  flex-direction: column;
-}
-
-.d-add-vertrag-button__title {
-  font-size: var(--rw-text-sm);
-  font-weight: 600;
-  color: var(--rw-ink);
-}
-
-.d-add-vertrag-button__sub {
-  font-size: var(--rw-text-xs);
-  color: var(--rw-ink-faint);
-  margin-top: 2px;
-}
-
-.d-add-vertrag-button__hint {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-xs);
-  color: var(--rw-ink-soft);
 }
 
 /* ----- Combine-mode extensions (PR 4) ------------------------------------- */

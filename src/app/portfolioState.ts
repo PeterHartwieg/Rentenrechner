@@ -281,9 +281,32 @@ export interface WorkspaceUndo {
   id: string
   /** German, supplied by the caller ("Vertrag entfernt"). */
   label: string
+  /** Set when the mutation added, changed or removed one contract. */
+  contract?: ContractChange
   createdAt: number
   /** The workspace as it was immediately before the mutation. */
   previous: Workspace
+}
+
+/** Which contract a mutation touched, so the UI can name it and mark its row. */
+export interface ContractChange {
+  kind: 'added' | 'updated' | 'removed'
+  instanceId: string
+  /** Its name at the time of the change. */
+  label: string
+}
+
+const CONTRACT_CHANGE_VERB: Record<ContractChange['kind'], string> = {
+  added: 'hinzugefügt',
+  updated: 'geändert',
+  removed: 'entfernt',
+}
+
+/** "„Mein Depot“ hinzugefügt", or the plain label for every other mutation. */
+export function undoNoticeText(undo: WorkspaceUndo): string {
+  return undo.contract
+    ? `„${undo.contract.label}“ ${CONTRACT_CHANGE_VERB[undo.contract.kind]}`
+    : undo.label
 }
 
 let undoCounter = 0
@@ -577,12 +600,26 @@ export function clearWorkspaceUndo(): void {
  * page wrote straight through `updateWorkspaceStore` and left no handle, so
  * the removal had no "Rückgängig" anywhere.
  */
-export function commitWorkspace(label: string, next: Workspace): WorkspaceUndo {
+export function commitWorkspace(label: string, next: Workspace, contract?: ContractChange): WorkspaceUndo {
   const previous = getWorkspaceSnapshot()
-  const undo: WorkspaceUndo = { id: newUndoId(), label, createdAt: Date.now(), previous }
-  setWorkspaceStore(next)
+  const undo: WorkspaceUndo = { id: newUndoId(), label, contract, createdAt: Date.now(), previous }
+  writeWorkspace(next)
   publishLastUndo(undo)
   return undo
+}
+
+/** Remove one contract from the live workspace and keep the undo for it. */
+export function removeContract(productId: MultiInstanceProductId, instanceId: string): WorkspaceUndo {
+  const current = getWorkspaceSnapshot()
+  const wsKey = INVENTORY_PRODUCT_REGISTRY[productId].wsKey
+  const instances = (current.baseline.assumptions[wsKey] ?? []) as unknown as AnyInstance[]
+  const label = instances.find((entry) => entry.instanceId === instanceId)?.label
+    || defaultInstanceLabel(productId, 1)
+  return commitWorkspace(
+    'Vertrag entfernt',
+    removeInstanceFromWorkspace(current, productId, instanceId),
+    { kind: 'removed', instanceId, label },
+  )
 }
 
 /**
@@ -590,7 +627,7 @@ export function commitWorkspace(label: string, next: Workspace): WorkspaceUndo {
  */
 export function undoWorkspace(handle: WorkspaceUndo): boolean {
   if (!lastUndoHandle || lastUndoHandle.id !== handle.id) return false
-  setWorkspaceStore(lastUndoHandle.previous)
+  writeWorkspace(lastUndoHandle.previous)
   publishLastUndo(null)
   return true
 }
@@ -661,12 +698,31 @@ function getStorageErrorSnapshot(): boolean {
  * Publish a new workspace and persist it synchronously. `storageError` is
  * derived from `saveWorkspace`'s boolean, exactly as the old persist effect
  * did.
+ *
+ * Leaves the pending undo handle alone, so it is private to the three writers
+ * that decide about it themselves: `commitWorkspace`, `undoWorkspace` and
+ * `addWhatIf` with `preserveUndo`. Everyone else uses `setWorkspaceStore`.
  */
-export function setWorkspaceStore(next: Workspace): void {
+function writeWorkspace(next: Workspace): void {
   if (next === getWorkspaceSnapshot()) return
   workspaceStore = next
   storageErrorFlag = !saveWorkspace(next)
   emitWorkspace()
+}
+
+/**
+ * Write a new workspace without recording an undo.
+ *
+ * The pending handle goes: it holds the whole workspace from before its own
+ * change, so undoing it after this write would silently discard this write.
+ * Doing that here rather than in each caller covers the writers outside
+ * `usePortfolioState` too (`useAngabenState`, behind `/eingaben` and
+ * `/eingaben/produkte`). A write that changes nothing keeps the handle.
+ */
+export function setWorkspaceStore(next: Workspace): void {
+  if (next === getWorkspaceSnapshot()) return
+  publishLastUndo(null)
+  writeWorkspace(next)
 }
 
 /** Read-modify-write against the live workspace, in one atomic step. */
@@ -716,31 +772,25 @@ export function usePortfolioState(): UsePortfolioStateApi {
    * rather than a convention.
    */
   const commit = useCallback(
-    (label: string, next: Workspace): WorkspaceUndo => commitWorkspace(label, next),
+    (label: string, next: Workspace, contract?: ContractChange): WorkspaceUndo =>
+      commitWorkspace(label, next, contract),
     [],
   )
 
   const replaceWorkspace = useCallback((next: Workspace) => {
-    // Not a `commit`: no undo handle is recorded, so the pending one must go —
-    // it snapshots a workspace that predates this write and undoing it would
-    // silently discard the newer edit.
-    publishLastUndo(null)
     setWorkspaceStore(next)
   }, [])
 
   const setMode = useCallback((mode: Workspace['mode']) => {
-    publishLastUndo(null)
     updateWorkspaceStore((w) => ({ ...w, mode }))
   }, [])
 
   const setBaseline = useCallback((scenario: Scenario) => {
-    publishLastUndo(null)
     updateWorkspaceStore((w) => ({ ...w, baseline: scenario }))
   }, [])
 
   const patchBaseline = useCallback(
     (patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => {
-      publishLastUndo(null)
       updateWorkspaceStore((w) => ({
         ...w,
         baseline: { ...w.baseline, ...patch, lastEditedAt: Date.now() },
@@ -752,13 +802,14 @@ export function usePortfolioState(): UsePortfolioStateApi {
   const addWhatIf = useCallback((whatIf: WhatIfScenario, options?: { preserveUndo?: boolean }) => {
     // A quote review must not clear an existing undo. If that edit is undone,
     // restore the original workspace, discarding reviews of the undone state.
-    if (!options?.preserveUndo) publishLastUndo(null)
-    updateWorkspaceStore((w) => ({ ...w, whatIfs: [...w.whatIfs, whatIf] }))
+    const current = getWorkspaceSnapshot()
+    const next = { ...current, whatIfs: [...current.whatIfs, whatIf] }
+    if (options?.preserveUndo) writeWorkspace(next)
+    else setWorkspaceStore(next)
   }, [])
 
   const updateWhatIf = useCallback(
     (id: string, patch: Partial<Omit<WhatIfScenario, 'id'>>) => {
-      publishLastUndo(null)
       updateWorkspaceStore((w) => ({
         ...w,
         whatIfs: w.whatIfs.map((wi) => (wi.id === id ? { ...wi, ...patch } : wi)),
@@ -876,7 +927,6 @@ export function usePortfolioState(): UsePortfolioStateApi {
   }, [])
 
   const addInstance = useCallback((productId: MultiInstanceProductId) => {
-    publishLastUndo(null)
     updateWorkspaceStore((w) => addInstanceToWorkspace(w, productId))
   }, [])
 
@@ -916,7 +966,7 @@ export function usePortfolioState(): UsePortfolioStateApi {
       const undo = commit('Vertrag hinzugefügt', {
         ...w,
         baseline: { ...w.baseline, assumptions: updated, lastEditedAt: Date.now() },
-      })
+      }, { kind: 'added', instanceId, label: withStatus.label })
       return { instanceId, undo }
     },
     [commit],
@@ -965,7 +1015,7 @@ export function usePortfolioState(): UsePortfolioStateApi {
       commit('Vertrag geändert', {
         ...w,
         baseline: { ...w.baseline, assumptions: updated, lastEditedAt: Date.now() },
-      })
+      }, { kind: 'updated', instanceId, label: patched.label })
       return true
     },
     [commit],
@@ -973,13 +1023,9 @@ export function usePortfolioState(): UsePortfolioStateApi {
 
   const removeInstance = useCallback(
     (productId: MultiInstanceProductId, instanceId: string): WorkspaceUndo =>
-      commit(
-        'Vertrag entfernt',
-        removeInstanceFromWorkspace(getWorkspaceSnapshot(), productId, instanceId),
-      ),
-    [commit],
+      removeContract(productId, instanceId),
+    [],
   )
-
 
   return {
     workspace,

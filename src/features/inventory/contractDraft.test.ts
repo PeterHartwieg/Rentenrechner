@@ -15,6 +15,7 @@ import type {
   InsuranceInstance,
   RiesterInstance,
 } from '../../domain/instances'
+import { activeRules } from '../../rules'
 import { legalConstants } from '../../rules/legalConstants'
 import {
   CONTRACT_FIELD_SPECS,
@@ -29,7 +30,9 @@ import {
   newDraft,
   newDraftFromWorkspace,
   patchDraftField,
+  restoreDraftField,
   setDraftFieldUnknown,
+  setDraftOwnership,
   validateDraft,
   visibleFieldSpecs,
 } from './contractDraft'
@@ -460,4 +463,93 @@ describe('optional contract expected return', () => {
       }
     },
   )
+})
+
+describe('"Hast du das schon?"', () => {
+  it.each(Object.keys(CONTRACT_FIELD_SPECS) as (keyof typeof CONTRACT_FIELD_SPECS)[])(
+    '%s: a contract that starts now needs only the contribution', (productId) => {
+      const existing = newDraft(productId, { currentYear: 2026 })
+      const started = setDraftOwnership(existing, 'new')
+      expect(existing.pending).toContain('currentValueEUR')
+      expect(started.pending).toHaveLength(1)
+      expect(draftFieldValue(started, 'currentValueEUR')).toBe(0)
+      expect(draftFieldState(started, 'currentValueEUR')).toBe('entered')
+      expect(visibleFieldSpecs(started).map((spec) => spec.id)).not.toContain('currentValueEUR')
+    })
+
+  it('puts answers about the past aside and brings them back', () => {
+    let draft = newDraft('etf', { currentYear: 2026 })
+    draft = patchDraftField(draft, 'currentValueEUR', 10_000)
+    draft = patchDraftField(draft, 'historicalCostBasisEUR', 8_000)
+    draft = patchDraftField(draft, 'monthlyContribution', 150)
+    const started = setDraftOwnership(draft, 'new')
+    // A tax history typed for the old answer must not reach the new contract.
+    expect(draftToInstancePatch(started).patch.historicalCostBasisEUR).toBeUndefined()
+    const back = setDraftOwnership(patchDraftField(started, 'monthlyContribution', 200), 'existing')
+    expect(draftFieldValue(back, 'currentValueEUR')).toBe(10_000)
+    expect(draftFieldValue(back, 'historicalCostBasisEUR')).toBe(8_000)
+    expect(draftFieldValue(back, 'monthlyContribution')).toBe(200)
+  })
+
+  it('asks for the value again after switching back without an answer', () => {
+    const draft = newDraft('bav', { currentYear: 2026 })
+    const back = setDraftOwnership(setDraftOwnership(draft, 'new'), 'existing')
+    expect([...back.pending].sort()).toEqual([...draft.pending].sort())
+    expect(validateDraft(back)).toHaveProperty('currentValueEUR')
+  })
+
+  it('preselects "neu", as an assumption, only while the product is not on sale', () => {
+    const { productStartYear } = activeRules.altersvorsorgedepot
+    const before = newDraftFromWorkspace('altersvorsorgedepot', defaultWorkspace, productStartYear - 1)
+    expect(before.ownership).toBe('new')
+    expect(draftFieldState(before, 'currentValueEUR')).toBe('assumed')
+    expect(newDraftFromWorkspace('altersvorsorgedepot', defaultWorkspace, productStartYear).ownership).toBe('existing')
+    expect(newDraftFromWorkspace('etf', defaultWorkspace, 2026).ownership).toBe('existing')
+  })
+
+  it('never reaches the saved contract, and is not asked for a saved one', () => {
+    const draft = patchDraftField(setDraftOwnership(newDraft('etf', { currentYear: 2026 }), 'new'), 'monthlyContribution', 150)
+    const saved = draftToNewInstance(draft) as Record<string, unknown>
+    expect(saved).not.toHaveProperty('ownership')
+    expect(saved).not.toHaveProperty('existingAnswers')
+    expect(INSTANCE_VALIDATOR_BY_PRODUCT.etf({ ...saved, instanceId: 'etf-test0001', label: 'ETF' })).toBe(true)
+    expect(draftFromInstance('etf', etfInstance()).ownership).toBeUndefined()
+  })
+})
+
+describe('unticking "Weiß ich nicht"', () => {
+  const toggle = (draft: ReturnType<typeof newDraft>, id: string) =>
+    restoreDraftField(setDraftFieldUnknown(draft, id), id)
+
+  it.each(['historicalCostBasisEUR', 'historicalVorabpauschaleEUR'])('%s has no answer to go back to', (id) => {
+    const draft = patchDraftField(newDraft('etf', { currentYear: 2026 }), 'currentValueEUR', 8_000)
+    expect(draftFieldState(draft, id)).toBe('unknown')
+    const open = restoreDraftField(draft, id)
+    expect(draftFieldState(open, id)).toBe('empty')
+    expect(draftFieldValue(open, id)).toBeNull()
+    expect(validateDraft(open)).toHaveProperty(id)
+    // Hidden again, it neither blocks saving nor turns into an assumption.
+    const hidden = patchDraftField(patchDraftField(open, 'currentValueEUR', 0), 'monthlyContribution', 100)
+    expect(validateDraft(hidden)).toEqual({})
+    expect(draftToInstancePatch(hidden).inputStatus[id]).toBe('unknown')
+    expect(draftToInstancePatch(hidden).patch).not.toHaveProperty(id)
+  })
+
+  it('brings back an answer as given and a model default as assumed', () => {
+    const typed = patchDraftField(newDraft('etf', { currentYear: 2026 }), 'historicalCostBasisEUR', 6_000)
+    const back = toggle(typed, 'historicalCostBasisEUR')
+    expect(draftFieldValue(back, 'historicalCostBasisEUR')).toBe(6_000)
+    expect(draftFieldState(back, 'historicalCostBasisEUR')).toBe('entered')
+    const year = toggle(newDraft('versicherung', { currentYear: 2026 }), 'contractStartYear')
+    expect(draftFieldValue(year, 'contractStartYear')).toBe(2026)
+    expect(draftFieldState(year, 'contractStartYear')).toBe('assumed')
+  })
+
+  it('reads a saved unknown the same way: a default is forgotten, a real amount is offered back', () => {
+    const inputStatus = { currentValueEUR: 'unknown' as const }
+    const untouched = draftFromInstance('etf', etfInstance({ currentValueEUR: 0, inputStatus }))
+    expect(draftFieldState(restoreDraftField(untouched, 'currentValueEUR'), 'currentValueEUR')).toBe('empty')
+    const remembered = draftFromInstance('etf', etfInstance({ currentValueEUR: 9_000, inputStatus }))
+    expect(draftFieldValue(restoreDraftField(remembered, 'currentValueEUR'), 'currentValueEUR')).toBe(9_000)
+  })
 })
