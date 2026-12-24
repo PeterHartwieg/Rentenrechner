@@ -59,9 +59,38 @@ Calculator
 │                                the share URL encodes compare inputs only)
 ├── InventoryWizard             (fixed overlay when starting a portfolio)
 ├── PrintReport                 (display:none on screen; first child = disclaimer block)
-├── LegalFooter                 (Impressum / Datenschutzerklärung / Lizenz)
 └── inputs/details/capital      (separate routes, not workspace tabs)
 ```
+
+## Page frame and design tokens
+
+`AppShell` (`src/ui/chrome/`) frames every route, in this order: disclaimer,
+`AppHeader`, `SectionNav`, `<main>`, `LegalFooter`, `MobileNav` (phone). Pages
+render neither their own `<main>` nor a footer.
+
+| File | Role |
+|------|------|
+| `navItems.ts` | Every navigation destination and its label. Header, tab bar, phone menu and footer read from it; topic links come from `hubClusters.ts`. |
+| `AppHeader.tsx` | Brand (home link), main navigation, topic menu; on phone the brand and the menu button. |
+| `TopicMenu.tsx` | Button beside "Artikel" that lists every topic page. |
+| `SectionNav.tsx` | Row for a saved plan: Überblick, Angaben, Verträge, Alternativen, Kapitalverlauf. Client-only, because the plan lives in localStorage. |
+| `MobileNav.tsx`, `MobileSheet.tsx` | Phone tab bar (three destinations) and full menu. |
+| `RouteLink.tsx` | `<a href>` with in-app navigation on a plain click. |
+
+`src/ui/tokens.css` defines colour, type, spacing, radius and the page gutter
+(`--rw-page-inset`). Component CSS uses these tokens, not raw values:
+
+- Oxblood `--rw-accent` marks things you can act on (links, primary buttons,
+  the current entry). Figures and headings use `--rw-ink`.
+- `--rw-rule` borders controls (at least 3:1 on every surface),
+  `--rw-rule-soft` separates content.
+- `--rw-ink-faint` is the lightest text colour. It passes WCAG AA on all three
+  surfaces, so do not add a lighter one.
+- One typeface, IBM Plex Sans, with tabular figures. JetBrains Mono is for code
+  and the printed report. Text is 13px or larger.
+
+Markdown tables in `*.body.mdx` are wrapped in a labelled, focusable scroll
+region at build time by `scripts/rehypeArticleTables.ts`. Write plain tables.
 
 ## Component map
 
@@ -95,7 +124,7 @@ Calculator
 
 ### Chart conventions
 
-`BreakEvenChart.tsx` uses one neutral dotted line for cumulative net paid in because it is the shared comparison benchmark. Product colors are reserved for product-specific lines and markers: solid = remaining contract/depot capital, dashed = cumulative net payouts after tax and KV/PV, dot marker = first age where net payouts reach the paid-in benchmark. Keep its custom legend as a compact top-right overlay inside the chart frame, matching the `FeeDragChart` overlay style; do not re-enable Recharts' generated legend.
+`BreakEvenChart.tsx` uses one neutral dotted line for cumulative net paid in because it is the shared comparison benchmark. Product colors are reserved for product-specific lines and markers: solid = remaining contract/depot capital, dashed = cumulative net payouts after tax and KV/PV, dot marker = first age where net payouts reach the paid-in benchmark. Its custom legend sits below the plot, where it cannot cover the lines; do not re-enable Recharts' generated legend.
 
 `FeeDragChart.tsx` must use the same payout horizon as the lifecycle chart via `LIFECYCLE_HORIZON_AGE`. The blue + green stack should equal the lifecycle chart's maximum cumulative `Netto ausgezahlt`; green `Netto-Rendite` is only the surplus above recovered net user cost. Do not add `afterTaxLumpSum` to this chart, because lump sums are alternative payout views rather than additional monthly payout cashflow.
 
@@ -138,11 +167,11 @@ the same components plug into per-instance combine-mode state without changes.
 
 | File | Role |
 |------|------|
-| `LegalLayout.tsx` | Shared chrome for legal pages: header with "Zurück zum Rechner" back-link, article body slot, page footer with cross-links. Uses `navigate('/')` instead of full reload. |
+| `LegalLayout.tsx` | Shared layout for legal pages: "Zurück zum Rechner" back-link, H1, article body slot. Uses `navigate('/')` instead of full reload. |
 | `ImpressumPage.tsx` | Static §5 TMG content. Update address/email here when the licensor's contact changes. |
 | `DatenschutzPage.tsx` | Static GDPR content describing the current "no PII collection" posture, the localStorage / sessionStorage keys we use, and planned extensions when a backend / analytics arrive. |
-| `LegalFooter.tsx` | Renders below `PrintReport` on the calculator page. Disclaimer microcopy + links to `/impressum`, `/datenschutz`, plus a non-link "Lizenz: PolyForm Noncommercial 1.0.0" pill. |
-| `legal.css` | All layout/typography for the four components above + the home-page footer. |
+| `LegalFooter.tsx` | The site footer, rendered once by `AppShell` on every route: not-advice line, directory of all public pages, legal links, support block, build date. |
+| `legal.css` | All layout/typography for the four components above. |
 
 ## Provenance primitives (`src/features/results/`)
 

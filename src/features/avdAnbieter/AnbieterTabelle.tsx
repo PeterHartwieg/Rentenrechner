@@ -187,6 +187,9 @@ interface Column {
  * Renders a real `<table>` from 768 px and an identical card list below,
  * both in the same order. No request, no storage, no tracking.
  */
+/** Fields a phone card shows without opening its details. */
+const CARD_SUMMARY_COLUMNS: ReadonlySet<string> = new Set(['typ', 'status', 'kosten_pct'])
+
 export function AnbieterTabelle({
   table: rawTable,
   defaultSort,
@@ -238,6 +241,16 @@ export function AnbieterTabelle({
     { id: 'quelle', header: 'Quelle', render: (r) => <SourceLink row={r} /> },
     { id: 'link', header: 'Link', render: (r) => <ProviderLink row={r} table={table} /> },
   ]
+
+  const cardRows = (row: AnbieterRow, include: (id: string) => boolean) =>
+    columns
+      .filter((col) => col.id !== 'anbieter' && col.id !== 'link' && include(col.id))
+      .map((col) => (
+        <div key={col.id} className="anbieter-card-row">
+          <dt>{col.header}</dt>
+          <dd>{col.render(row)}</dd>
+        </div>
+      ))
 
   function toggleSort(key: SortKey) {
     setSort((current) => {
@@ -387,14 +400,13 @@ export function AnbieterTabelle({
               {rows.map((row) => (
                 <article key={row.slug} className="anbieter-card">
                   <h3>{row.anbieter}</h3>
-                  <dl>
-                    {columns.filter((c) => c.id !== 'anbieter' && c.id !== 'link').map((col) => (
-                      <div key={col.id} className="anbieter-card-row">
-                        <dt>{col.header}</dt>
-                        <dd>{col.render(row)}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <dl>{cardRows(row, (id) => CARD_SUMMARY_COLUMNS.has(id))}</dl>
+                  {/* 106 full cards made the page about 90 phone screens long.
+                      Every card folds the same fields. */}
+                  <details className="anbieter-card-details">
+                    <summary>Alle Angaben</summary>
+                    <dl>{cardRows(row, (id) => !CARD_SUMMARY_COLUMNS.has(id))}</dl>
+                  </details>
                   <p className="anbieter-card-link"><ProviderLink row={row} table={table} /></p>
                 </article>
               ))}

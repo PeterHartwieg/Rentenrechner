@@ -229,7 +229,7 @@ delegates.
   - `inputs/sections/` — reusable section components consumed by `BavInputs` / `InsuranceInputs` / `InputsPanel` (`PayoutModeSection`, `FeeSection`, `BeitragsdynamikField`, `OfferCapitalCompareField`).
   - `inventory/inventoryProductRegistry.ts` — UI-side `Record<MultiInstanceProductId, InventoryProductEntry>`: per-product default-draft construction, draft→instance conversion, label fallback. Mirrors engine `productRegistry.ts` but lives here because it depends on `defaultAssumptions`. React-free; ID generation injected via `makeId`.
   - `inventory/{fields.tsx,fieldHelpers.ts}` — shared inventory field components (`InvField`) and non-component helpers (`toNumber`, payout option tables) consumed by both wizard cards and the combine sidebar.
-  - `legal/` — `ImpressumPage`, `DatenschutzPage`, `LegalLayout` (back-link + page footer), `LegalFooter` (rendered on the calculator's home page below `PrintReport`).
+  - `legal/` — `ImpressumPage`, `DatenschutzPage`, `LegalLayout` (back-link + H1), `LegalFooter` (the site footer, rendered once by `AppShell` on every route).
   - `results/provenance.tsx` — `ProvLabel` + `FieldWithProv` primitives.
   - `results/provenanceHelpers.ts` — single mapping layer between domain `EvidenceState` and display `ProvKind`, plus German export labels (`Bestätigt` / `lt. Beleg` / `Schätzwert` / `Unbekannt`). All evidence-bearing surfaces route through `evidenceStateToProvKind`.
 - `src/content/` — content/config without React deps: `terms.ts` (glossary), `productFocus.ts` (per-product "lead with user task" copy), `triggers.ts` (guided-setup paths + comparison-picker product groupings), `recommendationCopy.ts` (German atom templates for `recommendations.ts`).
