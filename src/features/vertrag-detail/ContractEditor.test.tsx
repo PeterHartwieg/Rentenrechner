@@ -343,6 +343,46 @@ it('drops a stale unknown status for a cleared contract return on save', () => {
   expect(saved.inputStatus ?? {}).not.toHaveProperty('expectedReturn')
 })
 
+it('keeps a saved return when the new one cannot be read, and says so instead of saving', () => {
+  const workspace = structuredClone(defaultWorkspace)
+  const base = INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-typo')
+  workspace.baseline.assumptions.etf = [{ ...base, expectedReturn: 0.025 }]
+  saveWorkspace(workspace)
+  const navigate = vi.fn()
+  render(<VertragBearbeitenPage instanceId="etf-typo" navigate={navigate} />)
+  const input = screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' })
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }))
+  type(input, '3,5 %')
+  fireEvent.blur(input)
+  save()
+  expect(navigate).not.toHaveBeenCalled()
+  expect(loadSavedWorkspace()!.baseline.assumptions.etf[0].expectedReturn).toBe(0.025)
+  expect(input).toHaveValue('3,5 %')
+  expect(input.closest('details')).toHaveAttribute('open')
+  const alert = screen.getByRole('alert')
+  expect(alert).toHaveFocus()
+  fireEvent.click(within(alert).getByRole('button', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' }))
+  expect(input).toHaveFocus()
+
+  type(input, '3,5')
+  save()
+  expect(loadSavedWorkspace()!.baseline.assumptions.etf[0].expectedReturn).toBeCloseTo(0.035)
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(ROUTES.home)
+})
+
+it('emptying a return after a typo still removes the override', () => {
+  const onSave = vi.fn()
+  render(<Harness onSave={onSave} />)
+  type(capital(), '0'); type(monthly(), '100')
+  const input = screen.getByRole('spinbutton', { name: 'Erwartete Marktrendite vor Kosten (optional) (%)' })
+  type(input, 'abc')
+  submit()
+  expect(onSave).not.toHaveBeenCalled()
+  type(input, '')
+  submit()
+  expect(onSave.mock.lastCall![0].patch).toHaveProperty('expectedReturn', undefined)
+})
+
 describe('ETF tax history before saving (QA-10)', () => {
   afterEach(cleanup)
   it('asks for the tax fields next to the value, says what a gap costs, and clears once they are entered', () => {
@@ -362,6 +402,43 @@ describe('ETF tax history before saving (QA-10)', () => {
     expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent('„Bisher angesetzte Vorabpauschalen“')
     type(within(field('historicalVorabpauschaleEUR')).getByRole('spinbutton'), '0')
     expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+  })
+
+  it('unticking "Weiß ich nicht" invents no zero: the field stays open until something is typed', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(capital(), '8000'); type(monthly(), '150')
+    const basis = screen.getByRole('spinbutton', { name: 'Bisherige Anschaffungskosten / Beiträge (€)' })
+    const vorab = screen.getByRole('spinbutton', { name: 'Bisher angesetzte Vorabpauschalen (€)' })
+    const unknown = (label: string) => screen.getByRole('checkbox', { name: `${label}: Weiß ich nicht` })
+    fireEvent.click(unknown('Bisherige Anschaffungskosten / Beiträge (€)'))
+    fireEvent.click(unknown('Bisher angesetzte Vorabpauschalen (€)'))
+    expect(basis).toHaveValue('')
+    expect(vorab).toHaveValue('')
+    expect(screen.getByTestId('contract-editor-tax-basis-note')).toBeInTheDocument()
+    submit()
+    expect(onSave).not.toHaveBeenCalled()
+
+    // An explicit zero is an answer, a second tick declines again.
+    type(vorab, '0')
+    fireEvent.click(unknown('Bisherige Anschaffungskosten / Beiträge (€)'))
+    submit()
+    const saved = onSave.mock.lastCall![0] as ContractDraftPatch
+    expect(saved.patch.historicalVorabpauschaleEUR).toBe(0)
+    expect(saved.inputStatus.historicalVorabpauschaleEUR).toBe('entered')
+    expect(saved.patch).not.toHaveProperty('historicalCostBasisEUR')
+    expect(saved.inputStatus.historicalCostBasisEUR).toBe('unknown')
+  })
+
+  it('ticking and unticking an unanswered core field leaves it unanswered', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(monthly(), '150')
+    fireEvent.click(unknownCapital())
+    fireEvent.click(unknownCapital())
+    expect(capital()).toHaveValue('')
+    submit()
+    expect(onSave).not.toHaveBeenCalled()
   })
 })
 

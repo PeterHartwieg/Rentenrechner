@@ -603,7 +603,7 @@ export function clearWorkspaceUndo(): void {
 export function commitWorkspace(label: string, next: Workspace, contract?: ContractChange): WorkspaceUndo {
   const previous = getWorkspaceSnapshot()
   const undo: WorkspaceUndo = { id: newUndoId(), label, contract, createdAt: Date.now(), previous }
-  setWorkspaceStore(next)
+  writeWorkspace(next)
   publishLastUndo(undo)
   return undo
 }
@@ -627,7 +627,7 @@ export function removeContract(productId: MultiInstanceProductId, instanceId: st
  */
 export function undoWorkspace(handle: WorkspaceUndo): boolean {
   if (!lastUndoHandle || lastUndoHandle.id !== handle.id) return false
-  setWorkspaceStore(lastUndoHandle.previous)
+  writeWorkspace(lastUndoHandle.previous)
   publishLastUndo(null)
   return true
 }
@@ -698,12 +698,31 @@ function getStorageErrorSnapshot(): boolean {
  * Publish a new workspace and persist it synchronously. `storageError` is
  * derived from `saveWorkspace`'s boolean, exactly as the old persist effect
  * did.
+ *
+ * Leaves the pending undo handle alone, so it is private to the three writers
+ * that decide about it themselves: `commitWorkspace`, `undoWorkspace` and
+ * `addWhatIf` with `preserveUndo`. Everyone else uses `setWorkspaceStore`.
  */
-export function setWorkspaceStore(next: Workspace): void {
+function writeWorkspace(next: Workspace): void {
   if (next === getWorkspaceSnapshot()) return
   workspaceStore = next
   storageErrorFlag = !saveWorkspace(next)
   emitWorkspace()
+}
+
+/**
+ * Write a new workspace without recording an undo.
+ *
+ * The pending handle goes: it holds the whole workspace from before its own
+ * change, so undoing it after this write would silently discard this write.
+ * Doing that here rather than in each caller covers the writers outside
+ * `usePortfolioState` too (`useAngabenState`, behind `/eingaben` and
+ * `/eingaben/produkte`). A write that changes nothing keeps the handle.
+ */
+export function setWorkspaceStore(next: Workspace): void {
+  if (next === getWorkspaceSnapshot()) return
+  publishLastUndo(null)
+  writeWorkspace(next)
 }
 
 /** Read-modify-write against the live workspace, in one atomic step. */
@@ -759,26 +778,19 @@ export function usePortfolioState(): UsePortfolioStateApi {
   )
 
   const replaceWorkspace = useCallback((next: Workspace) => {
-    // Not a `commit`: no undo handle is recorded, so the pending one must go —
-    // it snapshots a workspace that predates this write and undoing it would
-    // silently discard the newer edit.
-    publishLastUndo(null)
     setWorkspaceStore(next)
   }, [])
 
   const setMode = useCallback((mode: Workspace['mode']) => {
-    publishLastUndo(null)
     updateWorkspaceStore((w) => ({ ...w, mode }))
   }, [])
 
   const setBaseline = useCallback((scenario: Scenario) => {
-    publishLastUndo(null)
     updateWorkspaceStore((w) => ({ ...w, baseline: scenario }))
   }, [])
 
   const patchBaseline = useCallback(
     (patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => {
-      publishLastUndo(null)
       updateWorkspaceStore((w) => ({
         ...w,
         baseline: { ...w.baseline, ...patch, lastEditedAt: Date.now() },
@@ -790,13 +802,14 @@ export function usePortfolioState(): UsePortfolioStateApi {
   const addWhatIf = useCallback((whatIf: WhatIfScenario, options?: { preserveUndo?: boolean }) => {
     // A quote review must not clear an existing undo. If that edit is undone,
     // restore the original workspace, discarding reviews of the undone state.
-    if (!options?.preserveUndo) publishLastUndo(null)
-    updateWorkspaceStore((w) => ({ ...w, whatIfs: [...w.whatIfs, whatIf] }))
+    const current = getWorkspaceSnapshot()
+    const next = { ...current, whatIfs: [...current.whatIfs, whatIf] }
+    if (options?.preserveUndo) writeWorkspace(next)
+    else setWorkspaceStore(next)
   }, [])
 
   const updateWhatIf = useCallback(
     (id: string, patch: Partial<Omit<WhatIfScenario, 'id'>>) => {
-      publishLastUndo(null)
       updateWorkspaceStore((w) => ({
         ...w,
         whatIfs: w.whatIfs.map((wi) => (wi.id === id ? { ...wi, ...patch } : wi)),
@@ -914,7 +927,6 @@ export function usePortfolioState(): UsePortfolioStateApi {
   }, [])
 
   const addInstance = useCallback((productId: MultiInstanceProductId) => {
-    publishLastUndo(null)
     updateWorkspaceStore((w) => addInstanceToWorkspace(w, productId))
   }, [])
 

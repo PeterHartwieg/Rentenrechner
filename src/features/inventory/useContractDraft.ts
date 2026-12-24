@@ -23,6 +23,7 @@ import {
   isDraftValid,
   newDraftFromWorkspace,
   patchDraftField,
+  restoreDraftField,
   setDraftFieldUnknown,
   setDraftOwnership,
   validateDraft,
@@ -53,6 +54,8 @@ export interface UseContractDraftApi {
   visibleSpecs: readonly ContractFieldSpec[]
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   setFieldUnknown: (id: string) => void
+  /** Untick "Weiß ich nicht"; an answer nobody gave stays unanswered. */
+  restoreField: (id: string) => void
   /** "Hast du das schon?" for a contract being added; no effect while editing. */
   setOwnership: (ownership: ContractOwnership) => void
   errors: ContractDraftErrors
@@ -114,6 +117,10 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
     setDraft((current) => setDraftFieldUnknown(current, id))
   }, [setDraft])
 
+  const restoreField = useCallback((id: string) => {
+    setDraft((current) => restoreDraftField(current, id))
+  }, [setDraft])
+
   const setOwnership = useCallback((ownership: ContractOwnership) => {
     setDraft((current) => setDraftOwnership(current, ownership))
   }, [setDraft])
@@ -131,6 +138,7 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
     visibleSpecs: visibleFieldSpecs(draft),
     patchField,
     setFieldUnknown,
+    restoreField,
     setOwnership,
     errors,
     valid: isDraftValid(errors),

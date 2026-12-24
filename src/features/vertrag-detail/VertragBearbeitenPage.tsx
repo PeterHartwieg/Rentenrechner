@@ -71,6 +71,8 @@ export interface ContractEditorHostProps {
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   /** Tick "Weiß ich nicht". Never writes 0, never touches a neighbouring field. */
   setFieldUnknown: (id: string) => void
+  /** Untick it. Brings back what was there, or leaves the field unanswered. */
+  restoreField: (id: string) => void
   errors: ContractDraftErrors
   dirty: boolean
   /**
@@ -143,6 +145,7 @@ export function VertragBearbeitenPage({ instanceId, navigate }: Props) {
     fieldSpecs: contractDraft.visibleSpecs,
     patchField: contractDraft.patchField,
     setFieldUnknown: contractDraft.setFieldUnknown,
+    restoreField: contractDraft.restoreField,
     errors: contractDraft.errors,
     dirty: contractDraft.dirty,
     save: () => {

@@ -76,6 +76,8 @@ export interface ContractPickerProps {
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   /** Tick "Weiß ich nicht". Never writes 0, never touches a neighbouring field. */
   setFieldUnknown: (id: string) => void
+  /** Untick it. Brings back what was there, or leaves the field unanswered. */
+  restoreField: (id: string) => void
   /** Answers "Hast du das schon?". */
   setOwnership: UseContractDraftApi['setOwnership']
   errors: ContractDraftErrors
@@ -171,6 +173,7 @@ export function VorsorgeNeuPage({ navigate, onStartPlan }: Props) {
     fieldSpecs: contractDraft.visibleSpecs,
     patchField: contractDraft.patchField,
     setFieldUnknown: contractDraft.setFieldUnknown,
+    restoreField: contractDraft.restoreField,
     setOwnership: contractDraft.setOwnership,
     errors: contractDraft.errors,
     dirty: contractDraft.dirty,

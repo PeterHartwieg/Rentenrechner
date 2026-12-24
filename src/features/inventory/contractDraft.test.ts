@@ -30,6 +30,7 @@ import {
   newDraft,
   newDraftFromWorkspace,
   patchDraftField,
+  restoreDraftField,
   setDraftFieldUnknown,
   setDraftOwnership,
   validateDraft,
@@ -513,5 +514,42 @@ describe('"Hast du das schon?"', () => {
     expect(saved).not.toHaveProperty('existingAnswers')
     expect(INSTANCE_VALIDATOR_BY_PRODUCT.etf({ ...saved, instanceId: 'etf-test0001', label: 'ETF' })).toBe(true)
     expect(draftFromInstance('etf', etfInstance()).ownership).toBeUndefined()
+  })
+})
+
+describe('unticking "Weiß ich nicht"', () => {
+  const toggle = (draft: ReturnType<typeof newDraft>, id: string) =>
+    restoreDraftField(setDraftFieldUnknown(draft, id), id)
+
+  it.each(['historicalCostBasisEUR', 'historicalVorabpauschaleEUR'])('%s has no answer to go back to', (id) => {
+    const draft = patchDraftField(newDraft('etf', { currentYear: 2026 }), 'currentValueEUR', 8_000)
+    expect(draftFieldState(draft, id)).toBe('unknown')
+    const open = restoreDraftField(draft, id)
+    expect(draftFieldState(open, id)).toBe('empty')
+    expect(draftFieldValue(open, id)).toBeNull()
+    expect(validateDraft(open)).toHaveProperty(id)
+    // Hidden again, it neither blocks saving nor turns into an assumption.
+    const hidden = patchDraftField(patchDraftField(open, 'currentValueEUR', 0), 'monthlyContribution', 100)
+    expect(validateDraft(hidden)).toEqual({})
+    expect(draftToInstancePatch(hidden).inputStatus[id]).toBe('unknown')
+    expect(draftToInstancePatch(hidden).patch).not.toHaveProperty(id)
+  })
+
+  it('brings back an answer as given and a model default as assumed', () => {
+    const typed = patchDraftField(newDraft('etf', { currentYear: 2026 }), 'historicalCostBasisEUR', 6_000)
+    const back = toggle(typed, 'historicalCostBasisEUR')
+    expect(draftFieldValue(back, 'historicalCostBasisEUR')).toBe(6_000)
+    expect(draftFieldState(back, 'historicalCostBasisEUR')).toBe('entered')
+    const year = toggle(newDraft('versicherung', { currentYear: 2026 }), 'contractStartYear')
+    expect(draftFieldValue(year, 'contractStartYear')).toBe(2026)
+    expect(draftFieldState(year, 'contractStartYear')).toBe('assumed')
+  })
+
+  it('reads a saved unknown the same way: a default is forgotten, a real amount is offered back', () => {
+    const inputStatus = { currentValueEUR: 'unknown' as const }
+    const untouched = draftFromInstance('etf', etfInstance({ currentValueEUR: 0, inputStatus }))
+    expect(draftFieldState(restoreDraftField(untouched, 'currentValueEUR'), 'currentValueEUR')).toBe('empty')
+    const remembered = draftFromInstance('etf', etfInstance({ currentValueEUR: 9_000, inputStatus }))
+    expect(draftFieldValue(restoreDraftField(remembered, 'currentValueEUR'), 'currentValueEUR')).toBe(9_000)
   })
 })

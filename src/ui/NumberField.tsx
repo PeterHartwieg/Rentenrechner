@@ -80,9 +80,13 @@ interface NumberFieldBaseProps {
 
 type NumberFieldProps = NumberFieldBaseProps & (
   | {
-    /** Opt in to emitting null when the input is cleared. */
+    /**
+     * Opt in to emitting null when the input is cleared. Text that is not a
+     * number also emits null, with `unreadable` set: a caller for whom an empty
+     * field means "remove the value" must not do that for a typing mistake.
+     */
     allowEmpty: true
-    onChange?: (value: number | null) => void
+    onChange?: (value: number | null, unreadable?: boolean) => void
   }
   | {
     allowEmpty?: false
@@ -221,7 +225,7 @@ export function NumberField({
               if (parsed !== null) onChange?.(parsed)
               // Unreadable text must not leave a stale number behind as a
               // confirmed answer for optional fields.
-              else if (allowEmpty) onChange?.(null)
+              else if (allowEmpty) onChange?.(null, true)
             }
           }}
           onBlur={commit}

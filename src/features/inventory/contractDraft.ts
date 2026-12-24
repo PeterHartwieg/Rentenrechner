@@ -53,6 +53,7 @@ import {
   isUnknown,
   setUnknown,
   setValue,
+  unknownField,
   type Field,
   type FieldStatus,
 } from './onboardingDraft'
@@ -1016,7 +1017,11 @@ export interface ContractDraft {
    */
   readonly base: InstanceLike
   readonly fields: Readonly<Record<string, Field<ContractFieldValue>>>
-  /** Core field ids the user has neither answered nor explicitly declined. */
+  /**
+   * Field ids the user has neither answered nor explicitly declined: core
+   * fields of a new contract, and any field whose "Weiß ich nicht" was unticked
+   * without an earlier answer to go back to.
+   */
   readonly pending: readonly string[]
   readonly evidenceMap: Readonly<Record<string, EvidenceState>>
   /** Status keys carried through untouched (keys outside the spec table). */
@@ -1093,13 +1098,19 @@ export function draftFromInstance(
   const instance = source as InstanceLike
   const evidenceMap = (instance.evidenceMap ?? {}) as Record<string, EvidenceState>
   const inputStatus = (instance.inputStatus ?? {}) as InputStatusMap
+  const defaults = INVENTORY_PRODUCT_REGISTRY[productId]
+    .createDefault(getCurrentYear().rulesYear, 1, () => '') as unknown as InstanceLike
   const fields: Record<string, Field<ContractFieldValue>> = {}
 
   for (const spec of CONTRACT_FIELD_SPECS[productId]) {
     const raw = getAtPath(instance, spec.path)
     const value = isFieldValue(raw) ? raw : fallbackFor(spec)
     const status = resolveInputStatus(inputStatus, evidenceMap[spec.id], spec.id)
-    fields[spec.id] = fieldFromStatus(value, (spec.clearOnUnknown || spec.unknownWhenAbsent) && raw === undefined ? 'unknown' : status)
+    // An unknown core field keeps the registry default in the instance. That
+    // number was never an answer, so it must not come back as one.
+    const neverAnswered = isAbsentUnknown(spec, raw)
+      || (spec.core && status === 'unknown' && (raw === undefined || raw === getAtPath(defaults, spec.path)))
+    fields[spec.id] = neverAnswered ? unknownField() : fieldFromStatus(value, status)
   }
 
   return {
@@ -1114,11 +1125,15 @@ export function draftFromInstance(
   }
 }
 
+/** A missing value that means "nobody said", so there is nothing to remember. */
+function isAbsentUnknown(spec: ContractFieldSpec, raw: unknown): boolean {
+  return raw === undefined && Boolean(spec.clearOnUnknown || spec.unknownWhenAbsent)
+}
+
 /** The untouched state of one field of a new contract. */
 function seedField(base: InstanceLike, spec: ContractFieldSpec): Field<ContractFieldValue> {
   const raw = getAtPath(base, spec.path)
-  return fieldFromStatus(isFieldValue(raw) ? raw : fallbackFor(spec),
-    (spec.clearOnUnknown || spec.unknownWhenAbsent) && raw === undefined ? 'unknown' : 'assumed')
+  return isAbsentUnknown(spec, raw) ? unknownField() : assumed(isFieldValue(raw) ? raw : fallbackFor(spec))
 }
 
 export interface NewDraftContext {
@@ -1267,9 +1282,25 @@ export function setDraftFieldUnknown(draft: ContractDraft, id: string): Contract
 
   return {
     ...draft,
-    fields: { ...draft.fields, [id]: setUnknown(current) },
+    // A pending field holds the registry default, which is not worth remembering.
+    fields: { ...draft.fields, [id]: draft.pending.includes(id) ? unknownField() : setUnknown(current) },
     pending: draft.pending.filter((key) => key !== id),
   }
+}
+
+/**
+ * Untick "Weiß ich nicht".
+ *
+ * An answer the user gave comes back as given, a model default comes back as
+ * `'assumed'`. Without either, the field is unanswered again and blocks saving
+ * until the user types a number (0 included) or declines once more.
+ */
+export function restoreDraftField(draft: ContractDraft, id: string): ContractDraft {
+  const current = draft.fields[id]
+  if (!current || current.status !== 'unknown' || draft.pending.includes(id)) return draft
+  if (current.previousValue === undefined) return { ...draft, pending: [...draft.pending, id] }
+  const status: FieldStatus = current.previousAssumed ? 'assumed' : 'entered'
+  return { ...draft, fields: { ...draft.fields, [id]: setValue(current, current.previousValue, status) } }
 }
 
 /** Everything that only a contract with a past can answer. */
@@ -1511,8 +1542,9 @@ export function draftToInstancePatch(draft: ContractDraft): ContractDraftPatch {
 
     if (draft.pending.includes(spec.id)) {
       // Unanswered on a draft that was committed anyway (caller skipped
-      // validation): keep the base value and label it for what it is.
-      inputStatus[spec.id] = 'assumed'
+      // validation, or the field is hidden): keep the base value and label it
+      // for what it is. A tax history that is not there stays unknown.
+      inputStatus[spec.id] = isAbsentUnknown(spec, getAtPath(draft.base, spec.path)) ? 'unknown' : 'assumed'
       continue
     }
 

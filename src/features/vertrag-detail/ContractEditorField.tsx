@@ -8,18 +8,16 @@ import {
 import type { UseContractDraftApi } from '../inventory/useContractDraft'
 import { contractFieldHint, contractFieldLabel, unknownKeepsResultOpen } from './contractFieldCopy'
 
-interface Props extends Pick<UseContractDraftApi, 'draft' | 'patchField' | 'setFieldUnknown'> {
+interface Props extends Pick<UseContractDraftApi, 'draft' | 'patchField' | 'setFieldUnknown' | 'restoreField'> {
   spec: ContractFieldSpec
   error?: string
 }
 
-export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, error }: Props) {
+export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, restoreField, error }: Props) {
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const state = draftFieldState(draft, spec.id)
   const value = draftFieldValue(draft, spec.id)
-  const field = draft.fields[spec.id]
-  const previous = field?.status === 'unknown' ? field.previousValue : undefined
   const scale = spec.unit === 'ratio' ? 100 : 1
   const numericValue = typeof value === 'number' && Number.isFinite(value) ? value : null
   const label = contractFieldLabel(draft.productId, spec)
@@ -60,7 +58,7 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
       {unknownNumber ? (
         <UnknownNumberField
           label={label}
-          value={state === 'unknown' && typeof previous === 'number' ? previous * scale : numericValue === null ? null : numericValue * scale}
+          value={numericValue === null ? null : numericValue * scale}
           status={pending ? 'entered' : state}
           min={spec.min === undefined ? undefined : spec.min * scale}
           max={spec.max === undefined ? undefined : spec.max * scale}
@@ -68,15 +66,17 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
           onChange={(next, status) => status === 'unknown'
             ? setFieldUnknown(spec.id)
             : patchField(spec.id, next === null ? Number.NaN : next / scale)}
+          onUnknownCleared={() => restoreField(spec.id)}
         />
       ) : spec.kind === 'number' ? (
         // No min/max here: `NumberField` announces that it corrects a value,
         // while this form keeps it and explains the limit on save.
         <NumberField label={label} value={numericValue === null ? null : numericValue * scale}
           step={step} decimals={decimals} groupingDot={isEuro} allowEmpty
-          onChange={(next) => {
+          onChange={(next, unreadable) => {
             if (next !== null) patchField(spec.id, next / scale)
-            else if (spec.clearOnUnknown) setFieldUnknown(spec.id)
+            // Only an empty field removes the override; a typo is an error.
+            else if (spec.clearOnUnknown && !unreadable) setFieldUnknown(spec.id)
             else patchField(spec.id, Number.NaN)
           }} />
       ) : spec.kind === 'boolean' ? (

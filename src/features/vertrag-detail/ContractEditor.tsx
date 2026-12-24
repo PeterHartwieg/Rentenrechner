@@ -11,7 +11,7 @@ import { assumedDetails, contractFieldLabel } from './contractFieldCopy'
 import './ContractEditor.css'
 
 export interface ContractEditorProps extends Pick<ContractEditorHostProps,
-  'draft' | 'fieldSpecs' | 'patchField' | 'setFieldUnknown' | 'errors' | 'save'> {
+  'draft' | 'fieldSpecs' | 'patchField' | 'setFieldUnknown' | 'restoreField' | 'errors' | 'save'> {
   mode: 'new' | 'edit'
   productLabel: string
   /** One sentence on what this type is. */
@@ -59,7 +59,7 @@ export function ContractEditor(props: ContractEditorProps) {
   }
   const renderField = (spec: ContractFieldSpec) => (
     <ContractEditorField key={spec.id} draft={draft} spec={spec}
-      patchField={props.patchField} setFieldUnknown={props.setFieldUnknown}
+      patchField={props.patchField} setFieldUnknown={props.setFieldUnknown} restoreField={props.restoreField}
       error={attempt > 0 ? errors[spec.id] : undefined} />
   )
 
