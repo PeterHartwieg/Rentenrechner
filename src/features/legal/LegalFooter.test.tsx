@@ -65,4 +65,14 @@ describe('LegalFooter', () => {
     fireEvent.click(screen.getByText(/Methode & Quellen/))
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ kind: 'methode' }))
   })
+
+  it('unfolds the support block when a link points into it', () => {
+    const { container } = renderFooter()
+    const support = container.querySelector('details')!
+    expect(support.open).toBe(false)
+    window.location.hash = '#unterstuetzen'
+    fireEvent(window, new HashChangeEvent('hashchange'))
+    expect(support.open).toBe(true)
+    window.location.hash = ''
+  })
 })

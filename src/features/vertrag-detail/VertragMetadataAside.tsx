@@ -5,6 +5,7 @@ import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 import type { InstanceCommon } from '../../domain/instances'
 import type { ProductId } from '../../domain/products/common'
 import { formatCurrency, formatPercent } from '../../utils/format'
+import { DFW_OPTIONS } from '../inventory/fieldHelpers'
 
 interface Props {
   instance: InstanceCommon
@@ -36,7 +37,7 @@ export function VertragMetadataAside({ instance, productId, navigate }: Props) {
   const rows = buildMetadataRows(instance, productId)
 
   return (
-    <RightRailAccordion label="Vertragsdaten" count={rows.length} desktopWidth={280}>
+    <RightRailAccordion label="Vertragsdaten" count={rows.length} desktopWidth={300}>
       <div className="vertrag-metadata-aside">
         <div className="vertrag-table-scroll" role="region" aria-label="Vertragsdaten" tabIndex={0}>
           <table className="vertrag-metadata-table">
@@ -122,7 +123,7 @@ function buildMetadataRows(
       }
       const dfw = (instance as { durchfuehrungsweg?: string }).durchfuehrungsweg
       if (typeof dfw === 'string') {
-        rows.push({ key: 'dfw', label: 'Durchführungsweg', value: dfw })
+        rows.push({ key: 'dfw', label: 'Durchführungsweg', value: DFW_OPTIONS.find((option) => option.value === dfw)?.label ?? dfw })
       }
       addFeeRows(rows, instance)
       break

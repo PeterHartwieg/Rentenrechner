@@ -40,7 +40,7 @@ export function VergleichDetailCard({ data }: Props) {
     <article className="vd-card" data-product={data.productId}>
       <header className="vd-card__head">
         <span className="vd-card__short">{data.shortLabel}</span>
-        <h3 className="vd-card__label">{data.label}</h3>
+        <h2 className="vd-card__label">{data.label}</h2>
       </header>
 
       <div className="vd-card__body">

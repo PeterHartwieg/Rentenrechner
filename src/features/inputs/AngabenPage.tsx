@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode, type SetStateAction } from 'react'
 import './AngabenPage.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import { RULES_YEAR } from '../../rules'
 import { defaultAssumptions } from '../../data/defaultScenario'
@@ -199,11 +198,8 @@ function CompareModeAnnahmenSection({
 /**
  * `/eingaben` — Deine Angaben (PR 5).
  *
- * Sober D visual treatment: white background, IBM Plex Sans body, mono `§`
- * section labels, dark rules. Form-receipt fidelity: monospace value cell,
- * dotted-underline contextual hints, label above. The page is deliberately
- * NOT routed through `ArticleLayout` and NOT included in
- * `isEditorialChromeRoute` — Sober D, not editorial cream.
+ * A form page: label above, value cell, contextual hint below. Not routed
+ * through `ArticleLayout` and not part of `isEditorialChromeRoute`.
  *
  * Layout pattern mirrors `MethodePage`:
  *   - left rail: sticky TOC of `<h2 id>` anchors with `aria-current`
@@ -253,7 +249,6 @@ function CompareModeAnnahmenSection({
  */
 export function AngabenPage({ navigate }: Props) {
   const route = publicRouteRegistry['/eingaben']
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
 
   // Mode-aware state binding (issue #282). `useAngabenState` captures the
   // active session mode once at mount and routes reads + writes to either the
@@ -613,7 +608,6 @@ export function AngabenPage({ navigate }: Props) {
         Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
       </p>
 
-      <LegalFooter navigate={navigateOrNoop} />
     </div>
   )
 }

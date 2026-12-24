@@ -108,11 +108,14 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
     expect(links).toContain('/altersvorsorgedepot-rechner/')
   })
 
-  it('renders the LegalFooter inline (so /impressum and /datenschutz survive in-isolation renders)', () => {
+  it('reaches /impressum and /datenschutz through the site footer', () => {
     const { container } = render(
-      <ArticleLayout routeId="/rente-netto-berechnen">
-        <p>body</p>
-      </ArticleLayout>,
+      inShell(
+        <ArticleLayout routeId="/rente-netto-berechnen">
+          <p>body</p>
+        </ArticleLayout>,
+        '/rente-netto-berechnen',
+      ),
     )
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) =>
       a.getAttribute('href'),

@@ -1,103 +1,54 @@
+import { BookOpen, ClipboardList, Scale, type LucideIcon } from 'lucide-react'
 import { activeChromeNavId, type ChromeNavId } from './chromeRoutes'
+import { RouteLink, type Navigate } from './RouteLink'
+import { ARTICLES_ITEM, COMPARE_ITEM, PLAN_ITEM, type NavItem } from './navItems'
 import type { AppView, Route } from '../../app/useRoute'
-import { ROUTES, routeToHref } from '../../app/useRoute'
-import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 
 interface MobileNavProps {
   route: Route
-  navigate: (target: Route, search?: string) => void
+  navigate: Navigate
   /**
    * Resolved in-app view for route `/`. Distinguishes the plan from landing;
-   * landing and secondary routes leave both primary tabs inactive.
+   * landing and secondary routes leave every tab inactive.
    */
   appView?: AppView | null
 }
 
-interface NavEntry {
-  id: ChromeNavId
-  /** Target route when the tab is clickable. `null` renders an inert placeholder. */
-  target: Route | null
-  /** Optional search string (must begin with `?`) appended to the href / passed to navigate. */
-  search?: string
-}
-
-// Secondary destinations live in MobileSheet. These two tabs always keep
-// their labels and routes, regardless of the saved mode.
-const ITEMS: readonly NavEntry[] = [
-  { id: 'plan', target: ROUTES.home },
-  { id: 'compare', target: ROUTES.vergleich },
+// The three places people come for: their plan, the comparison, the reading.
+// Everything else lives in MobileSheet.
+const TABS: readonly (NavItem & { icon: LucideIcon })[] = [
+  { ...PLAN_ITEM, icon: ClipboardList },
+  { ...COMPARE_ITEM, icon: Scale },
+  { ...ARTICLES_ITEM, icon: BookOpen },
 ]
 
 /**
- * Render-time label for a mobile bottom-tab id. All labels are static and
- * mirror the desktop AppHeader; "Start" is the phone-length form of
- * "Startseite".
- */
-function navItemLabel(id: ChromeNavId): string {
-  if (id === 'home') return 'Start'
-  if (id === 'angaben') return 'Angaben'
-  if (id === 'plan') return 'Mein Plan'
-  if (id === 'compare') return 'Vergleich'
-  if (id === 'artikel') return 'Artikel'
-  return 'Methode'
-}
-
-/**
- * Bottom tab bar shown only on phone. Sticky-positioned via `position: fixed`
- * + `bottom: 0`; respects iOS safe-area inset so the row clears the home
- * indicator. Page bodies reserve matching `padding-bottom` via the
- * `--rw-mobile-nav-height` token so the bar never occludes content.
+ * Bottom tab bar shown only on phone. Fixed to the bottom edge and padded for
+ * the iOS safe area; the shell reserves matching space through
+ * `--rw-mobile-nav-height` so the bar never covers content.
  *
- * Mount decision is made by AppShell using useViewport(); this component
- * does not query matchMedia itself and assumes it is only rendered on phone.
+ * AppShell decides whether to mount it; this component does not query
+ * matchMedia itself.
  */
 export function MobileNav({ route, navigate, appView }: MobileNavProps) {
-  // Read `window.location.search` synchronously each render so the
-  // bottom-tab bar lights up the right tab when the URL carries
-  // `?view=landing`. The earlier `useState`+`rentenwiki:navigated`
-  // subscription went stale when App.tsx's `handleLandingChoice` cleared
-  // the override via `history.replaceState` without dispatching the event
-  // (Codex P2 on PR #298).
+  // Synchronous read for the same reason as in AppHeader.
   const search = typeof window !== 'undefined' ? window.location.search : ''
-  const active = activeChromeNavId(route, search, appView)
+  const active: ChromeNavId | null = activeChromeNavId(route, search, appView)
   return (
     <nav className="rw-mobile-nav" aria-label="Mobile Hauptnavigation">
-      {ITEMS.map((item) => {
-        const isActive = item.id === active
-        const className = `rw-mobile-nav__tab${isActive ? ' rw-mobile-nav__tab--active' : ''}`
-        const label = navItemLabel(item.id)
-        if (item.target) {
-          const target = item.target
-          const search = item.search
-          return (
-            <a
-              key={item.id}
-              href={routeToHref(target) + (search ?? '')}
-              aria-current={isActive ? 'page' : undefined}
-              className={className}
-              onClick={(event) => {
-                if (!shouldUseSpaNavigation(event)) return
-                event.preventDefault()
-                if (search !== undefined) {
-                  navigate(target, search)
-                } else {
-                  navigate(target)
-                }
-              }}
-            >
-              {label}
-            </a>
-          )
-        }
+      {TABS.map(({ id, label, route: target, icon: Icon }) => {
+        const isActive = id === active
         return (
-          <span
-            key={item.id}
-            className={`${className} rw-mobile-nav__tab--placeholder`}
-            aria-disabled="true"
+          <RouteLink
+            key={id}
+            to={target}
+            navigate={navigate}
             aria-current={isActive ? 'page' : undefined}
+            className={`rw-mobile-nav__tab${isActive ? ' rw-mobile-nav__tab--active' : ''}`}
           >
+            <Icon size={20} aria-hidden="true" />
             {label}
-          </span>
+          </RouteLink>
         )
       })}
     </nav>

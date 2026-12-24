@@ -1,6 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import './LandingPage.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import type { ProductId } from '../../domain'
 import type { Route } from '../../app/useRoute'
 import { detectSavedMode, ROUTES } from '../../app/useRoute'
@@ -41,13 +40,8 @@ export type LandingChoice =
 
 interface Props {
   onChoice: (choice: LandingChoice) => void
-  /**
-   * Optional navigate handler. Threaded through to `LegalFooter` so the
-   * footer's `Impressum` / `Datenschutz` links use SPA navigation when the
-   * landing page is rendered inside the live app. The SSG prerender pass
-   * passes a no-op — the rendered HTML still carries `<a href>` attributes,
-   * so direct loads work; the SPA router takes over after hydration.
-   */
+  /** In-app navigation for the link to the Artikel hub. The prerendered
+   *  `<a href>` works without it. */
   navigate?: (target: Route) => void
 }
 
@@ -125,10 +119,6 @@ export function LandingPage({ onChoice, navigate }: Props) {
     window.dispatchEvent(new Event(LANG_CHANGE_EVENT))
   }
 
-  // Prerender path may pass undefined for `navigate`. We pass a stable no-op
-  // through to LegalFooter — the rendered HTML still emits `<a href>` so
-  // direct loads work; the live app threads its real navigate from useRoute.
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
 
   // Auto-fire-once guard (issue #13): useEffect deps are stable (`onChoice` is
   // the only referenced value) but React 19 strict-mode runs effects twice in
@@ -154,7 +144,7 @@ export function LandingPage({ onChoice, navigate }: Props) {
 
   return (
     <div className="landing-shell landing-shell--editorial">
-      <main className="landing-main">
+      <div className="landing-main">
         {/* Hero and a clearly labelled, static result example. */}
         <section className="landing-top">
           <div className="landing-hero">
@@ -278,7 +268,7 @@ export function LandingPage({ onChoice, navigate }: Props) {
             ))}
           </div>
         </nav>
-      </main>
+      </div>
 
       {/* Visible "Stand" line for JSON-LD `dateModified` (Google structured-data
           guideline: every JSON-LD field must have a visible counterpart). */}
@@ -307,7 +297,6 @@ export function LandingPage({ onChoice, navigate }: Props) {
         Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
       </p>
 
-      <LegalFooter navigate={navigateOrNoop} />
 
       {/* Inline JSON-LD (issue #03): WebSite + Organization + WebApplication. */}
       <JsonLd data={buildHomeWebSiteJsonLd(canonical)} />

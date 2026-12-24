@@ -83,13 +83,15 @@ describe('RentenluckeRechnerPage — visible content for prerender', () => {
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<RentenluckeRechnerPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<RentenluckeRechnerPage />, '/rentenluecke-rechner'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('cites at least one statutory source (BMF / DRV / §-ref) inline (PRD line 168)', () => {
@@ -240,13 +242,15 @@ describe('BasisrenteRechnerPage — visible content for prerender', () => {
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<BasisrenteRechnerPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<BasisrenteRechnerPage />, '/basisrente-rechner'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('renders at least two related sibling links (acceptance criterion: ≥2 siblings)', () => {
@@ -352,13 +356,15 @@ describe('PrivateRentenversicherungRechnerPage — visible content for prerender
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<PrivateRentenversicherungRechnerPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<PrivateRentenversicherungRechnerPage />, '/private-rentenversicherung-rechner'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('renders at least two related sibling links (acceptance criterion: ≥2 siblings)', () => {
@@ -465,13 +471,15 @@ describe('RiesterRechnerPage — visible content for prerender', () => {
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<RiesterRechnerPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<RiesterRechnerPage />, '/riester-rechner'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('renders at least two related sibling links (acceptance criterion: ≥2 siblings)', () => {
@@ -586,13 +594,15 @@ describe('AltersvorsorgedepotRechnerPage — visible content for prerender', () 
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<AltersvorsorgedepotRechnerPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<AltersvorsorgedepotRechnerPage />, '/altersvorsorgedepot-rechner'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('renders at least two related sibling links (acceptance criterion: ≥2 siblings)', () => {
@@ -707,13 +717,15 @@ describe('RiesterVsAltersvorsorgedepotPage — visible content for prerender', (
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<RiesterVsAltersvorsorgedepotPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<RiesterVsAltersvorsorgedepotPage />, '/riester-vs-altersvorsorgedepot'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('renders at least two related sibling links (acceptance criterion: ≥2 siblings)', () => {
@@ -832,13 +844,15 @@ describe('RenteNettoBerechnePage — visible content for prerender', () => {
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<RenteNettoBerechnePage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<RenteNettoBerechnePage />, '/rente-netto-berechnen'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('links to at least two sibling topic pages (internal-link requirement)', () => {
@@ -929,13 +943,15 @@ describe('AltersvorsorgeproduktePage — visible content for prerender', () => {
   })
 
   it('renders an internal link back to the homepage and to the legal pages', () => {
-    const { container } = render(<AltersvorsorgeproduktePage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) =>
-      a.getAttribute('href'),
-    )
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<AltersvorsorgeproduktePage />, '/altersvorsorgeprodukte-vergleichen'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
   })
 
   it('links to at least two sibling topic pages', () => {
@@ -1041,13 +1057,17 @@ describe('BavRechnerPage — visible content for prerender', () => {
   })
 
   it('renders internal links to homepage, etf-vs-bav sibling, and legal pages', () => {
-    const { container } = render(<BavRechnerPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<BavRechnerPage />, '/bav-rechner'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
     expect(links).toContain('/etf-vs-bav/')
     expect(links).toContain('/rentenluecke-rechner/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
     const siblingLinks = links.filter(
       (h) => h && h !== '/' && h !== '/impressum/' && h !== '/datenschutz/' && !h.startsWith('/?'),
     )
@@ -1171,13 +1191,17 @@ describe('EtfVsBavPage — visible content for prerender', () => {
   })
 
   it('renders internal links to homepage, bav-rechner sibling, and legal pages', () => {
-    const { container } = render(<EtfVsBavPage />)
-    const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    // The legal links live in the site footer, which AppShell renders.
+    const { container } = render(inShell(<EtfVsBavPage />, '/etf-vs-bav'))
+    const hrefs = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+    const links = hrefs(container.querySelector('main')!)
+    const footerLinks = hrefs(container.querySelector('footer')!)
     expect(links).toContain('/')
     expect(links).toContain('/bav-rechner/')
     expect(links).toContain('/rentenluecke-rechner/')
-    expect(links).toContain('/impressum/')
-    expect(links).toContain('/datenschutz/')
+    expect(footerLinks).toContain('/impressum/')
+    expect(footerLinks).toContain('/datenschutz/')
     const siblingLinks = links.filter(
       (h) => h && h !== '/' && h !== '/impressum/' && h !== '/datenschutz/' && !h.startsWith('/?'),
     )
