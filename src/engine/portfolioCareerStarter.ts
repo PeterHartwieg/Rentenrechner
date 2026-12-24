@@ -5,6 +5,17 @@ import { calculateRiesterFunding } from './riester'
 import { stripInstanceCommonKeys } from './portfolioProjection'
 
 type Owner = 'self' | 'partner'
+
+/** Numerical resolution (EUR/year) for comparing benefits; not a statutory value. */
+const BENEFIT_RESOLUTION_ANNUAL = 1e-6
+/**
+ * Comparison key for a benefit that is a difference of two funding results.
+ * The bonus often only replaces an equal tax refund, so the exact difference is
+ * zero and float cancellation can leave about -1e-13. Used to filter and rank
+ * candidates only; no returned amount is rounded.
+ */
+const benefitKey = (benefitAnnual: number) => Math.round(benefitAnnual / BENEFIT_RESOLUTION_ANNUAL)
+
 /** The bonus recipient's instance id per saver; absent when the saver gets none. */
 export type CareerStarterRecipients = Partial<Record<Owner, string>>
 
@@ -91,7 +102,7 @@ function selectOwnerRecipient(
           .filter(
             (candidate) =>
               candidate.careerStarterBonusAnnual > 0 &&
-              candidate.realisedBenefitAnnual >= 0,
+              benefitKey(candidate.realisedBenefitAnnual) >= 0,
           ),
         ...activeRiester.filter(instance => instance.fundingEligible !== false && instance.eligibility.directlyEligible)
           .map((instance) => {
@@ -142,11 +153,11 @@ function selectOwnerRecipient(
           .filter(
             (candidate) =>
               candidate.careerStarterBonusAnnual > 0 &&
-              candidate.realisedBenefitAnnual >= 0,
+              benefitKey(candidate.realisedBenefitAnnual) >= 0,
           ),
       ].sort(
         (left, right) =>
-          right.realisedBenefitAnnual - left.realisedBenefitAnnual ||
+          benefitKey(right.realisedBenefitAnnual) - benefitKey(left.realisedBenefitAnnual) ||
           right.allowanceClaimAnnual - left.allowanceClaimAnnual ||
           // Riester candidates share the pooled contribution, so an empty and a
           // paying contract tie above. Follow the allowance destination (R2-2).

@@ -798,6 +798,27 @@ describe('career-starter bonus of a Riester recipient once the rule year reaches
     }
   })
 
+  it.each(['self', 'partner'] as const)('float cancellation in the benefit does not drop the bonus (%s)', (owner) => {
+    const id = owner === 'self' ? 'riester-legacy' : 'riester-partner'
+    for (const ruleSet of [rules, de2027Rules]) {
+      for (const elected of [true, false]) {
+        const ws = coupleWorkspace(elected)
+        const contract = ws.baseline.assumptions.riester.find(r => r.instanceId === id)!
+        ws.baseline.assumptions.riester = [contract]
+        const missing: number[] = []
+        // Includes 160.43, where the bonus benefit computed as -2.27e-13 and the bonus was lost.
+        for (let cents = 15_900; cents <= 16_200; cents++) {
+          contract.monthlyOwnContribution = cents / 100
+          const funding = buildPortfolioFunding(ws, ruleSet)
+          const evaluated = evaluateRiesterTopUp(funding.riesterFundingContext!, ruleSet, id, 0).riester[id]
+          if (Math.abs(bonusOf(funding, [id], 0) - bonus) > 1e-8 ||
+            Math.abs(evaluated.careerStarterBonusAnnual - bonus) > 1e-8) missing.push(cents / 100)
+        }
+        expect(missing).toEqual([])
+      }
+    }
+  })
+
   it.each([true, false])('two eligible spouses each get one bonus; one spouse\'s history does not count for the other (elected: %s)', (elected) => {
     for (const ruleSet of [rules, de2027Rules]) {
       const ws = coupleWorkspace(elected)
