@@ -52,6 +52,7 @@ import {
   maxAvdMonthlyOwnContribution,
   zeroAvdFunding,
 } from './altersvorsorgedepot'
+import type { CareerStarterRecipients } from './portfolioCareerStarter'
 import { calculateAllowanceExcessBenefit, calculateSalaryPhaseTaxDelta } from './salaryPhaseFunding'
 
 type Owner = 'self' | 'partner'
@@ -99,7 +100,7 @@ export function rankNewContractsByConclusion<T extends { instanceId: string; con
  * The saver's eligibility for the personal new-law entitlement.
  *
  * Person facts come from the earliest subsidised new contract. The
- * career-starter bonus enters the pool when the household recipient is one of
+ * career-starter bonus enters the pool when the saver's recipient is one of
  * the saver's new contracts, or `riesterBonusRecipient`: a Riester recipient
  * that is already switched in its bonus year. Otherwise a Riester recipient is
  * paid under the old law. Without a new contract (election only), the facts of
@@ -346,7 +347,8 @@ export interface NewLawPoolInput {
   activeRiester: readonly RiesterInstance[]
   /** Per-saver switch years, see `reformSwitchYears`. */
   switchYears: ReformSwitchYears
-  careerStarterRecipientId: string | undefined
+  /** Each saver's own bonus recipient (`selectCareerStarterRecipients`). */
+  careerStarterRecipients: CareerStarterRecipients
   salaryFor: (owner: Owner) => SalaryResult
   /**
    * Joint-return taxable income when the spouses are assessed jointly: one
@@ -411,6 +413,7 @@ export function buildNewLawPools(input: NewLawPoolInput): NewLawPool[] {
     const switchYear = input.switchYears[owner]!
     const { ranked, switchedRiester } = poolContracts(owner)
     const salary = input.salaryFor(owner)
+    const careerStarterRecipientId = input.careerStarterRecipients[owner]
     const spousePool = indirectOnly(owner) ? pools.find(p => p.owner === otherOwner(owner)) : undefined
     const pooledOwnAnnual: number[] = []
     const years = input.yearIndices.map((yearIndex, i) => {
@@ -421,11 +424,11 @@ export function buildNewLawPools(input: NewLawPoolInput): NewLawPool[] {
       // pays it unless the saver is already switched in that year, which is
       // possible once `rules.year` has reached the product start.
       const riesterBonusRecipient = yearIndex === 0
-        ? riesterMembers.find(contract => contract.instanceId === input.careerStarterRecipientId)
+        ? riesterMembers.find(contract => contract.instanceId === careerStarterRecipientId)
         : undefined
       const personEligibility = newLawPersonEligibility(
-        members, riesterMembers, input.careerStarterRecipientId, riesterBonusRecipient)
-      const recipient = members.find(({ contract }) => contract.instanceId === input.careerStarterRecipientId)
+        members, riesterMembers, careerStarterRecipientId, riesterBonusRecipient)
+      const recipient = members.find(({ contract }) => contract.instanceId === careerStarterRecipientId)
       const contracts: AvdPoolContract[] = [
         ...members.map(({ contract, subsidised }) => ({
           instanceId: contract.instanceId,

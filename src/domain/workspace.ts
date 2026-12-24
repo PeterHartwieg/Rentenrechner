@@ -123,7 +123,8 @@ export interface PortfolioFunding {
     /** Partner payroll for a partner-owned new-law pool. */
     partnerSalary?: SalaryResult
     activeRiester: RiesterInstance[]
-    careerStarterBonusAlreadyUsed: boolean
+    /** Historical bonus use per saver. */
+    careerStarterBonusAlreadyUsed: Record<'self' | 'partner', boolean>
     salaryAfterBasisrenteDeduction: SalaryResult
     entries: { instanceId: string; ownedBy?: 'self' | 'partner'; contract: RiesterAssumptions }[]
     people: {
