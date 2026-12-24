@@ -1,30 +1,22 @@
-/* ==========================================================================
-   MethodePage — `/methode` route. Sober D visual treatment: white background,
-   IBM Plex Sans body, mono section labels. Deliberately not editorial cream
-   (that's `ArticleLayout.css`) — Methode is a reference page, sized like a
-   public notice with footnoted statutory values (PR 4).
-
-   Tokens come from src/App.css.
-   ========================================================================== */
+/* MethodePage: `/methode`, a reference page with footnoted statutory values.
+   Tokens: src/ui/tokens.css. */
 
 .methode-shell {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
 }
 
 .methode-main {
   flex: 1;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 36px 56px 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 /* --- Breadcrumb ------------------------------------------------------ */
@@ -33,14 +25,15 @@
   align-items: center;
   gap: 10px;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
 }
 
 .methode-breadcrumb-back {
-  color: var(--rw-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--rw-accent);
+  text-underline-offset: 3px;
 }
 
 .methode-breadcrumb-back:hover {
@@ -52,10 +45,9 @@
 }
 
 .methode-breadcrumb-cluster {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
@@ -70,18 +62,17 @@
 /* --- Left rail (TOC) ------------------------------------------------- */
 .methode-toc {
   position: sticky;
-  top: 24px;
+  top: calc(var(--rw-header-height) + 24px);
   align-self: start;
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
 }
 
 .methode-toc-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 600;
   margin-bottom: 10px;
@@ -118,9 +109,11 @@
 }
 
 .methode-toc-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.4px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 600;
 }
@@ -132,28 +125,29 @@
 }
 
 .methode-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .methode-headline {
   margin: 6px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: clamp(1.8rem, 3.2vw, 2.4rem);
-  letter-spacing: -0.4px;
-  line-height: 1.1;
+  font-size: var(--rw-text-3xl);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
   color: var(--rw-ink);
+  text-wrap: balance;
 }
 
 .methode-summary {
   margin: 14px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 400;
-  font-size: 0.98rem;
+  font-size: var(--rw-text-base);
   line-height: 1.55;
   color: var(--rw-ink-soft);
   max-width: 640px;
@@ -167,7 +161,7 @@
   flex-wrap: wrap;
   gap: 14px;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
@@ -191,34 +185,34 @@
   display: flex;
   align-items: baseline;
   gap: 14px;
-  padding-bottom: 8px;
   margin-bottom: 14px;
-  border-bottom: 2px solid var(--rw-rule);
 }
 
 .methode-section-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.6px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
-  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .methode-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 1.2rem;
-  letter-spacing: -0.2px;
+  font-size: var(--rw-text-xl);
+  letter-spacing: -0.01em;
   color: var(--rw-ink);
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--rw-header-height) + 24px);
+  line-height: 1.25;
 }
 
 .methode-section-lead {
   margin: 0 0 14px;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--rw-ink-soft);
+  font-size: var(--rw-text-base);
+  line-height: 1.65;
+  color: var(--rw-ink);
+  max-width: var(--rw-measure);
 }
 
 /* --- Definition list (key/value rows) -------------------------------- */
@@ -234,7 +228,7 @@
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
   gap: 16px;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.6;
 }
 
@@ -256,7 +250,7 @@
   width: 100%;
   border-collapse: collapse;
   font-family: var(--rw-font-sans);
-  font-size: 0.88rem;
+  font-size: var(--rw-text-sm);
   margin: 8px 0 8px;
   table-layout: auto;
 }
@@ -270,8 +264,7 @@
   text-align: left;
   font-weight: 600;
   color: var(--rw-ink);
-  font-size: 0.82rem;
-  letter-spacing: 0.1px;
+  font-size: var(--rw-text-sm);
 }
 
 .methode-table tbody tr {
@@ -279,6 +272,7 @@
 }
 
 .methode-table td {
+  text-align: left;
   padding: 9px 12px 9px 0;
   vertical-align: top;
   color: var(--rw-ink);
@@ -292,27 +286,28 @@
   overflow-wrap: anywhere;
 }
 
-.methode-table-num {
+.methode-table .methode-table-num {
   text-align: right;
-  font-family: var(--rw-font-mono);
-  font-size: 0.86rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
 }
 
 .methode-table-note {
   color: var(--rw-ink-soft);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
 }
 
 .methode-table-key--accent {
   font-weight: 600;
-  color: var(--rw-accent);
+  color: var(--rw-ink);
 }
 
 /* --- Bullets --------------------------------------------------------- */
 .methode-bullets {
   padding-left: 20px;
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.6;
   color: var(--rw-ink-soft);
 }
@@ -328,10 +323,10 @@
 /* --- Footnote refs --------------------------------------------------- */
 .methode-footnote-ref {
   white-space: normal;
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
-  letter-spacing: 0.2px;
   margin-left: 2px;
 }
 
@@ -344,7 +339,7 @@
   background: var(--rw-bg-paper-soft);
   padding: 1px 6px;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
 }
 
 /* --- Right rail ------------------------------------------------------ */
@@ -373,10 +368,9 @@
 }
 
 .methode-aside-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-bottom: 10px;
   font-weight: 600;
@@ -387,7 +381,7 @@
   padding: 0;
   margin: 0;
   counter-reset: methode-source;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   line-height: 1.5;
   color: var(--rw-ink-soft);
 }
@@ -407,15 +401,15 @@
 }
 
 .methode-aside-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
-  letter-spacing: 0.2px;
 }
 
 .methode-aside-body {
   margin: 0 0 8px;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
@@ -447,11 +441,10 @@
   padding: 10px 16px;
   background: transparent;
   color: var(--rw-ink);
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
-  letter-spacing: 0.2px;
   text-decoration: none;
   min-height: 44px;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -465,8 +458,9 @@
 /* --- Stand line ------------------------------------------------------ */
 .methode-stand {
   text-align: center;
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin: 0 0 16px;
   padding: 0 24px;
@@ -477,7 +471,6 @@
    ========================================================================== */
 @media (max-width: 1023px) {
   .methode-main {
-    padding: 28px 32px 28px;
     gap: 20px;
   }
 
@@ -490,13 +483,8 @@
     display: none;
   }
 
-  .methode-headline {
-    font-size: clamp(1.6rem, 3vw, 2.1rem);
-    letter-spacing: -0.3px;
-  }
-
   .methode-summary {
-    font-size: 0.95rem;
+    font-size: var(--rw-text-base);
   }
 
   .methode-deflist li {
@@ -511,7 +499,6 @@
    ========================================================================== */
 @media (max-width: 639px) {
   .methode-main {
-    padding: 22px 16px 28px;
     gap: 18px;
   }
 
@@ -524,17 +511,8 @@
     order: 2;
   }
 
-  .methode-headline {
-    font-size: 1.5rem;
-    letter-spacing: -0.3px;
-  }
-
   .methode-summary {
-    font-size: 0.95rem;
-  }
-
-  .methode-section-title {
-    font-size: 1.1rem;
+    font-size: var(--rw-text-base);
   }
 
   /* Definition lists collapse to vertical pairs at phone width so the long
@@ -579,7 +557,8 @@
     border-bottom: none;
   }
 
-  .methode-table td {
+  .methode-table td,
+  .methode-table .methode-table-num {
     padding: 3px 0;
     border-bottom: none;
     text-align: left;
@@ -588,11 +567,10 @@
   .methode-table td::before {
     content: attr(data-label);
     display: block;
-    font-family: var(--rw-font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.4px;
+    font-family: var(--rw-font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--rw-text-xs);
     color: var(--rw-ink-faint);
-    text-transform: uppercase;
     margin-bottom: 2px;
   }
 

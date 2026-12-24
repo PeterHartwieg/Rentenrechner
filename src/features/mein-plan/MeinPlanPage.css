@@ -1,33 +1,21 @@
-/* ==========================================================================
-   MeinPlanPage — combine-mode results surface (PR 6).
-
-   Sober D visual treatment: white background, IBM Plex Sans body, mono
-   `§` section labels, JetBrains Mono headline figure, dark rules. Mirrors
-   `AngabenPage.css` and `MethodePage.css` so the chrome reads as one system.
-
-   Visual fidelity reference: direction-d.jsx `DirectionDMeinPlan` lines
-   122-301 + responsive-views.jsx `MMeinPlan` (phone) / `TMeinPlan` (tablet).
-   Tokens come from src/App.css.
-   ========================================================================== */
+/* MeinPlanPage: the saved plan on `/`. Tokens: src/ui/tokens.css. */
 
 .mein-plan-shell {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
 }
 
 .mein-plan-main {
   flex: 1;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 36px 56px 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 /* --- Grid: body + right-rail receipt ---------------------------------- */
@@ -48,34 +36,32 @@
 
 /* --- Kicker + lead ---------------------------------------------------- */
 .mein-plan-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
-/* Page-level h1. Replaces the legacy `.rw-dashboard-meta__title` chrome
-   heading that sat above the dashboard body — the meta strip was removed
-   in this PR because it duplicated the kicker+headline pattern already
-   rendered inside the Sober D shell. Sober D serif, matches the visual
-   weight of `.vergleich-headline` in VergleichPage. */
+/* Page-level h1, same size as `.vergleich-headline`. */
 .mein-plan-title {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 34px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-3xl);
   line-height: 1.15;
   margin: 0;
   color: var(--rw-ink);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .mein-plan-lead {
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 1.06rem;
+  font-size: var(--rw-text-md);
   line-height: 1.55;
-  color: var(--rw-ink);
-  max-width: 720px;
+  color: var(--rw-ink-soft);
+  max-width: var(--rw-measure);
 }
 
 .mein-plan-lead strong {
@@ -90,8 +76,8 @@
 
 /* --- Headline figure -------------------------------------------------- */
 .mein-plan-headline {
-  border-top: 1px solid var(--rw-rule);
-  border-bottom: 1px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
+  border-bottom: 1px solid var(--rw-rule-soft);
   padding: 18px 0;
   display: flex;
   align-items: baseline;
@@ -107,25 +93,25 @@
 }
 
 .mein-plan-headline-label {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .mein-plan-headline-value {
-  font-family: var(--rw-font-mono);
-  font-size: 64px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-3xl);
   font-weight: 500;
-  letter-spacing: -2px;
+  letter-spacing: -0.01em;
   line-height: 1;
-  color: var(--rw-accent);
+  color: var(--rw-ink);
 }
 
 .mein-plan-headline-aside {
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
   max-width: 320px;
@@ -140,7 +126,7 @@
 .mein-plan-headline-aside-link {
   display: inline-block;
   margin-top: 6px;
-  color: var(--rw-ink);
+  color: var(--rw-accent);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -149,7 +135,7 @@
 }
 
 .mein-plan-headline-aside-link:focus-visible {
-  outline: 2px solid var(--rw-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -164,26 +150,25 @@
   display: flex;
   align-items: baseline;
   gap: 14px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--rw-rule);
 }
 
 .mein-plan-section-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.6px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
-  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .mein-plan-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 1.06rem;
-  letter-spacing: -0.2px;
+  font-size: var(--rw-text-xl);
+  letter-spacing: -0.01em;
   color: var(--rw-ink);
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--rw-header-height) + 24px);
+  line-height: 1.25;
 }
 
 /* --- § 1 Zusammensetzung table --------------------------------------- */
@@ -191,7 +176,7 @@
   width: 100%;
   border-collapse: collapse;
   font-family: var(--rw-font-sans);
-  font-size: 0.9rem;
+  font-size: var(--rw-text-sm);
 }
 
 .mein-plan-zusammen-table thead tr {
@@ -201,10 +186,9 @@
 .mein-plan-zusammen-table th {
   text-align: left;
   padding: 8px 0;
-  font-family: var(--rw-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 500;
 }
@@ -224,14 +208,16 @@
 
 .mein-plan-zusammen-table td.mein-plan-num {
   text-align: right;
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--rw-ink);
 }
 
 .mein-plan-zusammen-table td.mein-plan-num-soft {
   text-align: right;
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--rw-ink-soft);
 }
 
@@ -241,7 +227,7 @@
 }
 
 .mein-plan-zusammen-sub {
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-top: 2px;
 }
@@ -267,9 +253,9 @@
 .mein-plan-zusammen-empty {
   margin: 0;
   padding: 14px 16px;
-  border: 1px dashed var(--rw-rule);
+  border: 1px dashed var(--rw-rule-soft);
   background: var(--rw-bg-paper-soft);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
 }
 
@@ -278,7 +264,7 @@
   display: flex;
   height: 10px;
   margin-top: 14px;
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
 }
 
 .mein-plan-comp-bar-seg {
@@ -296,7 +282,7 @@
   gap: 14px;
   margin-top: 8px;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
 }
 
@@ -311,13 +297,14 @@
   width: 10px;
   height: 10px;
   border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
 }
 
 /* --- § 2 Sensitivität row list --------------------------------------- */
 .mein-plan-sens-intro {
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
@@ -327,7 +314,7 @@
   margin: 0;
   padding: 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink);
 }
@@ -352,20 +339,21 @@
 
 .mein-plan-sens-cond-note {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-top: 2px;
 }
 
 .mein-plan-sens-delta {
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
   white-space: nowrap;
 }
 
 .mein-plan-sens-delta--neg {
-  color: var(--rw-accent);
+  color: var(--rw-negative);
 }
 
 .mein-plan-sens-delta--pos {
@@ -379,7 +367,7 @@
 /* --- Right rail receipt ---------------------------------------------- */
 .mein-plan-receipt {
   background: var(--rw-bg-paper-soft);
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   padding: 18px 20px;
   align-self: flex-start;
   display: flex;
@@ -393,7 +381,7 @@
   gap: 12px;
   padding: 6px 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   border-top: 1px dotted var(--rw-rule-soft);
 }
 
@@ -412,7 +400,8 @@
 }
 
 .mein-plan-receipt-val {
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--rw-ink);
   text-align: right;
@@ -425,9 +414,9 @@
   padding: 9px 0;
   width: 100%;
   background: var(--rw-bg-paper);
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   color: var(--rw-ink);
   cursor: pointer;
@@ -441,10 +430,10 @@
 /* --- Stand line + breadcrumb ----------------------------------------- */
 .mein-plan-stand {
   margin: 18px 0 0;
-  font-family: var(--rw-font-mono);
-  font-size: 0.74rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
-  letter-spacing: 0.4px;
 }
 
 /* --- Host wrapper + CTA row -----------------------------------------
@@ -478,12 +467,13 @@
   background: var(--rw-bg-paper);
   border: 1px solid var(--rw-rule);
   font-family: var(--rw-font-sans);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   color: var(--rw-ink);
   cursor: pointer;
   text-align: center;
   min-height: 44px;
+  border-radius: var(--rw-radius);
 }
 
 .mein-plan-cta:hover:not(:disabled) {
@@ -496,14 +486,18 @@
 }
 
 .mein-plan-cta--accent {
-  background: var(--rw-ink);
-  color: var(--rw-bg-paper);
-  border-color: var(--rw-ink);
+  background: var(--rw-accent);
+  color: var(--rw-on-accent);
+  border: 1px solid var(--rw-accent);
+  border-radius: var(--rw-radius);
+  font-weight: 600;
+  min-height: 44px;
 }
 
 .mein-plan-cta--accent:hover:not(:disabled) {
-  background: var(--rw-accent);
-  border-color: var(--rw-accent);
+  background: var(--rw-accent-strong);
+  border-color: var(--rw-accent-strong);
+  color: var(--rw-on-accent);
 }
 
 @media (max-width: 1023px) {
@@ -521,9 +515,6 @@
 
 /* --- Tablet (≤1023 px) ----------------------------------------------- */
 @media (max-width: 1023px) {
-  .mein-plan-main {
-    padding: 28px 36px 28px;
-  }
 
   .mein-plan-grid {
     grid-template-columns: minmax(0, 1fr) 240px;
@@ -531,19 +522,14 @@
   }
 
   .mein-plan-headline-value {
-    font-size: 52px;
+    font-size: var(--rw-text-3xl);
   }
 }
 
 /* --- Phone (≤639 px) -------------------------------------------------- */
 @media (max-width: 639px) {
   .mein-plan-main {
-    padding: 18px 20px 26px;
     gap: 18px;
-  }
-
-  .mein-plan-title {
-    font-size: 26px;
   }
 
   .mein-plan-grid {
@@ -558,8 +544,8 @@
   }
 
   .mein-plan-headline-value {
-    font-size: 44px;
-    letter-spacing: -1.5px;
+    font-size: var(--rw-text-3xl);
+    letter-spacing: -0.01em;
   }
 
   .mein-plan-headline-aside {
@@ -616,10 +602,9 @@
   .mein-plan-zusammen-table td.mein-plan-num::before,
   .mein-plan-zusammen-table td.mein-plan-num-soft::before {
     content: attr(data-label) ' ';
-    font-family: var(--rw-font-mono);
-    font-size: 0.66rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    font-family: var(--rw-font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--rw-text-xs);
     color: var(--rw-ink-faint);
     margin-right: 6px;
   }
@@ -646,16 +631,16 @@
 .mein-plan-overview-host { min-width: 0; }
 .mein-plan-view-back { max-width: 960px; margin: 0 auto; padding: 16px 40px 0; }
 .mein-plan-view-back button { font: inherit; cursor: pointer; }
-.mein-plan-view-back button:focus-visible { outline: 2px solid var(--rw-accent); outline-offset: 4px; }
+.mein-plan-view-back button:focus-visible { outline: 2px solid var(--rw-focus); outline-offset: 4px; }
 .mein-plan-target-editor {
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 20px;
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   background: var(--rw-bg-paper-soft);
 }
-.mein-plan-target-editor h2 { margin: 0; font-size: 1.25rem; }
+.mein-plan-target-editor h2 { margin: 0; font-size: var(--rw-text-lg); }
 .mein-plan-target-editor .field { max-width: 360px; }
 .mein-plan-target-editor button:disabled { opacity: 0.55; cursor: default; }
 @media (max-width: 639px) {
@@ -666,16 +651,16 @@
 /* Assumptions and tested changes stay next to the headline, also on phones. */
 .mein-plan-context {
   padding: 16px 18px;
-  border-left: 2px solid var(--rw-rule);
+  border-left: 2px solid var(--rw-rule-soft);
   background: var(--rw-bg-paper-soft);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
 
 .mein-plan-context h2 {
   margin: 0 0 10px;
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
   font-weight: 600;
   color: var(--rw-ink);
 }
@@ -706,6 +691,6 @@
 }
 
 .mein-plan-context-links a:focus-visible {
-  outline: 2px solid var(--rw-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 3px;
 }

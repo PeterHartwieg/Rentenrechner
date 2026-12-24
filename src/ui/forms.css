@@ -13,16 +13,16 @@
   flex-direction: column;
   gap: 7px;
   color: var(--rw-ink-soft);
-  font-size: 0.9rem;
-  font-weight: 650;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
 }
 
 .input-shell {
   display: flex;
   align-items: center;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
-  background: #ffffff;
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
   overflow: hidden;
 }
 
@@ -40,12 +40,12 @@
 
 .field select {
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
-  background: #ffffff;
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
 }
 
 .field-hint {
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   font-weight: 400;
   color: var(--rw-ink-faint);
   line-height: 1.4;
@@ -53,8 +53,8 @@
 
 .field-warning {
   margin: 4px 0 0;
-  font-size: 0.78rem;
-  color: var(--rw-accent-soft);
+  font-size: var(--rw-text-xs);
+  color: var(--rw-warning);
   line-height: 1.4;
 }
 
@@ -63,7 +63,7 @@
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  font-size: 0.875rem;
+  font-size: var(--rw-text-sm);
   cursor: pointer;
 }
 
@@ -89,7 +89,7 @@
 .subsection-heading h3 {
   margin: 0;
   color: var(--rw-ink);
-  font-size: 1rem;
+  font-size: var(--rw-text-base);
 }
 
 .subsection-heading {
@@ -101,7 +101,7 @@
 .subsection-heading p {
   margin: 0;
   color: var(--rw-ink-faint);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
 }
 
 /* Unified progressive-disclosure pattern.
@@ -112,9 +112,9 @@
 .erweitert-section,
 .disclosure-section {
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
+  border-radius: var(--rw-radius);
   margin: 6px 0;
-  background: #ffffff;
+  background: var(--rw-bg-paper);
 }
 
 .erweitert-section > summary,
@@ -126,7 +126,7 @@
   cursor: pointer;
   user-select: none;
   list-style: none;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
 }
 
 .erweitert-section > summary::-webkit-details-marker,
@@ -142,7 +142,7 @@
 .erweitert-section > summary::before,
 .disclosure-section > summary::before {
   content: '▶';
-  font-size: 0.6rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-accent);
   flex-shrink: 0;
   display: inline-block;
@@ -157,14 +157,14 @@
 
 .erweitert-toggle,
 .disclosure-toggle {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   color: var(--rw-accent);
 }
 
 .erweitert-assumption,
 .disclosure-recap {
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-left: auto;
 }
@@ -188,7 +188,7 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--rw-text-sm);
   font-weight: 400;
 }
 
@@ -207,7 +207,7 @@
 }
 
 .child-label {
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
   min-width: 52px;
 }
@@ -219,29 +219,29 @@
 .child-remove-btn {
   padding: 4px 8px;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 4px;
-  background: #ffffff;
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
   color: var(--rw-ink-faint);
-  font-size: 0.9rem;
+  font-size: var(--rw-text-sm);
   line-height: 1;
   cursor: pointer;
 }
 
 .child-remove-btn:hover {
   /* action-destructive: intentionally not tokenised */
-  border-color: #ef4444;
-  color: #ef4444;
-  background: #fef2f2;
+  border-color: var(--rw-negative);
+  color: var(--rw-negative);
+  background: var(--rw-negative-bg);
 }
 
 .child-add-btn {
   align-self: flex-start;
   padding: 4px 12px;
   border: 1px dashed var(--rw-rule-soft);
-  border-radius: 6px;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-accent);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   cursor: pointer;
   margin-top: 2px;

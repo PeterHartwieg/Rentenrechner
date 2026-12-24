@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LueckeSchliessenModal — Sober D port (R3.1 / audit H3).
+   LueckeSchliessenModal
 
    The dialog chrome (backdrop, panel, header, close button, focus trap,
    ESC + backdrop dismiss, body scroll lock) is owned by `ModalSlot` in
@@ -7,9 +7,7 @@
    step headings, form grids, preset/choice rows, notes, details
    disclosures, and the sticky-ish action footer.
 
-   Tokens come from src/App.css (`--rw-*`). No legacy dashboard palette
-   (#fafbfd / #2563eb / 10px radius) is permitted anywhere in this file;
-   the modal lives on the same Sober D surface as the page chrome.
+   Tokens: src/ui/tokens.css.
    ========================================================================== */
 
 .luecke-modal__panel {
@@ -32,9 +30,9 @@
 .luecke-modal__body h3 {
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 1.02rem;
+  font-size: var(--rw-text-base);
   font-weight: 600;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.01em;
   color: var(--rw-ink);
 }
 
@@ -75,7 +73,7 @@
   margin: 0;
   font-family: var(--rw-font-sans);
   color: var(--rw-ink);
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
   line-height: 1.55;
 }
 
@@ -96,16 +94,15 @@
 }
 
 .luecke-modal__saved-summary-list dt {
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--rw-ink-faint);
-  font-size: 0.72rem;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-size: var(--rw-text-xs);
 }
 
 .luecke-modal__saved-summary-list dd {
   margin: 0;
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
   color: var(--rw-ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -131,7 +128,7 @@
 .luecke-modal__solver h4 {
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
   font-weight: 600;
   color: var(--rw-ink);
 }
@@ -140,12 +137,12 @@
   min-height: 40px;
   width: 100%;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 0 12px;
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
 }
 
 .luecke-modal__solver-actions {
@@ -173,11 +170,11 @@
   min-height: 40px;
   padding: 9px 14px;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
@@ -189,7 +186,7 @@
 }
 
 .recommender-preset:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -204,11 +201,11 @@
   min-height: 44px;
   padding: 11px 16px;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease;
@@ -219,7 +216,7 @@
 }
 
 .luecke-modal__choice:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -241,16 +238,16 @@
   min-height: 40px;
   width: 100%;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 0 12px;
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
 }
 
 .luecke-modal__grid select:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
   border-color: var(--rw-rule);
 }
@@ -259,13 +256,13 @@
   margin: 0;
   font-family: var(--rw-font-sans);
   color: var(--rw-ink-soft);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
 }
 
 .luecke-modal__details {
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   padding: 12px 14px;
   background: var(--rw-bg-paper-soft);
   font-family: var(--rw-font-sans);
@@ -279,7 +276,7 @@
 }
 
 .luecke-modal__details summary:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -300,27 +297,31 @@
 .luecke-modal__secondary {
   min-height: 40px;
   padding: 9px 16px;
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   cursor: pointer;
   font-family: var(--rw-font-sans);
-  font-size: 0.88rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
-  letter-spacing: -0.05px;
+  letter-spacing: -0.01em;
 }
 
 .luecke-modal__primary {
-  border: 1px solid var(--rw-ink);
-  background: var(--rw-ink);
-  color: var(--rw-bg-paper);
+  border: 1px solid var(--rw-accent);
+  background: var(--rw-accent);
+  color: var(--rw-on-accent);
+  border-radius: var(--rw-radius);
+  font-weight: 600;
+  min-height: 44px;
 }
 
 .luecke-modal__primary:hover:not(:disabled) {
-  background: var(--rw-ink-soft);
-  border-color: var(--rw-ink-soft);
+  background: var(--rw-accent-strong);
+  border-color: var(--rw-accent-strong);
+  color: var(--rw-on-accent);
 }
 
 .luecke-modal__primary:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -342,7 +343,7 @@
 }
 
 .luecke-modal__secondary:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 

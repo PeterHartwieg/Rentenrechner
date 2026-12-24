@@ -1,12 +1,6 @@
 /* ==========================================================================
-   ProdukteEingabenPanel — Sober D body for /eingaben/produkte compare-mode.
-   Ported from direction-d-pages.jsx L320-650 of the v3 design bundle.
-
-   Tokens come from src/App.css — NO new design tokens introduced (P1).
-   Layout matches the bundle's inline-styles 1:1: 1fr / 240px split on the
-   row, repeat(2, 1fr) on the sparform grid, dotted-underline field rows,
-   mono kicker labels with `letter-spacing` and uppercase, paper-bg sidebar
-   with left border accent.
+   ProdukteEingabenPanel — contract rows and product picker on
+   /eingaben/produkte. Values come from src/ui/tokens.css.
    ========================================================================== */
 
 .produkte-eingaben-panel {
@@ -19,7 +13,7 @@
   margin: 0;
   padding: 12px 0;
   font-family: var(--rw-font-sans);
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
   line-height: 1.55;
 }
@@ -38,9 +32,9 @@
 /* Inline disclosure body that hosts the per-product input form (PR 3 reuses
    PRODUCT_UI_REGISTRY.renderInputs). Visually attached to the row above. */
 .produkte-eingaben-panel__disclosure {
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   border-top: none;
-  background: #fff;
+  background: var(--rw-bg-paper);
   padding: 14px 18px;
 }
 
@@ -50,7 +44,7 @@
   border: none;
   margin: 0;
   padding: 14px 0 0;
-  border-top: 1px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
 }
 
 .d-produkt-section__head {
@@ -63,7 +57,7 @@
 
 .d-produkt-section__legend {
   font-family: var(--rw-font-sans);
-  font-size: 13px;
+  font-size: var(--rw-text-md);
   font-weight: 600;
   color: var(--rw-ink);
   padding: 0;
@@ -71,7 +65,7 @@
 
 .d-produkt-section__note {
   font-family: var(--rw-font-sans);
-  font-size: 11.5px;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
   max-width: 480px;
   text-align: right;
@@ -87,10 +81,12 @@
 /* ----- DProduktRow -------------------------------------------------------- */
 
 .d-produkt-row {
-  border: 1px solid var(--rw-rule);
-  background: #fff;
+  overflow: hidden;
+  border-radius: var(--rw-radius-lg);
+  border: 1px solid var(--rw-rule-soft);
+  background: var(--rw-bg-paper);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 208px;
 }
 
 .d-produkt-row__main {
@@ -108,30 +104,28 @@
 }
 
 .d-produkt-row__kind {
-  font-family: var(--rw-font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .d-produkt-row__status {
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-family: var(--rw-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.6px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   border: 1px solid var(--rw-rule-soft);
   padding: 1px 8px;
   color: var(--rw-ink-soft);
-  text-transform: uppercase;
 }
 
 .d-produkt-row__title {
-  font-size: 16px;
+  font-size: var(--rw-text-md);
   font-weight: 600;
   color: var(--rw-ink);
-  letter-spacing: -0.2px;
+  letter-spacing: -0.01em;
 }
 
 .d-produkt-row__fields {
@@ -145,9 +139,9 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
-  border-bottom: 1px dotted var(--rw-rule-soft);
-  padding: 3px 0;
+  font-size: var(--rw-text-sm);
+  border-bottom: 1px solid var(--rw-rule-soft);
+  padding: 5px 0;
 }
 
 .d-produkt-row__field-key {
@@ -155,22 +149,22 @@
 }
 
 .d-produkt-row__field-val {
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--rw-ink);
 }
 
 .d-produkt-row__accent {
   margin-top: 10px;
-  font-size: 11.5px;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
   font-family: var(--rw-font-sans);
-  font-style: italic;
 }
 
 .d-produkt-row__aside {
   padding: 14px 16px;
-  background: var(--rw-bg-paper-soft, #f6f4ef);
+  background: var(--rw-bg-paper-soft);
   border-left: 1px solid var(--rw-rule-soft);
   display: flex;
   flex-direction: column;
@@ -179,7 +173,7 @@
 }
 
 .d-produkt-row__aside-copy {
-  font-size: 11.5px;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   line-height: 1.45;
 }
@@ -191,15 +185,17 @@
 }
 
 .d-produkt-row__btn {
-  background: #fff;
+  background: var(--rw-bg-paper);
   border: 1px solid var(--rw-rule);
-  padding: 7px 10px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: var(--rw-radius);
   font-family: var(--rw-font-sans);
-  font-size: 12.5px;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   cursor: pointer;
   color: var(--rw-ink);
-  text-align: left;
+  text-align: center;
 }
 
 .d-produkt-row__btn:disabled {
@@ -215,14 +211,16 @@
 }
 
 .d-produkt-row__btn--destructive {
-  color: var(--rw-accent);
+  color: var(--rw-negative);
 }
 
 /* ----- DSparformOption ---------------------------------------------------- */
 
 .d-sparform-option {
+  min-height: 56px;
+  border-radius: var(--rw-radius);
   border: 1px solid var(--rw-rule);
-  background: #fff;
+  background: var(--rw-bg-paper);
   padding: 10px 14px;
   display: flex;
   align-items: center;
@@ -236,7 +234,7 @@
 }
 
 .d-sparform-option:hover {
-  background: var(--rw-bg-paper-soft, #f6f4ef);
+  background: var(--rw-bg-paper-soft);
 }
 
 .d-sparform-option__body {
@@ -246,22 +244,23 @@
 }
 
 .d-sparform-option__name {
-  font-size: 13.5px;
+  font-size: var(--rw-text-base);
   font-weight: 600;
   color: var(--rw-ink);
-  letter-spacing: -0.1px;
+  letter-spacing: -0.01em;
 }
 
 .d-sparform-option__sub {
-  font-size: 11.5px;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-top: 2px;
   line-height: 1.35;
 }
 
 .d-sparform-option__plus {
-  font-family: var(--rw-font-mono);
-  font-size: 18px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-md);
   font-weight: 400;
   color: var(--rw-ink);
   line-height: 1;
@@ -278,7 +277,7 @@
   justify-content: space-between;
   gap: 16px;
   cursor: pointer;
-  background: #FCFBF7;
+  background: var(--rw-bg-paper-soft);
   font-family: var(--rw-font-sans);
   text-align: left;
   color: inherit;
@@ -291,23 +290,22 @@
 }
 
 .d-add-vertrag-button__title {
-  font-size: 13.5px;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
 }
 
 .d-add-vertrag-button__sub {
-  font-size: 11.5px;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-top: 2px;
 }
 
 .d-add-vertrag-button__hint {
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.4px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
-  text-transform: uppercase;
 }
 
 /* ----- Combine-mode extensions (PR 4) ------------------------------------- */
@@ -316,16 +314,17 @@
    when the row's instance is active or paid_up. Plain text-button styling
    matches the row's mono-kicker treatment. */
 .produkte-eingaben-panel__menu-btn {
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  color: var(--rw-ink-soft);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-accent);
   background: transparent;
   border: none;
   padding: 0;
+  min-height: 32px;
   cursor: pointer;
   text-align: left;
-  margin-top: 4px;
+
 }
 
 .produkte-eingaben-panel__menu-btn:hover {
@@ -353,7 +352,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--rw-font-sans);
-  font-size: 12.5px;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
 }
 
@@ -367,7 +366,7 @@
    tokens — no new design tokens. */
 .combine-instance-fields > .field {
   gap: 4px;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
 }
 
@@ -387,8 +386,8 @@
 .produkte-whatifs__heading {
   margin: 0 0 10px;
   font-family: var(--rw-font-sans);
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: var(--rw-text-base);
+  font-weight: 600;
   color: var(--rw-ink);
 }
 
@@ -399,9 +398,9 @@
 }
 
 .produkte-whatif-card {
-  background: #fff;
+  background: var(--rw-bg-paper);
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
+  border-radius: var(--rw-radius);
   padding: 8px 10px;
 }
 
@@ -414,24 +413,24 @@
 
 .produkte-whatif-card__label {
   font-family: var(--rw-font-sans);
-  font-size: 0.88rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
 }
 
 .produkte-whatif-card__origin {
   font-family: var(--rw-font-sans);
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .produkte-stale-badge {
   margin-top: 6px;
   border: 1px solid var(--rw-accent);
-  border-radius: 4px;
+  border-radius: var(--rw-radius);
   padding: 6px 8px;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
 }
 
 .produkte-stale-badge--frozen {
@@ -441,8 +440,8 @@
 
 .produkte-stale-badge__label {
   display: block;
-  font-weight: 700;
-  color: var(--rw-accent);
+  font-weight: 600;
+  color: var(--rw-warning);
   margin-bottom: 5px;
 }
 
@@ -457,10 +456,10 @@
   text-align: left;
   background: none;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 4px;
+  border-radius: var(--rw-radius);
   padding: 4px 8px;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
@@ -482,7 +481,7 @@
 .produkte-archive__hint {
   margin: 0 0 6px;
   font-family: var(--rw-font-sans);
-  font-size: 0.75rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   line-height: 1.4;
 }
@@ -491,11 +490,11 @@
   width: 100%;
   text-align: left;
   padding: 8px 12px;
-  background: #fff;
+  background: var(--rw-bg-paper);
   border: 1px dashed var(--rw-ink-faint);
-  border-radius: 6px;
+  border-radius: var(--rw-radius);
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
@@ -526,5 +525,16 @@
   }
   .produkte-eingaben-panel__sparform-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .d-produkt-section__head {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .d-produkt-section__note {
+    text-align: left;
   }
 }

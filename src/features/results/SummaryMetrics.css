@@ -18,12 +18,12 @@
 
 .metric span,
 .metric small {
-  color: #667085;
+  color: var(--rw-ink-faint);
 }
 
 .metric strong {
-  color: #172033;
-  font-size: clamp(1.35rem, 2vw, 2rem);
+  color: var(--rw-ink);
+  font-size: var(--rw-text-2xl);
   line-height: 1;
 }
 

@@ -3,7 +3,7 @@
 }
 
 .payout-phase-heading {
-  font-size: 0.875rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
   margin: 0 0 8px;
@@ -27,16 +27,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   color: var(--rw-ink-soft);
 }
 
 .cashflow-selector select {
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
+  border-radius: var(--rw-radius);
   padding: 8px 10px;
-  background: #ffffff;
+  background: var(--rw-bg-paper);
   font: inherit;
   font-weight: 600;
   color: var(--rw-ink);
@@ -47,6 +47,6 @@
 }
 
 tfoot .totals-row td {
-  font-weight: 700;
+  font-weight: 600;
   border-top: 2px solid var(--rw-rule-soft);
 }

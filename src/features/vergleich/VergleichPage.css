@@ -1,9 +1,5 @@
-/* VergleichPage — Sober D treatment shared with MeinPlanPage / VertragDetailPage / KapitalPage.
-   Local `--vergleich-*` names resolve to the canonical `--rw-*` tokens defined
-   in src/App.css so this surface cannot drift from the rest of the chrome.
-   R1 rewrite (issue #319): the ComparisonPicker is gone, rendite chips are
-   bracket-style rate-only, table sorts by netMonthlyPayout desc, pro/contra
-   grid is 3-wide on desktop, single § 1 heading above the grid. */
+/* VergleichPage: `/vergleich`. The local `--vergleich-*` names resolve to the
+   canonical tokens in src/ui/tokens.css. */
 
 .vergleich-shell {
   --vergleich-ink: var(--rw-ink);
@@ -14,16 +10,12 @@
   --vergleich-paper: var(--rw-bg-paper-soft);
   --vergleich-accent: var(--rw-accent);
 
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--vergleich-ink);
-  padding: 28px 24px 64px;
   min-height: 100%;
   font-family: var(--rw-font-sans);
-}
-
-.vergleich-main {
-  max-width: 1180px;
-  margin: 0 auto;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 .vergleich-body {
@@ -33,27 +25,29 @@
 }
 
 .vergleich-kicker {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--vergleich-ink-faint);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .vergleich-headline {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 34px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-3xl);
   line-height: 1.15;
-  margin: 0;
+  margin: -16px 0 0;
   color: var(--vergleich-ink);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .vergleich-lead {
-  font-size: 15px;
+  font-size: var(--rw-text-md);
   line-height: 1.55;
-  color: var(--vergleich-ink);
-  max-width: 820px;
+  color: var(--rw-ink-soft);
+  max-width: var(--rw-measure);
   margin: 0;
 }
 
@@ -79,29 +73,29 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  border-bottom: 2px solid var(--vergleich-rule);
-  padding-bottom: 6px;
 }
 
 .vergleich-section-num {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  color: var(--vergleich-ink-faint);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-faint);
+  white-space: nowrap;
 }
 
 .vergleich-section-title {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 22px;
-  letter-spacing: -0.2px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-xl);
+  letter-spacing: -0.01em;
   margin: 0;
+  line-height: 1.25;
 }
 
 .vergleich-comparison-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: var(--rw-text-sm);
   /* `table-layout: fixed` lets the columns honor the container width on tablet
      rather than expanding to fit the widest cell content. With auto layout
      the long product labels (e.g. "Betriebliche Altersvorsorge (bAV)") push
@@ -130,10 +124,9 @@
 
 .vergleich-comparison-table th {
   text-align: left;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vergleich-ink-faint);
   padding: 10px 8px;
   font-weight: 500;
@@ -147,12 +140,12 @@
 
 .vergleich-comparison-table .vergleich-cell--num {
   text-align: right;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
 }
 
 .vergleich-comparison-table .vergleich-cell--abzuege {
-  color: var(--vergleich-accent);
+  color: var(--vergleich-ink-soft);
 }
 
 /* Reserve a fixed width for the Netto column so the proportional bar has a
@@ -171,20 +164,19 @@
 
 .vergleich-cell-product__name {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   color: var(--vergleich-ink);
 }
 
 .vergleich-cell-product__short {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vergleich-ink-faint);
 }
 
 .vergleich-cell-tagline {
-  font-size: 12.5px;
+  font-size: var(--rw-text-xs);
   line-height: 1.5;
   color: var(--vergleich-ink-soft);
   padding-right: 8px;
@@ -197,11 +189,12 @@
 }
 
 .vergleich-cell-netto__value {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 20px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-lg);
   font-weight: 600;
-  letter-spacing: -0.5px;
-  color: var(--vergleich-accent);
+  letter-spacing: -0.01em;
+  color: var(--vergleich-ink);
   text-align: right;
 }
 
@@ -245,31 +238,32 @@
 
 .vergleich-product-card__name {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   color: var(--vergleich-ink);
 }
 
 .vergleich-product-card__short {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vergleich-ink-faint);
   margin-top: 2px;
 }
 
 .vergleich-product-card__netto {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 18px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-md);
   font-weight: 600;
-  letter-spacing: -0.3px;
-  color: var(--vergleich-accent);
+  letter-spacing: -0.01em;
+  color: var(--vergleich-ink);
   text-align: right;
 }
 
 .vergleich-product-card__kosten {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10.5px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vergleich-ink-faint);
   text-align: right;
   margin-top: 2px;
@@ -288,7 +282,7 @@
 }
 
 .vergleich-product-card__tagline {
-  font-size: 12.5px;
+  font-size: var(--rw-text-xs);
   line-height: 1.45;
   color: var(--vergleich-ink-soft);
   margin: 0;
@@ -308,23 +302,22 @@
 }
 
 .vergleich-product-card__grid dt {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vergleich-ink-faint);
 }
 
 .vergleich-product-card__grid dd {
   margin: 0;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 13px;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--vergleich-ink);
 }
 
 .vergleich-product-card__grid dd.vergleich-cell--abzuege {
-  color: var(--vergleich-accent);
+  color: var(--vergleich-ink-soft);
 }
 
 /* ---- Pro/Contra grid (3-wide desktop per Decision A) ----------------- */
@@ -347,15 +340,14 @@
 }
 
 .vergleich-pro-contra-card__short {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vergleich-ink-faint);
 }
 
 .vergleich-pro-contra-card__body {
-  border-top: 2px solid var(--vergleich-rule);
+  border-top: 1px solid var(--rw-rule-soft);
   padding-top: 10px;
   display: flex;
   flex-direction: column;
@@ -364,7 +356,7 @@
 }
 
 .vergleich-pro-contra-card__row {
-  font-size: 12.5px;
+  font-size: var(--rw-text-xs);
   line-height: 1.5;
   margin: 0;
 }
@@ -378,16 +370,16 @@
 }
 
 .vergleich-pro-contra-card__row strong {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-weight: 600;
-  letter-spacing: 0.3px;
   display: inline-block;
   margin-bottom: 2px;
 }
 
 .vergleich-pro-contra-card__row--contra strong {
-  color: var(--vergleich-accent);
+  color: var(--vergleich-ink);
 }
 
 /* ---- Drill-down link --------------------------------------------------- */
@@ -403,9 +395,9 @@
 }
 
 .vergleich-drilldown__link {
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-  font-size: 14px;
-  color: var(--vergleich-ink);
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
+  color: var(--rw-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
@@ -414,11 +406,11 @@
 }
 
 .vergleich-drilldown__link:hover {
-  color: var(--vergleich-accent);
+  color: var(--rw-accent-strong);
 }
 
 .vergleich-drilldown__link:focus-visible {
-  outline: 2px solid var(--vergleich-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -430,19 +422,19 @@
   gap: 12px;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid var(--vergleich-rule);
+  border-top: 1px solid var(--rw-rule-soft);
   justify-content: flex-end;
 }
 
 .vergleich-actions__button {
   padding: 8px 14px;
-  border: 1px solid var(--vergleich-rule);
-  background: var(--vergleich-paper);
-  color: var(--vergleich-ink);
+  border: 1px solid var(--rw-rule);
+  background: var(--rw-bg-paper);
+  color: var(--rw-ink);
   font-family: var(--rw-font-sans);
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   cursor: pointer;
-  border-radius: 0; /* Sober D: sharp corners */
+  border-radius: var(--rw-radius);
   /* 44 px minimum tap target — design plan §4 / §7. */
   min-height: 44px;
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -453,7 +445,7 @@
 }
 
 .vergleich-actions__button:focus-visible {
-  outline: 2px solid var(--vergleich-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -461,7 +453,7 @@
 
 .vergleich-empty {
   padding: 24px 0;
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   color: var(--vergleich-ink-soft);
   line-height: 1.5;
   border-top: 1px solid var(--vergleich-rule-soft);
@@ -469,22 +461,13 @@
 }
 
 .vergleich-empty a {
-  color: var(--vergleich-ink);
+  color: var(--rw-accent);
   text-decoration: underline;
 }
 
 /* ---- Phone breakpoint -------------------------------------------------- */
 
 @media (max-width: 639px) {
-  .vergleich-shell {
-    padding: 18px 16px 96px; /* extra bottom for MobileNav tab bar */
-  }
-  .vergleich-headline {
-    font-size: 26px;
-  }
-  .vergleich-lead {
-    font-size: 14px;
-  }
   .vergleich-pro-contra-grid {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -499,12 +482,6 @@
 /* ---- Tablet breakpoint ------------------------------------------------- */
 
 @media (min-width: 640px) and (max-width: 1023px) {
-  .vergleich-shell {
-    padding: 22px 20px 56px;
-  }
-  .vergleich-headline {
-    font-size: 30px;
-  }
   .vergleich-pro-contra-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 18px;
@@ -516,14 +493,14 @@
     display: none;
   }
   .vergleich-comparison-table {
-    font-size: 12.5px;
+    font-size: var(--rw-text-xs);
   }
   .vergleich-comparison-table th,
   .vergleich-comparison-table td {
     padding: 10px 6px;
   }
   .vergleich-cell-netto__value {
-    font-size: 17px;
+    font-size: var(--rw-text-base);
   }
   .vergleich-comparison-table .vergleich-col-netto {
     width: 140px;
@@ -577,6 +554,7 @@
   background: var(--vergleich-paper);
   cursor: pointer;
   min-width: 0;
+  border-radius: var(--rw-radius);
 }
 
 .vergleich-choice:has(input:checked) {
@@ -602,7 +580,7 @@
 
 .vergleich-muted {
   color: var(--vergleich-ink-soft);
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   margin: 0;
 }
@@ -648,10 +626,10 @@
   justify-items: start;
   margin: 0 0 18px;
   padding: 12px 16px;
-  border-left: 2px solid var(--vergleich-rule);
+  border-left: 2px solid var(--rw-rule-soft);
   background: var(--rw-bg-paper-soft);
   color: var(--vergleich-ink-soft);
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
 }
 
@@ -672,7 +650,7 @@
   min-height: 32px;
   border: 0;
   background: transparent;
-  color: var(--vergleich-ink);
+  color: var(--rw-accent);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -684,10 +662,10 @@
   align-self: flex-start;
   min-height: 44px;
   padding: 12px 22px;
-  border: 1px solid var(--vergleich-ink);
-  border-radius: 3px;
-  background: var(--vergleich-ink);
-  color: var(--rw-bg-cream);
+  border: 1px solid var(--rw-accent);
+  border-radius: var(--rw-radius);
+  background: var(--rw-accent);
+  color: var(--rw-on-accent);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -695,7 +673,7 @@
 }
 
 .vergleich-shell :is(button, input, summary, a):focus-visible {
-  outline: 2px solid var(--vergleich-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 4px;
 }
 
@@ -703,21 +681,23 @@
   min-width: 0;
   padding: 24px;
   background: var(--vergleich-paper);
-  border: 1px solid var(--vergleich-rule);
-  border-radius: 4px;
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: var(--rw-radius);
 }
 
 .vergleich-result-card h2 {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 24px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-xl);
   margin: 0 0 18px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .vergleich-result-number {
   font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(30px, 4vw, 44px);
+  font-size: var(--rw-text-3xl);
   font-weight: 600;
   line-height: 1.2;
   margin-bottom: 6px;
@@ -747,7 +727,7 @@
 
 .vergleich-assumptions {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
 }
 

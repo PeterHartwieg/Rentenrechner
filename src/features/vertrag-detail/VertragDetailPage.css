@@ -1,19 +1,10 @@
-/* ==========================================================================
-   VertragDetailPage — combine-mode contract drill-in surface (PR 7).
-
-   Sober D visual treatment: white background, IBM Plex Sans body, mono
-   `§` section labels, JetBrains Mono KPI tiles, oxblood headline accents
-   (Kapital + Netto-Rente). Mirrors MeinPlanPage / AngabenPage / MethodePage
-   so the chrome reads as one system. Reference mocks: direction-d-pages.jsx
-   `DirectionDVertragDetail` lines 258-402, responsive-views.jsx `MVertrag`
-   (~506-572) and `TVertrag` (~1438-1546). Tokens come from src/App.css.
-   ========================================================================== */
+/* VertragDetailPage: one contract of the saved plan. Tokens: src/ui/tokens.css. */
 
 .vertrag-shell {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
 }
@@ -21,54 +12,53 @@
 .vertrag-main {
   overflow-wrap: anywhere;
   flex: 1;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 36px 56px 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 /* --- Grid: body + right-rail metadata ---------------------------------- */
 .vertrag-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 56px;
   align-items: start;
 }
 
 .vertrag-body {
   min-width: 0;
-  max-width: 760px;
+  max-width: 800px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--rw-space-5);
 }
 
 /* --- Header chrome ---------------------------------------------------- */
 .vertrag-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .vertrag-headline {
-  margin: 8px 0 0;
+  margin: -16px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 1.7rem;
-  line-height: 1.2;
+  font-size: var(--rw-text-3xl);
+  line-height: 1.15;
   color: var(--rw-ink);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .vertrag-subtitle {
-  margin-top: 4px;
+  margin-top: -16px;
   font-family: var(--rw-font-sans);
-  font-size: 0.96rem;
+  font-size: var(--rw-text-base);
   color: var(--rw-ink-soft);
 }
 
@@ -78,7 +68,7 @@
   border-left: 3px solid var(--rw-accent);
   background: var(--rw-accent-bg);
   font-family: var(--rw-font-sans);
-  font-size: 0.9rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
   color: var(--rw-ink);
 }
@@ -90,20 +80,21 @@
 }
 
 .vertrag-backline {
-  margin-top: 16px;
+  margin-top: -8px;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: baseline;
-  font-family: var(--rw-font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .vertrag-backlink {
-  color: var(--rw-ink);
-  text-decoration: underline;
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--rw-accent);
   text-underline-offset: 3px;
 }
 
@@ -112,7 +103,8 @@
 }
 
 .vertrag-meta-id-mono {
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--rw-ink-soft);
 }
 
@@ -120,8 +112,8 @@
 .vertrag-kpi-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--rw-rule);
-  border-bottom: 1px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
+  border-bottom: 1px solid var(--rw-rule-soft);
 }
 
 .vertrag-kpi-tile {
@@ -135,31 +127,31 @@
 }
 
 .vertrag-kpi-label {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .vertrag-kpi-value {
-  font-family: var(--rw-font-mono);
-  font-size: 1.42rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xl);
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   margin-top: 6px;
   color: var(--rw-ink);
 }
 
 .vertrag-kpi-value--rente,
 .vertrag-kpi-value--capital {
-  color: var(--rw-accent);
+  color: var(--rw-ink);
 }
 
 .vertrag-kpi-sublabel {
   margin-top: 4px;
   font-family: var(--rw-font-sans);
-  font-size: 0.74rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
@@ -177,19 +169,21 @@
 }
 
 .vertrag-section-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
+  white-space: nowrap;
 }
 
 .vertrag-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 1.08rem;
+  font-size: var(--rw-text-xl);
   color: var(--rw-ink);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 /* --- Scenario table --------------------------------------------------- */
@@ -208,14 +202,14 @@
 }
 
 .vertrag-table-scroll:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
 .vertrag-scenario-scope,
 .vertrag-kpi-scope {
   margin: 0 0 10px;
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
   color: var(--rw-ink-soft);
 }
@@ -229,21 +223,21 @@
 .vertrag-scenario-table td,
 .vertrag-metadata-table td {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .vertrag-scenario-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
 }
 
 .vertrag-scenario-table thead th {
   text-align: left;
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 500;
   padding: 8px 12px 8px 0;
@@ -252,7 +246,8 @@
 
 .vertrag-scenario-table .vertrag-num {
   text-align: right;
-  font-family: var(--rw-font-mono);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .vertrag-scenario-row td {
@@ -262,7 +257,7 @@
 }
 
 .vertrag-scenario-row--current {
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
 }
 
 .vertrag-scenario-row--current .vertrag-scenario-label {
@@ -270,21 +265,21 @@
 }
 
 .vertrag-scenario-marker {
-  color: var(--rw-accent);
+  color: var(--rw-ink);
   margin-right: 6px;
 }
 
 .vertrag-scenario-detail {
   color: var(--rw-ink-soft);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
 }
 
 .vertrag-scenario-delta--pos {
-  color: #1E5E3A;
+  color: var(--rw-positive);
 }
 
 .vertrag-scenario-delta--neg {
-  color: var(--rw-accent);
+  color: var(--rw-negative);
 }
 
 .vertrag-scenario-delta--neutral {
@@ -294,14 +289,14 @@
 .vertrag-scenario-empty {
   margin: 0;
   padding: 12px 0;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
 }
 
 /* --- Provenance list -------------------------------------------------- */
 .vertrag-provenance-intro {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
   line-height: 1.55;
 }
@@ -328,7 +323,7 @@
   justify-content: space-between;
   padding: 8px 0;
   border-bottom: 1px solid var(--rw-rule-soft);
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
 }
 
 .vertrag-provenance-key {
@@ -352,10 +347,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--rw-rule);
-  background: var(--rw-bg-cream);
-  font-size: 0.84rem;
+  font-size: var(--rw-text-sm);
 }
 
 .vertrag-metadata-table {
@@ -367,21 +359,26 @@
   vertical-align: top;
 }
 
+.vertrag-metadata-aside .vertrag-table-scroll {
+  background: none;
+}
+
 .vertrag-metadata-key {
-  padding: 4px 0;
+  padding: 6px 12px 6px 0;
   color: var(--rw-ink-soft);
 }
 
 .vertrag-metadata-val {
-  padding: 4px 0;
-  text-align: right;
-  font-family: var(--rw-font-mono);
+  padding: 6px 0;
+  text-align: left;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--rw-ink);
 }
 
 .vertrag-metadata-edit {
   align-self: flex-start;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -390,19 +387,18 @@
 /* --- Status pill ------------------------------------------------------ */
 .vertrag-status-pill {
   display: inline-block;
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   padding: 2px 8px;
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   color: var(--rw-ink-soft);
   background: var(--rw-bg-paper);
 }
 
 .vertrag-status-pill--active {
-  color: #1E5E3A;
-  border-color: #1E5E3A;
+  color: var(--rw-positive);
+  border-color: var(--rw-positive);
 }
 
 .vertrag-status-pill--paid-up {
@@ -430,20 +426,45 @@
 
 /* --- Responsive collapses --------------------------------------------- */
 @media (max-width: 1023px) {
-  .vertrag-main {
-    padding: 28px 36px 28px;
-  }
 
   .vertrag-grid {
-    grid-template-columns: minmax(0, 1fr) 220px;
+    grid-template-columns: minmax(0, 1fr) 240px;
     gap: 32px;
+  }
+
+  .vertrag-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vertrag-kpi-tile[data-idx='2'] {
+    border-left: none;
+  }
+
+  .vertrag-kpi-tile[data-idx='2'],
+  .vertrag-kpi-tile[data-idx='3'] {
+    border-top: 1px solid var(--rw-rule-soft);
+  }
+}
+
+/* The narrow tablet rail has no room for label and value side by side. */
+@media (min-width: 640px) and (max-width: 1023px) {
+
+  .vertrag-metadata-row {
+    display: block;
+    padding: 6px 0;
+  }
+
+  .vertrag-metadata-row td {
+    display: block;
+    padding: 0;
+  }
+
+  .vertrag-metadata-row .vertrag-metadata-key {
+    border-bottom: 0;
   }
 }
 
 @media (max-width: 639px) {
-  .vertrag-main {
-    padding: 20px 18px 16px;
-  }
 
   .vertrag-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -454,25 +475,8 @@
     max-width: none;
   }
 
-  .vertrag-kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .vertrag-kpi-tile {
     padding: 14px 12px;
-  }
-
-  .vertrag-kpi-tile[data-idx='0'] {
-    border-top: none;
-  }
-
-  .vertrag-kpi-tile[data-idx='1'] {
-    border-top: none;
-  }
-
-  .vertrag-kpi-tile[data-idx='2'],
-  .vertrag-kpi-tile[data-idx='3'] {
-    border-top: 1px solid var(--rw-rule-soft);
   }
 
   /* Phone scenario table → vertical row blocks (label/value pairs) */
@@ -510,10 +514,9 @@
   .vertrag-scenario-row td[data-label]::before {
     content: attr(data-label);
     flex: 0 0 auto;
-    font-family: var(--rw-font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: var(--rw-font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--rw-text-xs);
     color: var(--rw-ink-faint);
     text-align: left;
   }

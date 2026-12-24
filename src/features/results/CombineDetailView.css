@@ -13,10 +13,9 @@
 }
 
 .combine-detail-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 400;
 }
@@ -25,7 +24,7 @@
 .combine-detail-empty {
   margin: 0;
   padding: 24px 8px;
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
   font-family: var(--rw-font-sans);
   color: var(--rw-ink-faint);
   text-align: center;
@@ -38,10 +37,9 @@
 }
 
 .combine-detail-table thead th {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
@@ -55,11 +53,11 @@
 .combine-detail-product-pill {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 12px;
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  border-radius: var(--rw-radius-lg);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-weight: 400;
-  letter-spacing: 0.3px;
   color: var(--rw-bg-paper);
   white-space: nowrap;
 }
@@ -69,16 +67,15 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 /* aktiv: muted green dot + ink text */
 .combine-detail-status--active {
-  background: #e8f2ec;
+  background: var(--rw-positive-bg);
   color: var(--rw-ink-soft);
 }
 
@@ -90,7 +87,7 @@
 
 /* gekundigt: muted rose / faded */
 .combine-detail-status--surrendered {
-  background: #f5eaea;
+  background: var(--rw-accent-bg);
   color: var(--rw-ink-soft);
 }
 
@@ -105,12 +102,12 @@
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper-soft);
   color: var(--rw-ink);
   border: 1px solid var(--rw-rule-soft);
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-weight: 400;
-  letter-spacing: 0.3px;
 }

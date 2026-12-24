@@ -7,7 +7,7 @@
 .glossary-intro {
   margin: 0 10px 8px;
   font-family: var(--rw-font-sans);
-  font-size: 0.75rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   line-height: 1.4;
 }
@@ -17,9 +17,9 @@
   margin: 0 10px 8px;
   padding: 6px 10px;
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
-  border: 1px solid #e7e2da;
-  border-radius: 2px;
+  font-size: var(--rw-text-sm);
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
 }
@@ -31,10 +31,9 @@
 
 .glossary-result-count {
   margin: 0 10px 6px;
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
@@ -47,11 +46,10 @@
 
 .glossary-group-title {
   margin: 4px 0 6px;
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   color: var(--rw-ink-faint);
 }
 
@@ -64,9 +62,9 @@
 
 .glossary-entry {
   padding: 7px 9px;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
-  border: 1px solid #e7e2da;
+  border: 1px solid var(--rw-rule-soft);
 }
 
 .glossary-entry dt {
@@ -79,14 +77,14 @@
 
 .glossary-plain {
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   color: var(--rw-ink);
 }
 
 .glossary-expert {
   font-family: var(--rw-font-sans);
-  font-size: 0.7rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
   color: var(--rw-ink-faint);
   font-style: italic;
@@ -95,13 +93,14 @@
 .glossary-entry dd {
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   line-height: 1.45;
   color: var(--rw-ink-soft);
 }
 
 .glossary-ref {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }

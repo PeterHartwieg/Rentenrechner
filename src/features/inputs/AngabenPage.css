@@ -1,30 +1,21 @@
-/* ==========================================================================
-   AngabenPage — `/eingaben` route. Sober D visual treatment (PR 5).
-   Form-receipt look: mono values, dotted-underline hint context, dark rules.
-   Mirrors `MethodePage.css` structure so the chrome reads as one system.
-
-   Visual fidelity reference: direction-d-pages.jsx `DirectionDAngaben`.
-   Tokens come from src/App.css.
-   ========================================================================== */
+/* AngabenPage: `/eingaben`. Tokens: src/ui/tokens.css. */
 
 .angaben-shell {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
 }
 
 .angaben-main {
   flex: 1;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 36px 56px 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 /* --- Breadcrumb ------------------------------------------------------ */
@@ -33,14 +24,15 @@
   align-items: center;
   gap: 10px;
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
 }
 
 .angaben-breadcrumb-back {
-  color: var(--rw-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--rw-accent);
+  text-underline-offset: 3px;
 }
 
 .angaben-breadcrumb-back:hover {
@@ -52,10 +44,9 @@
 }
 
 .angaben-breadcrumb-cluster {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
@@ -74,7 +65,7 @@
 
 .angaben-field-detail {
   margin-top: 8px;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
 }
 
@@ -97,18 +88,17 @@
 /* --- Left rail (TOC) ------------------------------------------------- */
 .angaben-toc {
   position: sticky;
-  top: 24px;
+  top: calc(var(--rw-header-height) + 24px);
   align-self: start;
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
 }
 
 .angaben-toc-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 600;
   margin-bottom: 10px;
@@ -145,9 +135,11 @@
 }
 
 .angaben-toc-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.4px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 600;
 }
@@ -159,28 +151,29 @@
 }
 
 .angaben-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .angaben-headline {
   margin: 6px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: clamp(1.8rem, 3.2vw, 2.4rem);
-  letter-spacing: -0.4px;
-  line-height: 1.1;
+  font-size: var(--rw-text-3xl);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
   color: var(--rw-ink);
+  text-wrap: balance;
 }
 
 .angaben-summary {
   margin: 14px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 400;
-  font-size: 0.98rem;
+  font-size: var(--rw-text-base);
   line-height: 1.55;
   color: var(--rw-ink-soft);
   max-width: 640px;
@@ -195,27 +188,26 @@
   display: flex;
   align-items: baseline;
   gap: 14px;
-  padding-bottom: 8px;
   margin-bottom: 14px;
-  border-bottom: 2px solid var(--rw-rule);
 }
 
 .angaben-section-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.6px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
-  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .angaben-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 1.2rem;
-  letter-spacing: -0.2px;
+  font-size: var(--rw-text-xl);
+  letter-spacing: -0.01em;
   color: var(--rw-ink);
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--rw-header-height) + 24px);
+  line-height: 1.25;
 }
 
 /* PR 3 — Aside container for the compare-mode `<NettoBelastungControl>` host
@@ -238,7 +230,7 @@
 .angaben-section-disclosure__summary {
   cursor: pointer;
   font-family: var(--rw-font-sans);
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
   padding: 4px 0;
@@ -250,9 +242,10 @@
 
 .angaben-section-lead {
   margin: 0 0 14px;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-base);
   line-height: 1.55;
   color: var(--rw-ink-soft);
+  max-width: var(--rw-measure);
 }
 
 /* --- Form-receipt fields --------------------------------------------- */
@@ -271,10 +264,9 @@
 
 .angaben-field-label {
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
   color: var(--rw-ink-soft);
-  letter-spacing: 0.1px;
 }
 
 .angaben-field-shell {
@@ -285,7 +277,8 @@
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   /* Match the input's tap target on phone — 44 px including padding. */
-  min-height: 40px;
+  min-height: 44px;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-field-shell select,
@@ -296,8 +289,9 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  font-family: var(--rw-font-mono);
-  font-size: 0.88rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-base);
   font-weight: 500;
   color: var(--rw-ink);
   padding: 0;
@@ -311,32 +305,30 @@
 }
 
 .angaben-field-shell:focus-within {
-  border-color: var(--rw-ink);
+  border-color: var(--rw-focus);
+  outline: 1px solid var(--rw-focus);
 }
 
 .angaben-field-suffix {
   flex: 0 0 auto;
-  font-family: var(--rw-font-mono);
-  font-size: 0.78rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .angaben-field-caret {
   flex: 0 0 auto;
   color: var(--rw-ink-faint);
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
 }
 
 .angaben-field-hint {
-  display: inline;
+  display: block;
   color: var(--rw-ink-faint);
   font-family: var(--rw-font-sans);
-  font-size: 0.76rem;
+  font-size: var(--rw-text-xs);
   line-height: 1.4;
-  /* Dotted-underline pattern hinted in the mock — same accent rules
-     the body uses but tied to a `<span>` so it does not navigate. */
-  border-bottom: 1px dotted var(--rw-rule);
-  padding-bottom: 1px;
 }
 
 .angaben-field-meta {
@@ -344,7 +336,7 @@
   flex-wrap: wrap;
   gap: 8px;
   font-family: var(--rw-font-sans);
-  font-size: 0.76rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   line-height: 1.4;
 }
@@ -359,10 +351,11 @@
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-check input[type='checkbox'] {
@@ -386,10 +379,11 @@
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   cursor: pointer;
   min-height: 40px;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-radio input[type='radio'] {
@@ -442,15 +436,14 @@
 .angaben-aside-chevron {
   display: none;
   color: var(--rw-ink-faint);
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
   flex: 0 0 auto;
 }
 
 .angaben-aside-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin-bottom: 0;
   font-weight: 600;
@@ -460,7 +453,7 @@
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
   color: var(--rw-ink-soft);
 }
@@ -479,10 +472,9 @@
   font-weight: 600;
   color: var(--rw-ink);
   display: block;
-  font-family: var(--rw-font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   margin-bottom: 4px;
 }
 
@@ -492,7 +484,7 @@
 
 .angaben-aside-body {
   margin: 0 0 8px;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
@@ -518,21 +510,20 @@
   flex-wrap: wrap;
   margin-top: 36px;
   padding-top: 18px;
-  border-top: 2px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
 }
 
 .angaben-footer__btn {
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
-  letter-spacing: 0.1px;
   padding: 10px 16px;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
   cursor: pointer;
-  border-radius: 0;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-footer__btn:hover {
@@ -540,26 +531,30 @@
 }
 
 .angaben-footer__btn:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
 .angaben-footer__btn--primary {
-  background: var(--rw-ink);
-  color: var(--rw-bg-paper);
-  border-color: var(--rw-ink);
+  background: var(--rw-accent);
+  color: var(--rw-on-accent);
+  border: 1px solid var(--rw-accent);
+  border-radius: var(--rw-radius);
+  font-weight: 600;
+  min-height: 44px;
 }
 
 .angaben-footer__btn--primary:hover {
-  background: var(--rw-ink-soft);
-  color: var(--rw-bg-paper);
+  background: var(--rw-accent-strong);
+  color: var(--rw-on-accent);
+  border-color: var(--rw-accent-strong);
 }
 
 .angaben-footer__btn--export {
   margin-left: auto;
-  font-family: var(--rw-font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.5px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
 }
 
 @media (max-width: 639px) {
@@ -579,8 +574,9 @@
 /* --- Stand line ------------------------------------------------------ */
 .angaben-stand {
   text-align: center;
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin: 0 0 16px;
   padding: 0 24px;
@@ -591,7 +587,6 @@
    ========================================================================== */
 @media (max-width: 1023px) {
   .angaben-main {
-    padding: 28px 32px 28px;
     gap: 20px;
   }
 
@@ -604,13 +599,8 @@
     display: none;
   }
 
-  .angaben-headline {
-    font-size: clamp(1.6rem, 3vw, 2.1rem);
-    letter-spacing: -0.3px;
-  }
-
   .angaben-summary {
-    font-size: 0.95rem;
+    font-size: var(--rw-text-base);
   }
 }
 
@@ -620,7 +610,6 @@
    ========================================================================== */
 @media (max-width: 639px) {
   .angaben-main {
-    padding: 22px 16px 28px;
     gap: 18px;
   }
 
@@ -633,17 +622,8 @@
     order: 2;
   }
 
-  .angaben-headline {
-    font-size: 1.5rem;
-    letter-spacing: -0.3px;
-  }
-
   .angaben-summary {
-    font-size: 0.95rem;
-  }
-
-  .angaben-section-title {
-    font-size: 1.1rem;
+    font-size: var(--rw-text-base);
   }
 
   .angaben-fields {
@@ -699,10 +679,9 @@
 
 .angaben-fields .field > span {
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
   color: var(--rw-ink-soft);
-  letter-spacing: 0.1px;
 }
 
 .angaben-fields .field .input-shell {
@@ -710,7 +689,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid var(--rw-rule);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   min-height: 40px;
@@ -723,8 +702,9 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  font-family: var(--rw-font-mono);
-  font-size: 0.88rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   color: var(--rw-ink);
   padding: 0;
@@ -746,8 +726,9 @@
 .angaben-fields .field .input-shell em {
   flex: 0 0 auto;
   padding-right: 0;
-  font-family: var(--rw-font-mono);
-  font-size: 0.78rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-style: normal;
   font-weight: 500;
   color: var(--rw-ink-faint);
