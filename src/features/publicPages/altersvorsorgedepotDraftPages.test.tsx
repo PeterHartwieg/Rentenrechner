@@ -83,7 +83,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const costCells = Array.from(container.querySelectorAll('.anbieter-table tbody tr'), (tr) => tr.children[7])
     const withNumber = costCells.filter((td) => td.querySelector('.anbieter-num'))
-    expect(withNumber).toHaveLength(17)
+    expect(withNumber).toHaveLength(13)
     for (const td of withNumber) expect(td.querySelector('.anbieter-cost-art')?.textContent).toBeTruthy()
     for (const td of costCells.filter((c) => !c.querySelector('.anbieter-num'))) {
       expect(td.textContent).toBe('k. A.')

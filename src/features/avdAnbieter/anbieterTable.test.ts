@@ -27,7 +27,7 @@ describe('anbieter table data (refresh 2026-12-23, BZSt list 23.12.2026)', () =>
     expect(counts).toEqual({ live: 0, waitlist: 32, announced: 63, rumoured: 11 })
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
-    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(17)
+    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(13)
     expect(table.rows.find((r) => r.slug === 'growney')).toMatchObject({ status: 'waitlist', link_href: '/go/growney' })
     expect(table.typGruppen).toHaveLength(6)
     expect(table.statusOrder).toEqual(['live', 'waitlist', 'announced', 'rumoured'])
@@ -187,6 +187,30 @@ describe('filterRows', () => {
     const order = base.map((r) => r.slug)
     const idx = filtered.map((r) => order.indexOf(r.slug))
     expect(idx).toEqual([...idx].sort((a, b) => a - b))
+  })
+
+  it('has no sortable cost for unweighted ranges or separate fund costs, but keeps the published figures', () => {
+    const ranges = {
+      consorsbank: ['0,10 %', '0,12 %'],
+      flatex: ['0,06 %', '0,07 %'],
+      targobank: ['0,14 %', '0,15 %'],
+      unitplus: ['0,49 %', '0,55 %'],
+    }
+    const sorted = sortRows(table, base, 'kosten_pct_jahr', 'asc')
+    const priced = base.filter((r) => r.kosten_pct_jahr !== null).length
+    for (const [slug, figures] of Object.entries(ranges)) {
+      const row = base.find((r) => r.slug === slug)
+      expect(row, slug).toMatchObject({ kosten_pct_jahr: null, kosten_pct_art: null, kosten_pct_hinweis: null })
+      for (const figure of figures) expect(row?.kosten_laut_anbieter, slug).toContain(figure)
+      expect(sorted.findIndex((r) => r.slug === slug), slug).toBeGreaterThanOrEqual(priced)
+    }
+  })
+
+  it('keeps single prices and ceilings the provider states itself', () => {
+    const stated = { apobank: 0.35, dkb: 0.19, 'finanzen-net-zero': 0.09, 'scalable-capital': 0.15, tomorrow: 0.85 }
+    for (const [slug, pct] of Object.entries(stated)) {
+      expect(base.find((r) => r.slug === slug)?.kosten_pct_jahr, slug).toBe(pct)
+    }
   })
 
   it('searches provider, product, holder and certificate number, ignoring case, umlauts and punctuation', () => {
