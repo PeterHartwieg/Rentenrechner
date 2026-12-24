@@ -14,7 +14,7 @@ interface MobileNavProps {
   appView?: AppView | null
 }
 
-// The three places people come for: their plan, the comparison, the reading.
+// The three places people come for: their result, the comparison, the reading.
 // Everything else lives in MobileSheet.
 const TABS: readonly (NavItem & { icon: LucideIcon })[] = [
   { ...PLAN_ITEM, icon: ClipboardList },

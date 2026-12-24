@@ -70,7 +70,7 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
     <div className="vergleich-profile-strip" role="note" data-testid="vergleich-profile-strip">
       <p>
         <strong>Beispielrechnung mit Muster-Sparformen</strong>, nicht mit deinen Verträgen oder Angeboten.
-        {' '}Angaben: {current}.
+        {' '}{current}.
         {controls.hasSavedPlan && !controls.profileDiffersFromPlan && ' Wie in deinem Plan.'}
       </p>
       {controls.hasSavedPlan && plan && controls.profileDiffersFromPlan && (
@@ -79,7 +79,6 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
           {' '}<button type="button" className="vergleich-actions__button" onClick={controls.seedFromPlan}>Angaben aus meinem Plan übernehmen</button>
         </p>
       )}
-      <button type="button" className="vergleich-profile-strip__edit" onClick={() => changeView('setup')}>Angaben ändern</button>
     </div>
   )
 
@@ -88,9 +87,7 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
       {view === 'result' ? renderResult(() => changeView('setup'), profileNote) : (
         <section className="vergleich-shell vergleich-journey-setup" data-testid="vergleich-setup">
           <div className="vergleich-main vergleich-body">
-            <div className="vergleich-kicker">Sparformen vergleichen</div>
             <h1 className="vergleich-headline" tabIndex={-1}>Was möchtest du vergleichen?</h1>
-            <p className="vergleich-lead">Wähle nur die Sparformen, die dich interessieren.</p>
             <form className="vergleich-setup-form" onSubmit={(event) => {
               event.preventDefault()
               changeView('result')
@@ -112,7 +109,7 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
                 <NumberField label="Was möchtest du monatlich selbst zahlen (€)?"
                   value={controls.ownMoneyMonthly} min={0} step={1} decimals={2}
                   onCommit={(value) => controls.setOwnMoneyMonthly(Math.max(0, Number(value)))} />
-                <p className="vergleich-muted">Für jede ausgewählte Sparform derselbe Betrag aus deinem eigenen Geld.</p>
+                <p className="vergleich-muted">Derselbe Betrag für jede Sparform.</p>
               </div>
               {controls.hasSavedPlan ? (
                 <div className="vergleich-profile-seed">
@@ -126,7 +123,7 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
               ) : (
                 <fieldset className="vergleich-choice-fieldset">
                   <legend>Deine Angaben für den Vergleich</legend>
-                  <p className="vergleich-muted">Prüfe die vorbelegten Angaben. Weitere Werte bleiben Modellannahmen.</p>
+                  <p className="vergleich-muted">Vorbelegt mit Beispielwerten. Bitte anpassen.</p>
                   <div className="vergleich-profile-grid">
                     <NumberField label="Alter" feedbackTargetId="inputs.profile.age"
                       value={profile.age} min={18} max={profile.retirementAge - 1}

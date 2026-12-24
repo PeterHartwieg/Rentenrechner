@@ -261,7 +261,7 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
   // it named itself, the plan otherwise.
   const backTarget = fromVergleich
     ? { route: ROUTES.vergleich, label: '← Zurück zum Vergleich', kicker: 'Vergleich' }
-    : { route: ROUTES.home, label: '← Zurück zum Plan', kicker: 'Mein Plan' }
+    : { route: ROUTES.home, label: '← Zurück zum Ergebnis', kicker: 'Mein Ergebnis' }
 
   // ---- 6. Render. ---------------------------------------------------------
   return (
@@ -286,21 +286,10 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
             </a>
           </div>
 
-          <h2 className="kapital-section-title">Rendite-Annahme</h2>
-          <VergleichRenditeStrip
-            scenarios={scenarios}
-            selectedId={selectedScenarioId}
-            onSelect={selectScenario}
-          />
-
           {chipOptions.length === 0 ? (
-            // PR #344 R2 (Codex CX3): retarget to Schritt 2. The empty-state copy
-            // names "Verträge oder Produkte" — the user needs the contract editor,
-            // which lives on /eingaben/produkte after the split. Schritt 1
-            // (/eingaben) carries only Person / Einkommen / Annahmen, so the old
-            // target dropped users into the wrong page with no editor in sight.
+            // The contract editor lives on /eingaben/produkte (PR #344 R2).
             <p className="kapital-empty">
-              Noch keine Verträge oder Produkte ausgewählt. Lege deinen Plan auf{' '}
+              Noch keine Verträge. Sobald du einen einträgst, siehst du hier den Verlauf.{' '}
               <a
                 href={routeToHref(ROUTES.eingabenProdukte)}
                 onClick={(event) => {
@@ -309,12 +298,17 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
                   navigate(ROUTES.eingabenProdukte)
                 }}
               >
-                Deine Angaben
+                Vertrag eintragen
               </a>
-              {' '}an, um die Kapital-Auszahlung zu sehen.
             </p>
           ) : (
             <>
+              <h2 className="kapital-section-title">Rendite-Annahme</h2>
+              <VergleichRenditeStrip
+                scenarios={scenarios}
+                selectedId={selectedScenarioId}
+                onSelect={selectScenario}
+              />
               <KapitalFilterChips
                 options={chipOptions}
                 activeId={activeChipId}
@@ -341,12 +335,15 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
                 />
               </div>
 
-              <p className="kapital-benchmark-note">
+              <details className="kapital-benchmark-note">
+                <summary>Was „Netto eingezahlt“ bedeutet</summary>
+                <p>
                 Bei Sparverträgen umfasst „Netto eingezahlt“ nur deine künftigen eigenen Beiträge ab heute.
                 Bereits vorhandenes Guthaben ist im Kapital enthalten, aber nicht in diesem Vergleichswert.
                 Der markierte Rückzahlungszeitpunkt bezieht sich auf diese künftigen Beiträge,
                 nicht auf die Rückzahlung deines gesamten bisher angelegten Vermögens.
-              </p>
+                </p>
+              </details>
 
               <section
                 className="kapital-section"

@@ -14,8 +14,8 @@ interface Props {
 /**
  * `NettoBelastungControl` — single public "Netto-Beitrag" input plus three
  * preset chips. Relocated in PR 3 from `<InputsPanel>` (compare-mode panel)
- * to Schritt 1 § 4 Annahmen so the shared monthly comparison anchor is
- * available before the user reaches the per-product Schritt 2 surface.
+ * to `/eingaben` § 4 Annahmen so the shared monthly comparison anchor is
+ * available before the user reaches the per-product page.
  *
  * The control is the single public surface for `ScenarioAssumptions
  * .equalInputAmountEUR` (see `compareSubMode` deprecation docstring in

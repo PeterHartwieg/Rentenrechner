@@ -137,15 +137,14 @@ describe('publicRouteRegistry — entry shape', () => {
 })
 
 describe('preselection — issue #13', () => {
-  it('rentenluecke-rechner declares compare mode with ETF preselected', () => {
+  it('the pension articles open the form that leads to the result', () => {
     // The narrow inferred type (`as const satisfies …`) does not surface the
     // optional `preselection` field on every entry literally, so we read via
     // the wider `PublicRoute` type to assert the runtime value.
-    const entry: PublicRoute = publicRouteRegistry['/rentenluecke-rechner']
-    expect(entry.preselection).toEqual({
-      mode: 'compare',
-      visibleProducts: ['etf'],
-    })
+    const gap: PublicRoute = publicRouteRegistry['/rentenluecke-rechner']
+    const net: PublicRoute = publicRouteRegistry['/rente-netto-berechnen']
+    expect(gap.preselection).toEqual({ mode: 'combine' })
+    expect(net.preselection).toEqual({ mode: 'combine' })
   })
 
   it('basisrente-rechner declares compare mode with ETF + basisrente preselected (issue #06)', () => {
@@ -279,19 +278,13 @@ describe('OG_DEFAULT_IMAGE_PATH', () => {
 
 describe('resolveTopicPreselection — issue #13', () => {
   it('returns the registered preselection for a known slug', () => {
-    expect(resolveTopicPreselection('?topic=rentenluecke-rechner')).toEqual({
-      mode: 'compare',
-      visibleProducts: ['etf'],
-    })
+    expect(resolveTopicPreselection('?topic=rentenluecke-rechner')).toEqual({ mode: 'combine' })
   })
 
   it('accepts query strings without a leading "?"', () => {
     // window.location.search includes the "?" but URLSearchParams sometimes
     // does not. Both forms must resolve identically.
-    expect(resolveTopicPreselection('topic=rentenluecke-rechner')).toEqual({
-      mode: 'compare',
-      visibleProducts: ['etf'],
-    })
+    expect(resolveTopicPreselection('topic=rentenluecke-rechner')).toEqual({ mode: 'combine' })
   })
 
   it('returns null for an unknown slug', () => {
@@ -323,10 +316,7 @@ describe('resolveTopicPreselection — issue #13', () => {
     // resolver. The resolver only reads `topic`.
     expect(
       resolveTopicPreselection('?topic=rentenluecke-rechner&utm_source=email&s=abc'),
-    ).toEqual({
-      mode: 'compare',
-      visibleProducts: ['etf'],
-    })
+    ).toEqual({ mode: 'combine' })
   })
 
   // Issue #06 — new topic page slugs

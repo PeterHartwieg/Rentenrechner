@@ -20,7 +20,8 @@ interface Props {
 
 /**
  * The site footer, rendered once by AppShell on every route: the not-advice
- * line, a directory of every public page, and the legal links.
+ * line, the calculators and legal links, and every topic page folded away.
+ * The topic links stay in the markup, so crawlers see them on every page.
  */
 export function LegalFooter({ navigate }: Props) {
   const supportRef = useRef<HTMLDetailsElement>(null)
@@ -74,19 +75,6 @@ export function LegalFooter({ navigate }: Props) {
             ))}
           </ul>
         </div>
-        <div className="app-footer-column app-footer-column--topics">
-          <p className="app-footer-heading">Themen</p>
-          <ul>
-            {TOPIC_GROUPS.flatMap((group) => group.links).map((link) => (
-              <li key={link.label}>
-                <RouteLink to={link.route} navigate={navigate}>{link.label}</RouteLink>
-              </li>
-            ))}
-            <li>
-              <RouteLink to={ARTICLES_ITEM.route} navigate={navigate}>Alle Artikel</RouteLink>
-            </li>
-          </ul>
-        </div>
         <div className="app-footer-column">
           <p className="app-footer-heading">Über RentenWiki.de</p>
           <ul>
@@ -114,6 +102,19 @@ export function LegalFooter({ navigate }: Props) {
             </li>
           </ul>
         </div>
+        <details className="app-footer-topics">
+          <summary>Alle Themen</summary>
+          <ul>
+            {TOPIC_GROUPS.flatMap((group) => group.links).map((link) => (
+              <li key={link.label}>
+                <RouteLink to={link.route} navigate={navigate}>{link.label}</RouteLink>
+              </li>
+            ))}
+            <li>
+              <RouteLink to={ARTICLES_ITEM.route} navigate={navigate}>Alle Artikel</RouteLink>
+            </li>
+          </ul>
+        </details>
       </nav>
 
       <details ref={supportRef} className="app-footer-support">

@@ -92,23 +92,20 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
           {title}
         </h2>
       </div>
+      <details className="angaben-section-disclosure">
+      <summary className="angaben-section-disclosure__summary">
+        Rendite, Schwankung und Inflation
+      </summary>
       <p className="angaben-section-lead">
-        Renditeannahmen für die kapitalmarktgebundenen Produkte und
-        Inflationsmodellierung. Die Renditen sind nominale Modellannahmen.
-        Die heutige Kaufkraft wird separat mit der Inflationsrate berechnet.
+        Die Renditen sind nominale Modellannahmen. Die heutige Kaufkraft wird
+        separat mit der Inflationsrate berechnet.
       </p>
-
       <div className="angaben-fields">
         <label className="angaben-field">
           <span className="angaben-field-label">Konservatives Szenario</span>
           <span className="angaben-field-shell">
             <span>{formatPercent(resolvedRenditen.konservativ, 1)}</span>
             <span className="angaben-field-suffix">nominal p.a.</span>
-          </span>
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Niedrige Modellannahme vor Inflation
-            </span>
           </span>
         </label>
 
@@ -118,11 +115,6 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
             <span>{formatPercent(resolvedRenditen.basis, 1)}</span>
             <span className="angaben-field-suffix">nominal p.a.</span>
           </span>
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Mittlere Modellannahme vor Inflation
-            </span>
-          </span>
         </label>
 
         <label className="angaben-field">
@@ -130,11 +122,6 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
           <span className="angaben-field-shell">
             <span>{formatPercent(resolvedRenditen.optimistisch, 1)}</span>
             <span className="angaben-field-suffix">nominal p.a.</span>
-          </span>
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Hohe Modellannahme vor Inflation
-            </span>
           </span>
         </label>
 
@@ -167,7 +154,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Annualisierte Volatilität für die stochastische Bandbreite
+              Jährliche Schwankung für die Bandbreite der Ergebnisse
             </span>
           </span>
         </div>
@@ -193,7 +180,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
           </span>
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              EZB-Mittelfrist-Ziel {formatPercent(DEFAULT_EXPERT_INFLATION_RATE, 0)} als Vorbelegung — beliebig anpassbar
+              EZB-Mittelfrist-Ziel {formatPercent(DEFAULT_EXPERT_INFLATION_RATE, 0)} als Vorbelegung, anpassbar
             </span>
           </span>
         </label>
@@ -229,10 +216,11 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
           </div>
         )}
       </div>
+      </details>
 
       {/* PR 3 — Compare-mode anchors that used to live at the top of
           <InputsPanel> on /eingaben/produkte. Hosted here so the user can
-          set them on Schritt 1 before reaching the per-product surface.
+          set them here before reaching the per-product surface.
           Combine-mode has its own per-instance contribution model and per-
           scenario library (Plan vs. What-if); we hide both controls there.
           The discriminated union guarantees both props are present when

@@ -102,11 +102,6 @@ export function AngabenPersonSection({
           {title}
         </h2>
       </div>
-      <p className="angaben-section-lead">
-        Gib dein Alter, deine Steuerklasse und Krankenversicherung an. Damit
-        schätzen wir deine Zeit bis zur Rente und dein verfügbares Einkommen.
-      </p>
-
       <div className="angaben-fields">
         <div className="angaben-field">
           <NumberField
@@ -128,13 +123,11 @@ export function AngabenPersonSection({
               else setProfile((p) => ({ ...p, age }))
             }}
           />
-          <span className="angaben-field-meta">
+          {ageUnknown && <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              {ageUnknown
-                ? 'Unbekannt: Du hast „Weiß ich nicht“ angegeben. Trag dein Alter ein, damit wir rechnen können.'
-                : 'So viele Jahre bist du heute alt.'}
+              Unbekannt: Du hast „Weiß ich nicht“ angegeben. Trag dein Alter ein, damit wir rechnen können.
             </span>
-          </span>
+          </span>}
         </div>
 
         <label className="angaben-field">

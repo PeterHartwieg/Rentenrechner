@@ -102,7 +102,7 @@ describe('activeChromeNavId (URL override + appView resolver)', () => {
 
   it('routes plan drill-ins to the plan tab and comparison drill-ins to the compare tab', () => {
     // vertrag / vertrag-bearbeiten / vorsorge-neu / kapital are reached from
-    // Mein Plan; vergleich-detail is reached from the comparison.
+    // Mein Ergebnis; vergleich-detail is reached from the comparison.
     expect(activeChromeNavId(ROUTES.vertrag('etf:abcd'), '')).toBe('plan')
     expect(activeChromeNavId(ROUTES.vertragBearbeiten('etf:abcd'), '')).toBe('plan')
     expect(activeChromeNavId(ROUTES.vorsorgeNeu, '')).toBe('plan')
@@ -133,20 +133,19 @@ describe('AppHeader', () => {
     expect(screen.getByRole('heading', { name: 'Hallo' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: /Hauptnavigation/ })
     expect(nav).toBeInTheDocument()
-    // 2D: "Mein Plan" and "Vergleich" are two separate tabs with fixed
-    // labels and distinct destinations. The Annahmen tab is still gone
-    // (it folds into § 4 of /eingaben).
-    for (const label of ['Angaben', 'Mein Plan', 'Vergleich', 'Artikel', 'Methode']) {
+    // 2D: "Mein Ergebnis" and "Vergleich" are two separate tabs with fixed
+    // labels and distinct destinations. Annahmen folds into § 4 of /eingaben.
+    for (const label of ['Mein Ergebnis', 'Vergleich', 'Artikel']) {
       expect(nav.textContent).toContain(label)
     }
     expect(nav.textContent).not.toContain('Annahmen')
   })
 
-  it('lists the two calculators first, then inputs and reading', () => {
+  it('lists the result, the comparison and the articles, nothing else', () => {
     mockViewport('desktop')
     render(<AppHeader route={R('/')} appView="combine" navigate={() => {}} />)
     const links = within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Mein Plan', 'Vergleich', 'Angaben', 'Artikel', 'Methode'])
+    expect(links.map((link) => link.textContent)).toEqual(['Mein Ergebnis', 'Vergleich', 'Artikel'])
   })
 
   it('marks the brand link, the way home, as current when route is /', () => {
@@ -209,38 +208,14 @@ describe('AppHeader', () => {
     expect(active?.textContent).toBe('Artikel')
   })
 
-  it('navigates to /methode when Methode is clicked on desktop (PR 4)', () => {
+  it.each(['/methode', '/eingaben'])('marks no header entry as current on %s', (path) => {
     mockViewport('desktop')
-    const navigate = vi.fn()
-    render(<AppHeader route={R('/')} title="" navigate={navigate} />)
-    fireEvent.click(screen.getByText('Methode'))
-    expect(navigate).toHaveBeenCalledWith(R('/methode'))
-  })
-
-  it('highlights Methode as active when route is /methode (PR 4)', () => {
-    mockViewport('desktop')
-    render(<AppHeader route={R('/methode')} title="" navigate={() => {}} />)
-    const active = document.querySelector('.rw-app-header__nav-item--active')
-    expect(active?.textContent).toBe('Methode')
-  })
-
-  it('navigates to /eingaben when Angaben is clicked on desktop (PR 5)', () => {
-    mockViewport('desktop')
-    const navigate = vi.fn()
-    render(<AppHeader route={R('/')} title="" navigate={navigate} />)
-    fireEvent.click(screen.getByText('Angaben'))
-    expect(navigate).toHaveBeenCalledWith(R('/eingaben'))
-  })
-
-  it('highlights Angaben as active when route is /eingaben (PR 5)', () => {
-    mockViewport('desktop')
-    render(<AppHeader route={R('/eingaben')} title="" navigate={() => {}} />)
-    const active = document.querySelector('.rw-app-header__nav-item--active')
-    expect(active?.textContent).toBe('Angaben')
+    render(<AppHeader route={R(path)} title="" navigate={() => {}} />)
+    expect(document.querySelector('.rw-app-header__nav-item--active')).toBeNull()
   })
 
   it('renders Vergleich as a real anchor with href=/vergleich on desktop', () => {
-    // 2D: the Vergleich tab points at its own route. `/` is Mein Plan.
+    // 2D: the Vergleich tab points at its own route. `/` is Mein Ergebnis.
     mockViewport('desktop')
     render(<AppHeader route={R('/')} title="" navigate={() => {}} />)
     const tab = screen.getByText('Vergleich')
@@ -248,10 +223,10 @@ describe('AppHeader', () => {
     expect(tab.getAttribute('href')).toBe('/vergleich/')
   })
 
-  it('renders Mein Plan as a real anchor with href=/ on desktop', () => {
+  it('renders Mein Ergebnis as a real anchor with href=/ on desktop', () => {
     mockViewport('desktop')
     render(<AppHeader route={R('/')} title="" navigate={() => {}} />)
-    const tab = screen.getByText('Mein Plan')
+    const tab = screen.getByText('Mein Ergebnis')
     expect(tab.tagName).toBe('A')
     expect(tab.getAttribute('href')).toBe('/')
   })
@@ -264,11 +239,11 @@ describe('AppHeader', () => {
     expect(navigate).toHaveBeenCalledWith(R('/vergleich'))
   })
 
-  it('SPA-navigates to ROUTES.home when Mein Plan is clicked on desktop', () => {
+  it('SPA-navigates to ROUTES.home when Mein Ergebnis is clicked on desktop', () => {
     mockViewport('desktop')
     const navigate = vi.fn()
     render(<AppHeader route={R('/impressum')} title="" navigate={navigate} />)
-    fireEvent.click(screen.getByText('Mein Plan'))
+    fireEvent.click(screen.getByText('Mein Ergebnis'))
     expect(navigate).toHaveBeenCalledWith(R('/'))
   })
 
@@ -278,19 +253,19 @@ describe('AppHeader', () => {
       cleanup()
       render(<AppHeader route={R('/')} title="" appView={appView} navigate={() => {}} />)
       const nav = screen.getByRole('navigation', { name: /Hauptnavigation/ })
-      expect(nav.textContent).toContain('Mein Plan')
+      expect(nav.textContent).toContain('Mein Ergebnis')
       expect(nav.textContent).toContain('Vergleich')
     }
   })
 
-  it('lights up Mein Plan on bare / for both saved modes', () => {
+  it('lights up Mein Ergebnis on bare / for both saved modes', () => {
     mockViewport('desktop')
     for (const appView of ['compare', 'combine'] as const) {
       cleanup()
       stubLocationSearch('')
       render(<AppHeader route={R('/')} title="" appView={appView} navigate={() => {}} />)
       const active = document.querySelector('.rw-app-header__nav-item--active')
-      expect(active?.textContent).toBe('Mein Plan')
+      expect(active?.textContent).toBe('Mein Ergebnis')
     }
   })
 
@@ -329,9 +304,9 @@ describe('AppHeader', () => {
 
   it('applies aria-current="page" to the active desktop top-nav tab', () => {
     mockViewport('desktop')
-    render(<AppHeader route={R('/methode')} title="" navigate={() => {}} />)
+    render(<AppHeader route={R('/vergleich')} title="" navigate={() => {}} />)
     const current = document.querySelector('[aria-current="page"]')
-    expect(current?.textContent).toBe('Methode')
+    expect(current?.textContent).toBe('Vergleich')
   })
 
   // PR #298 R1 — Codex P2: App.tsx's `handleLandingChoice` clears
@@ -346,7 +321,7 @@ describe('AppHeader', () => {
     stubLocationSearch('')
     rerender(<AppHeader route={R('/')} title="" appView="combine" navigate={() => {}} />)
     expect(homeLink()).not.toHaveAttribute('aria-current')
-    expect(document.querySelector('.rw-app-header__nav-item--active')?.textContent).toBe('Mein Plan')
+    expect(document.querySelector('.rw-app-header__nav-item--active')?.textContent).toBe('Mein Ergebnis')
   })
 })
 
@@ -393,13 +368,18 @@ describe('TopicMenu', () => {
 })
 
 describe('SectionNav', () => {
-  const nav = () => screen.queryByRole('navigation', { name: 'Bereiche in Mein Plan' })
+  const nav = () => screen.queryByRole('navigation', { name: 'Bereiche in Mein Ergebnis' })
 
-  it('names every plan surface and marks the open one', () => {
+  it('names every result page and marks the open one', () => {
     render(<SectionNav route={R('/kapital')} appView="combine" navigate={() => {}} />)
     const links = within(nav()!).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Überblick', 'Angaben', 'Verträge', 'Alternativen', 'Kapitalverlauf'])
-    expect(within(nav()!).getByRole('link', { name: 'Kapitalverlauf' })).toHaveAttribute('aria-current', 'page')
+    expect(links.map((link) => link.textContent)).toEqual(['Ergebnis', 'Angaben', 'Verträge', 'Verlauf'])
+    expect(within(nav()!).getByRole('link', { name: 'Verlauf' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('keeps Ergebnis marked on the saved alternatives', () => {
+    render(<SectionNav route={R('/alternativen')} appView="combine" navigate={() => {}} />)
+    expect(within(nav()!).getByRole('link', { name: 'Ergebnis' })).toHaveAttribute('aria-current', 'true')
   })
 
   it('keeps Verträge marked on a contract page without calling it that page', () => {
@@ -429,14 +409,14 @@ describe('MobileNav', () => {
   it('renders exactly the three primary destinations', () => {
     render(<MobileNav route={R('/')} navigate={() => {}} />)
     const nav = screen.getByRole('navigation', { name: /Mobile Hauptnavigation/ })
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Mein Plan', 'Vergleich', 'Artikel'])
-    expect(within(nav).getByRole('link', { name: 'Mein Plan' })).toHaveAttribute('href', '/')
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Mein Ergebnis', 'Vergleich', 'Artikel'])
+    expect(within(nav).getByRole('link', { name: 'Mein Ergebnis' })).toHaveAttribute('href', '/')
     expect(within(nav).getByRole('link', { name: 'Vergleich' })).toHaveAttribute('href', '/vergleich/')
     expect(within(nav).getByRole('link', { name: 'Artikel' })).toHaveAttribute('href', '/artikel/')
   })
 
   it.each([
-    ['Mein Plan', '/'],
+    ['Mein Ergebnis', '/'],
     ['Vergleich', '/vergleich'],
     ['Artikel', '/artikel'],
   ])('navigates from %s to %s', (label, path) => {
@@ -459,11 +439,11 @@ describe('MobileNav', () => {
     expect(document.querySelector('[aria-current="page"]')).toBeNull()
   })
 
-  it('lights up Mein Plan on bare / for both saved modes', () => {
+  it('lights up Mein Ergebnis on bare / for both saved modes', () => {
     for (const appView of ['compare', 'combine'] as const) {
       cleanup()
       render(<MobileNav route={R('/')} navigate={() => {}} appView={appView} />)
-      expect(screen.getByRole('link', { name: 'Mein Plan' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('link', { name: 'Mein Ergebnis' })).toHaveAttribute('aria-current', 'page')
       expect(screen.getByRole('link', { name: 'Vergleich' })).not.toHaveAttribute('aria-current')
     }
   })
@@ -471,8 +451,8 @@ describe('MobileNav', () => {
   it.each([
     ['/vergleich', 'Vergleich'],
     ['/vergleich/details', 'Vergleich'],
-    ['/vertrag/etf:abcd', 'Mein Plan'],
-    ['/kapital', 'Mein Plan'],
+    ['/vertrag/etf:abcd', 'Mein Ergebnis'],
+    ['/kapital', 'Mein Ergebnis'],
     ['/artikel', 'Artikel'],
     ['/bav-rechner', 'Artikel'],
   ])('marks the primary destination on %s', (path, label) => {
@@ -487,7 +467,7 @@ describe('MobileNav', () => {
     expect(document.querySelector('[aria-current="page"]')).toBeNull()
     stubLocationSearch('')
     rerender(<MobileNav route={R('/')} appView="combine" navigate={() => {}} />)
-    expect(screen.getByRole('link', { name: 'Mein Plan' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Mein Ergebnis' })).toHaveAttribute('aria-current', 'page')
   })
 })
 
@@ -496,7 +476,7 @@ describe('MobileSheet', () => {
     render(<MobileSheet open onClose={() => {}} navigate={() => {}} />)
     for (const label of [
       'Startseite',
-      'Mein Plan',
+      'Mein Ergebnis',
       'Vergleich',
       'Angaben',
       'Artikel',
@@ -795,7 +775,7 @@ describe('AppShell composition', () => {
     expect(active?.textContent).toBe('Vergleich')
   })
 
-  it('lights up Mein Plan tab end-to-end when appView=combine flows through AppShell', () => {
+  it('lights up Mein Ergebnis tab end-to-end when appView=combine flows through AppShell', () => {
     mockViewport('desktop')
     stubLocationSearch('')
     render(
@@ -804,7 +784,7 @@ describe('AppShell composition', () => {
       </AppShell>,
     )
     const active = document.querySelector('.rw-app-header__nav-item--active')
-    expect(active?.textContent).toBe('Mein Plan')
+    expect(active?.textContent).toBe('Mein Ergebnis')
   })
 
   it('survives every viewport variant', () => {

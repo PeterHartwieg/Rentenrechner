@@ -18,23 +18,21 @@ interface SectionItem {
 }
 
 const PLAN_SECTION: readonly SectionItem[] = [
-  { label: 'Überblick', route: ROUTES.home },
+  { label: 'Ergebnis', route: ROUTES.home, parentOf: ['alternativen'] },
   { label: 'Angaben', route: ROUTES.eingaben },
   {
     label: 'Verträge',
     route: ROUTES.eingabenProdukte,
     parentOf: ['vertrag', 'vertrag-bearbeiten', 'vorsorge-neu'],
   },
-  { label: 'Alternativen', route: ROUTES.alternativen },
-  { label: 'Kapitalverlauf', route: ROUTES.kapital },
+  { label: 'Verlauf', route: ROUTES.kapital },
 ]
 
 const subscribeNever = () => () => {}
 
 /**
- * Second navigation level for a saved plan. The plan is spread over five
- * routes that used to be reachable only through links inside each other's
- * body text; this row names them and shows which one is open.
+ * Second navigation level for a saved plan: the result, what went into it,
+ * and how the capital develops. Saved alternatives open from the result.
  *
  * Whether a plan exists is only known on the client (localStorage), while
  * `/eingaben` is prerendered. The server snapshot therefore renders nothing
@@ -61,7 +59,7 @@ export function SectionNav({ route, appView, navigate }: SectionNavProps) {
   if (active !== 'plan' && active !== 'angaben') return null
 
   return (
-    <nav className="rw-section-nav" aria-label="Bereiche in Mein Plan">
+    <nav className="rw-section-nav" aria-label="Bereiche in Mein Ergebnis">
       <ul ref={listRef}>
         {PLAN_SECTION.map((item) => {
           const isPage = item.route.kind === route.kind

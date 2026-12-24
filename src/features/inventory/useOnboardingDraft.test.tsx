@@ -15,10 +15,9 @@ function scenario(): Scenario {
 }
 
 describe('useOnboardingDraft', () => {
-  it('starts on the requested step and exposes both drafts', () => {
+  it('exposes both drafts', () => {
     const s = scenario()
-    const { result } = renderHook(() => useOnboardingDraft({ scenario: s, initialStep: 'pension' }))
-    expect(result.current.step).toBe('pension')
+    const { result } = renderHook(() => useOnboardingDraft({ scenario: s }))
     expect(result.current.profile.age.status).toBe('assumed')
     expect(result.current.pension.system).toBe('grv')
     expect(result.current.isComplete).toBe(true)

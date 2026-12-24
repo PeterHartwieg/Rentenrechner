@@ -9,11 +9,11 @@
   },
   {
     "key": "landing.cta.combine",
-    "de": "Meine Rente einschätzen",
-    "en": "Estimate my retirement income",
+    "de": "Rente berechnen",
+    "en": "Calculate my pension",
     "surface": "landing",
     "risk": "normal",
-    "description": "Primary CTA label — opens the combine-mode inventory wizard."
+    "description": "Primary CTA label. Opens the one-screen form that leads to the result."
   },
   {
     "key": "landing.cta.compare",
@@ -22,75 +22,6 @@
     "surface": "landing",
     "risk": "normal",
     "description": "Secondary CTA label — opens compare mode."
-  },
-  {
-    "key": "landing.steps.aria",
-    "de": "So funktioniert es",
-    "en": "How it works",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Accessible label for two onboarding steps plus optional contracts."
-  },
-  {
-    "key": "landing.step.beschreiben.heading",
-    "de": "Über dich",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step I heading.",
-    "en": "About you"
-  },
-  {
-    "key": "landing.step.beschreiben.body",
-    "de": "Ein paar Angaben zu Alter, Einkommen und Krankenversicherung.",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step I body — minimum profile details."
-  },
-  {
-    "key": "landing.step.rechnen.heading",
-    "de": "Deine Rente",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step II heading.",
-    "en": "Your pension"
-  },
-  {
-    "key": "landing.step.rechnen.body",
-    "de": "Nutze deine Renteninformation, schätze grob oder ergänze die Angabe später.",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step II body — pension input can be deferred."
-  },
-  {
-    "key": "landing.step.entscheiden.heading",
-    "de": "Verträge sind optional",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Optional contracts after the two onboarding steps.",
-    "en": "Contracts are optional"
-  },
-  {
-    "key": "landing.step.entscheiden.body",
-    "de": "Nach zwei kurzen Schritten siehst du deinen Plan. Bestehende Verträge kannst du danach ergänzen.",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Optional contracts after the two onboarding steps."
-  },
-  {
-    "key": "landing.featured.kicker",
-    "de": "Empfohlene Artikel",
-    "en": "Featured articles",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Kicker above featured articles below the hero."
-  },
-  {
-    "key": "landing.aside.aria",
-    "de": "Empfohlene Inhalte und Trägerangabe",
-    "en": "Recommended content and site operator",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Accessible label for articles and site operator below the hero."
   },
   {
     "key": "landing.about.kicker",
@@ -102,8 +33,8 @@
   },
   {
     "key": "landing.hub.heading",
-    "de": "Alles im Überblick",
-    "en": "Everything at a glance",
+    "de": "Themen zum Nachlesen",
+    "en": "Topics to read up on",
     "surface": "landing",
     "risk": "normal",
     "description": "Heading for the topic-page hub navigation."
@@ -118,19 +49,19 @@
   },
   {
     "key": "landing.hero.lead",
-    "de": "Ein erster Überblick mit wenigen Angaben. Details ergänzt du, wenn du möchtest.",
-    "en": "A first overview with just a few details. Add more whenever you like.",
+    "de": "Ein paar Angaben, dann siehst du dein Einkommen im Alter: netto, pro Monat.",
+    "en": "A few details, then you see your income in retirement: net, per month.",
     "surface": "landing",
     "risk": "normal",
     "description": "Introductory hero copy."
   },
   {
     "key": "landing.cta.resume",
-    "de": "Meinen Plan fortsetzen",
-    "en": "Continue my plan",
+    "de": "Mein Ergebnis ansehen",
+    "en": "View my result",
     "surface": "landing",
     "risk": "normal",
-    "description": "Primary CTA for any saved mode; fires the combine choice so the app resumes the saved plan."
+    "description": "Primary CTA for a saved plan; fires the combine choice, which opens the saved result."
   },
   {
     "key": "landing.hero.microcopy",

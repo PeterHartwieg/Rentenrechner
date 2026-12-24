@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { OnboardingNumberField } from './OnboardingFields'
 import { assumed, entered, setUnknown, type Field, createFreshOnboardingScenario } from './onboardingDraft'
 import { InventoryWizard } from './InventoryWizard'
-import { OnboardingProfileStep } from './OnboardingProfileStep'
+import { OnboardingExtras, OnboardingProfileStep } from './OnboardingProfileStep'
 import { OnboardingPensionStep } from './OnboardingPensionStep'
 import { useOnboardingDraft } from './useOnboardingDraft'
 
@@ -23,6 +23,7 @@ function ControlledSteps() {
   return <>
     <OnboardingProfileStep draft={draft} errors={draft.errors.profile} mode="onboarding" showErrors={false} />
     <OnboardingPensionStep draft={draft} errors={draft.errors.pension} mode="onboarding" showErrors={false} />
+    <OnboardingExtras draft={draft} errors={draft.errors.profile} mode="onboarding" showErrors={false} />
     <button onClick={() => {
       draft.setFieldUnknown('profile', 'employment')
       draft.setFieldUnknown('profile', 'publicHealthInsurance')
@@ -47,7 +48,7 @@ describe('onboarding select placeholders', () => {
     const system = await screen.findByRole('combobox', { name: 'Deine Altersversorgung' })
     expect(system).toHaveValue('grv')
     expect(within(system).queryByRole('option', { name: 'Bitte auswählen' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Weitere Rentenangaben'))
+    fireEvent.click(screen.getByText('Rentenalter & weitere Angaben'))
     const retirementHealth = await screen.findByRole('combobox', { name: 'Krankenversicherung im Ruhestand' })
     expect(retirementHealth).toHaveValue('kvdr')
     expect(within(retirementHealth).queryByRole('option', { name: 'Bitte auswählen' })).not.toBeInTheDocument()
@@ -55,7 +56,7 @@ describe('onboarding select placeholders', () => {
 
   it('keeps a disabled placeholder only until an empty draft field gets a value', async () => {
     render(<ControlledSteps />)
-    fireEvent.click(screen.getByText('Weitere Rentenangaben'))
+    fireEvent.click(screen.getByText('Rentenalter & weitere Angaben'))
     await screen.findByRole('combobox', { name: 'Krankenversicherung im Ruhestand' })
     fireEvent.click(screen.getByRole('button', { name: 'Auswahl leeren' }))
     for (const [name, value] of [
@@ -114,13 +115,12 @@ describe('onboarding provenance', () => {
     expect(screen.getByText('Angenommen')).toBeVisible()
   })
 
-  it('applies the blank-field rule to both onboarding steps', () => {
+  it('applies the blank-field rule to profile and pension fields', () => {
     render(<InventoryWizard scenario={createFreshOnboardingScenario()} mode="onboarding" onComplete={vi.fn()} onDismiss={vi.fn()} />)
     expect(screen.queryByText('Angenommen')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Dein Alter'), { target: { value: '35' } })
     fireEvent.change(screen.getByLabelText('Jahreseinkommen brutto (€)'), { target: { value: '60000' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
-    const group = screen.getByRole('group', { name: 'Angabe: Mit welchem Alter hast du angefangen zu arbeiten?' })
+    const group = screen.getByRole('group', { name: 'Angabe: Berufsstart mit Alter' })
     expect(within(group).getByRole('spinbutton')).toHaveValue('')
     expect(within(group).queryByText('Angenommen')).not.toBeInTheDocument()
     fireEvent.change(within(group).getByRole('spinbutton'), { target: { value: '22' } })

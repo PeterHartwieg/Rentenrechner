@@ -108,9 +108,9 @@ export interface MeinPlanPageProps {
   onAddContract?: () => void
   /** Edit one source row → its `target`, else `/vertrag/:id/bearbeiten`. */
   onEditSource?: (row: PlanSourceRow) => void
-  /** Edit the person → onboarding step 'profile'. */
+  /** Edit the inputs, focused on the person. */
   onEditProfile?: () => void
-  /** Edit the pension baseline → onboarding step 'pension'. */
+  /** Edit the inputs, focused on the pension. */
   onEditPension?: () => void
   /** Wunschrente in heutigen Euro; undefined removes it, 0 stays explicit. */
   onSetTarget?: (value: number | undefined) => void
@@ -128,6 +128,10 @@ export interface MeinPlanPageProps {
   onReviewOffer?: (instanceId: string) => void
   /** A `?topic=` arrival on an existing plan, rendered as a banner. */
   topicIntent?: PlanTopicIntent
+  /** Scenario and assumption controls, rendered inside "Angaben & Annahmen prüfen". */
+  assumptionControls?: ReactNode
+  /** Entry to the contribution advice, rendered on top of "Weitere Auswertungen". */
+  recommendation?: ReactNode
   /** Gross statutory pension in the retirement year, for the brutto → netto bridge. */
   statutoryGrossMonthly?: number
 }
@@ -223,7 +227,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
 
   if (showDuration && !planNotStarted) return <div className="mein-plan-shell mein-plan-overview-host" ref={durationRef} tabIndex={-1}>
     <div className="mein-plan-view-back">
-      <button type="button" className="plan-overview__link" onClick={() => setShowDuration(false)}>← Zurück zum Plan</button>
+      <button type="button" className="plan-overview__link" onClick={() => setShowDuration(false)}>← Zurück zum Ergebnis</button>
     </div>
     <PlanDurationSummary rows={summary.rows} onOpenKapital={openKapital} canShowAmounts={canShow}
       retirementAge={profile.retirementAge} targetMonthly={profile.desiredNetMonthlyPension}
@@ -241,7 +245,6 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       notification={props.notification}
       moneyBasis={moneyBasis}
       onMoneyBasisChange={setMoneyBasis}
-      targetMonthly={profile.desiredNetMonthlyPension}
       assumptions={{ age: profile.age, grossSalaryYear: profile.grossSalaryYear,
         ageUnknown: assumptions.inputStatus?.['profile.age'] === 'unknown',
         grossSalaryUnknown: assumptions.inputStatus?.['profile.grossSalaryYear'] === 'unknown',
@@ -268,9 +271,9 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
         else editPension()
       }}
       onEditProfile={editProfile}
-      onEditPension={editPension}
       onEditTarget={() => {
-        setTargetDraft(profile.desiredNetMonthlyPension?.toString() ?? '0')
+        // A stored 0 means "no target", so it opens as an empty field.
+        setTargetDraft(profile.desiredNetMonthlyPension ? String(profile.desiredNetMonthlyPension) : '')
         setEditingTarget(true)
       }}
       targetEditor={editingTarget ? <form className="mein-plan-target-editor" ref={targetEditorRef}
@@ -278,21 +281,17 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
           event.preventDefault()
           if (targetDraft.trim() !== '' && Number.isFinite(Number(targetDraft)) && Number(targetDraft) >= 0) saveTarget(Number(targetDraft))
         }}>
-        <h2 id="mein-plan-target-title">Wie viel möchtest du haben?</h2>
-        <p>Optional · wie viel du heute pro Monat zum Leben brauchen würdest. In heutigen Euro.</p>
-        <details className="plan-overview__details">
-          <summary>Ich weiß noch keinen Betrag</summary>
-          <p>Deine heutigen monatlichen Ausgaben können ein Startpunkt sein. Du kannst die Wunschrente auch einfach weglassen.</p>
-        </details>
+        <h2 id="mein-plan-target-title">Wie viel brauchst du im Monat?</h2>
+        <p>In heutigen Euro. Deine heutigen Ausgaben sind ein guter Startpunkt.</p>
         <NumberField label="Deine Wunschrente (€)" value={targetDraft === '' ? null : Number(targetDraft)}
           step={1} decimals={2} allowEmpty onChange={(value) => setTargetDraft(value === null ? '' : String(value))} />
         {targetDraft !== '' && (!Number.isFinite(Number(targetDraft)) || Number(targetDraft) < 0)
           && <p role="alert">Bitte gib einen Betrag ab 0 € ein.</p>}
         <div className="plan-overview__actions">
           <button type="submit" className="plan-overview__primary"
-            disabled={!onSetTarget || targetDraft.trim() === '' || !Number.isFinite(Number(targetDraft)) || Number(targetDraft) < 0}>Wunsch übernehmen</button>
-          <button type="button" className="plan-overview__secondary" disabled={!onSetTarget}
-            onClick={() => saveTarget(undefined)}>Ohne Wunschrente fortfahren</button>
+            disabled={!onSetTarget || targetDraft.trim() === '' || !Number.isFinite(Number(targetDraft)) || Number(targetDraft) < 0}>Lücke berechnen</button>
+          {!!profile.desiredNetMonthlyPension && <button type="button" className="plan-overview__secondary" disabled={!onSetTarget}
+            onClick={() => saveTarget(undefined)}>Wunschrente entfernen</button>}
           <button type="button" className="plan-overview__link" onClick={() => setEditingTarget(false)}>Abbrechen</button>
         </div>
       </form> : undefined}
@@ -302,7 +301,10 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       onOpenEingaben={() => navigate?.(ROUTES.eingaben)}
       onTryAlternative={openAlternatives}
       onOpenSavedAlternatives={openAlternatives}
-      onNavigateReason={(reason) => reason.code === 'salary-unknown' || reason.code === 'age-unknown'
+      assumptionControls={props.assumptionControls}
+      onNavigateReason={(reason) => props.onEditPension && (reason.code === 'pension-entry-skipped' || reason.code === 'statutory-pension-unknown')
+        ? props.onEditPension()
+        : reason.code === 'salary-unknown' || reason.code === 'age-unknown'
         // #504 / QA-02: the profile editor updates the salary's or age's
         // provenance and re-runs the career / years pension estimate in the
         // same save; a plain /eingaben edit changes the amount but leaves both
@@ -316,6 +318,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       analysisOpen={analysisOpen}
       onAnalysisToggle={setAnalysisOpen}
     >
+      {props.recommendation}
       {canShow ? <SensitivitySection rows={sensitivityRows} /> : <section id="mein-plan-sensitivitaet">
         <p>Für weitere Auswertungen fehlen noch vollständige Ergebnisse.</p>
       </section>}
@@ -334,10 +337,9 @@ function SensitivitySection({ rows }: { rows: SensitivityRow[] }) {
       </div>
 
       <p className="mein-plan-sens-intro">
-        Wie reagiert deine berechnete Netto-Rente, wenn sich eine
-        einzelne Annahme verschiebt? Jede Zeile zeigt die Differenz zum
-        aktuellen Szenario in heutigen Euro — gerundet auf volle Euro. Die
-        Inflations-Variante zeigt so, wie sich die Kaufkraft deiner Rente ändert.
+        Differenz zum aktuellen Szenario in heutigen Euro, wenn sich eine einzelne
+        Annahme ändert. Die Inflations-Variante zeigt, wie sich die Kaufkraft
+        deiner Rente ändert.
       </p>
 
       {rows.length > 0 ? (

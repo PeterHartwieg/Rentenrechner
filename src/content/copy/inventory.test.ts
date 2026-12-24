@@ -16,10 +16,13 @@ describe('buildInventoryReport — over the real catalog', () => {
     expect(report.rows.length).toBe(report.summary.total)
   })
 
-  it('counts missing-en as partial coverage (Slice 5 added some en)', () => {
-    const report = buildInventoryReport()
-    expect(report.summary.missingEn).toBeGreaterThan(0)
-    expect(report.summary.missingEn).toBeLessThan(report.summary.total)
+  it('counts missing-en as a warning, not an error', () => {
+    const report = buildInventoryReport(src([
+      { key: 'a.one', de: 'Hallo', en: 'Hello', surface: 'a', risk: 'normal' },
+      { key: 'a.two', de: 'Welt', surface: 'a', risk: 'normal' },
+    ]))
+    expect(report.summary.missingEn).toBe(1)
+    expect(report.summary.errors).toBe(0)
     // Each missing-en is a (non-fatal) warning.
     expect(report.summary.warnings).toBeGreaterThanOrEqual(report.summary.missingEn)
   })

@@ -48,7 +48,8 @@ describe('Mein Plan with a declined age (QA-02)', () => {
     await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
     const overview = document.querySelector('.plan-overview') as HTMLElement
 
-    expect(within(overview).getByRole('button', { name: 'Dein Alter ist als „weiß ich nicht" markiert.' })).toBeInTheDocument()
+    expect(within(overview).getByText('Dein Alter ist als „weiß ich nicht" markiert.')).toBeInTheDocument()
+    expect(within(overview).getByRole('button', { name: 'Angabe ergänzen' })).toBeInTheDocument()
     const disclosure = within(overview).getByText('Angaben & Annahmen prüfen').closest('details')!
     expect(disclosure.textContent).toContain('Alter: unbekannt')
     expect(disclosure.textContent).not.toContain('31 Jahre')

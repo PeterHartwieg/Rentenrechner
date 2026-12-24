@@ -1,9 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import './LandingPage.css'
 import type { ProductId } from '../../domain'
-import type { Route } from '../../app/useRoute'
-import { detectSavedMode, ROUTES } from '../../app/useRoute'
-import { shouldUseSpaNavigation } from '../../app/spaNavigation'
+import { detectSavedMode } from '../../app/useRoute'
 import { JsonLd } from '../../seo/JsonLd'
 import {
   buildHomeOrganizationJsonLd,
@@ -15,11 +13,7 @@ import {
   publicRouteRegistry,
   resolveTopicPreselection,
 } from '../../seo/publicRouteRegistry'
-import {
-  HUB_CLUSTERS,
-  countHubArticles,
-  resolveFeaturedArticles,
-} from './hubClusters'
+import { HUB_CLUSTERS } from './hubClusters'
 import { RULES_YEAR } from '../../rules'
 import { copy, resolveLang, DEFAULT_LANG } from '../../content/copy'
 import type { CopyLang } from '../../content/copy'
@@ -40,18 +34,7 @@ export type LandingChoice =
 
 interface Props {
   onChoice: (choice: LandingChoice) => void
-  /** In-app navigation for the link to the Artikel hub. The prerendered
-   *  `<a href>` works without it. */
-  navigate?: (target: Route) => void
 }
-
-// Step copy lives in the copy catalog (`landing.step.*`); only the decorative
-// ordinal stays inline. See `src/content/copy/entries/landing.copy.json`.
-const PROCESS_STEPS: ReadonlyArray<{ n: string; headingKey: string; bodyKey: string }> = [
-  { n: 'I.', headingKey: 'landing.step.beschreiben.heading', bodyKey: 'landing.step.beschreiben.body' },
-  { n: 'II.', headingKey: 'landing.step.rechnen.heading', bodyKey: 'landing.step.rechnen.body' },
-  { n: '+', headingKey: 'landing.step.entscheiden.heading', bodyKey: 'landing.step.entscheiden.body' },
-]
 
 // Runtime language pilot (Slice 6): the UI language is derived from the URL
 // `?lang` param read as an *external store*. Using useSyncExternalStore (rather
@@ -76,13 +59,14 @@ function subscribeSavedMode(onChange: () => void): () => void {
   return () => window.removeEventListener('storage', onChange)
 }
 
-const getSavedSnapshot = () => detectSavedMode() !== null
+// Only a saved plan has a result to go back to; a saved comparison does not.
+const getSavedSnapshot = () => detectSavedMode() === 'combine'
 const getServerSavedSnapshot = () => false
 
 /**
- * Editorial hero with start/resume and compare actions beside a static example.
- * Two short onboarding steps and optional contracts precede articles, about,
- * and the topic hub. The example never consumes or modifies personal state.
+ * One question, one primary action, and a static example of the result it leads
+ * to. Below: the topic hub and a folded note on who runs the site. The example
+ * never consumes or modifies personal state.
  *
  * Topic preselection (issue #13): on mount the page reads `?topic=<slug>`
  * from `window.location.search`. If the slug matches a registered route's
@@ -94,11 +78,9 @@ const getServerSavedSnapshot = () => false
  * All three blocks are emitted via the typed `<JsonLd>` component into the
  * page body so the SSG prerender output already carries them.
  */
-export function LandingPage({ onChoice, navigate }: Props) {
+export function LandingPage({ onChoice }: Props) {
   const route = publicRouteRegistry['/']
   const canonical = buildCanonicalUrl('/')
-  const featured = resolveFeaturedArticles()
-  const hubArticleCount = countHubArticles()
 
   // Runtime language pilot (Slice 6): `?lang` read as an external store (see the
   // module-level helpers). `t` reads the catalog with an explicit German
@@ -167,8 +149,7 @@ export function LandingPage({ onChoice, navigate }: Props) {
                 className="landing-btn landing-btn--secondary"
                 onClick={() => onChoice({ kind: 'compare' })}
               >
-                <span>{t('landing.cta.compare')}</span>
-                <span aria-hidden="true">→</span>
+                {t('landing.cta.compare')}
               </button>
             </div>
 
@@ -176,7 +157,7 @@ export function LandingPage({ onChoice, navigate }: Props) {
           </div>
 
           <aside className="landing-example" aria-label={t('landing.example.aria')}>
-            <h2 className="landing-aside-kicker">{t('landing.example.heading')}</h2>
+            <h2 className="landing-example-heading">{t('landing.example.heading')}</h2>
             <div className="landing-example-total">{t('landing.example.total')}</div>
             <p className="landing-example-label">
               {t('landing.example.label')}<br />
@@ -191,62 +172,7 @@ export function LandingPage({ onChoice, navigate }: Props) {
           </aside>
         </section>
 
-        <ol className="landing-steps" aria-label={t('landing.steps.aria')}>
-          {PROCESS_STEPS.map((step) => (
-            <li key={step.n} className="landing-step">
-              <div className="landing-step-num" aria-hidden="true">{step.n}</div>
-              <div className="landing-step-h">{t(step.headingKey)}</div>
-              <div className="landing-step-p">{t(step.bodyKey)}</div>
-            </li>
-          ))}
-        </ol>
-
-        <aside className="landing-aside" aria-label={t('landing.aside.aria')}>
-          <div className="landing-aside-card landing-aside-card--featured">
-            <div className="landing-aside-kicker">{t('landing.featured.kicker')}</div>
-            <ul className="landing-featured-list">
-              {featured.map((a) => (
-                <li key={a.href} className="landing-featured-item">
-                  <a href={a.href} className="landing-featured-link">
-                    <span className="landing-featured-title">{a.label}</span>
-                    <span className="landing-featured-meta">{a.cluster}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <a
-              href="/artikel/"
-              className="landing-featured-all"
-              onClick={(event) => {
-                if (!navigate) return
-                if (!shouldUseSpaNavigation(event)) return
-                event.preventDefault()
-                navigate(ROUTES.artikel)
-              }}
-            >
-              Alle {hubArticleCount} Themen ansehen →
-            </a>
-          </div>
-
-          <div className="landing-aside-card landing-aside-card--about">
-            <div className="landing-aside-kicker">{t('landing.about.kicker')}</div>
-            <p className="landing-about-body">
-              RentenWiki.de ist ein Einzelprojekt von Peter Hartwieg.
-              Keine Werbung, keine Provisionen. Freiwillige Unterstützung
-              fließt nach Abzug der Zahlungsgebühren zurück in die Weiterentwicklung.
-              {' '}<a href="#unterstuetzen">Projekt unterstützen</a>
-            </p>
-            <p className="landing-about-license">
-              Der Quellcode steht unter{' '}
-              <span className="landing-about-license-name">PolyForm Noncommercial 1.0.0</span>
-              {' '}offen. Versicherungs­makler, Anlageberater und Arbeitgeber
-              brauchen eine separate kommerzielle Lizenz.
-            </p>
-          </div>
-        </aside>
-
-        {/* Topic-page hub — issue #03. Sectioned `Alles im Überblick` block
-            below the hero. Five clusters, 10 anchors. */}
+        {/* Topic-page hub — issue #03. Five clusters, 12 anchors. */}
         <nav className="landing-hub" aria-labelledby="landing-hub-heading">
           <h2 id="landing-hub-heading" className="landing-hub-heading">
             {t('landing.hub.heading')}
@@ -268,6 +194,21 @@ export function LandingPage({ onChoice, navigate }: Props) {
             ))}
           </div>
         </nav>
+
+        <details className="landing-about">
+          <summary>{t('landing.about.kicker')}</summary>
+          <p>
+            RentenWiki.de ist ein Einzelprojekt von Peter Hartwieg.
+            Keine Werbung, keine Provisionen. Freiwillige Unterstützung
+            fließt nach Abzug der Zahlungsgebühren zurück in die Weiterentwicklung.
+            {' '}<a href="#unterstuetzen">Projekt unterstützen</a>
+          </p>
+          <p>
+            Der Quellcode steht unter PolyForm Noncommercial 1.0.0 offen.
+            Versicherungs­makler, Anlageberater und Arbeitgeber
+            brauchen eine separate kommerzielle Lizenz.
+          </p>
+        </details>
       </div>
 
       {/* Visible "Stand" line for JSON-LD `dateModified` (Google structured-data

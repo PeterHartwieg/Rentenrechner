@@ -147,7 +147,7 @@ tests.
 | Contract picker + new-contract editor (`/vorsorge/neu`) | `src/features/vorsorge/{VorsorgeNeuPage,ContractPicker}.tsx` |
 | Contract editor for an existing instance (`/vertrag/:id/bearbeiten`) | `src/features/vertrag-detail/{VertragBearbeitenPage,ContractEditorHost,ContractEditor,ContractEditorField}.tsx` |
 | Contract draft model + hook (spec-driven fields, unknown handling, draft→instance patch) | `src/features/inventory/{contractDraft.ts,useContractDraft.ts}` |
-| Two-step onboarding / profile + pension editing (`scenario`, `mode`, `initialStep`) | `src/features/inventory/{InventoryWizard,onboardingDraft,useOnboardingDraft}.tsx` |
+| One-screen onboarding / profile + pension editing (`scenario`, `mode`, `section`) | `src/features/inventory/{InventoryWizard,onboardingDraft,useOnboardingDraft}.tsx` |
 | Alternatives (what-if before/after, apply, rebase, remove, undo) | `src/features/alternativen/{AlternativenPage,useAlternativenFlow}.ts(x)` |
 | Numeric input with an explicit "Weiß ich nicht" (unknown ≠ 0) | `src/ui/UnknownNumberField.tsx` |
 | Combine-mode "Mein Plan" Sober D surface (lead + headline + § 1 Zusammensetzung + § 2 Sensitivität + right-rail "Deine Angaben" receipt) | `src/features/mein-plan/MeinPlanPage.tsx` |

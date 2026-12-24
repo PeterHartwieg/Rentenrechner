@@ -91,7 +91,6 @@ export interface PlanOverviewProps {
   savedAlternativeCount: number
   moneyBasis: MoneyBasis
   onMoneyBasisChange: (basis: MoneyBasis) => void
-  targetMonthly?: number
   assumptions: PlanOverviewAssumptions
   notification?: { message: string; onUndo?: () => void }
   /** Unsigned offers, listed apart from the counted sources. */
@@ -105,7 +104,6 @@ export interface PlanOverviewProps {
   onTryAlternative: () => void
   onOpenSavedAlternatives: () => void
   onEditProfile: () => void
-  onEditPension: () => void
   onEditTarget: () => void
   onEditSource: (row: PlanSourceRow) => void
   onNavigateReason: (reason: ReadinessReason) => void
@@ -113,7 +111,10 @@ export interface PlanOverviewProps {
   onOpenKapital: () => void
   onOpenMethode: () => void
   onOpenEingaben: () => void
+  /** Replaces the Wunschrente panel while the visitor edits it. */
   targetEditor?: ReactNode
+  /** Scenario and assumption controls, at the end of "Angaben & Annahmen prüfen". */
+  assumptionControls?: ReactNode
   analysisOpen?: boolean
   onAnalysisToggle?: (open: boolean) => void
   children?: ReactNode
@@ -145,7 +146,11 @@ export function PlanOverview(props: PlanOverviewProps) {
       : summary && summary.deflator > 0 ? gap.targetMonthly / summary.deflator : null
     : null
   const targetGap = gap && (moneyBasis === 'real' ? gap.gapReal : gap.gapNominal)
-  const targetBasis = moneyBasis === 'real' ? 'in heutigen Euro' : 'zum Rentenbeginn (nominal)'
+  // Share of the Wunschrente this plan covers, for the bar only; the text
+  // carries the figures.
+  const coverage = targetMonthly && total ? Math.min(100, Math.max(0, (total / targetMonthly) * 100)) : 0
+  const blocking = summary?.readiness.blocking ?? []
+  const isError = summary?.readiness.status === 'error'
   const ownReturnNote = ownReturnAnnotation(assumptions.ownReturnContractCount ?? 0)
   const partial = !canShow && summary?.readiness.status !== 'error' ? props.partial : undefined
   const partialTotal = partial && (moneyBasis === 'real' ? partial.summary.netMonthlyTotalReal : partial.summary.netMonthlyTotalNominal)
@@ -157,10 +162,10 @@ export function PlanOverview(props: PlanOverviewProps) {
         {notification.onUndo && <button type="button" className="plan-overview__link" onClick={notification.onUndo}>Rückgängig</button>}
       </div>}
       {hasStarted && props.topicIntent && <div className="plan-overview__notice plan-overview__topic" role="status" data-testid="plan-topic-intent">
-        <p><strong>Du hast schon einen Plan.</strong>{' '}
+        <p><strong>Das ist dein gespeichertes Ergebnis.</strong>{' '}
           {props.topicIntent.productLabel
-            ? `${props.topicIntent.productLabel}: ergänze ein Angebot oder einen Vertrag in deinem Plan, oder vergleiche ein Beispiel mit Muster-Sparformen.`
-            : 'Ergänze deine Vorsorge in deinem Plan, oder vergleiche ein Beispiel mit Muster-Sparformen.'}
+            ? `Ergänze ${props.topicIntent.productLabel} oder vergleiche ein Beispiel.`
+            : 'Ergänze deine Vorsorge oder vergleiche ein Beispiel.'}
         </p>
         <div className="plan-overview__actions">
           {props.topicIntent.onAddProduct && props.topicIntent.productLabel && <button type="button" className="plan-overview__secondary" onClick={props.topicIntent.onAddProduct}>{props.topicIntent.productLabel} ergänzen</button>}
@@ -169,56 +174,68 @@ export function PlanOverview(props: PlanOverviewProps) {
         </div>
       </div>}
       {!hasStarted ? <>
-        <h1>Dein Plan beginnt hier.</h1>
-        <p>Zwei kurze Schritte. Bestehende Verträge sind optional.</p>
-        <button type="button" className="plan-overview__primary" {...ONBOARDING_LAUNCHER_PROPS} onClick={props.onStart}>Meine Rente einschätzen</button>
+        <h1>Noch kein Ergebnis</h1>
+        <p>Alter, Einkommen und Berufsstart reichen für eine erste Zahl.</p>
+        <button type="button" className="plan-overview__primary" {...ONBOARDING_LAUNCHER_PROPS} onClick={props.onStart}>Rente berechnen</button>
       </> : <>
-        <h1>Deine Rente im Überblick</h1>
-        {canSwitchBasis && <MoneyBasisSelector value={moneyBasis} onChange={props.onMoneyBasisChange} />}
+        <h1>Dein Ergebnis</h1>
         <div className="plan-overview__hero">
           <div className="plan-overview__figure">
-            <p className="plan-overview__kicker">{canShow ? 'Geschätzt aus deinen Angaben' : summary?.readiness.status === 'error' ? 'Berechnung nicht möglich' : 'Noch offen'}</p>
-            {canShow && total !== null && Number.isFinite(total) && <p className="plan-overview__number">{formatCurrency(total)}</p>}
-            <p>Gesamt · netto pro Monat ab {retirementAge}</p>
-            <p className="plan-overview__muted">{planMoneyBasisLabel(hasInflation, moneyBasis)}</p>
-            <p className="plan-overview__muted">Deine erfassten Renten nach Steuern und Krankenversicherung</p>
+            {canShow ? <>
+              <p className="plan-overview__kicker">Deine Rente ab {retirementAge}</p>
+              {total !== null && Number.isFinite(total) && <p className="plan-overview__number">{formatCurrency(total)}</p>}
+              <p><strong>netto pro Monat</strong> · <span>{planMoneyBasisLabel(hasInflation, moneyBasis)}</span></p>
+              <p className="plan-overview__muted">Geschätzt aus deinen Angaben, nach Steuern und Krankenversicherung.</p>
+            </> : <>
+              <p className="plan-overview__open">{isError ? 'Berechnung nicht möglich' : 'Noch offen'}</p>
+              {blocking.length > 1 ? <>
+                <p>Für dein Ergebnis fehlen noch Angaben:</p>
+                <ul className="plan-overview__reasons">
+                  {blocking.map((reason, index) => <li key={`${reason.code}-${reason.instanceId ?? index}`}>
+                    <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
+                  </li>)}
+                </ul>
+              </> : <p>{blocking[0]?.label ?? 'Für dein Ergebnis fehlen noch Angaben.'}</p>}
+              {blocking.length > 0 && <button type="button" className="plan-overview__primary" onClick={() => props.onNavigateReason(blocking[0])}>
+                {isError ? 'Angaben prüfen' : 'Angabe ergänzen'}
+              </button>}
+            </>}
           </div>
-          {gap && <aside className="plan-overview__target">
-            <p>Dein Wunsch: {targetMonthly !== null ? formatCurrency(targetMonthly) : '—'} · {targetBasis}</p>
-            <p><strong>{targetGap !== undefined && targetGap > 0
-              ? `Zur Wunschrente fehlen rechnerisch ${formatCurrency(targetGap)} pro Monat.`
-              : 'Dein Wunsch ist in dieser Schätzung erreicht.'}</strong></p>
-            <button type="button" className="plan-overview__link" onClick={props.onEditTarget}>Wunsch ändern</button>
-          </aside>}
+          {props.targetEditor ?? (canShow && <aside className="plan-overview__target" aria-label="Rentenlücke">
+            {gap ? <>
+              {targetGap !== undefined && targetGap > 0 ? <>
+                <p className="plan-overview__kicker">Rentenlücke</p>
+                <p className="plan-overview__gap">{formatCurrency(targetGap)}</p>
+                <p>fehlen rechnerisch pro Monat</p>
+              </> : <p><strong>Dein Wunsch ist in dieser Schätzung erreicht.</strong></p>}
+              <div className="plan-overview__bar" aria-hidden="true"><span style={{ width: `${coverage}%` }} /></div>
+              <p className="plan-overview__muted">Wunschrente: {targetMonthly !== null ? formatCurrency(targetMonthly) : '—'}</p>
+              <button type="button" className="plan-overview__link" onClick={props.onEditTarget}>Wunschrente ändern</button>
+            </> : <>
+              <p><strong>Reicht das?</strong></p>
+              <p className="plan-overview__muted">Sag uns, wie viel du im Monat brauchst.</p>
+              <button type="button" className="plan-overview__secondary" onClick={props.onEditTarget}>Rentenlücke berechnen</button>
+            </>}
+          </aside>)}
+          {canShow && canSwitchBasis && <div className="plan-overview__basis"><MoneyBasisSelector value={moneyBasis} onChange={props.onMoneyBasisChange} /></div>}
         </div>
         {canShow && <p className="plan-overview__assumption-line" data-testid="plan-assumption-line">
-          <span>Annahmen dahinter:</span>
-          {assumptions.returnRate !== undefined && <span>Rendite {formatPercent(assumptions.returnRate, 1)} p. a.{assumptions.returnScenarioLabel ? ` (${assumptions.returnScenarioLabel})` : ''}{ownReturnNote}</span>}
+          <span>Annahmen:</span>
+          {assumptions.retirementAgeAssumed && <span>Rentenbeginn mit {assumptions.retirementAge}</span>}
+          {/* Return and drawdown only matter once a contract is in the plan. */}
+          {hasContracts && assumptions.returnRate !== undefined && <span>Rendite {formatPercent(assumptions.returnRate, 1)} p. a.{assumptions.returnScenarioLabel ? ` (${assumptions.returnScenarioLabel})` : ''}{ownReturnNote}</span>}
           <span>Inflation {formatPercent(assumptions.inflationRate, 1)}</span>
-          <span>Rente ab {assumptions.retirementAge}</span>
-          {assumptions.retirementEndAge !== undefined && <span>Entnahme bis {assumptions.retirementEndAge}</span>}
-          <span>Einkommen {formatPercent(assumptions.salaryGrowthRate ?? 0, 1)} p. a. über Durchschnittslohn</span>
-          <span>Rentenwert {formatPercent(assumptions.pensionValueGrowthRate ?? 0, 1)} p. a. über Inflation</span>
+          {hasContracts && assumptions.retirementEndAge !== undefined && <span>Entnahme bis {assumptions.retirementEndAge}</span>}
+          {/* A growth rate someone set changes the result; the zero default is listed in the disclosure. */}
+          {!!assumptions.salaryGrowthRate && <span>Einkommen {formatPercent(assumptions.salaryGrowthRate, 1)} p. a. über Durchschnittslohn</span>}
+          {!!assumptions.pensionValueGrowthRate && <span>Rentenwert {formatPercent(assumptions.pensionValueGrowthRate, 1)} p. a. über Inflation</span>}
           <button type="button" className="plan-overview__link" onClick={openAssumptions}>Alle Annahmen</button>
         </p>}
-        {!canShow && <div>
-          <p>{summary?.readiness.status === 'error' ? 'Bitte prüfe deine Angaben und den Rechenweg.' : 'Für deine Gesamtrente fehlen noch Angaben.'}</p>
-          <ul className="plan-overview__reasons">
-            {summary?.readiness.blocking.map((reason, index) => <li key={`${reason.code}-${reason.instanceId ?? index}`}>
-              <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
-            </li>)}
-          </ul>
-        </div>}
         {partial && partialTotal !== undefined && Number.isFinite(partialTotal) && <div className="plan-overview__notice" role="note" data-testid="plan-partial">
           <p><strong>Teilergebnis ohne {partialNames}: {formatCurrency(partialTotal)}</strong> netto pro Monat ab {retirementAge} · {planMoneyBasisLabel(hasInflation, moneyBasis)}</p>
           <p>Das ist schon berechenbar. Für {partialNames} fehlen noch Angaben, deshalb ist {partial.excluded.length === 1 ? 'dieser Vertrag' : 'sind diese Verträge'} nicht enthalten.
             {' '}Steuern und Krankenversicherung sind hier ohne {partial.excluded.length === 1 ? 'ihn' : 'sie'} gerechnet. Die Gesamtrente bleibt offen, bis du die Angaben ergänzt.</p>
         </div>}
-        {!!summary?.readiness.assumptions.length && <ul className="plan-overview__assumptions" aria-label="Verwendete Annahmen">
-          {summary.readiness.assumptions.map((reason, index) => <li key={`${reason.code}-${reason.instanceId ?? index}`}>
-            <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
-          </li>)}
-        </ul>}
         {statutoryNotPayable && <div className="plan-overview__notice" role="note" data-testid="plan-statutory-start">
           <p><strong>{statutoryNotPayableHeadline(statutoryNotPayable, retirementAge)}</strong></p>
           {statutoryNotPayableExplanation(statutoryNotPayable, retirementAge).map((line) => <p key={line}>{line}</p>)}
@@ -228,13 +245,13 @@ export function PlanOverview(props: PlanOverviewProps) {
           <p>{limited.length === 1 ? <>{limited[0].label}: <PlanDurationText duration={limited[0].duration} />.</> : <>{limited.length} Auszahlungen enden zeitlich.</>} Danach fällt dieser Teil weg.</p>
           <button type="button" className="plan-overview__link" onClick={props.onOpenDuration}>Dauer ansehen →</button>
         </div>}
-        {!canShow && !partial && summary?.readiness.status !== 'error' && <p className="plan-overview__muted">Einzelbeträge erscheinen, sobald alle Angaben vorliegen. Steuern und Krankenversicherung hängen von allen Renten zusammen ab.</p>}
         {partial && <p className="plan-overview__muted">Die Einzelbeträge unten sind das Teilergebnis ohne {partialNames}.</p>}
         {summary && summary.pkvRetirementMonthlyCost > 0 && <p className="plan-overview__notice">
           Private Kranken- und Pflegeversicherung, abzgl. Zuschuss § 106 SGB VI:
           {' '}{canShow ? `−${formatCurrency(moneyBasis === 'real' ? summary.pkvRetirementMonthlyCost : summary.pkvRetirementMonthlyCost / summary.deflator)} / Monat` : '—'}
           {' '}Bereits im Gesamtbetrag abgezogen. Heutige Beiträge in heutigen Euro fortgeschrieben, ohne Steigerung über die Inflation.
         </p>}
+        <h2 className="plan-overview__subhead">So setzt es sich zusammen</h2>
         <ul className="plan-overview__sources" aria-label="Deine Rentenquellen">
           {summary?.rows.map((row) => {
             // QA-10: while the total is blocked, rows the partial view could
@@ -246,11 +263,13 @@ export function PlanOverview(props: PlanOverviewProps) {
               <button type="button" className="plan-overview__source" aria-label={`${row.label} bearbeiten`} onClick={() => props.onEditSource(row)}>
                 <span>
                   <strong>{row.label}</strong>
-                  <small>{row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}</small>
-                  {row.contributionStatus === 'unknown'
-                    ? <small>{row.contributionLabel}: unbekannt</small>
-                    : row.contributionMonthly != null && <small>{row.contributionLabel}: {formatCurrency(row.contributionMonthly)} / Monat</small>}
-                  <small>{row.provenanceLabel ?? (row.status === 'assumed' ? 'Angenommen' : formatInputStatusForExport(row.status))}</small>
+                  <small>
+                    {row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}
+                    {row.contributionStatus === 'unknown'
+                      ? <> · <span>{row.contributionLabel}: unbekannt</span></>
+                      : row.contributionMonthly != null && <> · <span>{row.contributionLabel}: {formatCurrency(row.contributionMonthly)} / Monat</span></>}
+                    {' · '}<span>{row.provenanceLabel ?? (row.status === 'assumed' ? 'Angenommen' : formatInputStatusForExport(row.status))}</span>
+                  </small>
                 </span>
                 <span className="plan-overview__amount">{shownRow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount)
                   : partial && !partialRow ? 'Noch offen' : '—'}</span>
@@ -261,7 +280,7 @@ export function PlanOverview(props: PlanOverviewProps) {
         </ul>
         {offers.length > 0 && <section className="plan-overview__offers" aria-labelledby="plan-overview-offers-title" data-testid="plan-offers">
           <h2 id="plan-overview-offers-title">Angebote, noch nicht abgeschlossen</h2>
-          <p className="plan-overview__muted">Angebote zählen nicht zu deiner Rente oben. Prüfe, was sich ändern würde, bevor du unterschreibst.</p>
+          <p className="plan-overview__muted">Zählen nicht zu deinem Ergebnis.</p>
           <ul className="plan-overview__sources">
             {offers.map((offer) => <li key={offer.instanceId}>
               <div className="plan-overview__offer">
@@ -279,19 +298,19 @@ export function PlanOverview(props: PlanOverviewProps) {
           </ul>
         </section>}
         <div className="plan-overview__actions">
-          <button type="button" className="plan-overview__primary" onClick={props.onAddContract}>Vorsorge ergänzen</button>
-          {hasContracts && <button type="button" className="plan-overview__secondary" onClick={props.onTryAlternative}>Änderung ausprobieren</button>}
-          {props.savedAlternativeCount > 0 && <button type="button" className="plan-overview__secondary" onClick={props.onOpenSavedAlternatives}>Gespeicherte Alternativen ({props.savedAlternativeCount})</button>}
+          <button type="button" className={canShow ? 'plan-overview__primary' : 'plan-overview__secondary'} onClick={props.onAddContract}>Vorsorge ergänzen</button>
+          <button type="button" className="plan-overview__secondary" onClick={props.onEditProfile}>Angaben ändern</button>
+          {hasContracts && <button type="button" className="plan-overview__link" onClick={props.onTryAlternative}>Änderung ausprobieren</button>}
+          {props.savedAlternativeCount > 0 && <button type="button" className="plan-overview__link" onClick={props.onOpenSavedAlternatives}>Gespeicherte Alternativen ({props.savedAlternativeCount})</button>}
         </div>
-        <div className="plan-overview__actions">
-          <button type="button" className="plan-overview__link" onClick={props.onEditProfile}>Persönliche Angaben</button>
-          <button type="button" className="plan-overview__link" onClick={props.onEditPension}>Rentenangabe</button>
-          <button type="button" className="plan-overview__link" onClick={props.onEditTarget}>{props.targetMonthly !== undefined || summary?.gap ? 'Wunschrente' : 'Wunschrente ergänzen (optional)'}</button>
-        </div>
-        {props.targetEditor}
         <div className="plan-overview__disclosures">
         <details className="plan-overview__details" ref={detailsRef}>
           <summary>Angaben &amp; Annahmen prüfen</summary>
+          {!!summary?.readiness.assumptions.length && <ul className="plan-overview__assumptions" aria-label="Verwendete Annahmen">
+            {summary.readiness.assumptions.map((reason, index) => <li key={`${reason.code}-${reason.instanceId ?? index}`}>
+              <button type="button" className="plan-overview__link" onClick={() => props.onNavigateReason(reason)}>{reason.label}</button>
+            </li>)}
+          </ul>}
           <p>{assumptions.ageUnknown ? 'Alter: unbekannt' : `${assumptions.age} Jahre`} · {assumptions.grossSalaryUnknown ? 'Jahreseinkommen vor Steuern: unbekannt' : `${formatCurrency(assumptions.grossSalaryYear)} Jahreseinkommen vor Steuern`} · Rente ab {assumptions.retirementAge}{assumptions.retirementAgeAssumed ? ' (angenommen, nicht von dir angegeben)' : ''}.</p>
           <p>Rentenangabe: {assumptions.pensionMethodLabel}</p>
           {statutoryNotPayable && <p data-testid="plan-statutory-start-assumption">
@@ -313,11 +332,12 @@ export function PlanOverview(props: PlanOverviewProps) {
             {' '}Wie die Renteninformation rechnen wir mit dem heutigen Rentenwert, also in heutiger Kaufkraft.
           </p>}
           <div className="plan-overview__actions">
-            <button type="button" className="plan-overview__secondary" onClick={props.onOpenMethode}>Weitere Annahmen &amp; Rechenweg</button>
-            <button type="button" className="plan-overview__secondary" onClick={props.onOpenDuration}>Auszahlungen im Alter</button>
-            <button type="button" className="plan-overview__secondary" onClick={props.onOpenEingaben}>Alle Eingaben</button>
+            <button type="button" className="plan-overview__link" onClick={props.onOpenMethode}>Weitere Annahmen &amp; Rechenweg</button>
+            <button type="button" className="plan-overview__link" onClick={props.onOpenDuration}>Auszahlungen im Alter</button>
+            <button type="button" className="plan-overview__link" onClick={props.onOpenEingaben}>Alle Eingaben</button>
+            <button type="button" className="plan-overview__link" onClick={props.onOpenKapital}>Kapital im Verlauf ansehen →</button>
           </div>
-          <button type="button" className="plan-overview__link" onClick={props.onOpenKapital}>Kapital im Verlauf ansehen →</button>
+          {props.assumptionControls}
         </details>
         {props.children != null && <details className="plan-overview__details" open={props.analysisOpen}
           onToggle={(event) => props.onAnalysisToggle?.(event.currentTarget.open)}><summary>Weitere Auswertungen</summary>{props.children}</details>}

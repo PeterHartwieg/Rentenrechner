@@ -1,38 +1,38 @@
 import { useId } from 'react'
 import type { UseOnboardingDraftApi } from './useOnboardingDraft'
-import { ASSUMED_RETIREMENT_AGE, type EmploymentKind, type ProfileDraftErrors } from './onboardingDraft'
+import { ASSUMED_RETIREMENT_AGE, type EmploymentKind, type ProfileDraftErrors, type RetirementHealthStatusValue } from './onboardingDraft'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
 import { legalConstants } from '../../rules/legalConstants'
 
 const EARLIEST_GRV_CLAIM_AGE = legalConstants.grvAltersrente.earliestClaimAgeYears
 const WARTEZEIT_EARLY = legalConstants.grvAltersrente.wartezeitLangjaehrigYears
 
-export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
+type ProfileNumberKey = 'age' | 'grossSalaryYear' | 'retirementAge' | 'pkvMonthlyPremium' | 'pPVMonthlyPremium'
+
+interface ProfileSectionProps {
   mode: 'onboarding' | 'edit'
   draft: UseOnboardingDraftApi
   errors: ProfileDraftErrors
   showErrors: boolean
-}) {
+}
+
+function ProfileNumberField({ name, label, draft, mode, errors, showErrors }: ProfileSectionProps & { name: ProfileNumberKey; label: string }) {
+  const isAge = name === 'age' || name === 'retirementAge'
+  return <OnboardingNumberField label={label} field={draft.profile[name]} error={errors[name]} showErrors={showErrors}
+    hideAssumed={mode === 'onboarding'} placeholder={name === 'age' ? 'z. B. 35' : name === 'grossSalaryYear' ? 'z. B. 60000' : undefined}
+    step={name === 'pkvMonthlyPremium' || name === 'pPVMonthlyPremium' ? 0.01 : 1}
+    groupingDot={name === 'grossSalaryYear'}
+    // #494: ages are whole years, floored like on load (scenarioSchema.validateProfile).
+    onValue={(value) => draft.setProfileValue(name, isAge ? Math.floor(value) : value)}
+    onUnknown={() => draft.setFieldUnknown('profile', name)} />
+}
+
+/** Age, income, occupation, health insurance: what every result needs. */
+export function OnboardingProfileStep({ draft, errors, mode, showErrors }: ProfileSectionProps) {
   const id = useId()
-  const { profile, pension, setProfileValue, patchProfile, patchPension, setFieldUnknown } = draft
-  const numberField = (key: 'age' | 'grossSalaryYear' | 'retirementAge' | 'pkvMonthlyPremium' | 'pPVMonthlyPremium', label: string) => (
-    <OnboardingNumberField key={key} label={label} field={profile[key]} error={errors[key]} showErrors={showErrors}
-      hideAssumed={mode === 'onboarding'} placeholder={key === 'age' ? 'z. B. 35' : key === 'grossSalaryYear' ? 'z. B. 60000' : undefined}
-      step={key === 'pkvMonthlyPremium' || key === 'pPVMonthlyPremium' ? 0.01 : 1}
-      groupingDot={key === 'grossSalaryYear'}
-      onValue={(value) =>
-        // #494: ages are whole years, floored like on load (scenarioSchema.validateProfile).
-        setProfileValue(key, key === 'age' || key === 'retirementAge' ? Math.floor(value) : value)} onUnknown={() => setFieldUnknown('profile', key)} />
-  )
-  // The Rentenbeginn the commit will use when the user has not given one.
-  const assumedRetirementAge = profile.retirementAge.status === 'unknown' ? ASSUMED_RETIREMENT_AGE
-    : profile.retirementAge.status === 'assumed' ? profile.retirementAge.value : null
-  const assumedChildren = new Set(profile.assumedChildBirthYearIndices ?? [])
-  // QA-08: a Rentenbeginn before the earliest GRV claiming age stops work, but
-  // the statutory pension cannot start then. Say so before the plan does.
-  const enteredRetirementAge = profile.retirementAge.status === 'unknown' ? null : profile.retirementAge.value
-  const beforeEarliestGrv = pension.system === 'grv' && enteredRetirementAge !== null &&
-    Number.isFinite(enteredRetirementAge) && enteredRetirementAge > 0 && enteredRetirementAge < EARLIEST_GRV_CLAIM_AGE
+  const { profile, pension, setProfileValue, patchPension } = draft
+  const numberField = (key: ProfileNumberKey, label: string) =>
+    <ProfileNumberField key={key} name={key} label={label} draft={draft} mode={mode} errors={errors} showErrors={showErrors} />
   return (
     <div className="onboarding-step" data-testid="onboarding-profile-step">
       <div className="onboarding-grid">
@@ -41,14 +41,12 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
           ? 'Gewinn vor Steuern pro Jahr (€)' : 'Jahreseinkommen brutto (€)')}
       </div>
       {profile.age.status === 'unknown' && <p className="onboarding-hint" data-testid="onboarding-age-unknown-hint">
-        Kein Problem, du kannst trotzdem weitermachen. Wir setzen kein Alter ein:
         Ohne dein Alter bleibt dein Ergebnis „Noch offen“, bis du es ergänzt.
       </p>}
       {profile.grossSalaryYear.status === 'unknown' && <p className="onboarding-hint">
-        Kein Problem, du kannst trotzdem weitermachen. Ohne Einkommen bleibt dein
-        Ergebnis offen, bis du es unter Deine Angaben ergänzt.
+        Ohne Einkommen bleibt dein Ergebnis „Noch offen“, bis du es ergänzt.
       </p>}
-      <div className="onboarding-grid">
+      <div className="onboarding-grid onboarding-grid--pair">
         <label className="onboarding-select" htmlFor={`${id}-employment`}>Deine Tätigkeit
           <select id={`${id}-employment`} value={profile.employment.value ?? ''}
             onChange={(event) => {
@@ -84,12 +82,32 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
         </div>
         <p className="onboarding-hint">Ohne Beitrag bleibt dein Netto-Ergebnis offen.</p>
       </section>}
+    </div>
+  )
+}
+
+/** Everything with a stated default, folded: Rentenbeginn, later health insurance, church tax, children. */
+export function OnboardingExtras({ draft, errors, mode, showErrors }: ProfileSectionProps) {
+  const id = useId()
+  const { profile, pension, patchProfile, setPensionValue } = draft
+  const numberField = (key: ProfileNumberKey, label: string) =>
+    <ProfileNumberField key={key} name={key} label={label} draft={draft} mode={mode} errors={errors} showErrors={showErrors} />
+  // The Rentenbeginn the commit will use when the user has not given one.
+  const assumedRetirementAge = profile.retirementAge.status === 'unknown' ? ASSUMED_RETIREMENT_AGE
+    : profile.retirementAge.status === 'assumed' ? profile.retirementAge.value : null
+  const assumedChildren = new Set(profile.assumedChildBirthYearIndices ?? [])
+  // QA-08: a Rentenbeginn before the earliest GRV claiming age stops work, but
+  // the statutory pension cannot start then. Say so before the plan does.
+  const enteredRetirementAge = profile.retirementAge.status === 'unknown' ? null : profile.retirementAge.value
+  const beforeEarliestGrv = pension.system === 'grv' && enteredRetirementAge !== null &&
+    Number.isFinite(enteredRetirementAge) && enteredRetirementAge > 0 && enteredRetirementAge < EARLIEST_GRV_CLAIM_AGE
+  return (
+    <div className="onboarding-step">
       {/* QA-02: an untouched or "Weiß ich nicht" Rentenbeginn is the stated
-          default. Say so outside the closed disclosure, before "Weiter". */}
+          default. Say so outside the closed disclosure. */}
       {assumedRetirementAge !== null &&
         <p className="onboarding-hint" data-testid="onboarding-retirement-age-assumed">
-          Ohne eigene Angabe rechnen wir mit Rentenbeginn mit {assumedRetirementAge} Jahren.
-          Ändern kannst du das unter „Rentenalter &amp; weitere Angaben“.
+          Wir rechnen mit Rentenbeginn mit {assumedRetirementAge} Jahren, wenn du unten nichts anderes angibst.
         </p>}
       <OnboardingDisclosure title="Rentenalter & weitere Angaben">
         {numberField('retirementAge', 'Rentenbeginn mit')}
@@ -100,6 +118,15 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
           Regelaltersgrenze, wenn die allgemeine Wartezeit erfüllt ist. Welcher Beginn für dich gilt, lässt sich aus deinen Angaben nicht bestimmen. Bei einem früheren Rentenbeginn
           hörst du mit {enteredRetirementAge} auf zu arbeiten, und wir rechnen die gesetzliche Rente nicht ein.
         </p>}
+        <label className="onboarding-select" htmlFor={`${id}-retirement-health`}>Krankenversicherung im Ruhestand
+          <select id={`${id}-retirement-health`} value={pension.retirementHealthStatus.value ?? ''}
+            onChange={(event) => setPensionValue('retirementHealthStatus', event.target.value as RetirementHealthStatusValue)}>
+            {!pension.retirementHealthStatus.value && <option value="" disabled>Bitte auswählen</option>}
+            <option value="kvdr">Gesetzlich pflichtversichert (KVdR)</option>
+            <option value="freiwillig_gkv">Freiwillig gesetzlich versichert</option>
+            <option value="pkv">Privat versichert</option>
+          </select>
+        </label>
         <div>
           <label className="onboarding-choice">
             <input type="checkbox" checked={profile.churchTax}
@@ -111,8 +138,7 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
               survives a future update, but it must not look like it changes
               the result today. */}
           <p className="onboarding-hint" id={`${id}-church-tax-hint`}>
-            Wird gespeichert, fließt aber noch nicht in die Berechnung ein. Alle
-            Ergebnisse gelten ohne Kirchensteuer.
+            Fließt noch nicht in die Berechnung ein. Alle Ergebnisse gelten ohne Kirchensteuer.
           </p>
         </div>
         <div>
@@ -124,7 +150,7 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: {
             {assumedChildren.size > 0 && <> · <strong>Angenommen</strong> heißt: nicht von dir angegeben. Du kannst die Geburtsjahre unter Deine Angaben eintragen.</>}
           </p>
         </div>
-        <a href="/eingaben/">Weitere Angaben unter Deine Angaben</a>
+        <a href="/eingaben/">Alle Angaben</a>
       </OnboardingDisclosure>
     </div>
   )

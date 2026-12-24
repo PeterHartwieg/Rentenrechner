@@ -119,8 +119,8 @@ describe('Compare-mode CSV export aligns with the comparison surface', () => {
     render(<App />)
     await waitForCalculator()
 
-    expect(await screen.findByText('Dein Plan beginnt hier.')).toBeDefined()
-    expect(screen.queryByText('Deine Rente im Überblick')).toBeNull()
+    expect(await screen.findByText('Noch kein Ergebnis')).toBeDefined()
+    expect(screen.queryByText('Dein Ergebnis')).toBeNull()
   })
 
   it('a returning combine-mode user still lands on their plan at /', async () => {
@@ -134,8 +134,8 @@ describe('Compare-mode CSV export aligns with the comparison surface', () => {
     render(<App />)
     await waitForCalculator()
 
-    expect(await screen.findByText('Deine Rente im Überblick')).toBeDefined()
-    expect(screen.queryByText('Dein Plan beginnt hier.')).toBeNull()
+    expect(await screen.findByText('Dein Ergebnis')).toBeDefined()
+    expect(screen.queryByText('Noch kein Ergebnis')).toBeNull()
   })
 })
 
@@ -147,14 +147,40 @@ describe('plan navigation and topic arrival (audit F08 / F18)', () => {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
   }
 
-  it('opens the focused pension step when the statutory row is clicked', async () => {
+  it('opens the form at the pension section when the statutory row is clicked', async () => {
     seedStartedCombinePlan()
     window.history.pushState(null, '', '/')
     render(<App />)
     await waitForCalculator()
     fireEvent.click(await screen.findByRole('button', { name: 'Gesetzliche Rente bearbeiten' }))
-    expect((await screen.findAllByText('Deine Rentenangabe')).length).toBeGreaterThan(0)
-    expect(screen.queryByText('Deine Angaben')).toBeNull()
+    const region = await screen.findByRole('region', { name: 'Deine Rente' })
+    expect(region).toContainElement(document.activeElement as HTMLElement)
+  })
+
+  it('shows a returning user their result, not the form, when they resume from the landing page', async () => {
+    seedStartedCombinePlan()
+    window.history.pushState(null, '', '/?view=landing')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Mein Ergebnis ansehen' }, { timeout: 8000 }))
+    await waitForCalculator()
+    expect(screen.getByText('Dein Ergebnis')).toBeDefined()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows a returning user from a pension article their result without a banner', async () => {
+    seedStartedCombinePlan()
+    window.history.pushState(null, '', '/?topic=rentenluecke-rechner')
+    render(<App />)
+    await waitForCalculator()
+    expect(screen.getByText('Dein Ergebnis')).toBeDefined()
+    expect(screen.queryByTestId('plan-topic-intent')).toBeNull()
+  })
+
+  it('opens the form for a first-time visitor from a pension article', async () => {
+    window.history.pushState(null, '', '/?topic=rentenluecke-rechner')
+    render(<App />)
+    expect(await screen.findByRole('dialog', { name: 'Deine Rente berechnen' }, { timeout: 8000 })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
   })
 
   it('keeps a topic arrival as a banner for a returning user and clears it on dismiss', async () => {
@@ -164,7 +190,7 @@ describe('plan navigation and topic arrival (audit F08 / F18)', () => {
     await waitForCalculator()
     const banner = await screen.findByTestId('plan-topic-intent')
     expect(banner).toHaveTextContent('Private Rentenversicherung')
-    expect(screen.getByText('Deine Rente im Überblick')).toBeDefined()
+    expect(screen.getByText('Dein Ergebnis')).toBeDefined()
     fireEvent.click(within(banner).getByRole('button', { name: 'Ausblenden' }))
     expect(screen.queryByTestId('plan-topic-intent')).toBeNull()
     expect(window.location.search).not.toContain('topic=')

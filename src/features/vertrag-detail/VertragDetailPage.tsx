@@ -151,7 +151,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
       <EmptyState
         title="Vertrag-Detail nur im Plan-Modus"
         body="Die Detailansicht eines einzelnen Vertrags steht nur im Plan-Modus zur Verfügung. Im Vergleichs-Modus rechnen wir Produkte gegeneinander, nicht einzelne Verträge."
-        ctaLabel="Zu Mein Plan wechseln"
+        ctaLabel="Zu Mein Ergebnis"
         ctaTarget={ROUTES.home}
         navigate={navigate}
       />
@@ -163,7 +163,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
       <EmptyState
         title="Dieser Vertrag wurde nicht gefunden"
         body={`Wir konnten keinen Vertrag mit der Kennung „${instanceId}“ in deinem Plan finden. Vielleicht wurde er entfernt, oder der Link ist veraltet.`}
-        ctaLabel="Zurück zu Mein Plan"
+        ctaLabel="Zurück zum Ergebnis"
         ctaTarget={ROUTES.home}
         navigate={navigate}
       />
@@ -197,7 +197,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
         <div className="vertrag-grid">
           <article className="vertrag-body">
             <div className="vertrag-kicker">
-              Mein Plan › Vertrag {headerContext.indexLabel}
+              Mein Ergebnis › Vertrag {headerContext.indexLabel}
             </div>
             <h1 className="vertrag-headline">{h1}</h1>
             <div className="vertrag-subtitle">{subtitleParts.join(' · ')}</div>
@@ -211,7 +211,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
                   navigate(ROUTES.home)
                 }}
               >
-                ← Zurück zum Plan
+                ← Zurück zum Ergebnis
               </a>
               <span aria-hidden="true">·</span>
               <span className="vertrag-meta-id">

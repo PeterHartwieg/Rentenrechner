@@ -28,11 +28,10 @@ function type(label: string, value: string) {
   fireEvent.change(input, { target: { value } })
   fireEvent.blur(input)
 }
-function next() { fireEvent.click(screen.getByRole('button', { name: 'Weiter' })) }
 function finish() {
   fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
-  type('Mit welchem Alter hast du angefangen zu arbeiten?', '22')
-  fireEvent.click(screen.getByRole('button', { name: 'Meinen Plan ansehen' }))
+  type('Berufsstart mit Alter', '22')
+  fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
 }
 
 describe('QA-03: German salary notation in the quick estimate', () => {
@@ -47,8 +46,6 @@ describe('QA-03: German salary notation in the quick estimate', () => {
     type('Dein Alter', '45')
     type(SALARY, typed)
     expect(screen.queryByText(NUMBER_INPUT_FORMAT_MESSAGE)).not.toBeInTheDocument()
-    next()
-    expect(screen.getByTestId('onboarding-pension-step')).toBeInTheDocument()
     finish()
     expect(onComplete).toHaveBeenCalledOnce()
     const salary = onComplete.mock.calls[0][0].profile.grossSalaryYear
@@ -66,8 +63,7 @@ describe('QA-03: German salary notation in the quick estimate', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true')
     // The unreadable text stays visible instead of reverting silently.
     expect(input).toHaveValue('50,000,50')
-    next()
-    expect(screen.queryByTestId('onboarding-pension-step')).not.toBeInTheDocument()
+    finish()
     expect(onComplete).not.toHaveBeenCalled()
   })
 
@@ -77,7 +73,6 @@ describe('QA-03: German salary notation in the quick estimate', () => {
       type('Dein Alter', typed)
       type(SALARY, '50000')
       expect(screen.queryByText(/Dein Alter.*zwischen|Wert wird auf/)).not.toBeInTheDocument()
-      next()
       finish()
       expect(onComplete.mock.calls[0][0].profile.age).toBe(45)
       cleanup()
@@ -93,7 +88,6 @@ describe('QA-03: German salary notation in the quick estimate', () => {
       details.open = true
       fireEvent(details, new Event('toggle'))
       type('Rentenbeginn mit', typed)
-      next()
       finish()
       expect(onComplete.mock.calls[0][0].profile.retirementAge).toBe(67)
       cleanup()

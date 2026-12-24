@@ -24,20 +24,12 @@
   gap: 22px;
 }
 
-.vergleich-kicker {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  line-height: 1.5;
-}
-
 .vergleich-headline {
   font-family: var(--rw-font-sans);
   font-weight: 600;
   font-size: var(--rw-text-3xl);
   line-height: 1.15;
-  margin: -16px 0 0;
+  margin: 0;
   color: var(--vergleich-ink);
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -643,18 +635,6 @@
 
 .vergleich-profile-strip__diff .vergleich-actions__button {
   margin-top: 6px;
-}
-
-.vergleich-profile-strip__edit {
-  padding: 0;
-  min-height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--rw-accent);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .vergleich-primary {

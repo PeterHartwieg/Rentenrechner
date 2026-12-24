@@ -17,7 +17,7 @@ export function ContractEditorHost(props: ContractEditorHostProps) {
             setRemoved(null)
           }}>Rückgängig</button>
         </p>
-        <button type="button" className="contract-editor__secondary" onClick={props.cancel}>Zurück zum Plan</button>
+        <button type="button" className="contract-editor__secondary" onClick={props.cancel}>Zurück zum Ergebnis</button>
       </section>
     )
   }
@@ -26,7 +26,7 @@ export function ContractEditorHost(props: ContractEditorHostProps) {
       <section className="contract-editor" data-testid="vertrag-bearbeiten-empty">
         <h1>Vertrag nicht gefunden</h1>
         <p>Zu <code>{props.instanceId}</code> gibt es keinen Eintrag in deinem Plan. Möglicherweise wurde er entfernt.</p>
-        <button type="button" className="contract-editor__link" onClick={props.onCancel}>Zurück zu Mein Plan</button>
+        <button type="button" className="contract-editor__link" onClick={props.onCancel}>Zurück zum Ergebnis</button>
       </section>
     )
   }

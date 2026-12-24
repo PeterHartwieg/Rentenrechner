@@ -61,7 +61,7 @@ export function OnboardingNumberField({
             }} />
           Weiß ich nicht
         </label>
-        {provenance && <small id={`${id}-provenance`} className={`unknown-number-field__hint${unknown ? ' pec-prov--unknown' : ''}`}>{provenance}</small>}
+        {provenance && <small id={`${id}-provenance`} className={`unknown-number-field__hint${unknown ? ' pec-prov--unknown' : provenance === 'Von dir angegeben' ? ' onboarding-provenance-entered' : ''}`}>{provenance}</small>}
       </div> : <UnknownNumberField
         label={label}
         value={hideAssumed && field.status === 'assumed' ? null : previousFieldValue(field) ?? null}

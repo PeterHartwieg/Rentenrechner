@@ -23,7 +23,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { useContext } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, fireEvent, act } from '@testing-library/react'
+import { cleanup, render, fireEvent, act } from '@testing-library/react'
 import { QaFeedbackProvider } from '../QaFeedbackProvider'
 import { QaFeedbackContext } from '../QaFeedbackContext'
 import { InfoTip } from '../../../ui/InfoTip'
@@ -544,64 +544,16 @@ describe('InventoryWizard — dialog and step QA targets (issue 17)', () => {
     expect(step?.getAttribute('data-qa-section')).toBe('true')
   })
 
-  it('step 0 primary CTA carries data-qa-target="inventory.wizard.step0.primaryCta"', () => {
+  it('pension section and primary CTA carry their QA targets on the same screen', () => {
     const { container } = render(
       <QaFeedbackProvider>
         <InventoryWizard {...WIZARD_PROPS} />
       </QaFeedbackProvider>,
     )
-    // Step 0 CTA is instrumented inside PersonalDetailsStep.
-    const cta = container.querySelector('[data-qa-target="inventory.wizard.step0.primaryCta"]')
-    expect(cta?.tagName.toLowerCase()).toBe('button')
-  })
-
-  it('step 1 container and CTA carry the step1 QA targets', () => {
-    /**
-     * The "Weiter" button has `data-qa-target` when QA mode is on, so the QA
-     * overlay's capture-phase click handler would intercept it and call
-     * stopPropagation(), preventing the button's own onClick from firing.
-     *
-     * Strategy:
-     * 1. Render with QA mode OFF (no ?qa=1 URL) so the "Weiter" button has no
-     *    data-qa-target and no capture-phase interception happens.
-     * 2. Navigate to step 1 by clicking the button (works without interception).
-     * 3. Programmatically enable QA mode via the context's `activate` function.
-     * 4. Assert the second onboarding step carries its own targets.
-     */
-    window.history.replaceState(null, '', '/')  // QA mode OFF during navigation
-
-    let activateQa: (() => void) | null = null
-    function ActivateCapture() {
-      const ctx = useContext(QaFeedbackContext)
-      activateQa = ctx.activate
-      return null
-    }
-
-    const { container } = render(
-      <QaFeedbackProvider>
-        <InventoryWizard {...WIZARD_PROPS} />
-        <ActivateCapture />
-      </QaFeedbackProvider>,
-    )
-
-    // Onboarding mode refuses to advance while the core answers are defaults,
-    // so answer them first (see `requireEntered` in `useOnboardingDraft`).
-    fireEvent.change(screen.getByLabelText('Dein Alter'), { target: { value: '35' } })
-    fireEvent.change(screen.getByLabelText('Jahreseinkommen brutto (€)'), {
-      target: { value: '60000' },
-    })
-
-    // Navigate to step 1 (no QA interception since QA mode is off).
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
-
-    // Enable QA mode so the step now renders with data-qa-target.
-    act(() => { activateQa?.() })
-
     const step = container.querySelector('[data-qa-target="inventory.wizard.step1"]')
     expect(step).not.toBeNull()
     expect(step?.getAttribute('data-qa-section')).toBe('true')
-
-    const cta = container.querySelector('[data-qa-target="inventory.wizard.step1.primaryCta"]')
+    const cta = container.querySelector('[data-qa-target="inventory.wizard.primaryCta"]')
     expect(cta?.tagName.toLowerCase()).toBe('button')
   })
 

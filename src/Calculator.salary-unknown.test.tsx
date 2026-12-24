@@ -96,7 +96,7 @@ describe('Mein Plan with a declined salary (#504)', () => {
     expect(saved.baseline.assumptions.inputStatus?.['profile.grossSalaryYear']).toBe('unknown')
     expect(saved.baseline.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Plan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Angaben übernehmen' })).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: SALARY_REASON })).toBeInTheDocument()
     expect(screen.queryByText('Beiträge anpassen')).not.toBeInTheDocument()

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { cleanup, fireEvent, render, renderHook, act } from '@testing-library/react'
@@ -154,16 +155,7 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('renders TOC items with aria-current on the active section', () => {
-    const { container } = render(<AngabenPage />)
-    const tocLinks = Array.from(container.querySelectorAll('.angaben-toc-link'))
-    // Before IntersectionObserver fires (jsdom doesn't implement it), the
-    // first TOC item carries `aria-current="location"` as the fallback.
-    const active = tocLinks.filter((a) => a.getAttribute('aria-current') === 'location')
-    expect(active.length).toBe(1)
-  })
-
-  it('routes the Methode link in the right rail through the SPA navigator', () => {
+  it('routes the Methode link through the SPA navigator', () => {
     const navigate = vi.fn()
     const { container } = render(<AngabenPage navigate={navigate} />)
     const methodeLinks = Array.from(container.querySelectorAll('a')).filter((a) =>
@@ -219,14 +211,6 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(container.textContent).toMatch(/keine Anlage-, Steuer- oder Rechtsberatung/i)
   })
 
-  it('marks Angaben as the active chrome nav tab when wrapped in AppShell', () => {
-    const { container } = render(inShell(<AngabenPage />))
-    // The chrome's desktop nav renders the "Angaben" tab with the active class
-    // when the route is `/eingaben` (per chromeRoutes.routeToNavId).
-    const active = container.querySelector('.rw-app-header__nav-item--active')
-    expect(active?.textContent).toBe('Angaben')
-  })
-
   it('renders the page without throwing at every viewport', () => {
     eachViewport(() => {
       expect(() => renderToString(inShell(<AngabenPage />))).not.toThrow()
@@ -234,31 +218,26 @@ describe('AngabenPage — /eingaben route content', () => {
   })
 
   // -------------------------------------------------------------------------
-  // PR 2 — DStepIndicator + footer button row.
+  // Footer button row.
   // -------------------------------------------------------------------------
 
-  it('renders <DStepIndicator current={1} /> with step I active (PR 2)', () => {
-    const { container } = render(<AngabenPage />)
-    const indicator = container.querySelector('[data-testid="d-step-indicator"]')
-    expect(indicator).not.toBeNull()
-    expect(indicator!.getAttribute('data-step')).toBe('1')
-    // Step I label must render verbatim from the brief.
-    const text = indicator!.textContent ?? ''
-    expect(text).toContain('Über dich')
-    expect(text).toContain('Deine Verträge')
+  it('leads to the result with one primary button, asking for a missing pension there', () => {
+    const navigate = vi.fn()
+    const { container, getByRole } = render(<AngabenPage navigate={navigate} />)
+    expect(container.querySelectorAll('.angaben-footer__btn--primary')).toHaveLength(1)
+    fireEvent.click(getByRole('button', { name: 'Ergebnis anzeigen' }))
+    expect(navigate).toHaveBeenCalledWith(ROUTES.home, PENSION_PROMPT_SEARCH)
+    expect(detectSavedMode()).toBe('combine')
   })
 
-  it('navigates to /eingaben/produkte when "Speichern und weiter zu Verträgen" is clicked', () => {
+  it('opens the contracts page from "Verträge bearbeiten"', () => {
     const navigate = vi.fn()
     const { getByRole } = render(<AngabenPage navigate={navigate} />)
-    const btn = getByRole('button', {
-      name: 'Speichern und weiter zu Verträgen',
-    })
-    fireEvent.click(btn)
+    fireEvent.click(getByRole('button', { name: 'Verträge bearbeiten' }))
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingabenProdukte)
   })
 
-  it('persists compare-mode state on "Speichern und weiter zu Verträgen" before navigating (Codex P2)', () => {
+  it('persists compare-mode state on "Verträge bearbeiten" before navigating (Codex P2)', () => {
     // First-time visitor: nothing persisted yet → detectSavedMode would be null.
     localStorage.clear()
     const navigate = vi.fn()
@@ -266,7 +245,7 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(localStorage.getItem(STORAGE_KEY_V1)).toBeNull()
 
     fireEvent.click(
-      getByRole('button', { name: 'Speichern und weiter zu Verträgen' }),
+      getByRole('button', { name: 'Verträge bearbeiten' }),
     )
 
     // "Speichern" wrote the v1 snapshot, so detectSavedMode now resolves.
@@ -277,7 +256,7 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingabenProdukte)
   })
 
-  it('"Standardwerte wiederherstellen" resets profile + assumptions to defaults in compare-mode', () => {
+  it('"Zurücksetzen" resets profile + assumptions to defaults in compare-mode', () => {
     // Seed a non-default age so we can detect the reset.
     const seededProfile = { ...defaultProfile, age: 47 }
     localStorage.setItem(
@@ -291,7 +270,7 @@ describe('AngabenPage — /eingaben route content', () => {
       .map((l) => l.querySelector('input[type="number"], input[data-number-input]'))[0] as HTMLInputElement
     expect(ageInput.value).toBe('47')
 
-    fireEvent.click(getByRole('button', { name: 'Standardwerte wiederherstellen' }))
+    fireEvent.click(getByRole('button', { name: 'Zurücksetzen' }))
 
     // Reset writes defaults back to STORAGE_KEY_V1.
     const raw = localStorage.getItem(STORAGE_KEY_V1)
@@ -300,7 +279,7 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(parsed.profile.age).toBe(defaultProfile.age)
   })
 
-  it('"Standardwerte wiederherstellen" resets the Steuerklasse select to default (input-followups plan 1)', () => {
+  it('"Zurücksetzen" resets the Steuerklasse select to default (input-followups plan 1)', () => {
     // Steuerklasse is a persisted `profile.taxClass` field. Change it to a
     // non-default value, click reset, assert the select returns to the
     // default (class 1) AND the persisted envelope carries the default too —
@@ -312,7 +291,7 @@ describe('AngabenPage — /eingaben route content', () => {
     fireEvent.change(taxClassSelect!, { target: { value: '3' } })
     expect(taxClassSelect!.value).toBe('3')
 
-    fireEvent.click(getByRole('button', { name: 'Standardwerte wiederherstellen' }))
+    fireEvent.click(getByRole('button', { name: 'Zurücksetzen' }))
 
     expect(taxClassSelect!.value).toBe('1')
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_V1)!) as {
@@ -321,7 +300,7 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(parsed.profile.taxClass).toBe(defaultProfile.taxClass)
   })
 
-  it('hides "Standardwerte wiederherstellen" in combine-mode', () => {
+  it('hides "Zurücksetzen" in combine-mode', () => {
     // Reset is a compare-mode-only convenience — combine-mode workspaces
     // don't expose a parallel "reset whole portfolio" surface.
     const seed: Workspace = (() => {
@@ -330,7 +309,7 @@ describe('AngabenPage — /eingaben route content', () => {
     })()
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
     const { queryByRole } = render(<AngabenPage />)
-    const btn = queryByRole('button', { name: 'Standardwerte wiederherstellen' })
+    const btn = queryByRole('button', { name: 'Zurücksetzen' })
     expect(btn).toBeNull()
   })
 })
@@ -364,95 +343,12 @@ describe('AngabenPage — phone tap target rule', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Right-rail accordion (round-1 review finding 5). Each `.angaben-aside-card`
-// folds into a button-triggered disclosure on phone. The disclosure pattern
-// is WAI-ARIA's: a `<button>` carries `aria-expanded` + `aria-controls`
-// pointing to a body region with the matching `id`. Desktop + tablet render
-// the cards expanded with the button `disabled` (kicker reads as a label).
-// ---------------------------------------------------------------------------
-describe('AngabenPage — right-rail accordion a11y', () => {
-  it('renders an aria-expanded button per aside card with matching aria-controls/id', () => {
-    const { container } = render(<AngabenPage />)
-    const toggles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('.angaben-aside-toggle'),
-    )
-    // Two aside cards (Warum wir das fragen / Datenhaltung).
-    expect(toggles.length).toBe(2)
-    for (const toggle of toggles) {
-      // Every toggle is a real `<button>` so keyboard a11y (Enter/Space)
-      // comes for free from the platform.
-      expect(toggle.tagName).toBe('BUTTON')
-      expect(toggle.getAttribute('aria-expanded')).not.toBeNull()
-      const controlsId = toggle.getAttribute('aria-controls')
-      expect(controlsId).toBeTruthy()
-      // The id must resolve to a real element so screen readers can
-      // navigate from disclosure to body.
-      const body = container.querySelector(`#${controlsId}`)
-      expect(body).not.toBeNull()
+describe('AngabenPage — folded notes', () => {
+  it('keeps the notes and the model assumptions closed until opened', () => {
+    const { getByText } = render(<AngabenPage />)
+    for (const title of ['Warum wir das fragen', 'Datenhaltung', 'Rendite, Schwankung und Inflation']) {
+      expect(getByText(title).closest('details')).not.toHaveAttribute('open')
     }
-  })
-
-  it('starts expanded on desktop (kicker is a label, body always visible)', () => {
-    mockViewport('desktop')
-    const { container } = render(<AngabenPage />)
-    const toggles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('.angaben-aside-toggle'),
-    )
-    for (const toggle of toggles) {
-      // aria-expanded="true" so the kicker reads as a label that owns the
-      // visible body, not a closed disclosure.
-      expect(toggle.getAttribute('aria-expanded')).toBe('true')
-      // Disabled on desktop + tablet so the click handler is a no-op and
-      // assistive tech does not surface a false interactive control.
-      expect(toggle.hasAttribute('disabled')).toBe(true)
-    }
-  })
-
-  it('starts collapsed on phone and toggles on click', () => {
-    mockViewport('phone')
-    const { container } = render(<AngabenPage />)
-    const toggle = container.querySelector<HTMLButtonElement>('.angaben-aside-toggle')
-    expect(toggle).not.toBeNull()
-    // Phone: collapsed by default — aria-expanded reads "false" and the
-    // body region carries the `hidden` attribute.
-    expect(toggle!.getAttribute('aria-expanded')).toBe('false')
-    expect(toggle!.hasAttribute('disabled')).toBe(false)
-    const controlsId = toggle!.getAttribute('aria-controls')!
-    const body = container.querySelector(`#${controlsId}`) as HTMLElement
-    expect(body.hasAttribute('hidden')).toBe(true)
-
-    // Click expands.
-    fireEvent.click(toggle!)
-    expect(toggle!.getAttribute('aria-expanded')).toBe('true')
-    expect(body.hasAttribute('hidden')).toBe(false)
-
-    // Click again collapses.
-    fireEvent.click(toggle!)
-    expect(toggle!.getAttribute('aria-expanded')).toBe('false')
-    expect(body.hasAttribute('hidden')).toBe(true)
-  })
-
-  it('keeps the Methode link inside the Datenhaltung card functional after expand', () => {
-    mockViewport('phone')
-    const navigate = vi.fn()
-    const { container } = render(<AngabenPage navigate={navigate} />)
-    const toggles = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('.angaben-aside-toggle'),
-    )
-    // Datenhaltung is the second card; expand it so the Methode link is
-    // visible to the click event.
-    fireEvent.click(toggles[1])
-    const methodeLink = container.querySelector(
-      'a[href="/methode/"]',
-    ) as HTMLAnchorElement | null
-    expect(methodeLink).not.toBeNull()
-    fireEvent.click(methodeLink!)
-    expect(navigate).toHaveBeenCalledWith(ROUTES.methode)
-    // Modified-click still falls through to native navigation.
-    navigate.mockClear()
-    fireEvent.click(methodeLink!, { ctrlKey: true })
-    expect(navigate).not.toHaveBeenCalled()
   })
 })
 
@@ -476,7 +372,7 @@ describe('AngabenPage — compare-mode state wiring (useCalculatorState)', () =>
     fireEvent.change(contribution, { target: { value: '500' } })
     fireEvent.blur(contribution)
     expect(contribution).toHaveValue('500')
-    fireEvent.click(page.getByRole('button', { name: 'Speichern und weiter zu Verträgen' }))
+    fireEvent.click(page.getByRole('button', { name: 'Verträge bearbeiten' }))
     page.unmount()
 
     // Step 2 and the comparison each remount their own state hook.

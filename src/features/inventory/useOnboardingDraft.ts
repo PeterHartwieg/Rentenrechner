@@ -1,8 +1,8 @@
 /**
- * `useOnboardingDraft` — React binding for the two onboarding steps.
+ * `useOnboardingDraft` — React binding for the onboarding form.
  *
- * Package 2A-mechanical. Thin by design: it holds the two drafts, the current
- * step, and derived validation/estimate output. **It persists nothing.** The
+ * Package 2A-mechanical. Thin by design: it holds the profile and pension
+ * drafts and derived validation/estimate output. **It persists nothing.** The
  * caller (the wizard host in `Calculator` / `InventoryWizard`) takes the
  * `Scenario` returned by `commit()` and passes it to `replaceWorkspace` /
  * `setBaseline`.
@@ -34,9 +34,6 @@ import {
   type ProfileFieldKey,
 } from './onboardingDraft'
 
-/** The two onboarding steps. Also the two entry points when editing from the plan. */
-export type OnboardingStep = 'profile' | 'pension'
-
 export interface UseOnboardingDraftOptions {
   /**
    * The scenario being edited — the saved baseline, or one
@@ -49,8 +46,6 @@ export interface UseOnboardingDraftOptions {
    * give the host component a `key`.
    */
   scenario: Scenario
-  /** Which step to open on. Defaults to `'profile'`. */
-  initialStep?: OnboardingStep
   /** Rule set override; defaults to the active `de2026Rules` inside the pure helpers. */
   rules?: GermanRules
   /**
@@ -71,8 +66,6 @@ export interface OnboardingDraftErrors {
 }
 
 export interface UseOnboardingDraftApi {
-  step: OnboardingStep
-  setStep: (step: OnboardingStep) => void
   profile: ProfileDraft
   pension: PensionDraft
   /** Replace one draft key wholesale (including `system` / `method` and the pass-throughs). */
@@ -87,11 +80,11 @@ export interface UseOnboardingDraftApi {
     (section: 'pension', key: PensionFieldKey): void
   }
   errors: OnboardingDraftErrors
-  /** Whether both steps currently validate. */
+  /** Whether both drafts currently validate. */
   isComplete: boolean
   /** The estimate for the pension draft's active method. */
   estimate: PensionDraftEstimate
-  /** The committed scenario, or `null` when either step is invalid. Nothing is saved here. */
+  /** The committed scenario, or `null` when either draft is invalid. Nothing is saved here. */
   commit: () => Scenario | null
   /** Discard every edit and re-read both drafts from the source scenario. */
   reset: () => void
@@ -99,11 +92,9 @@ export interface UseOnboardingDraftApi {
 
 export function useOnboardingDraft({
   scenario,
-  initialStep = 'profile',
   rules,
   requireEntered = false,
 }: UseOnboardingDraftOptions): UseOnboardingDraftApi {
-  const [step, setStep] = useState<OnboardingStep>(initialStep)
   const [profile, setProfile] = useState<ProfileDraft>(() => profileDraftFromScenario(scenario))
   const [pension, setPension] = useState<PensionDraft>(() => pensionDraftFromScenario(scenario))
 
@@ -199,8 +190,6 @@ export function useOnboardingDraft({
   }, [profile, pension, rules, requireEntered])
 
   return {
-    step,
-    setStep,
     profile,
     pension,
     patchProfile,

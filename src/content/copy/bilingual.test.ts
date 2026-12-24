@@ -21,21 +21,19 @@ describe('bilingual — German is the required source language', () => {
   })
 })
 
-describe('bilingual — English coverage is measurable and partial', () => {
+describe('bilingual — English coverage is measurable', () => {
   it('reports en progress without requiring completeness', () => {
     const report = buildTranslationReport('en')
     expect(report.total).toBeGreaterThan(0)
     expect(report.translated).toBeGreaterThan(0) // some en exists (Slice 5)
-    expect(report.translated).toBeLessThan(report.total) // but not all
     expect(report.coverage).toBeGreaterThan(0)
-    expect(report.coverage).toBeLessThan(1)
+    expect(report.coverage).toBeLessThanOrEqual(1)
     expect(report.missing.length).toBe(report.total - report.translated)
   })
 
-  it('a translated label is counted; an untranslated body is listed as missing', () => {
+  it('a translated label is not listed as missing', () => {
     const report = buildTranslationReport('en')
     const missingKeys = report.missing.map((m) => m.key)
-    expect(missingKeys).toContain('landing.step.beschreiben.body') // intentionally untranslated
     expect(missingKeys).not.toContain('landing.cta.combine') // has en
   })
 })
@@ -68,9 +66,13 @@ describe('buildTranslationReport — crafted sources', () => {
 
 describe('formatTranslationReport', () => {
   it('renders a coverage line and the missing list', () => {
-    const text = formatTranslationReport(buildTranslationReport('en'))
-    expect(text).toMatch(/EN coverage: \d+\/\d+ \(\d+%\)/)
+    const text = formatTranslationReport(buildTranslationReport('en', src([
+      { key: 'a.one', de: 'eins', en: 'one', surface: 'a', risk: 'normal' },
+      { key: 'a.two', de: 'zwei', surface: 'a', risk: 'normal' },
+    ])))
+    expect(text).toMatch(/EN coverage: 1\/2 \(50%\)/)
     expect(text).toContain('Missing en')
+    expect(text).toContain('a.two')
   })
 
   it('renders a clean line when nothing is missing (de)', () => {

@@ -80,7 +80,7 @@ describe('AlternativenSurface', () => {
     expect(screen.getByText('Ergänze zuerst eine Sparform in deinem Plan.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sparform ergänzen' }))
     expect(props.navigate).toHaveBeenCalledWith(ROUTES.vorsorgeNeu)
-    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Plan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     expect(props.onReturnToPlan).toHaveBeenCalledOnce()
     expect(screen.getByText('Noch keine Alternative gespeichert.')).toBeInTheDocument()
   })

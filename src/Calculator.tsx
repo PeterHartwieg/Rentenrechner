@@ -45,8 +45,8 @@ import { usePrintSensitivityRows } from './app/usePrintSensitivityRows'
 import { AssumptionsPanel } from './features/assumptions/AssumptionsPanel'
 import { ScenarioToolbar } from './features/workspace/ScenarioToolbar'
 import type { LandingChoice } from './features/landing/LandingPage'
-import { InventoryWizard } from './features/inventory/InventoryWizard'
-import { planScenarioFromComparison } from './app/angabenPlanHandoff'
+import { InventoryWizard, type WizardSection } from './features/inventory/InventoryWizard'
+import { PENSION_PROMPT_SEARCH, planScenarioFromComparison } from './app/angabenPlanHandoff'
 import { useCombineSimulation } from './app/useCombineSimulation'
 import { LueckeSchliessenModal } from './features/dashboard/LueckeSchliessenModal'
 import { buildOfferActivationWhatIf } from './app/whatIfPreview'
@@ -99,10 +99,6 @@ interface CalculatorProps {
 }
 
 function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspaceUi: ui }: CalculatorProps) {
-  const [showInventoryWizard, setShowInventoryWizard] = useState(false)
-  // Which onboarding step the wizard should open on when it is used as the
-  // profile / pension editor from the plan.
-  const [wizardInitialStep, setWizardInitialStep] = useState<'profile' | 'pension' | null>(null)
   const [showLueckeModal, setShowLueckeModal] = useState(false)
   // PR 6: combine-mode Mein-Plan pane switcher removed — the Sober D
   // `MeinPlanPage` renders all sections inline. PR 9: compare-mode Vergleich
@@ -118,6 +114,21 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     dismissInvalidLink,
   } = useCalculatorState()
   const portfolioState = usePortfolioState()
+  // "Deine Angaben" does not ask for the statutory pension. When it hands over
+  // a plan without one, the form opens on that question instead of leaving the
+  // visitor on an open result. Read once; the flag is removed below.
+  const [pensionPrompt] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.location.search === PENSION_PROMPT_SEARCH &&
+    hasStartedPlan(portfolioState.workspace) &&
+    portfolioState.baseline.assumptions.statutoryPension.pensionEntryMethod?.kind === 'skipped')
+  const [showInventoryWizard, setShowInventoryWizard] = useState(pensionPrompt)
+  // Which section of the form receives focus when it opens.
+  const [wizardSection, setWizardSection] = useState<WizardSection>(pensionPrompt ? 'pension' : 'profile')
+  useEffect(() => {
+    if (window.location.search !== PENSION_PROMPT_SEARCH) return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash)
+  }, [])
   // QA-06: the quick estimate starts from what the visitor already gave on the
   // Angaben pages (compare singleton). Untouched defaults stay `assumed`, so
   // they still open empty and must be answered.
@@ -134,8 +145,9 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     return resolveTopicPreselection(window.location.search)
   })
   const topicIntent = useMemo<PlanTopicIntent | undefined>(() => {
-    if (!topicPreselection) return undefined
-    const products = topicPreselection.visibleProducts ?? []
+    // Topics about the pension itself name no product: the result is the answer.
+    if (!topicPreselection?.visibleProducts) return undefined
+    const products = topicPreselection.visibleProducts
     // Registry preselections pair the topic's product with ETF as the
     // benchmark (`['etf', 'versicherung']`), so the topic product is the
     // non-ETF one; a lone product is itself; two non-ETF products (Riester
@@ -196,15 +208,15 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
       }
     } else if (pendingChoice.kind === 'combine') {
       portfolioState.setMode('combine')
-      // One-shot initialization from a parent-provided choice. Calling
-      // setState here is intentional: the wizard's initialEnabledProducts is
-      // only read on its first render (after setShowInventoryWizard(true)),
-      // and `onPendingChoiceConsumed` clears the prop so this effect runs
-      // exactly once. The lint rule's "cascading renders" concern doesn't
-      // apply to a one-shot mount-time hand-off like this.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setWizardInitialProducts(pendingChoice.visibleProducts)
-      setShowInventoryWizard(true)
+      // A saved plan already has a result; show it instead of the form.
+      if (!hasStartedPlan(portfolioState.workspace)) {
+        // One-shot initialization from a parent-provided choice. Calling
+        // setState here is intentional: `onPendingChoiceConsumed` clears the
+        // prop, so this effect runs exactly once.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setWizardInitialProducts(pendingChoice.visibleProducts)
+        setShowInventoryWizard(true)
+      }
     }
     onPendingChoiceConsumed?.()
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -247,6 +259,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // `withoutPlanInstances` returns the same reference when there is nothing
   // to strip, so a real plan keeps its memo identities.
   const planNotStarted = !hasStartedPlan(portfolioState.workspace)
+  const pensionSkipped = portfolioState.baseline.assumptions.statutoryPension.pensionEntryMethod?.kind === 'skipped'
   const planWorkspace = useMemo(
     () =>
       planNotStarted
@@ -541,14 +554,12 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
       navigate(ROUTES.vertragBearbeiten(row.instanceId))
     }
   }
-  function handleEditProfile(): void {
-    setWizardInitialStep('profile')
+  function openWizard(section: WizardSection): void {
+    setWizardSection(section)
     setShowInventoryWizard(true)
   }
-  function handleEditPension(): void {
-    setWizardInitialStep('pension')
-    setShowInventoryWizard(true)
-  }
+  const handleEditProfile = () => openWizard('profile')
+  const handleEditPension = () => openWizard('pension')
 
   // Combine-mode CSV. Built here rather than through `useDerivedViews` so the
   // blocked-total labels can ride along — `CombineExportBundle` has no slot for
@@ -577,6 +588,37 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // (combine) moved to `/eingaben` § 5; the old `angebot` tab + workspace
   // tab strip are gone, along with the per-tab scroll-on-change effect
   // (chrome nav's `navigate()` already scrolls).
+
+  // Everything below the headline lives in one of the overview's disclosures;
+  // these two are filled from here because they need the host's state.
+  const assumptionControls = isCombineMode ? (
+    <div className="rw-plan-disclosure__body">
+      {toolbar}
+      <AssumptionsPanel
+        show={ui.showAssumptions}
+        onToggle={() => ui.setShowAssumptions((v) => !v)}
+        rules={de2026Rules}
+        bavMinAnnual={bavMinAnnual}
+        bavMinMonthly={bavMinMonthly}
+      />
+      <details className="rw-plan-disclosure">
+        <summary>Was das Modell vereinfacht</summary>
+        <CalculationWarnings />
+      </details>
+    </div>
+  ) : null
+  const missingForAdvice = salaryUnknown ? 'Jahreseinkommen' : 'Alter'
+  const recommendation = combineBasisResult ? (
+    <div className="mein-plan-cta-row" role="group" aria-label="Wo geht mein nächster Euro hin?"
+      data-testid={salaryUnknown ? 'recommender-salary-unknown' : ageUnknown ? 'recommender-age-unknown' : undefined}>
+      <p><strong>Wo geht mein nächster Euro hin?</strong>
+        {recommenderWithheld && <> Dafür brauchen wir dein {missingForAdvice}. Ohne es wären {salaryUnknown ? 'Förderung' : 'Sparzeit'} und Rentenwirkung nur geraten.</>}</p>
+      <button type="button" className="mein-plan-cta"
+        onClick={recommenderWithheld ? handleEditProfile : () => setShowLueckeModal(true)}>
+        {recommenderWithheld ? `${missingForAdvice} ergänzen` : 'Beiträge anpassen'}
+      </button>
+    </div>
+  ) : null
 
   const vergleichView = (
     <section
@@ -613,61 +655,13 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
               navigate(ROUTES.alternativen, `?id=${encodeURIComponent(offer.id)}`)
             }}
             topicIntent={topicIntent}
+            assumptionControls={assumptionControls}
+            recommendation={recommendation}
             statutoryGrossMonthly={combineSimulation.statutoryPension.grossMonthlyPension}
             onSetTarget={(value) => portfolioState.patchBaseline({
               profile: { ...portfolioState.baseline.profile, desiredNetMonthlyPension: value },
             })}
           />
-
-          <div className="rw-plan-secondary">
-            <details className="rw-plan-disclosure">
-              <summary>Annahmen &amp; Risiko</summary>
-              <div className="rw-plan-disclosure__body">
-                {toolbar}
-                <AssumptionsPanel
-                  show={ui.showAssumptions}
-                  onToggle={() => ui.setShowAssumptions((v) => !v)}
-                  rules={de2026Rules}
-                  bavMinAnnual={bavMinAnnual}
-                  bavMinMonthly={bavMinMonthly}
-                />
-                <CalculationWarnings />
-              </div>
-            </details>
-
-            <details className="rw-plan-disclosure">
-              <summary>Empfehlung: Wo geht mein nächster Euro hin?</summary>
-              <div className="rw-plan-disclosure__body">
-                {combineBasisResult && recommenderWithheld && !salaryUnknown && (
-                  <div className="mein-plan-cta-row" data-testid="recommender-age-unknown">
-                    <p>Für Empfehlungen brauchen wir dein Alter. Ohne es wären Sparzeit und Rentenwirkung nur geraten.</p>
-                    <button type="button" className="mein-plan-cta" onClick={handleEditProfile}>
-                      Alter ergänzen
-                    </button>
-                  </div>
-                )}
-                {combineBasisResult && salaryUnknown && (
-                  <div className="mein-plan-cta-row" data-testid="recommender-salary-unknown">
-                    <p>Für Empfehlungen brauchen wir dein Jahreseinkommen. Ohne es wären Förderung und Rentenwirkung nur geraten.</p>
-                    <button type="button" className="mein-plan-cta" onClick={handleEditProfile}>
-                      Jahreseinkommen ergänzen
-                    </button>
-                  </div>
-                )}
-                {combineBasisResult && !recommenderWithheld && (
-                  <div className="mein-plan-cta-row" role="group" aria-label="Plan anpassen">
-                    <button
-                      type="button"
-                      className="mein-plan-cta"
-                      onClick={() => setShowLueckeModal(true)}
-                    >
-                      Beiträge anpassen
-                    </button>
-                  </div>
-                )}
-              </div>
-            </details>
-          </div>
 
           {showLueckeModal && combineBasisResult && !recommenderWithheld && (
             <LueckeSchliessenModal
@@ -761,9 +755,11 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     <>
       {showInventoryWizard && (
         <InventoryWizard
-          scenario={hasStartedPlan(portfolioState.workspace) ? portfolioState.baseline : freshOnboardingScenario}
-          initialStep={wizardInitialStep ?? 'profile'}
-          mode={hasStartedPlan(portfolioState.workspace) ? 'edit' : 'onboarding'}
+          scenario={planNotStarted ? freshOnboardingScenario : portfolioState.baseline}
+          section={wizardSection}
+          // A plan whose pension is still open gets the same questions as a
+          // new one, so no model default can pass for an answer.
+          mode={planNotStarted || (wizardSection === 'pension' && pensionSkipped) ? 'onboarding' : 'edit'}
           onComplete={(scenario) => {
             portfolioState.replaceWorkspace({
               ...portfolioState.workspace,
@@ -789,14 +785,13 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             const firstProduct = wizardInitialProducts?.[0]
             setShowInventoryWizard(false)
             setWizardInitialProducts(undefined)
-            setWizardInitialStep(null)
             portfolioState.setMode('combine')
+            window.scrollTo?.(0, 0)
             if (firstProduct) navigate(ROUTES.vorsorgeNeu, `?produkt=${encodeURIComponent(firstProduct)}`)
           }}
           onDismiss={() => {
             setShowInventoryWizard(false)
             setWizardInitialProducts(undefined)
-            setWizardInitialStep(null)
           }}
         />
       )}

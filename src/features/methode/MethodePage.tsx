@@ -319,7 +319,7 @@ export function MethodePage({ navigate }: Props) {
                 Vertragsobergrenze begrenzt.
                 So siehst du innerhalb dieser Grenzen, welcher Mantel bei gleichem
                 Nettoaufwand und gleichem Markt im Modell mehr übrig lässt.
-                In Mein Plan kannst du in den Vertragsdetails unter „Erwartete Marktrendite vor Kosten“
+                In Mein Ergebnis kannst du in den Vertragsdetails unter „Erwartete Marktrendite vor Kosten“
                 eine eigene Marktrendite festlegen, die den Szenariowert für diesen
                 Vertrag in allen drei Szenarien ersetzt.
                 Diese vertragsspezifische Rendite wird in den Vertragsdetails, im
