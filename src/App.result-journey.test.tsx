@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+//
+// The path to the result must never turn a missing answer into a number, must
+// offer an editor that can resolve every blocker it names, and must read
+// German amounts the way they are written.
+
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import App from './App'
+import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
+import type { Workspace } from './domain/workspace'
+
+vi.setConfig({ testTimeout: 20_000 })
+
+const DOCUMENT_AMOUNT = 'Monatsrente aus deiner Renteninformation (€ brutto)'
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  sessionStorage.clear()
+  window.history.pushState(null, '', '/')
+})
+
+const saved = () => JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+
+function type(input: HTMLElement, value: string) {
+  fireEvent.change(input, { target: { value } })
+  fireEvent.blur(input)
+}
+
+/** A plan with a 2.000 € gross pension from a document. */
+function savePlan(patch: (workspace: Workspace) => void = () => {}) {
+  const workspace = JSON.parse(JSON.stringify(defaultWorkspace)) as Workspace
+  workspace.mode = 'combine'
+  workspace.baseline.lastEditedAt = Date.now()
+  workspace.baseline.profile = { ...workspace.baseline.profile, age: 40, grossSalaryYear: 60_000 }
+  workspace.baseline.assumptions.statutoryPension = {
+    ...workspace.baseline.assumptions.statutoryPension,
+    pensionBaselineType: 'grv',
+    manualMonthlyGross: 2000,
+    pensionEntryMethod: { kind: 'document', monthlyGrossEUR: 2000 },
+  }
+  workspace.baseline.assumptions.inputStatus = {
+    'profile.age': 'entered',
+    'profile.grossSalaryYear': 'entered',
+    'statutoryPension.manualMonthlyGross': 'document',
+  }
+  patch(workspace)
+  localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(workspace))
+}
+
+async function resultNumber(): Promise<string> {
+  await waitFor(() => expect(document.querySelector('.plan-overview__number')?.textContent).toMatch(/\d.*€/), { timeout: 8000 })
+  return document.querySelector('.plan-overview__number')!.textContent!
+}
+
+describe('pension prompt after "Deine Angaben"', () => {
+  async function openPrompt() {
+    window.history.pushState(null, '', '/eingaben/')
+    render(<App />)
+    await screen.findByRole('button', { name: 'Verträge bearbeiten' }, { timeout: 8000 })
+    type(screen.getByRole('spinbutton', { name: 'Alter Jahre' }), '40')
+    type(screen.getByRole('spinbutton', { name: 'Bruttoeinkommen pro Jahr EUR p.a.' }), '50000')
+    fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Deine Rente berechnen' }, { timeout: 8000 })
+    fireEvent.click(within(dialog).getByLabelText('Renteninformation liegt vor'))
+    return {
+      dialog,
+      amount: within(dialog).getByLabelText(DOCUMENT_AMOUNT),
+      unknown: within(dialog).getByRole('checkbox', { name: `${DOCUMENT_AMOUNT}: Weiß ich nicht` }),
+      submit: () => fireEvent.click(within(dialog).getByRole('button', { name: 'Ergebnis anzeigen' })),
+    }
+  }
+
+  it('asks for the amount instead of saving a zero nobody typed', async () => {
+    const { dialog, amount, unknown, submit } = await openPrompt()
+    expect(unknown).not.toBeChecked()
+    expect(amount).toHaveValue('')
+    submit()
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte eintragen.')
+
+    // Ticking and unticking "Weiß ich nicht" brings back an empty field, not 0.
+    fireEvent.click(unknown)
+    fireEvent.click(unknown)
+    expect(amount).toHaveValue('')
+    submit()
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte eintragen.')
+    expect(saved().baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
+
+    type(amount, '1.500')
+    submit()
+    await resultNumber()
+    expect(saved().baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'document', monthlyGrossEUR: 1500 })
+  })
+
+  it('accepts a typed zero', async () => {
+    const { amount, submit } = await openPrompt()
+    type(amount, '0')
+    submit()
+    await resultNumber()
+    expect(saved().baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'document', monthlyGrossEUR: 0 })
+  })
+
+  it('keeps the pension open when "Weiß ich nicht" is ticked', async () => {
+    const { unknown, submit } = await openPrompt()
+    fireEvent.click(unknown)
+    submit()
+    expect(await screen.findByRole('button', { name: 'Angabe ergänzen' })).toBeInTheDocument()
+    expect(saved().baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
+  })
+})
+
+describe('missing private premiums', () => {
+  it('are answered through the primary action and lead to a result', async () => {
+    savePlan((workspace) => {
+      workspace.baseline.profile.publicHealthInsurance = false
+      Object.assign(workspace.baseline.assumptions.inputStatus!, {
+        'profile.publicHealthInsurance': 'entered',
+        'profile.pkvMonthlyPremium': 'unknown',
+        'profile.pPVMonthlyPremium': 'unknown',
+      })
+    })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Angabe ergänzen' }, { timeout: 8000 }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(window.location.pathname).toBe('/')
+    const care = 'Private Pflegeversicherung (€/Monat)'
+    // The stored 0 is a default, so unticking must not offer it as an answer.
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: `${care}: Weiß ich nicht` }))
+    expect(within(dialog).getByLabelText(care)).toHaveValue('')
+    type(within(dialog).getByLabelText('Private Krankenversicherung (€/Monat)'), '600')
+    type(within(dialog).getByLabelText(care), '80')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Angaben übernehmen' }))
+
+    await resultNumber()
+    expect(saved().baseline.profile).toMatchObject({ pkvMonthlyPremium: 600, pPVMonthlyPremium: 80 })
+  })
+})
+
+describe('Wunschrente in German notation', () => {
+  const euros = (text: string) => Number(text.replace(/[^\d]/g, ''))
+
+  async function expectGap() {
+    const total = euros(await resultNumber())
+    const gap = document.querySelector('.plan-overview__gap')
+    expect(gap).not.toBeNull()
+    expect(screen.getByText(/^Wunschrente: 2\.500/)).toBeInTheDocument()
+    // Both figures are rounded for display, so they can differ by one euro.
+    expect(Math.abs(euros(gap!.textContent!) + total - 2500)).toBeLessThanOrEqual(1)
+    expect(saved().baseline.profile.desiredNetMonthlyPension).toBe(2500)
+  }
+
+  it.each(['2.500', '2.500,00', '2500'])('result page reads %s as 2500 euros', async (raw) => {
+    savePlan()
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Rentenlücke berechnen' }, { timeout: 8000 }))
+    type(screen.getByRole('spinbutton', { name: 'Deine Wunschrente (€)' }), raw)
+    fireEvent.click(screen.getByRole('button', { name: 'Lücke berechnen' }))
+    await expectGap()
+  })
+
+  it.each(['2.500', '2.500,00', '2500'])('"Deine Angaben" reads %s as 2500 euros', async (raw) => {
+    savePlan()
+    window.history.pushState(null, '', '/eingaben/')
+    render(<App />)
+    type(await screen.findByRole('spinbutton', { name: /Wunsch-Nettorente pro Monat/ }, { timeout: 8000 }), raw)
+    fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
+    await expectGap()
+  })
+})

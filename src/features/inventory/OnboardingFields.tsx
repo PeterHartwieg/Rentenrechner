@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { UnknownNumberField } from '../../ui/UnknownNumberField'
 import { NumberField } from '../../ui/NumberField'
-import { previousFieldValue, type Field } from './onboardingDraft'
+import { previousFieldValue, type Field, type FieldStatus } from './onboardingDraft'
 
 /** Closed disclosures have no hidden tab stops; the hook retains their values. */
 export function OnboardingDisclosure({ title, children }: { title: string; children: ReactNode }) {
@@ -19,7 +19,7 @@ export function OnboardingNumberField({
 }: {
   label: string
   field: Field<number>
-  onValue: (value: number) => void
+  onValue: (value: number, status?: FieldStatus) => void
   onUnknown: () => void
   error?: string
   showErrors: boolean
@@ -57,6 +57,9 @@ export function OnboardingNumberField({
             aria-label={`${label}: Weiß ich nicht`} aria-describedby={provenance ? `${id}-provenance` : undefined}
             onChange={(event) => {
               if (event.target.checked) onUnknown()
+              // Unticking returns to the state before: a model default nobody
+              // entered goes back to an empty, unanswered field.
+              else if (field.status === 'unknown' && field.previousAssumed && value !== undefined) onValue(value, 'assumed')
               else onValue(value ?? Number.NaN)
             }} />
           Weiß ich nicht

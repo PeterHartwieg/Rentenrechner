@@ -21,9 +21,9 @@ function ProfileNumberField({ name, label, draft, mode, errors, showErrors }: Pr
   return <OnboardingNumberField label={label} field={draft.profile[name]} error={errors[name]} showErrors={showErrors}
     hideAssumed={mode === 'onboarding'} placeholder={name === 'age' ? 'z. B. 35' : name === 'grossSalaryYear' ? 'z. B. 60000' : undefined}
     step={name === 'pkvMonthlyPremium' || name === 'pPVMonthlyPremium' ? 0.01 : 1}
-    groupingDot={name === 'grossSalaryYear'}
+    groupingDot={!isAge}
     // #494: ages are whole years, floored like on load (scenarioSchema.validateProfile).
-    onValue={(value) => draft.setProfileValue(name, isAge ? Math.floor(value) : value)}
+    onValue={(value, status) => draft.setProfileValue(name, isAge ? Math.floor(value) : value, status)}
     onUnknown={() => draft.setFieldUnknown('profile', name)} />
 }
 

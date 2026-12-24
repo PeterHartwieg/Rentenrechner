@@ -16,6 +16,7 @@ import type { GermanRules } from '../../domain'
 import type { Scenario } from '../../domain/workspace'
 import {
   applyOnboardingToScenario,
+  assumed,
   estimateFromPensionDraft,
   isValid,
   markFieldUnknown,
@@ -24,6 +25,7 @@ import {
   setDraftFieldValue,
   validatePensionDraft,
   validateProfileDraft,
+  type Field,
   type FieldStatus,
   type PensionDraft,
   type PensionDraftErrors,
@@ -79,6 +81,11 @@ export interface UseOnboardingDraftApi {
     (section: 'profile', key: ProfileFieldKey): void
     (section: 'pension', key: PensionFieldKey): void
   }
+  /**
+   * Reopen a postponed pension: amounts nobody gave start empty and unanswered
+   * instead of on a "Weiß ich nicht" the user never ticked.
+   */
+  resetDeferredPension: () => void
   errors: OnboardingDraftErrors
   /** Whether both drafts currently validate. */
   isComplete: boolean
@@ -88,6 +95,11 @@ export interface UseOnboardingDraftApi {
   commit: () => Scenario | null
   /** Discard every edit and re-read both drafts from the source scenario. */
   reset: () => void
+}
+
+/** An unknown without a remembered amount becomes an untouched model default. */
+function unansweredIfForgotten(field: Field<number>): Field<number> {
+  return field.status === 'unknown' && field.previousValue === undefined ? assumed(0) : field
 }
 
 export function useOnboardingDraft({
@@ -160,6 +172,14 @@ export function useOnboardingDraft({
     [],
   ) as UseOnboardingDraftApi['setFieldUnknown']
 
+  const resetDeferredPension = useCallback(() => {
+    setPension((prev) => ({
+      ...prev,
+      monthlyGrossEUR: unansweredIfForgotten(prev.monthlyGrossEUR),
+      entgeltpunkte: unansweredIfForgotten(prev.entgeltpunkte),
+    }))
+  }, [])
+
   const retirementEndAge = scenario.assumptions.retirementEndAge
   const errors = useMemo<OnboardingDraftErrors>(
     () => ({
@@ -197,6 +217,7 @@ export function useOnboardingDraft({
     setProfileValue,
     setPensionValue,
     setFieldUnknown,
+    resetDeferredPension,
     errors,
     isComplete,
     estimate,

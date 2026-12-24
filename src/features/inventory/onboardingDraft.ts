@@ -56,7 +56,13 @@ export type FieldStatus = Exclude<InputStatus, 'unknown'>
  */
 export type Field<T> =
   | { value: T; status: FieldStatus }
-  | { value: null; status: 'unknown'; previousValue?: T }
+  | {
+      value: null
+      status: 'unknown'
+      previousValue?: T
+      /** `previousValue` is a model default, so it may only come back as `assumed`. */
+      previousAssumed?: true
+    }
 
 /** The user typed this value. `entered(0)` is a real, meaningful 0. */
 export function entered<T>(value: T): Field<T> {
@@ -120,7 +126,9 @@ export function previousFieldValue<T>(field: Field<T>): T | undefined {
  * untouched because the caller replaces exactly one key.
  */
 export function setUnknown<T>(field: Field<T>): Field<T> {
-  return unknownField(previousFieldValue(field))
+  const next = unknownField(previousFieldValue(field))
+  const fromDefault = isUnknown(field) ? field.previousAssumed : field.status === 'assumed'
+  return fromDefault ? { ...next, previousAssumed: true } as Field<T> : next
 }
 
 /**
@@ -943,8 +951,13 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
       p.publicHealthInsurance,
       statusOf(map, KEY_PUBLIC_HEALTH),
     ),
-    pkvMonthlyPremium: fieldFromStatus(p.pkvMonthlyPremium, statusOf(map, KEY_PKV)),
-    pPVMonthlyPremium: fieldFromStatus(p.pPVMonthlyPremium, statusOf(map, KEY_PPV)),
+    // Same for the premiums: the stored amount under an unknown is the 0 default.
+    pkvMonthlyPremium: statusOf(map, KEY_PKV) === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(p.pkvMonthlyPremium, statusOf(map, KEY_PKV)),
+    pPVMonthlyPremium: statusOf(map, KEY_PPV) === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(p.pPVMonthlyPremium, statusOf(map, KEY_PPV)),
     retirementAge: fieldFromStatus(p.retirementAge, statusOf(map, KEY_RETIREMENT_AGE)),
     desiredNetMonthlyPension: fieldFromStatus(
       p.desiredNetMonthlyPension ?? 0,
@@ -1018,11 +1031,18 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
   return {
     system,
     method: resolvedMethod,
-    monthlyGrossEUR: fieldFromStatus(grossSeed, grossStatus),
+    // Under a stored unknown, 0 is the model seed and the Entgeltpunkte are a
+    // default or an old estimate. Neither may come back as the user's answer.
+    // A positive amount can only have been given, so it is offered again.
+    monthlyGrossEUR: grossStatus === 'unknown'
+      ? unknownField<number>(grossSeed > 0 ? grossSeed : undefined)
+      : fieldFromStatus(grossSeed, grossStatus),
     careerStartAge: careerStart,
     pauseYears,
     contributionYears,
-    entgeltpunkte: fieldFromStatus(sp.currentEntgeltpunkte, epStatus),
+    entgeltpunkte: epStatus === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(sp.currentEntgeltpunkte, epStatus),
     // No reserved scenario-level status key exists for these three, so they are
     // always read back as 'assumed'. (`sanitizeInputStatusMap` drops
     // non-reserved scenario-level keys, so persisting one would not survive.)

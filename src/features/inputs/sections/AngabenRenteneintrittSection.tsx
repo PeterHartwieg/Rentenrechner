@@ -157,6 +157,7 @@ export function AngabenRenteneintrittSection({
             value={profile.desiredNetMonthlyPension ?? 0}
             min={0}
             step={50}
+            groupingDot
             suffix="EUR mtl."
             onChange={(value) =>
               setProfile((p) => ({

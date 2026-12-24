@@ -284,7 +284,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
         <h2 id="mein-plan-target-title">Wie viel brauchst du im Monat?</h2>
         <p>In heutigen Euro. Deine heutigen Ausgaben sind ein guter Startpunkt.</p>
         <NumberField label="Deine Wunschrente (€)" value={targetDraft === '' ? null : Number(targetDraft)}
-          step={1} decimals={2} allowEmpty onChange={(value) => setTargetDraft(value === null ? '' : String(value))} />
+          step={1} decimals={2} allowEmpty groupingDot onChange={(value) => setTargetDraft(value === null ? '' : String(value))} />
         {targetDraft !== '' && (!Number.isFinite(Number(targetDraft)) || Number(targetDraft) < 0)
           && <p role="alert">Bitte gib einen Betrag ab 0 € ein.</p>}
         <div className="plan-overview__actions">
@@ -304,8 +304,8 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
       assumptionControls={props.assumptionControls}
       onNavigateReason={(reason) => props.onEditPension && (reason.code === 'pension-entry-skipped' || reason.code === 'statutory-pension-unknown')
         ? props.onEditPension()
-        : reason.code === 'salary-unknown' || reason.code === 'age-unknown'
-        // #504 / QA-02: the profile editor updates the salary's or age's
+        : reason.code === 'salary-unknown' || reason.code === 'age-unknown' || reason.code === 'pkv-premium-unknown'
+        // Only the profile editor asks for both private premiums. #504 / QA-02: the profile editor updates the salary's or age's
         // provenance and re-runs the career / years pension estimate in the
         // same save; a plain /eingaben edit changes the amount but leaves both
         // unknown.

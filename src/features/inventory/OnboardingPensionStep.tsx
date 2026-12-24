@@ -4,6 +4,9 @@ import { isPensionDeferredByUnknown, pensionMethodsForSystem, type PensionDraftE
 import { formatCurrency, formatNumber } from '../../utils/format'
 import { OnboardingDisclosure, OnboardingNumberField } from './OnboardingFields'
 
+/** Monthly euro amounts: cents allowed, `1.500` means 1500. */
+const EURO_FIELDS: ReadonlySet<string> = new Set(['monthlyGrossEUR', 'versorgungswerkMonthlyContribution', 'versorgungswerkEmployerMonthly'])
+
 export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
   mode: 'onboarding' | 'edit'
   draft: UseOnboardingDraftApi
@@ -32,10 +35,11 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
   const pausesUnknown = pension.pauseYears.status === 'unknown'
   const numberField = (
     key: 'monthlyGrossEUR' | 'careerStartAge' | 'pauseYears' | 'contributionYears' | 'entgeltpunkte' | 'versorgungswerkMonthlyContribution' | 'versorgungswerkEmployerMonthly',
-    label: string, hint?: string, step = key === 'monthlyGrossEUR' || key === 'versorgungswerkMonthlyContribution' || key === 'versorgungswerkEmployerMonthly' ? 0.01 : 1,
+    label: string, hint?: string, step = EURO_FIELDS.has(key) ? 0.01 : 1,
   ) => <OnboardingNumberField key={key} label={label} field={pension[key]} error={errors[key]} showErrors={showErrors}
       hideAssumed={mode === 'onboarding'} placeholder={key === 'careerStartAge' ? 'z. B. 22' : undefined} hint={hint} step={step}
-    onValue={(value) => setPensionValue(key, value)} onUnknown={() => setFieldUnknown('pension', key)} />
+    groupingDot={EURO_FIELDS.has(key)}
+    onValue={(value, status) => setPensionValue(key, value, status)} onUnknown={() => setFieldUnknown('pension', key)} />
 
   const yearsButton = <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'years')}>Beitragsjahre direkt eingeben</button>
   const pointsButton = <button type="button" className="onboarding-text-button" onClick={() => patchPension('method', 'points')}>Entgeltpunkte direkt eingeben</button>

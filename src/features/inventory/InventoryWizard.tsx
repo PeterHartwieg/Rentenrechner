@@ -32,7 +32,7 @@ const FIELD_SELECTOR = 'input:not([disabled]), select:not([disabled]), textarea:
  */
 export function InventoryWizard({ scenario, section = 'profile', mode, onComplete, onDismiss }: InventoryWizardProps) {
   const draft = useOnboardingDraft({ scenario, requireEntered: mode === 'onboarding' })
-  const { errors, commit, patchPension } = draft
+  const { errors, commit, patchPension, resetDeferredPension } = draft
   const [attempt, setAttempt] = useState(0)
   const summaryRef = useRef<HTMLDivElement>(null)
   const profileRef = useRef<HTMLElement>(null)
@@ -62,6 +62,7 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
     // Opened to answer a pension that was left open: start on a method that
     // asks for a number instead of on "Später ergänzen".
     if (pension.pensionEntryMethod?.kind === 'skipped') {
+      resetDeferredPension()
       if (section === 'pension' && system !== 'none') patchPension('method', system === 'grv' ? 'career' : 'projected-gross')
       return
     }
@@ -71,7 +72,7 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
     if (!pension.pensionEntryMethod && !pointsGiven && system === 'grv' && pension.manualMonthlyGross == null) {
       patchPension('method', 'career')
     }
-  }, [mode, section, scenario.id, scenario.assumptions.statutoryPension, scenario.assumptions.inputStatus, patchPension])
+  }, [mode, section, scenario.id, scenario.assumptions.statutoryPension, scenario.assumptions.inputStatus, patchPension, resetDeferredPension])
 
   useEffect(() => {
     // QA-05: put focus on the section's first field, while ModalSlot keeps the
