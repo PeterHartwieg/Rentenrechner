@@ -7,14 +7,20 @@ import {
   AVD_TIER_1_RATE, AVD_TIER_2_MAX, AVD_TIER_2_RATE, AVD_TIER_2_START, LAW_EXAMPLE_ROWS,
   AVD_GUARANTEE_FULL, AVD_GUARANTEE_PARTIAL, AVD_MAX_CONTRACTS_WORD, AVD_MAX_RISK_CLASS,
   AVD_SELF_EMPLOYED_AGE_LIMIT, AVD_STANDARD_FUND_COUNT_WORD,
+  AVD_ANNUITY_GUARANTEE_LONG, AVD_ANNUITY_GUARANTEE_SHORT, AVD_BUNDLED_MONTHS, AVD_PARTIAL_ANNUITY_SHARE,
+  AVD_PLAN_DISTRIBUTION_SHARE, AVD_PLAN_RECALCULATION_YEARS_WORD, AVD_SMALL_PENSION_SHARE,
+  FRUEHSTART_END_AGE, FRUEHSTART_EXTRA_PAYMENT_CAP, FRUEHSTART_JANUARY_2026, FRUEHSTART_LATE_CONTRACT_AGE,
+  FRUEHSTART_MONTHLY, FRUEHSTART_START_AGE,
 } from './avdDraftRuleCopy'
+import { BZST_CERTIFICATES, BZST_EFFECTIVE_SPLIT, BZST_LIST_DATE } from '../avdAnbieter/anbieterStats'
 
-{/* Source: AV-Depot handoff v2 (gesetz-und-zeitplan.de.md, Stand 2026-11-07, status: draft).
+{/* Source: AV-Depot handoff v2 (gesetz-und-zeitplan.de.md, Stand 2026-11-07),
+    updated 2026-12-23 from BGBl. 2026 I Nr. 156 and Nr. 371.
     H1, title, meta description and the "Kurz gesagt" summary live in
     publicRouteRegistry ('/altersvorsorgedepot-gesetz'); the FAQ renders
     from altersvorsorgedepot-gesetz.faq.json (also the FAQPage JSON-LD). */}
 
-*Stand: 07.11.2026 · Zertifizierung: 03.12.2026 (BZSt), geprüft am 09.12.2026*
+*Stand: 23.12.2026 · Zertifizierung: BZSt-Liste vom {BZST_LIST_DATE}*
 
 ## Zeitplan: Vom Kabinett bis zum Start am 1.1.2027
 
@@ -30,15 +36,16 @@ import {
 | 26.05.2026 | Ausfertigung durch den Bundespräsidenten |
 | 29.05.2026 | Verkündung im Bundesgesetzblatt (BGBl. 2026 I Nr. 156) |
 | 30.05.2026 | Inkrafttreten der ersten Teile |
+| 11.12.2026 | Frühstartrentengesetz im Bundesgesetzblatt verkündet (BGBl. 2026 I Nr. 371) |
 | 01.01.2027 | Neue Förderung und neue Produkte gelten; Verträge mit zertifizierten Produkten möglich |
 | 01.01.2028 | Inkrafttreten weiterer Teile (Art. 3, 4, 7 und 10) |
 
-**Zertifizierung (Stand 03.12.2026):** Jedes Produkt muss vor dem Verkauf zertifiziert werden. Nach der [Liste des Bundeszentralamts für Steuern (BZSt)](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html) vom 03.12.2026 sind 153 Altersvorsorgeprodukte zertifiziert, die ab dem 01.01.2027 abgeschlossen werden können. Welche Anbieter dazugehören, zeigt die Übersicht [Altersvorsorgedepot-Anbieter](/altersvorsorgedepot-anbieter/). Eine Zertifizierung ist keine Bewertung von Kosten oder Qualität.
+**Zertifizierung (Stand {BZST_LIST_DATE}):** Jedes Produkt muss vor dem Verkauf zertifiziert werden. Nach der [Liste des Bundeszentralamts für Steuern (BZSt)](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html) vom {BZST_LIST_DATE} sind {BZST_CERTIFICATES} Altersvorsorgeprodukte zertifiziert, {BZST_EFFECTIVE_SPLIT}. Welche Anbieter dazugehören, zeigt die Übersicht [Altersvorsorgedepot-Anbieter](/altersvorsorgedepot-anbieter/). Eine Zertifizierung ist keine Bewertung von Kosten oder Qualität.
 
-**Noch offen (Stand 07.11.2026):**
+**Noch offen (Stand 23.12.2026):**
 
-- **Verordnung zu Kostenangaben:** Das Gesetz sieht eine Verordnung zu den Kostenangaben vor. Eine endgültige Fassung ist uns nicht bekannt.
-- **Öffentliches Standarddepot:** Die Bundesregierung darf per Verordnung ein Standarddepot eines öffentlichen Trägers einführen. Eine solche Verordnung gibt es noch nicht.
+- **Verordnung zu Kostenangaben:** Das Gesetz sieht eine Verordnung zu den Kostenangaben vor. Das Bundesfinanzministerium hat dazu am 06.11.2026 einen [Referentenentwurf](https://www.bundesfinanzministerium.de/Content/DE/Gesetzestexte/Gesetze_Gesetzesvorhaben/Abteilungen/Abteilung_IV/21_Legislaturperiode/2026-11-06-AltvKInfV/1-Referentenentwurf.pdf?__blob=publicationFile&v=2) veröffentlicht. Eine endgültige Fassung ist uns nicht bekannt.
+- **Öffentliches Standarddepot:** Die Bundesregierung darf per Verordnung ein Standarddepot eines öffentlichen Trägers einführen. Eine solche Verordnung ist uns nicht bekannt.
 
 ## Förderung: Grundzulage, Kinderzulage, Höchstbetrag, Steuer
 
@@ -81,21 +88,43 @@ Jeder Anbieter eines Altersvorsorgedepots oder Garantieprodukts muss auch ein St
 ## Auszahlungsphase und Kleinbetragsrente
 
 - **Beginn:** frühestens mit {AVD_PAYOUT_MIN_AGE} Jahren oder früher, wenn vorher eine Leistung aus einem gesetzlichen Alterssicherungssystem beginnt. Spätestens mit {AVD_PAYOUT_MAX_AGE} Jahren.
-- **Formen:** lebenslange Leibrente oder Auszahlungsplan, der frühestens mit {AVD_PAYOUT_PLAN_END_AGE} Jahren endet.
+- **Lebenslange Rente:** Das Kapital wird ganz in eine Leibrente umgewandelt, die gleich bleibt oder steigt. Möglich ist auch, nur {AVD_PARTIAL_ANNUITY_SHARE} Prozent umzuwandeln. Der Rest bleibt dann auf dein Risiko angelegt und wird lebenslang in schwankender Höhe ausgezahlt.
+- **Auszahlungsplan:** Er endet frühestens mit {AVD_PAYOUT_PLAN_END_AGE} Jahren. Die monatliche Zahlung wird mindestens alle {AVD_PLAN_RECALCULATION_YEARS_WORD} Jahre neu berechnet: Mindestens {AVD_PLAN_DISTRIBUTION_SHARE} Prozent des restlichen Kapitals werden auf die restlichen Monate verteilt. Was am Ende übrig ist, wird mit der letzten Zahlung ausgezahlt. Danach kommt aus dem Vertrag kein Geld mehr.
+- **Zusammengefasste Zahlungen:** Bis zu {AVD_BUNDLED_MONTHS} Monatszahlungen können zusammen ausgezahlt werden, wenn der Vertrag das vorsieht.
 - **Teilauszahlung:** Bis zu {AVD_PARTIAL_CAPITAL_MAX} Prozent des Kapitals können zu Beginn der Auszahlung gesondert ausgezahlt werden.
-- **Kleinbetragsrente:** Sehr kleine Renten können mit einer Einmalzahlung abgefunden werden.
+- **Kleinbetragsrente:** Ergibt dein Kapital nur eine sehr kleine monatliche Zahlung, kann der Vertrag stattdessen eine Einmalzahlung vorsehen. Die Grenze liegt bei {AVD_SMALL_PENSION_SHARE} Prozent der monatlichen Bezugsgröße der Sozialversicherung (§ 93 Abs. 3 EStG). Du kannst den Beginn dann auf den 1. Januar des Folgejahres verschieben.
 
-Die Regeln für den Todesfall bereiten wir noch auf.
+<h2 id="todesfall">Was im Todesfall mit dem Guthaben passiert</h2>
+
+Ob Zulagen und Steuervorteile erhalten bleiben, hängt davon ab, was mit dem Guthaben geschieht (§ 93 Abs. 1 EStG). Für die Frühstart-Rente gilt beim Tod eines Kindes eine [eigene Regel](#fruehstart-rente).
+
+- **Übertragung auf den Ehepartner:** Die Förderung bleibt erhalten, wenn das Guthaben auf einen Altersvorsorgevertrag übertragen wird, der auf den Namen des Ehepartners lautet. Die Ehepartner dürfen beim Tod nicht dauernd getrennt gelebt haben und müssen in der EU oder im EWR gewohnt haben.
+- **Auszahlung an Erben:** Wird das geförderte Guthaben ausgezahlt, müssen die Zulagen und die gesondert festgestellten Steuervorteile zurückgezahlt werden, die darauf entfallen. Das gilt auch, wenn Kinder die Erben sind.
+- **Lebenslange Rente:** Eine Leibrente endet grundsätzlich mit dem Tod. Du kannst eine Mindestdauer von {AVD_ANNUITY_GUARANTEE_SHORT} oder {AVD_ANNUITY_GUARANTEE_LONG} Jahren vereinbaren (Rentengarantiezeit). Für die Beitragsanteile, mit denen sie bezahlt wird, muss keine Förderung zurückgezahlt werden.
+- **Andere Zusatzabsicherungen:** Neue Verträge dürfen außer der Rentengarantiezeit keine ergänzende Absicherung enthalten, also zum Beispiel keine eigene Hinterbliebenenrente.
+
+Für Riester-Verträge von vor 2027 gelten teilweise andere Regeln, etwa für eine Hinterbliebenenrente. Rechtsgrundlagen sind § 93 Abs. 1 EStG und § 1 Abs. 1 Satz 1 Nr. 2 AltZertG.
 
 ## Riester-Bestand und Übertragung
 
 Bestehende Riester-Verträge laufen weiter. Du kannst das Guthaben auch freiwillig in ein neues Produkt übertragen. Bereits erhaltene Zulagen bleiben dabei erhalten. Was ein Wechsel kostet und worauf du achten solltest, erklärt die Seite [Riester vs. Altersvorsorgedepot](/riester-vs-altersvorsorgedepot/). Die Regeln für einen späteren Anbieterwechsel innerhalb der neuen Förderung findest du bei den [Anbietern](/altersvorsorgedepot-anbieter/).
 
-<h2 id="fruehstart-rente">Frühstart-Rente: Stand des Gesetzes</h2>
+<h2 id="fruehstart-rente">Frühstart-Rente: Was für Kinder gilt</h2>
 
-Die Frühstart-Rente für Kinder ist **nicht** Teil des Altersvorsorgereformgesetzes, sondern ein eigenes Gesetz. Der Bundestag hat es am 16.10.2026 beschlossen, der Bundesrat hat am 20.11.2026 zugestimmt. **Die Verkündung im Bundesgesetzblatt steht noch aus** (Stand: 29.11.2026). Erst danach kann das Gesetz in Kraft treten.
+Die Frühstart-Rente ist ein eigenes Gesetz und nicht Teil des Altersvorsorgereformgesetzes. Das [Frühstartrentengesetz](https://www.recht.bund.de/bgbl/1/2026/371/VO.html) wurde am 11.12.2026 im Bundesgesetzblatt verkündet (BGBl. 2026 I Nr. 371) und gilt zum überwiegenden Teil ab dem 01.01.2027.
 
-Das beschlossene Gesetz sieht vor, dass der Staat für Kinder ab dem Geburtsjahrgang 2020 vom vollendeten 6. Lebensjahr bis zum 18. Geburtstag jeden Monat einen festen Betrag einzahlt. Das Geld soll in ein privatwirtschaftlich organisiertes Altersvorsorgedepot fließen. Eltern sollen dafür einen Vertrag für ein zertifiziertes Standarddepot abschließen können. Ohne Vertrag soll der Bund das Geld gemeinsam am Kapitalmarkt anlegen und die Deutsche Bundesbank es verwalten. Zum überwiegenden Teil soll das Gesetz am 01.01.2027 in Kraft treten. Sobald es in Kraft ist, soll es rückwirkend auch für Kinder gelten, die im Jahr 2026 oder am 31.12.2025 ihr 6. Lebensjahr vollendet haben. Zahlungen gibt es erst, wenn das Gesetz verkündet und in Kraft getreten ist. Beträge und Fundstelle im Bundesgesetzblatt ergänzen wir nach der Verkündung.
+- **Betrag:** Der Staat zahlt {FRUEHSTART_MONTHLY} Euro im Monat (§ 2). Für Januar 2026 sind es {FRUEHSTART_JANUARY_2026} Euro, wenn das Kind am 31.12.2025 sein {FRUEHSTART_START_AGE}. Lebensjahr vollendet hat und im Januar 2026 anspruchsberechtigt war (§ 30 Abs. 1 Satz 4).
+- **Dauer:** vom vollendeten {FRUEHSTART_START_AGE}. Lebensjahr bis zum Monat vor dem {FRUEHSTART_END_AGE}. Geburtstag.
+- **Welche Kinder:** zuerst Kinder, die im Jahr 2026 oder am 31.12.2025 ihr {FRUEHSTART_START_AGE}. Lebensjahr vollendet haben, danach die folgenden Jahrgänge. Das Kind muss mit erstem Wohnsitz in Deutschland gemeldet sein und eine Steuer-Identifikationsnummer haben. Ältere Kinder erhalten die Frühstart-Rente nicht; für sie kann aber ein solcher Vertrag mit eigenen Einzahlungen abgeschlossen werden (§ 3 Abs. 4).
+- **Rückwirkung:** Das Gesetz gilt erstmals für das Kalenderjahr 2026.
+- **Vertrag:** Das Geld fließt in ein zertifiziertes Standarddepot auf den Namen des Kindes. Mit dem Abschluss beantragt der Anbieter die Zahlung, wenn dem nicht vorher widersprochen wurde (§ 5). Gezahlt wird immer nur für einen Vertrag zur selben Zeit.
+- **Ohne Vertrag:** Der Bund legt das Geld für das Kind gemeinsam mit dem Geld anderer Kinder am Kapitalmarkt an. Wird vor dem {FRUEHSTART_LATE_CONTRACT_AGE}. Geburtstag ein Vertrag abgeschlossen, fließt das angesparte Geld als Startkapital dorthin (§§ 9, 10, 21).
+- **Eigene Einzahlungen:** Zusätzlich dürfen höchstens {FRUEHSTART_EXTRA_PAYMENT_CAP} Euro im Kalenderjahr in den Vertrag eingezahlt werden. Eltern können diese Einzahlungen nicht von der Steuer absetzen (§ 29).
+- **Kosten:** Auf den Teil aus der Frühstart-Rente dürfen bis zum Beginn der Auszahlung keine Abschluss- und Vertriebskosten und bei einer Übertragung keine Wechselkosten berechnet werden (§ 3 Abs. 2).
+- **Bindung:** Das Geld darf nur im Alter ausgezahlt oder nach den gesetzlichen Regeln für eine selbst genutzte Wohnung verwendet werden (§ 2 Abs. 4). Eine freie Auszahlung mit {FRUEHSTART_END_AGE} gibt es nicht.
+- **Todesfall:** Stirbt das Kind vor Vollendung des {FRUEHSTART_END_AGE}. Lebensjahres, muss die Frühstart-Rente nicht zurückgezahlt werden. Bei einem Tod danach gelten die Rückzahlungsregeln der §§ 93 und 94 EStG entsprechend (§ 15).
+
+**Wann das Geld ankommt:** Der Staat zahlt vierteljährlich und rückwirkend (§ 8). Auch die Anbieter melden neue Verträge vierteljährlich. Wer die Daten für die ersten drei Quartale 2027 aus technischen Gründen nicht rechtzeitig melden kann, hat dafür bis zum 31.12.2027 Zeit (§ 30 Abs. 2). Die erste Zahlung kann deshalb später eintreffen als der Vertrag beginnt. Ab wann ein Anbieter Kinderverträge anbietet, erfährst du direkt beim Anbieter.
 
 <Faq items={faq} title="Häufige Fragen zum Altersvorsorgedepot-Gesetz" />
 
@@ -114,7 +143,11 @@ Das beschlossene Gesetz sieht vor, dass der Staat für Kinder ab dem Geburtsjahr
   - Öffentliches Standarddepot (Verordnungsermächtigung): § 1 Abs. 1e AltZertG
   - Pflicht zum Standarddepot-Angebot: § 1 Abs. 3 AltZertG
   - Effektivkosten und Kostendeckel: § 2a AltZertG
+  - Todesfall, Rückzahlung der Förderung, Kleinbetragsrente: § 93 EStG
   - Inkrafttreten: Art. 14
+- Frühstartrentengesetz, BGBl. 2026 I Nr. 371 vom 11.12.2026: https://www.recht.bund.de/bgbl/1/2026/371/VO.html
+- Bundeszentralamt für Steuern, Liste aller erteilten Zertifikate: https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html
+- Bundesministerium der Finanzen, Referentenentwurf der Verordnung zu den Kostenangaben (06.11.2026): https://www.bundesfinanzministerium.de/Content/DE/Gesetzestexte/Gesetze_Gesetzesvorhaben/Abteilungen/Abteilung_IV/21_Legislaturperiode/2026-11-06-AltvKInfV/1-Referentenentwurf.pdf?__blob=publicationFile&v=2
 - Bundesrat, Beratungsvorgang 206/26: https://www.bundesrat.de/SharedDocs/beratungsvorgaenge/2026/0201-0300/0206-26.html
 - Bundesministerium der Finanzen, FAQ zur Reform der privaten Altersvorsorge: https://www.bundesfinanzministerium.de/Content/DE/FAQ/reform-der-privaten-altersvorsorge.html
 - Frühstart-Rente: BundesratKOMPAKT zur 1070. Sitzung am 20.11.2026 (TOP 4, Drucksache 619/26): https://www.bundesrat.de/DE/plenum/bundesrat-kompakt/26/1070/1070-pk.html
@@ -130,4 +163,4 @@ Das beschlossene Gesetz sieht vor, dass der Staat für Kinder ab dem Geburtsjahr
 
 **Keine Anlageberatung.** Diese Seite informiert allgemein über die gesetzlichen Regeln und über öffentliche Angaben der Anbieter. Sie ersetzt keine individuelle Beratung und ist keine Empfehlung für ein bestimmtes Produkt oder einen bestimmten Anbieter. Alle Angaben ohne Gewähr; maßgeblich sind Gesetz, Vertragsbedingungen und Produktinformationsblatt.
 
-*Stand: 07.11.2026 · Zertifizierung: 03.12.2026 (BZSt), geprüft am 09.12.2026*
+*Stand: 23.12.2026 · Zertifizierung: BZSt-Liste vom {BZST_LIST_DATE}*

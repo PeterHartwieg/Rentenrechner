@@ -20,10 +20,10 @@ export const AVD_ANBIETER_PAGE_COPY = {
   h1: 'Altersvorsorgedepot-Anbieter 2027 im Vergleich: Kosten, Status, Quellen',
   summary:
     'Ab dem 1. Januar 2027 kannst du ein gefördertes Altersvorsorgedepot (AV-Depot) abschließen. ' +
-    'Zum Stand 09.12.2026 ist noch kein Angebot abschließbar. Nach der Liste des ' +
-    'Bundeszentralamts für Steuern (BZSt) vom 03.12.2026 sind 153 Altersvorsorgeprodukte ' +
-    'zertifiziert, die ab dem 01.01.2027 abgeschlossen werden können. Unsere Übersicht zeigt ' +
-    '94 Anbieter, die eine Warteliste führen, ein Angebot angekündigt haben, als möglicher ' +
+    'Zum Stand 23.12.2026 ist noch kein Angebot abschließbar. Nach der Liste des ' +
+    'Bundeszentralamts für Steuern (BZSt) vom 23.12.2026 sind 262 Altersvorsorgeprodukte ' +
+    'zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem ' +
+    '10.12.2026 wirksam. Unsere Übersicht zeigt 106 Anbieter, die eine Warteliste führen, ein Angebot angekündigt haben, als möglicher ' +
     'Anbieter genannt werden oder ein Zertifikat haben, und nennt für jeden den ' +
     'Zertifizierungsstatus laut BZSt. Für jeden Anbieter nennen wir außerdem den Stand, die ' +
     'Kosten laut Anbieter und die Quelle. Wir bewerten und rangieren keine Anbieter.',
@@ -42,5 +42,6 @@ export const AVD_GESETZ_PAGE_COPY = {
     `Der Staat zahlt bis zu ${AVD_BASIC_ALLOWANCE_MAX} Euro Grundzulage und bis zu ` +
     `${AVD_CHILD_ALLOWANCE_MAX} Euro Kinderzulage je Kind im Jahr. Das Gesetz ist am 29.05.2026 ` +
     'im Bundesgesetzblatt verkündet worden. Einige Details, etwa Verordnungen, sind noch ' +
-    'offen. Das BZSt hat zum 03.12.2026 bereits 153 Altersvorsorgeprodukte zertifiziert.',
+    'offen. Das BZSt hat zum 23.12.2026 bereits 262 Altersvorsorgeprodukte zertifiziert. Die ' +
+    'Frühstart-Rente für Kinder regelt ein eigenes Gesetz, das am 11.12.2026 verkündet wurde.',
 } as const

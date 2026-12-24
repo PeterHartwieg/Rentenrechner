@@ -328,17 +328,34 @@ export function sortRows(
 export interface FilterState {
   readonly typ_gruppe: ReadonlySet<string>
   readonly status: ReadonlySet<string>
+  /** Free text over provider and certificate names; blank means no search. */
+  readonly suche: string
 }
 
-export const EMPTY_FILTERS: FilterState = { typ_gruppe: new Set(), status: new Set() }
+export const EMPTY_FILTERS: FilterState = { typ_gruppe: new Set(), status: new Set(), suche: '' }
 
-/** Empty selection means "Alle". Filters only read `typ_gruppe` and `status`. */
+/** Search terms compare like the A–Z order, ignoring spaces and punctuation. */
+function searchKey(text: string): string {
+  return alphaKey(text).replace(/[^a-z0-9]+/g, '')
+}
+
+/** Names a reader may know an offer by: provider, certified product, holder, number. */
+function matchesSearch(row: AnbieterRow, suche: string): boolean {
+  const terms = suche.split(/\s+/).map(searchKey).filter(Boolean)
+  if (terms.length === 0) return true
+  const names = [row.anbieter, ...row.zertifikat_produkte, ...row.zertifikat_inhaber, ...row.zertifikat_nr]
+    .map(searchKey)
+  return terms.every((term) => names.some((name) => name.includes(term)))
+}
+
+/** Empty selection means "Alle". Reads type, status and names, never links or costs. */
 export function filterRows(rows: readonly AnbieterRow[], filters: FilterState): AnbieterRow[] {
   return rows.filter((row) =>
     (filters.typ_gruppe.size === 0 || filters.typ_gruppe.has(row.typ_gruppe))
-    && (filters.status.size === 0 || filters.status.has(row.status)))
+    && (filters.status.size === 0 || filters.status.has(row.status))
+    && matchesSearch(row, filters.suche))
 }
 
 export function isFiltered(filters: FilterState): boolean {
-  return filters.typ_gruppe.size > 0 || filters.status.size > 0
+  return filters.typ_gruppe.size > 0 || filters.status.size > 0 || filters.suche.trim() !== ''
 }

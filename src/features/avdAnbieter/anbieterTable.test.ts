@@ -18,16 +18,16 @@ function clone(): Record<string, unknown> & { rows: Record<string, unknown>[] } 
   return JSON.parse(JSON.stringify(rawTable))
 }
 
-describe('anbieter table data (handoff 2026-12-09, BZSt list 03.12.2026)', () => {
-  it('is an object with 94 rows and the handoff metadata', () => {
+describe('anbieter table data (refresh 2026-12-23, BZSt list 23.12.2026)', () => {
+  it('is an object with 106 rows and the handoff metadata', () => {
     expect(Array.isArray(rawTable)).toBe(false)
-    expect(table.rows).toHaveLength(94)
-    expect(table.stand).toBe('2026-12-09')
+    expect(table.rows).toHaveLength(106)
+    expect(table.stand).toBe('2026-12-23')
     const counts = Object.fromEntries(table.statusOrder.map((s) => [s, table.rows.filter((r) => r.status === s).length]))
-    expect(counts).toEqual({ live: 0, waitlist: 28, announced: 46, rumoured: 20 })
+    expect(counts).toEqual({ live: 0, waitlist: 32, announced: 63, rumoured: 11 })
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
-    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(9)
+    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(13)
     expect(table.rows.find((r) => r.slug === 'growney')).toMatchObject({ status: 'waitlist', link_href: '/go/growney' })
     expect(table.typGruppen).toHaveLength(6)
     expect(table.statusOrder).toEqual(['live', 'waitlist', 'announced', 'rumoured'])
@@ -68,11 +68,10 @@ describe('anbieter table data (handoff 2026-12-09, BZSt list 03.12.2026)', () =>
   it('accepts the six BZSt certificate fields and validates them', () => {
     const counts = Object.fromEntries(['zertifiziert', 'nicht_in_liste', 'unklar']
       .map((z) => [z, table.rows.filter((r) => r.zertifizierung === z).length]))
-    expect(counts).toEqual({ zertifiziert: 52, nicht_in_liste: 39, unklar: 3 })
-    expect(table.rows.filter((r) => r.zertifizierung_hinweis === null)).toHaveLength(69)
+    expect(counts).toEqual({ zertifiziert: 86, nicht_in_liste: 16, unklar: 4 })
     expect(table.rows.find((r) => r.slug === 'trade-republic')).toMatchObject({
       zertifizierung: 'zertifiziert',
-      zertifizierung_status: 'zertifiziert (BZSt, Stand 03.12.2026)',
+      zertifizierung_status: 'zertifiziert (BZSt, Stand 23.12.2026)',
       zertifikat_inhaber: ['Trade Republic Bank GmbH'],
     })
     // Certificate numbers and product names are parallel lists.
@@ -117,7 +116,7 @@ describe('anbieter table data (handoff 2026-12-09, BZSt list 03.12.2026)', () =>
 
 describe('default order', () => {
   it('groups by status, then A–Z with umlauts expanded, independent of the JSON row order', () => {
-    // The 2026-12-09 handoff appends new and re-classified rows to the end of
+    // Data refreshes append new and re-classified rows to the end of
     // their status group, so the rendered order is computed, not the source order.
     expect([...base.map((r) => r.slug)].sort()).toEqual([...table.rows.map((r) => r.slug)].sort())
     const statusIndex = base.map((r) => table.statusOrder.indexOf(r.status))
@@ -174,18 +173,61 @@ describe('sortRows', () => {
 
 describe('filterRows', () => {
   it('shows all rows without a selection', () => {
-    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(94)
+    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(106)
   })
 
   it('combines Typ and Status filters and keeps the current order', () => {
     const filtered = filterRows(base, {
       typ_gruppe: new Set(['Online-Broker']),
       status: new Set(['waitlist']),
+      suche: '',
     })
     expect(filtered.length).toBeGreaterThan(0)
     expect(filtered.every((r) => r.typ_gruppe === 'Online-Broker' && r.status === 'waitlist')).toBe(true)
     const order = base.map((r) => r.slug)
     const idx = filtered.map((r) => order.indexOf(r.slug))
     expect(idx).toEqual([...idx].sort((a, b) => a - b))
+  })
+
+  it('has no sortable cost for unweighted ranges or separate fund costs, but keeps the published figures', () => {
+    const ranges = {
+      consorsbank: ['0,10 %', '0,12 %'],
+      flatex: ['0,06 %', '0,07 %'],
+      targobank: ['0,14 %', '0,15 %'],
+      unitplus: ['0,49 %', '0,55 %'],
+    }
+    const sorted = sortRows(table, base, 'kosten_pct_jahr', 'asc')
+    const priced = base.filter((r) => r.kosten_pct_jahr !== null).length
+    for (const [slug, figures] of Object.entries(ranges)) {
+      const row = base.find((r) => r.slug === slug)
+      expect(row, slug).toMatchObject({ kosten_pct_jahr: null, kosten_pct_art: null, kosten_pct_hinweis: null })
+      for (const figure of figures) expect(row?.kosten_laut_anbieter, slug).toContain(figure)
+      expect(sorted.findIndex((r) => r.slug === slug), slug).toBeGreaterThanOrEqual(priced)
+    }
+  })
+
+  it('keeps single prices and ceilings the provider states itself', () => {
+    const stated = { apobank: 0.35, dkb: 0.19, 'finanzen-net-zero': 0.09, 'scalable-capital': 0.15, tomorrow: 0.85 }
+    for (const [slug, pct] of Object.entries(stated)) {
+      expect(base.find((r) => r.slug === slug)?.kosten_pct_jahr, slug).toBe(pct)
+    }
+  })
+
+  it('searches provider, product, holder and certificate number, ignoring case, umlauts and punctuation', () => {
+    const search = (suche: string) => filterRows(base, { ...EMPTY_FILTERS, suche }).map((r) => r.slug).sort()
+    expect(search('   ')).toHaveLength(106)
+    expect(search('ampega')).toEqual(['fnz-bank'])
+    expect(search('Oeffentliche Oldenburg')).toEqual(['oeffentliche-oldenburg'])
+    expect(search('öffentliche oldenburg')).toEqual(['oeffentliche-oldenburg'])
+    expect(search('1822 DIREKT')).toEqual(['1822direkt'])
+    expect(search('006868')).toEqual(['unitplus'])
+    expect(search('finax')).toEqual(['unitplus'])
+    expect(search('nichtvorhanden')).toEqual([])
+  })
+
+  it('does not search costs, notes or links', () => {
+    const search = (suche: string) => filterRows(base, { ...EMPTY_FILTERS, suche })
+    expect(search('www')).toEqual([])
+    expect(search('erstattet')).toEqual([])
   })
 })

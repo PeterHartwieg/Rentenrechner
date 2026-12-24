@@ -109,24 +109,34 @@ function MindestbeitragCell({ row }: { row: AnbieterRow }) {
   )
 }
 
+/** Longer certificate lists start collapsed so one row cannot fill a screen. */
+const MAX_OPEN_CERTIFICATES = 3
+
 /**
  * BZSt certificate match as plain text. Deliberately neutral: no seal, no
  * icon and no colour — a certificate is not a rating of cost or quality.
  */
 function ZertifizierungCell({ row }: { row: AnbieterRow }) {
+  const count = row.zertifikat_nr.length
+  const list = count > 0 && (
+    <ul className="anbieter-zert-list">
+      {row.zertifikat_nr.map((nr, index) => (
+        <li key={nr}>
+          Nr. {nr}
+          {row.zertifikat_produkte[index] !== undefined && <>: {row.zertifikat_produkte[index]}</>}
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <>
       <span>{row.zertifizierung_status}</span>
-      {row.zertifikat_nr.length > 0 && (
-        <ul className="anbieter-zert-list">
-          {row.zertifikat_nr.map((nr, index) => (
-            <li key={nr}>
-              Nr. {nr}
-              {row.zertifikat_produkte[index] !== undefined && <>: {row.zertifikat_produkte[index]}</>}
-            </li>
-          ))}
-        </ul>
-      )}
+      {count > MAX_OPEN_CERTIFICATES ? (
+        <details className="anbieter-zert-details">
+          <summary>{count} Zertifikate anzeigen</summary>
+          {list}
+        </details>
+      ) : list}
       {row.zertifizierung_hinweis !== null && <span className="anbieter-small">{row.zertifizierung_hinweis}</span>}
     </>
   )
@@ -262,6 +272,20 @@ export function AnbieterTabelle({
     <section className="anbieter-tabelle" aria-label="Anbietertabelle">
       {enhanced && (
         <div className="anbieter-controls">
+          <div className="anbieter-search">
+            <label>
+              Anbieter oder Produkt suchen{' '}
+              <input
+                type="search"
+                value={filters.suche}
+                autoComplete="off"
+                onChange={(event) => {
+                  const suche = event.target.value
+                  setFilters((current) => ({ ...current, suche }))
+                }}
+              />
+            </label>
+          </div>
           <div className="anbieter-sort">
             <label>
               Sortieren nach{' '}
