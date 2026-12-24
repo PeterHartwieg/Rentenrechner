@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import './AnbieterTabelle.css'
 import { activeRules } from '../../rules'
 import { formatCurrency, formatPercent } from '../../utils/format'
@@ -183,6 +183,33 @@ interface Column {
 }
 
 /**
+ * Unfolds every `<details>` inside `rootRef` while the page is printed or
+ * saved as PDF, then folds the ones the reader had closed. Paper cannot be
+ * unfolded, so a closed card would drop its fields from the document.
+ */
+function useOpenForPrint(rootRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = []
+    function openForPrint() {
+      const closed = rootRef.current?.querySelectorAll<HTMLDetailsElement>('details:not([open])') ?? []
+      // Some browsers fire beforeprint twice; keep the ones already recorded.
+      opened = [...opened, ...closed]
+      for (const details of closed) details.open = true
+    }
+    function restore() {
+      for (const details of opened) details.open = false
+      opened = []
+    }
+    window.addEventListener('beforeprint', openForPrint)
+    window.addEventListener('afterprint', restore)
+    return () => {
+      window.removeEventListener('beforeprint', openForPrint)
+      window.removeEventListener('afterprint', restore)
+    }
+  }, [rootRef])
+}
+
+/**
  * Sortable AV-Depot provider table (spec `vergleichstabelle-spec.md`).
  * Renders a real `<table>` from 768 px and an identical card list below,
  * both in the same order. No request, no storage, no tracking.
@@ -208,6 +235,8 @@ export function AnbieterTabelle({
   const baseRows = useMemo(() => defaultOrder(table, defaultKeys), [table, defaultKeys])
 
   const enhanced = useIsClient()
+  const rootRef = useRef<HTMLElement>(null)
+  useOpenForPrint(rootRef)
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
 
@@ -282,7 +311,7 @@ export function AnbieterTabelle({
   const caption = `Anbieter von Altersvorsorgedepots, Stand ${formatDate(table.stand)}`
 
   return (
-    <section className="anbieter-tabelle" aria-label="Anbietertabelle">
+    <section ref={rootRef} className="anbieter-tabelle" aria-label="Anbietertabelle">
       {enhanced && (
         <div className="anbieter-controls">
           <div className="anbieter-search">

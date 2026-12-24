@@ -414,7 +414,7 @@
   padding: 9px 0;
   width: 100%;
   background: var(--rw-bg-paper);
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   font-family: var(--rw-font-sans);
   font-size: var(--rw-text-sm);
   font-weight: 500;

@@ -22,11 +22,6 @@
   color: var(--rw-ink-soft);
 }
 
-.library-name-input:focus {
-  outline: none;
-  border-color: var(--rw-accent);
-}
-
 .library-save-btn {
   padding: 4px 10px;
   font-size: var(--rw-text-xs);
@@ -117,10 +112,6 @@
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
-}
-
-.library-rename-input:focus {
-  outline: none;
 }
 
 .library-item-actions {

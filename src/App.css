@@ -210,7 +210,7 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
 }
@@ -270,7 +270,7 @@
 .netto-belastung-preset {
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
@@ -295,7 +295,7 @@
 
 .scenario-add-btn {
   padding: 8px 14px;
-  border: 1px dashed var(--rw-rule-soft);
+  border: 1px dashed var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-accent);
@@ -335,22 +335,16 @@
 .scenario-custom-edit input[type="number"] {
   width: 70px;
   padding: 6px 8px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   background: var(--rw-bg-paper);
 }
 
-.scenario-custom-edit input:focus {
-  outline: none;
-  border-color: var(--rw-ink);
-  box-shadow: 0 0 0 3px rgba(138, 46, 46, 0.15);
-}
-
 .scenario-remove-btn {
   padding: 6px 12px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
@@ -399,7 +393,7 @@
 .monte-carlo-toolbar-fields input[type="number"] {
   width: 76px;
   padding: 5px 7px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   color: var(--rw-ink);
   background: var(--rw-bg-paper);
@@ -412,7 +406,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
@@ -504,6 +498,22 @@
    phone-cardified tables would stay 920px wide. */
 :where(.table-scroll) table {
   min-width: 920px;
+}
+
+/* Paper cannot scroll, so tables fit the page there. */
+@media print {
+  .table-scroll {
+    overflow: visible;
+    background: none;
+  }
+
+  :where(.table-scroll) table {
+    min-width: 0;
+  }
+
+  .table-scroll :is(th, td) {
+    white-space: normal;
+  }
 }
 
 table {
@@ -664,7 +674,7 @@ th {
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
@@ -1053,4 +1063,10 @@ th {
     width: 100%;
     white-space: normal;
   }
+}
+
+/* Charts take keyboard focus; draw the ring inside so no card clips it. */
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--rw-focus);
+  outline-offset: -2px;
 }

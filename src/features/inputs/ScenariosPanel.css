@@ -70,7 +70,7 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--rw-text-xs);
   font-weight: 500;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
   border-radius: var(--rw-radius);
@@ -97,15 +97,10 @@
 .scenarios-panel .library-name-input {
   font-family: var(--rw-font-sans);
   font-size: var(--rw-text-xs);
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
   border-radius: var(--rw-radius);
-}
-
-.scenarios-panel .library-name-input:focus {
-  outline: none;
-  border-color: var(--rw-ink-soft);
 }
 
 /* Save button — Sober D: white bg, ink text, warm border */
@@ -114,7 +109,7 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--rw-text-xs);
   font-weight: 600;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
   border-radius: var(--rw-radius);
@@ -166,15 +161,10 @@
 /* Rename input */
 .scenarios-panel .library-rename-input {
   font-family: var(--rw-font-sans);
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
   border-radius: var(--rw-radius);
-}
-
-.scenarios-panel .library-rename-input:focus {
-  outline: none;
-  border-color: var(--rw-ink-soft);
 }
 
 /* ── Action buttons (Laden / Kopie / ✕) ─────────────────────────────── */
@@ -182,7 +172,7 @@
   font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
   font-size: var(--rw-text-xs);
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
   border-radius: var(--rw-radius);
@@ -195,7 +185,7 @@
 /* Laden — neutral hover (no blue) */
 .scenarios-panel .lib-btn-load {
   color: var(--rw-ink-soft);
-  border-color: var(--rw-rule-soft);
+  border-color: var(--rw-rule);
 }
 
 .scenarios-panel .lib-btn-load:hover {
@@ -217,7 +207,7 @@
 /* Delete (✕) — warm muted danger, oxblood accent on hover */
 .scenarios-panel .lib-btn-delete {
   color: var(--rw-ink-faint);
-  border-color: var(--rw-rule-soft);
+  border-color: var(--rw-rule);
 }
 
 .scenarios-panel .lib-btn-delete:hover {

@@ -33,7 +33,7 @@
 }
 
 .cashflow-selector select {
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   padding: 8px 10px;
   background: var(--rw-bg-paper);

@@ -69,7 +69,7 @@
 .recommender-sort-button {
   min-height: 34px;
   padding: 7px 12px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);

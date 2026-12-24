@@ -233,15 +233,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   padding: 7px 10px;
   background: var(--rw-bg-paper);
 }
 
 .inventory-input-shell:focus-within {
-  border-color: var(--rw-ink);
-  box-shadow: 0 0 0 2px var(--rw-accent-bg);
+  outline: 2px solid var(--rw-focus);
+  outline-offset: 2px;
 }
 
 .inventory-input-shell[aria-disabled="true"] {
@@ -279,15 +279,15 @@
 .inventory-select-shell {
   display: flex;
   align-items: center;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   overflow: hidden;
 }
 
 .inventory-select-shell:focus-within {
-  border-color: var(--rw-ink);
-  box-shadow: 0 0 0 2px var(--rw-accent-bg);
+  outline: 2px solid var(--rw-focus);
+  outline-offset: 2px;
 }
 
 .inventory-select-shell select {
@@ -496,19 +496,18 @@
 .inv-instance-label-input {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   padding: 5px 8px;
   font-family: var(--rw-font-sans);
   font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   background: var(--rw-bg-paper);
-  outline: none;
 }
 
 .inv-instance-label-input:focus {
-  border-color: var(--rw-ink);
-  box-shadow: 0 0 0 2px var(--rw-accent-bg);
+  outline: 2px solid var(--rw-focus);
+  outline-offset: 2px;
 }
 
 .inv-remove-btn {
@@ -911,21 +910,13 @@ details[open] .inv-layer3-summary::before {
 .combine-field input[type="number"],
 .combine-field input[data-number-input],
 .combine-field select {
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   padding: 5px 8px;
   font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   background: var(--rw-bg-paper);
-  outline: none;
   width: 100%;
-}
-
-.combine-field input[type="number"]:focus,
-.combine-field input[data-number-input]:focus,
-.combine-field select:focus {
-  border-color: var(--rw-accent);
-  box-shadow: 0 0 0 2px rgba(138, 46, 46, 0.12);
 }
 
 .combine-sidebar-add-btn {

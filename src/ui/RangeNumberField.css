@@ -30,7 +30,7 @@
   align-items: flex-start;
   gap: 3px;
   padding: 10px 11px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   font: inherit;

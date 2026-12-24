@@ -212,12 +212,12 @@
 
 .mc-range-row {
   display: grid;
-  grid-template-columns: 106px minmax(160px, 1fr) minmax(180px, auto);
+  grid-template-columns: 106px minmax(90px, 1fr) minmax(180px, auto);
   gap: 12px;
   align-items: center;
   min-height: 38px;
   padding: 7px 10px;
-  border: 1px solid transparent;
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper-soft);
   color: inherit;
@@ -227,7 +227,7 @@
 
 .mc-range-row:hover,
 .mc-range-row.active {
-  border-color: var(--rw-rule-soft);
+  border-color: var(--rw-ink);
   background: var(--rw-bg-paper);
 }
 
@@ -256,7 +256,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper-soft);
   color: var(--rw-ink-soft);
@@ -288,6 +288,20 @@
 
 .mc-table {
   font-size: var(--rw-text-sm);
+}
+
+/* The method page puts this list between two rails, so it runs out of width
+   well before the viewport does. */
+@media (max-width: 1100px) {
+  .mc-range-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .mc-range-values {
+    justify-self: start;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 760px) {

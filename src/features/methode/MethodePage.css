@@ -598,3 +598,17 @@
 .methode-aside {
   overflow-wrap: anywhere;
 }
+
+@media print {
+  .methode-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .methode-toc {
+    display: none;
+  }
+
+  .methode-aside {
+    order: 2;
+  }
+}

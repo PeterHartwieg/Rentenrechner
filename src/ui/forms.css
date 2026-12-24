@@ -20,10 +20,21 @@
 .input-shell {
   display: flex;
   align-items: center;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   overflow: hidden;
+}
+
+/* The field inside has no border of its own and the shell clips it, so the
+   shell draws the focus ring for both. */
+.input-shell:focus-within {
+  outline: 2px solid var(--rw-focus);
+  outline-offset: 2px;
+}
+
+.input-shell :is(input, select):focus-visible {
+  outline: none;
 }
 
 .input-shell input,
@@ -39,7 +50,7 @@
 }
 
 .field select {
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
 }
@@ -218,7 +229,7 @@
 
 .child-remove-btn {
   padding: 4px 8px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-faint);
@@ -237,7 +248,7 @@
 .child-add-btn {
   align-self: flex-start;
   padding: 4px 12px;
-  border: 1px dashed var(--rw-rule-soft);
+  border: 1px dashed var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-accent);

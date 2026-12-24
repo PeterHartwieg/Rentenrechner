@@ -136,7 +136,7 @@
 .luecke-modal__solver-select select {
   min-height: 40px;
   width: 100%;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 0 12px;
@@ -169,7 +169,7 @@
 .recommender-preset {
   min-height: 40px;
   padding: 9px 14px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink-soft);
@@ -200,7 +200,7 @@
 .luecke-modal__choice {
   min-height: 44px;
   padding: 11px 16px;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
@@ -237,7 +237,7 @@
 .luecke-modal__grid select {
   min-height: 40px;
   width: 100%;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 0 12px;

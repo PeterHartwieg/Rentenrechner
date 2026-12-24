@@ -542,3 +542,28 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* On paper the text takes the full width, so wide tables fit without the
+   scrolling a printed page cannot offer. The side column follows the text. */
+@media print {
+  .article-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .article-toc,
+  .article-toc-inline {
+    display: none;
+  }
+
+  .article-aside {
+    order: 2;
+  }
+
+  .article-table-scroll {
+    overflow: visible;
+  }
+
+  .article-table-scroll :is(th, td) {
+    min-width: 0;
+  }
+}

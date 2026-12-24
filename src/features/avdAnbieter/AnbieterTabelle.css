@@ -254,6 +254,42 @@
   margin-top: 12px;
 }
 
+/* Paper cannot scroll or unfold: print the cards at every paper size, with
+   all fields. `useOpenForPrint` in the component covers browsers without
+   ::details-content. */
+@media print {
+  .anbieter-table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .anbieter-table-wrap--cards {
+    display: none;
+  }
+
+  .anbieter-table-wrap--cards + .anbieter-cards {
+    display: block;
+  }
+
+  .anbieter-tabelle details::details-content {
+    display: block;
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  .anbieter-card-details > summary {
+    display: none;
+  }
+
+  .anbieter-card-row {
+    break-inside: avoid;
+  }
+
+  .anbieter-card h3 {
+    break-after: avoid;
+  }
+}
+
 @media (max-width: 767px) {
   .anbieter-table-wrap--cards {
     display: none;

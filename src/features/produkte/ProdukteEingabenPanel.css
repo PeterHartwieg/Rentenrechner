@@ -50,8 +50,9 @@
 .d-produkt-section__head {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 24px;
+  gap: 4px 24px;
   margin-bottom: 12px;
 }
 
@@ -64,6 +65,7 @@
 }
 
 .d-produkt-section__note {
+  flex: 1 1 280px;
   font-family: var(--rw-font-sans);
   font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
@@ -84,14 +86,21 @@
   overflow: hidden;
   border-radius: var(--rw-radius-lg);
   border: 1px solid var(--rw-rule-soft);
-  background: var(--rw-bg-paper);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 208px;
+  /* The card's own width decides the layout, not the viewport: beside the page
+     aside a tablet card is narrower than a phone in landscape. The actions
+     wrap below the summary when both no longer fit, and the 1px gap shows the
+     row background as the divider in either direction. */
+  background: var(--rw-rule-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
 }
 
 .d-produkt-row__main {
+  flex: 999 1 380px;
   padding: 14px 18px;
   min-width: 0;
+  background: var(--rw-bg-paper);
 }
 
 .d-produkt-row__topline {
@@ -131,14 +140,15 @@
 .d-produkt-row__fields {
   margin-top: 12px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 5px 24px;
 }
 
 .d-produkt-row__field {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0 8px;
   font-size: var(--rw-text-sm);
   border-bottom: 1px solid var(--rw-rule-soft);
   padding: 5px 0;
@@ -153,6 +163,8 @@
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--rw-ink);
+  margin-left: auto;
+  text-align: right;
 }
 
 .d-produkt-row__accent {
@@ -163,9 +175,10 @@
 }
 
 .d-produkt-row__aside {
+  flex: 1 1 208px;
+  min-width: 0;
   padding: 14px 16px;
   background: var(--rw-bg-paper-soft);
-  border-left: 1px solid var(--rw-rule-soft);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -205,7 +218,7 @@
 
 .d-produkt-row__btn--secondary {
   background: transparent;
-  border-color: var(--rw-rule-soft);
+  border-color: var(--rw-rule);
   font-weight: 400;
   color: var(--rw-ink-soft);
 }
@@ -270,7 +283,7 @@
 /* ----- DAddVertragButton (combine-mode only; PR 4 mounts) ----------------- */
 
 .d-add-vertrag-button {
-  border: 1px dashed var(--rw-rule-soft);
+  border: 1px dashed var(--rw-rule);
   padding: 14px 18px;
   display: flex;
   align-items: center;
@@ -455,7 +468,7 @@
   width: 100%;
   text-align: left;
   background: none;
-  border: 1px solid var(--rw-rule-soft);
+  border: 1px solid var(--rw-rule);
   border-radius: var(--rw-radius);
   padding: 4px 8px;
   font-family: var(--rw-font-sans);
@@ -510,19 +523,7 @@
   cursor: not-allowed;
 }
 
-/* ----- Phone: drop the row sidebar to a stacked footer -------------------- */
-
 @media (max-width: 720px) {
-  .d-produkt-row {
-    grid-template-columns: 1fr;
-  }
-  .d-produkt-row__aside {
-    border-left: none;
-    border-top: 1px solid var(--rw-rule-soft);
-  }
-  .d-produkt-row__fields {
-    grid-template-columns: 1fr;
-  }
   .produkte-eingaben-panel__sparform-grid {
     grid-template-columns: 1fr;
   }
