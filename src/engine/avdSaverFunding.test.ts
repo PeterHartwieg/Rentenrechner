@@ -734,3 +734,58 @@ describe('audit wave 2b review round 6', () => {
     expect(toppedUp.grundzulageAnnual).toBe(avdRules.indirectSpouseBasicAllowanceMax)
   })
 })
+
+describe('career-starter bonus of a Riester recipient once the rule year reaches the product start', () => {
+  const young = { ...childless, age: 23, grossSalaryYear: 30_000 }
+  const starter = { ageAtContractStart: 23, careerStarterBonusUsed: false }
+  const bonus = de2027Rules.altersvorsorgedepot.careerStarterBonus
+
+  function starterWorkspace(over: Partial<RiesterInstance>, avdMonthly?: number): Workspace {
+    const ws = makeWorkspace(young)
+    const base = riester(ws)
+    ws.baseline.assumptions.riester = [{ ...base, contractStartYear: 2026, monthlyOwnContribution: 100,
+      ...over, eligibility: { ...base.eligibility, ...starter } }]
+    // The bonus entitlement is recorded on the Riester contract only, so it is the recipient.
+    ws.baseline.assumptions.altersvorsorgedepot = avdMonthly === undefined
+      ? [] : [{ ...avd(ws, 'avd-a', avdMonthly), eligibility: { ...avd(ws, 'avd-a', avdMonthly).eligibility, ageAtContractStart: 40 } }]
+    return ws
+  }
+  /** Bonus per projection year, summed over all of the saver's contracts. */
+  const bonusByYear = (ws: Workspace, ruleSet: typeof rules) => {
+    const funding = buildPortfolioFunding(ws, ruleSet)
+    const schedules = [...Object.values(funding.riesterYearlyByInstanceId),
+      ...Object.values(funding.altersvorsorgedepotYearlyByInstanceId)]
+    return schedules[0].map((_, year) =>
+      schedules.reduce((sum, schedule) => sum + schedule[year].careerStarterBonusAnnual, 0))
+  }
+
+  it.each([
+    { name: 'switched by an AV-Depot', over: {}, avdMonthly: 50 },
+    { name: 'switched by election only', over: { reformRegimeElected: true }, avdMonthly: undefined },
+    { name: 'not switched', over: {}, avdMonthly: undefined },
+  ])('combine mode pays it exactly once, in year 0: $name', ({ over, avdMonthly }) => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const paid = bonusByYear(starterWorkspace(over, avdMonthly), ruleSet)
+      // Was 0 in every year for both switched cases under the 2027 rules.
+      expect(paid[0]).toBeCloseTo(bonus, 8)
+      expect(paid.slice(1).every(amount => amount === 0)).toBe(true)
+    }
+  })
+
+  it('a switched saver without the entitlement still gets none', () => {
+    const ws = starterWorkspace({}, 50)
+    ws.baseline.assumptions.riester[0].eligibility.careerStarterBonusUsed = true
+    expect(bonusByYear(ws, de2027Rules).every(amount => amount === 0)).toBe(true)
+  })
+
+  it('compare-mode singletons keep paying it once under both rule years', () => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const salary = calculateSalaryResult(young, ruleSet)
+      const contract = { ...defaultAssumptions.riester, monthlyOwnContribution: 100,
+        eligibility: { ...defaultAssumptions.riester.eligibility, directlyEligible: true, ...starter } }
+      const inYear = (isFirstContributionYear: boolean) =>
+        calculateRiesterFunding(ruleSet, salary, contract, young, { isFirstContributionYear }).careerStarterBonusAnnual
+      expect([inYear(true), inYear(false)]).toEqual([ruleSet.riester.careerStarterBonus, 0])
+    }
+  })
+})
