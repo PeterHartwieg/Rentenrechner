@@ -58,6 +58,8 @@ import {
 } from './onboardingDraft'
 import { DFW_OPTIONS, PAYOUT_OPTIONS_FULL, PAYOUT_OPTIONS_NO_KAPITAL } from './fieldHelpers'
 import { legalConstants } from '../../rules/legalConstants'
+import { activeRules } from '../../rules'
+import { formatNumber } from '../../utils/format'
 import { AVD_UI_SELECTABLE_PAYOUT_MODES } from '../../engine/products/altersvorsorgedepot.validation'
 import type { AltersvorsorgedepotPayoutMode } from '../../domain'
 import {
@@ -254,21 +256,31 @@ const statusSpec: ContractFieldSpec = {
   unknownMode: 'none',
 }
 
-function historicalTaxSpec(id: string, label: string, hint: string): ContractFieldSpec {
+function historicalTaxSpec(
+  id: string, label: string, hint: string, section: ContractFieldSection,
+): ContractFieldSpec {
   return {
     id, path: id, labelKey: `contract.${id}`, label, hint,
-    kind: 'number', unit: 'EUR', section: 'details', min: 0,
+    kind: 'number', unit: 'EUR', section, min: 0,
     step: 100, supportsUnknown: true, unknownMode: 'explicit-unknown',
     unknownWhenAbsent: true,
     visibleWhen: (draft) => Number(draftFieldValue(draft, 'currentValueEUR')) > 0,
   }
 }
-const historicalBasisSpec = historicalTaxSpec('historicalCostBasisEUR',
+const insuranceBasisSpec = historicalTaxSpec('historicalCostBasisEUR',
   'Bisherige Anschaffungskosten / Beiträge',
-  'ETF: Anschaffungskosten des heutigen Bestands. Versicherung: bisher eingezahlte Beiträge. Kein aktueller Marktwert. Ohne diese Angabe bleibt das Nettoergebnis unvollständig.')
-const historicalVorabSpec = historicalTaxSpec('historicalVorabpauschaleEUR',
+  'Was du bisher insgesamt eingezahlt hast, nicht der heutige Wert. Ohne diese Angabe bleibt das Nettoergebnis unvollständig.',
+  'details')
+// An ETF with a balance has no net result without these two, so they belong on
+// the first screen as soon as a balance is entered.
+const etfBasisSpec = historicalTaxSpec('historicalCostBasisEUR',
+  'Bisherige Anschaffungskosten / Beiträge',
+  'Was du für deine heutigen Anteile bezahlt hast, nicht ihr heutiger Wert. Deine Bank zeigt das oft als Einstandswert.',
+  'minimum')
+const etfVorabSpec = historicalTaxSpec('historicalVorabpauschaleEUR',
   'Bisher angesetzte Vorabpauschalen',
-  'Summe der Vorabpauschalen des heutigen ETF-Bestands vor Teilfreistellung, nicht die gezahlte Steuer. 0 eingeben, wenn keine angesetzt wurden.')
+  'Summe vor Teilfreistellung, nicht die gezahlte Steuer. 0, wenn keine angesetzt wurden.',
+  'minimum')
 
 function currentValueSpec(mirrorPaths?: readonly string[]): ContractFieldSpec {
   return {
@@ -615,17 +627,16 @@ export const SHARED_FIELD_BOUNDS: Readonly<Record<string, NumericBound>> = {
 // --- per-product tables ----------------------------------------------------
 
 const BAV_SPECS: readonly ContractFieldSpec[] = [
-  expectedReturnSpec,
   labelSpec,
   anbieterSpec,
   statusSpec,
-  currentValueSpec(),
   contributionSpec(
     'monthlyGrossConversion',
     'Monatliche Entgeltumwandlung (brutto)',
     'contract.bav.grossConversion',
   ),
-  contractStartYearSpec('minimum'),
+  currentValueSpec(),
+  contractStartYearSpec('details'),
   {
     id: 'durchfuehrungsweg',
     path: 'durchfuehrungsweg',
@@ -633,7 +644,7 @@ const BAV_SPECS: readonly ContractFieldSpec[] = [
     label: 'Art der betrieblichen Vorsorge',
     kind: 'select',
     unit: 'none',
-    section: 'minimum',
+    section: 'details',
     options: DFW_OPTIONS,
     // "Weiß ich nicht" stores the model default as `assumed` (lead decision).
     supportsUnknown: true,
@@ -657,7 +668,7 @@ const BAV_SPECS: readonly ContractFieldSpec[] = [
     label: 'Zusätzlicher fester Arbeitgeberbeitrag',
     kind: 'number',
     unit: 'EUR/Monat',
-    section: 'minimum',
+    section: 'details',
     min: 0,
     max: 10_000,
     step: 10,
@@ -705,17 +716,16 @@ const BAV_SPECS: readonly ContractFieldSpec[] = [
   rentenfaktorSpec((d) => selected(d, 'payoutMode') === 'leibrente'),
   zeitrenteYearsSpec((d) => selected(d, 'payoutMode') === 'zeitrente'),
   contributionGrowthSpec,
+  expectedReturnSpec,
   ...FEE_SPECS,
 ]
 
 const VERSICHERUNG_SPECS: readonly ContractFieldSpec[] = [
-  expectedReturnSpec,
   labelSpec,
   anbieterSpec,
   statusSpec,
-  currentValueSpec(),
-  historicalBasisSpec,
   contributionSpec('monthlyContribution', 'Monatlicher Beitrag', 'contract.pav.contribution'),
+  currentValueSpec(),
   contractStartYearSpec('minimum'),
   {
     id: 'oldContractTaxFreeEligible',
@@ -724,7 +734,7 @@ const VERSICHERUNG_SPECS: readonly ContractFieldSpec[] = [
     label: 'Altvertrag (vor 2005) erfüllt die Steuerfreiheits-Bedingungen',
     kind: 'boolean',
     unit: 'none',
-    section: 'details',
+    section: 'minimum',
     supportsUnknown: false,
     unknownMode: 'none',
     // §52 Abs. 28 EStG a.F.: the old-contract regime covers contracts concluded
@@ -733,6 +743,7 @@ const VERSICHERUNG_SPECS: readonly ContractFieldSpec[] = [
       (numberOf(d, 'contractStartYear') ?? 9999) <
       legalConstants.insurance.pre2005YearBoundary,
   },
+  insuranceBasisSpec,
   {
     id: 'payoutMode',
     path: 'payoutMode',
@@ -762,20 +773,20 @@ const VERSICHERUNG_SPECS: readonly ContractFieldSpec[] = [
     unknownMode: 'none',
   },
   contributionGrowthSpec,
+  expectedReturnSpec,
   ...FEE_SPECS,
 ]
 
 const BASISRENTE_SPECS: readonly ContractFieldSpec[] = [
-  expectedReturnSpec,
   labelSpec,
   anbieterSpec,
   statusSpec,
-  currentValueSpec(),
   contributionSpec(
     'monthlyGrossContribution',
     'Monatlicher Beitrag',
     'contract.basisrente.contribution',
   ),
+  currentValueSpec(),
   contractStartYearSpec('details'),
   {
     id: 'payoutMode',
@@ -790,22 +801,22 @@ const BASISRENTE_SPECS: readonly ContractFieldSpec[] = [
     unknownMode: 'none',
   },
   rentenfaktorSpec(),
+  expectedReturnSpec,
   ...FEE_SPECS,
 ]
 
 const RIESTER_SPECS: readonly ContractFieldSpec[] = [
-  expectedReturnSpec,
   labelSpec,
   anbieterSpec,
   statusSpec,
-  // Riester keeps a second copy of the balance in `existingCapital` (the engine
-  // reads that one). Mirror it so the two can never disagree.
-  currentValueSpec(['existingCapital']),
   contributionSpec(
     'monthlyOwnContribution',
     'Monatlicher Eigenbeitrag',
     'contract.riester.ownContribution',
   ),
+  // Riester keeps a second copy of the balance in `existingCapital` (the engine
+  // reads that one). Mirror it so the two can never disagree.
+  currentValueSpec(['existingCapital']),
   contractStartYearSpec('details'),
   ...eligibilitySpecs(false),
   {
@@ -822,20 +833,20 @@ const RIESTER_SPECS: readonly ContractFieldSpec[] = [
   },
   rentenfaktorSpec((d) => selected(d, 'payoutMode') === 'leibrente'),
   zeitrenteYearsSpec((d) => selected(d, 'payoutMode') === 'zeitrente'),
+  expectedReturnSpec,
   ...FEE_SPECS,
 ]
 
 const AVD_SPECS: readonly ContractFieldSpec[] = [
-  expectedReturnSpec,
   labelSpec,
   anbieterSpec,
   statusSpec,
-  currentValueSpec(),
   contributionSpec(
     'monthlyOwnContribution',
     'Monatlicher Eigenbeitrag',
     'contract.avd.ownContribution',
   ),
+  currentValueSpec(),
   contractStartYearSpec('details'),
   ...eligibilitySpecs(true),
   {
@@ -879,18 +890,18 @@ const AVD_SPECS: readonly ContractFieldSpec[] = [
     visibleWhen: (d) => selected(d, 'payoutMode') === 'certified_payout_plan',
   },
   rentenfaktorSpec((d) => selected(d, 'payoutMode') !== 'certified_payout_plan'),
+  expectedReturnSpec,
   ...FEE_SPECS,
 ]
 
 const ETF_SPECS: readonly ContractFieldSpec[] = [
-  expectedReturnSpec,
   labelSpec,
   anbieterSpec,
   statusSpec,
-  currentValueSpec(),
-  historicalBasisSpec,
-  historicalVorabSpec,
   contributionSpec('monthlyContribution', 'Monatliche Sparrate', 'contract.etf.contribution'),
+  currentValueSpec(),
+  etfBasisSpec,
+  etfVorabSpec,
   contractStartYearSpec('details'),
   {
     id: 'annualAssetFee',
@@ -907,6 +918,7 @@ const ETF_SPECS: readonly ContractFieldSpec[] = [
     unknownMode: 'none',
   },
   contributionGrowthSpec,
+  expectedReturnSpec,
 ]
 
 /** Every editable field of every multi-instance product, in editor order. */
@@ -955,9 +967,20 @@ export function fieldSpecs(productId: MultiInstanceProductId): readonly Contract
   return CONTRACT_FIELD_SPECS[productId]
 }
 
-/** Specs whose `visibleWhen` currently holds. The UI renders exactly these. */
+/**
+ * First-screen questions that make no sense for a contract the user is only
+ * starting now: its value is 0 and it begins this year.
+ */
+const EXISTING_ONLY_FIELD_IDS: readonly string[] = ['currentValueEUR', 'contractStartYear']
+
+function isSpecVisible(spec: ContractFieldSpec, draft: ContractDraft): boolean {
+  if (draft.ownership === 'new' && spec.section === 'minimum' && EXISTING_ONLY_FIELD_IDS.includes(spec.id)) return false
+  return !spec.visibleWhen || spec.visibleWhen(draft)
+}
+
+/** Specs that currently apply. The UI renders exactly these. */
 export function visibleFieldSpecs(draft: ContractDraft): readonly ContractFieldSpec[] {
-  return fieldSpecs(draft.productId).filter((spec) => !spec.visibleWhen || spec.visibleWhen(draft))
+  return fieldSpecs(draft.productId).filter((spec) => isSpecVisible(spec, draft))
 }
 
 function specById(
@@ -998,7 +1021,17 @@ export interface ContractDraft {
   readonly evidenceMap: Readonly<Record<string, EvidenceState>>
   /** Status keys carried through untouched (keys outside the spec table). */
   readonly inputStatus: Readonly<InputStatusMap>
+  /**
+   * Answer to "Hast du das schon?" for a contract being added; absent while
+   * editing. Draft-only: the instance stores the resulting value (0 for a
+   * contract that starts now), never this flag.
+   */
+  readonly ownership?: ContractOwnership
+  /** Answers put aside by switching to `'new'`, restored by switching back. */
+  readonly existingAnswers?: Pick<ContractDraft, 'fields' | 'pending'>
 }
+
+export type ContractOwnership = 'existing' | 'new'
 
 /** Draft-only status. `'empty'` exists on a new contract's unanswered core fields. */
 export type ContractFieldState = InputStatus | 'empty'
@@ -1081,6 +1114,13 @@ export function draftFromInstance(
   }
 }
 
+/** The untouched state of one field of a new contract. */
+function seedField(base: InstanceLike, spec: ContractFieldSpec): Field<ContractFieldValue> {
+  const raw = getAtPath(base, spec.path)
+  return fieldFromStatus(isFieldValue(raw) ? raw : fallbackFor(spec),
+    (spec.clearOnUnknown || spec.unknownWhenAbsent) && raw === undefined ? 'unknown' : 'assumed')
+}
+
 export interface NewDraftContext {
   readonly hasChildren?: boolean
   /** Used for `contractStartYear` and the Riester / AVD career-starter age. */
@@ -1120,9 +1160,7 @@ export function newDraft(
   const fields: Record<string, Field<ContractFieldValue>> = {}
   const pending: string[] = []
   for (const spec of CONTRACT_FIELD_SPECS[productId]) {
-    const raw = getAtPath(base, spec.path)
-    fields[spec.id] = fieldFromStatus(isFieldValue(raw) ? raw : fallbackFor(spec),
-      (spec.clearOnUnknown || spec.unknownWhenAbsent) && raw === undefined ? 'unknown' : 'assumed')
+    fields[spec.id] = seedField(base, spec)
     if (spec.core) pending.push(spec.id)
   }
 
@@ -1134,20 +1172,28 @@ export function newDraft(
     pending,
     evidenceMap: {},
     inputStatus: {},
+    ownership: 'existing',
   }
 }
 
-/** Convenience wrapper: seeds the saver's age from the workspace baseline profile. */
+/**
+ * Seeds the saver's age from the workspace baseline profile. A product nobody
+ * can own yet (the Altersvorsorgedepot before its first sales year) starts as
+ * "neu"; that zero balance is `assumed` until the user picks an answer.
+ */
 export function newDraftFromWorkspace(
   productId: MultiInstanceProductId,
   workspace: Workspace,
   currentYear?: number,
 ): ContractDraft {
-  return newDraft(productId, {
+  const draft = newDraft(productId, {
     currentYear,
     age: workspace.baseline.profile.age,
     hasChildren: workspace.baseline.profile.childBirthYears.length > 0,
   })
+  const notSoldYet = productId === 'altersvorsorgedepot'
+    && (currentYear ?? getCurrentYear().rulesYear) < activeRules.altersvorsorgedepot.productStartYear
+  return notSoldYet ? setDraftOwnership(draft, 'new', 'assumed') : draft
 }
 
 // --- reads -----------------------------------------------------------------
@@ -1226,6 +1272,57 @@ export function setDraftFieldUnknown(draft: ContractDraft, id: string): Contract
   }
 }
 
+/** Everything that only a contract with a past can answer. */
+const OWNERSHIP_FIELD_IDS: readonly string[] = [
+  ...EXISTING_ONLY_FIELD_IDS,
+  'historicalCostBasisEUR',
+  'historicalVorabpauschaleEUR',
+  'oldContractTaxFreeEligible',
+]
+
+/**
+ * Answer "Hast du das schon?".
+ *
+ * `'new'` sets the balance to 0 and drops the other questions about the past,
+ * so a half-typed start year or tax history cannot survive unseen. The dropped
+ * answers come back when the user switches to `'existing'` again.
+ */
+export function setDraftOwnership(
+  draft: ContractDraft,
+  ownership: ContractOwnership,
+  status: FieldStatus = 'entered',
+): ContractDraft {
+  if (draft.ownership === undefined || draft.ownership === ownership) return draft
+  if (ownership === 'existing') {
+    const kept = draft.existingAnswers
+    return {
+      ...draft,
+      ownership,
+      existingAnswers: undefined,
+      fields: { ...draft.fields, ...kept?.fields },
+      pending: [...draft.pending, ...(kept?.pending ?? [])],
+    }
+  }
+  const kept: Record<string, Field<ContractFieldValue>> = {}
+  const fields = { ...draft.fields }
+  for (const spec of fieldSpecs(draft.productId)) {
+    if (!OWNERSHIP_FIELD_IDS.includes(spec.id)) continue
+    kept[spec.id] = draft.fields[spec.id]
+    fields[spec.id] = seedField(draft.base, spec)
+  }
+  fields.currentValueEUR = fieldFromStatus<ContractFieldValue>(0, status)
+  return {
+    ...draft,
+    ownership,
+    existingAnswers: {
+      fields: kept,
+      pending: draft.pending.filter((id) => OWNERSHIP_FIELD_IDS.includes(id)),
+    },
+    fields,
+    pending: draft.pending.filter((id) => !OWNERSHIP_FIELD_IDS.includes(id)),
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Validation — rejects, never clips
 // ---------------------------------------------------------------------------
@@ -1247,10 +1344,10 @@ export function validateDraft(draft: ContractDraft): ContractDraftErrors {
   // violation on a hidden field is reported form-level, prefixed with the
   // field's label, because there is no input on screen to attach it to.
   for (const spec of fieldSpecs(draft.productId)) {
-    const visible = !spec.visibleWhen || spec.visibleWhen(draft)
+    const visible = isSpecVisible(spec, draft)
 
     if (draft.pending.includes(spec.id)) {
-      if (visible) errors[spec.id] = 'Bitte einen Wert eintragen oder „Weiß ich nicht" wählen.'
+      if (visible) errors[spec.id] = 'Bitte einen Betrag eintragen oder „Weiß ich nicht“ ankreuzen.'
       continue
     }
     const field = draft.fields[spec.id]
@@ -1276,15 +1373,30 @@ export function validateDraft(draft: ContractDraft): ContractDraftErrors {
   return errors
 }
 
+/** A bound as the user reads it: percent for ratios, no grouping dot in a year. */
+function formatBound(spec: ContractFieldSpec, bound: number): string {
+  switch (spec.unit) {
+    case 'ratio':
+      return `${formatNumber(bound * 100, 2)} %`
+    case 'EUR':
+    case 'EUR/Monat':
+      return `${formatNumber(bound, 2)} €`
+    case 'year':
+      return String(bound)
+    default:
+      return formatNumber(bound, 2)
+  }
+}
+
 /** One field's violation, or `undefined` when the value is acceptable. */
 function fieldError(spec: ContractFieldSpec, value: ContractFieldValue): string | undefined {
   if (spec.kind === 'number') {
     if (typeof value !== 'number' || !Number.isFinite(value)) return 'Bitte eine Zahl eintragen.'
     if (spec.min !== undefined && value < spec.min) {
-      return `Wert darf nicht kleiner als ${spec.min} sein.`
+      return `Bitte mindestens ${formatBound(spec, spec.min)} eintragen.`
     }
     if (spec.max !== undefined && value > spec.max) {
-      return `Wert darf nicht größer als ${spec.max} sein.`
+      return `Bitte höchstens ${formatBound(spec, spec.max)} eintragen.`
     }
     // The persisted validator uses `intInRange` for this field. Without this
     // check a fractional value passes the editor, persists, and is rejected on

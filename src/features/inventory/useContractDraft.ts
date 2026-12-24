@@ -24,6 +24,7 @@ import {
   newDraftFromWorkspace,
   patchDraftField,
   setDraftFieldUnknown,
+  setDraftOwnership,
   validateDraft,
   visibleFieldSpecs,
   type ContractDraft,
@@ -31,6 +32,7 @@ import {
   type ContractDraftPatch,
   type ContractFieldSpec,
   type ContractFieldValue,
+  type ContractOwnership,
 } from './contractDraft'
 
 export interface UseContractDraftOptions {
@@ -51,6 +53,8 @@ export interface UseContractDraftApi {
   visibleSpecs: readonly ContractFieldSpec[]
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   setFieldUnknown: (id: string) => void
+  /** "Hast du das schon?" for a contract being added; no effect while editing. */
+  setOwnership: (ownership: ContractOwnership) => void
   errors: ContractDraftErrors
   /** `true` when every visible field passes validation. */
   valid: boolean
@@ -110,6 +114,10 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
     setDraft((current) => setDraftFieldUnknown(current, id))
   }, [setDraft])
 
+  const setOwnership = useCallback((ownership: ContractOwnership) => {
+    setDraft((current) => setDraftOwnership(current, ownership))
+  }, [setDraft])
+
   const reset = useCallback(() => {
     setState((current) => ({ ...current, draft: current.seed }))
   }, [])
@@ -123,6 +131,7 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
     visibleSpecs: visibleFieldSpecs(draft),
     patchField,
     setFieldUnknown,
+    setOwnership,
     errors,
     valid: isDraftValid(errors),
     dirty: contractDraftDirty(draft, initial),

@@ -53,7 +53,7 @@ describe('/eingaben/produkte — Entfernen is reversible', () => {
 
     expect(etfCount()).toBe(0)
     const status = screen.getByRole('status')
-    expect(status.textContent ?? '').toContain('Vertrag entfernt')
+    expect(status.textContent ?? '').toContain('„ETF-Depot“ entfernt')
     expect(screen.getByRole('button', { name: 'Rückgängig' })).toBeDefined()
   })
 

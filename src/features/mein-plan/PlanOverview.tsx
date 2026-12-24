@@ -1,7 +1,9 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { PlanSummary, PlanSourceRow } from '../../app/planSummary'
 import type { ReadinessReason } from '../../app/resultReadiness'
 import type { PartialPlanSummary } from '../../app/partialPlanSummary'
+import type { PlanTotals } from '../../app/planChange'
+import type { ContractChange } from '../../app/portfolioState'
 import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { MoneyBasisSelector } from '../../ui/MoneyBasisSelector'
 import { PLAN_MONEY_BASIS_NOTE, planMoneyBasisLabel, type MoneyBasis } from '../../ui/moneyBasis'
@@ -23,6 +25,18 @@ export interface PlanOfferRow {
   /** Quoted monthly contribution; `null` when unset. */
   contributionMonthly: number | null
   contributionLabel: string
+}
+
+/** The last change, with its undo and, for a contract, what it did to the result. */
+export interface PlanNotification {
+  /** Identity of the change, so its notice takes focus once and not on every visit. */
+  id?: string
+  message: string
+  onUndo?: () => void
+  contract?: Pick<ContractChange, 'kind' | 'instanceId'> & {
+    /** `null` when there was no complete total to compare with. */
+    totalsBefore: PlanTotals | null
+  }
 }
 
 /**
@@ -92,7 +106,7 @@ export interface PlanOverviewProps {
   moneyBasis: MoneyBasis
   onMoneyBasisChange: (basis: MoneyBasis) => void
   assumptions: PlanOverviewAssumptions
-  notification?: { message: string; onUndo?: () => void }
+  notification?: PlanNotification
   /** Unsigned offers, listed apart from the counted sources. */
   offers?: readonly PlanOfferRow[]
   onEditOffer?: (offer: PlanOfferRow) => void
@@ -106,6 +120,8 @@ export interface PlanOverviewProps {
   onEditProfile: () => void
   onEditTarget: () => void
   onEditSource: (row: PlanSourceRow) => void
+  /** Offered on contract rows only; the statutory pension cannot be removed. */
+  onRemoveSource?: (row: PlanSourceRow) => void
   onNavigateReason: (reason: ReadinessReason) => void
   onOpenDuration: () => void
   onOpenKapital: () => void
@@ -120,10 +136,30 @@ export interface PlanOverviewProps {
   children?: ReactNode
 }
 
+/** Survives remounts, so coming back to the result does not grab focus again. */
+let announcedNotificationId: string | undefined
+
+/** "1.667 € → 2.198 € (+531 €)", computed on the rounded figures so it adds up. */
+function totalChangeText(before: number, after: number): string {
+  const difference = Math.round(after) - Math.round(before)
+  if (difference === 0) return `Deine Rente bleibt bei ${formatCurrency(after)} im Monat.`
+  return `Deine Rente: ${formatCurrency(before)} → ${formatCurrency(after)} (${difference > 0 ? '+' : '−'}${formatCurrency(Math.abs(difference))})`
+}
+
 export function PlanOverview(props: PlanOverviewProps) {
   const { summary, retirementAge, hasStarted, hasContracts, moneyBasis, assumptions, notification } = props
   const offers = props.offers ?? []
   const detailsRef = useRef<HTMLDetailsElement>(null)
+  const noticeRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const noticeId = notification?.contract && notification.id
+  // The button that caused the change is gone, on this page or the one before.
+  // Take focus, and with it the scroll position, to what happened.
+  useEffect(() => {
+    if (!noticeId || announcedNotificationId === noticeId) return
+    announcedNotificationId = noticeId
+    if (document.activeElement === null || document.activeElement === document.body) noticeRef.current?.focus()
+  }, [noticeId])
   // Any non-zero rate (deflation included) separates the two bases.
   const hasInflation = assumptions.inflationRate !== 0
   const canSwitchBasis = hasInflation && (summary?.deflator ?? 1) !== 1
@@ -154,21 +190,34 @@ export function PlanOverview(props: PlanOverviewProps) {
   const ownReturnNote = ownReturnAnnotation(assumptions.ownReturnContractCount ?? 0)
   const partial = !canShow && summary?.readiness.status !== 'error' ? props.partial : undefined
   const partialTotal = partial && (moneyBasis === 'real' ? partial.summary.netMonthlyTotalReal : partial.summary.netMonthlyTotalNominal)
+  const totalBefore = notification?.contract?.totalsBefore
+    && (moneyBasis === 'real' ? notification.contract.totalsBefore.netMonthlyTotalReal : notification.contract.totalsBefore.netMonthlyTotalNominal)
+  const changeText = !notification?.contract || !summary ? null
+    : !canShow ? 'Deine Gesamtrente ist noch offen. Hier steht, was fehlt.'
+      : typeof totalBefore === 'number' && typeof total === 'number' ? totalChangeText(totalBefore, total)
+        : 'Deine Rente ist jetzt vollständig berechnet.'
+  const changeBadge = (instanceId: string | undefined) =>
+    notification?.contract && notification.contract.instanceId === instanceId
+      && <span className="plan-overview__badge">{notification.contract.kind === 'added' ? 'Neu' : 'Geändert'}</span>
   const partialNames = partial?.excluded.map((entry) => `„${entry.label}“`).join(', ')
   return (
     <section className="plan-overview">
-      {notification && <div className="plan-overview__notice" role="status">
-        <span>{notification.message}</span>
-        {notification.onUndo && <button type="button" className="plan-overview__link" onClick={notification.onUndo}>Rückgängig</button>}
+      {notification && <div className="plan-overview__notice plan-overview__change" role="status" ref={noticeRef} tabIndex={-1}>
+        <p><strong>{notification.message}</strong></p>
+        {changeText && <p data-testid="plan-change-effect">{changeText}</p>}
+        {notification.onUndo && <button type="button" className="plan-overview__link" onClick={() => {
+          notification.onUndo?.()
+          headingRef.current?.focus()
+        }}>Rückgängig</button>}
       </div>}
       {hasStarted && props.topicIntent && <div className="plan-overview__notice plan-overview__topic" role="status" data-testid="plan-topic-intent">
         <p><strong>Das ist dein gespeichertes Ergebnis.</strong>{' '}
           {props.topicIntent.productLabel
-            ? `Ergänze ${props.topicIntent.productLabel} oder vergleiche ein Beispiel.`
-            : 'Ergänze deine Vorsorge oder vergleiche ein Beispiel.'}
+            ? `Füge ${props.topicIntent.productLabel} hinzu oder vergleiche ein Beispiel.`
+            : 'Füge deine Vorsorge hinzu oder vergleiche ein Beispiel.'}
         </p>
         <div className="plan-overview__actions">
-          {props.topicIntent.onAddProduct && props.topicIntent.productLabel && <button type="button" className="plan-overview__secondary" onClick={props.topicIntent.onAddProduct}>{props.topicIntent.productLabel} ergänzen</button>}
+          {props.topicIntent.onAddProduct && props.topicIntent.productLabel && <button type="button" className="plan-overview__secondary" onClick={props.topicIntent.onAddProduct}>{props.topicIntent.productLabel} hinzufügen</button>}
           <button type="button" className="plan-overview__secondary" onClick={props.topicIntent.onCompareExample}>Beispiel vergleichen</button>
           <button type="button" className="plan-overview__link" onClick={props.topicIntent.onDismiss}>Ausblenden</button>
         </div>
@@ -178,7 +227,7 @@ export function PlanOverview(props: PlanOverviewProps) {
         <p>Alter, Einkommen und Berufsstart reichen für eine erste Zahl.</p>
         <button type="button" className="plan-overview__primary" {...ONBOARDING_LAUNCHER_PROPS} onClick={props.onStart}>Rente berechnen</button>
       </> : <>
-        <h1>Dein Ergebnis</h1>
+        <h1 ref={headingRef} tabIndex={-1}>Dein Ergebnis</h1>
         <div className="plan-overview__hero">
           <div className="plan-overview__figure">
             {canShow ? <>
@@ -259,10 +308,10 @@ export function PlanOverview(props: PlanOverviewProps) {
             const partialRow = partial?.summary.rows.find((candidate) => candidate.key === row.key)
             const shownRow = canShow ? row : partialRow
             const amount = shownRow ? (moneyBasis === 'real' ? shownRow.netMonthlyReal : shownRow.netMonthlyNominal) : Number.NaN
-            return <li key={row.key}>
+            return <li key={row.key} data-changed={notification?.contract && notification.contract.instanceId === row.instanceId ? '' : undefined}>
               <button type="button" className="plan-overview__source" aria-label={`${row.label} bearbeiten`} onClick={() => props.onEditSource(row)}>
                 <span>
-                  <strong>{row.label}</strong>
+                  <strong>{row.label}</strong>{changeBadge(row.instanceId)}
                   <small>
                     {row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}
                     {row.contributionStatus === 'unknown'
@@ -271,13 +320,18 @@ export function PlanOverview(props: PlanOverviewProps) {
                     {' · '}<span>{row.provenanceLabel ?? (row.status === 'assumed' ? 'Angenommen' : formatInputStatusForExport(row.status))}</span>
                   </small>
                 </span>
-                <span className="plan-overview__amount">{shownRow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount)
-                  : partial && !partialRow ? 'Noch offen' : '—'}</span>
-                <span aria-hidden="true">›</span>
+                <span className="plan-overview__source-end">
+                  <span className="plan-overview__amount">{shownRow && row.status !== 'unknown' && !row.notPayableAtRetirement && Number.isFinite(amount) ? formatCurrency(amount)
+                    : partial && !partialRow ? 'Noch offen' : '—'}</span>
+                  <span className="plan-overview__edit" aria-hidden="true">Bearbeiten</span>
+                </span>
               </button>
+              {row.instanceId && props.onRemoveSource && <button type="button" className="plan-overview__link plan-overview__remove"
+                aria-label={`${row.label} entfernen`} onClick={() => props.onRemoveSource?.(row)}>Entfernen</button>}
             </li>
           })}
         </ul>
+        {!hasContracts && offers.length === 0 && <p className="plan-overview__muted">Hast du ein Depot, eine Betriebsrente oder einen anderen Vertrag? Füge ihn hinzu, dann zählt er mit.</p>}
         {offers.length > 0 && <section className="plan-overview__offers" aria-labelledby="plan-overview-offers-title" data-testid="plan-offers">
           <h2 id="plan-overview-offers-title">Angebote, noch nicht abgeschlossen</h2>
           <p className="plan-overview__muted">Zählen nicht zu deinem Ergebnis.</p>
@@ -285,7 +339,7 @@ export function PlanOverview(props: PlanOverviewProps) {
             {offers.map((offer) => <li key={offer.instanceId}>
               <div className="plan-overview__offer">
                 <span>
-                  <strong>{offer.label}</strong>
+                  <strong>{offer.label}</strong>{changeBadge(offer.instanceId)}
                   <small>{offer.productLabel} · Angebot</small>
                   {offer.contributionMonthly !== null && <small>{offer.contributionLabel} lt. Angebot: {formatCurrency(offer.contributionMonthly)} / Monat</small>}
                 </span>
@@ -298,7 +352,7 @@ export function PlanOverview(props: PlanOverviewProps) {
           </ul>
         </section>}
         <div className="plan-overview__actions">
-          <button type="button" className={canShow ? 'plan-overview__primary' : 'plan-overview__secondary'} onClick={props.onAddContract}>Vorsorge ergänzen</button>
+          <button type="button" className={canShow ? 'plan-overview__primary' : 'plan-overview__secondary'} onClick={props.onAddContract}>Vorsorge hinzufügen</button>
           <button type="button" className="plan-overview__secondary" onClick={props.onEditProfile}>Angaben ändern</button>
           {hasContracts && <button type="button" className="plan-overview__link" onClick={props.onTryAlternative}>Änderung ausprobieren</button>}
           {props.savedAlternativeCount > 0 && <button type="button" className="plan-overview__link" onClick={props.onOpenSavedAlternatives}>Gespeicherte Alternativen ({props.savedAlternativeCount})</button>}

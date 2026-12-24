@@ -58,7 +58,7 @@
 .plan-overview__sources > li { border-bottom: 1px solid var(--rw-rule-soft); }
 .plan-overview__source {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
   width: 100%;
@@ -70,6 +70,15 @@
   text-align: left;
 }
 .plan-overview__source:hover { background: var(--rw-bg-paper-soft); }
+.plan-overview__source-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.plan-overview__edit { color: var(--rw-accent); font-size: var(--rw-text-sm); text-decoration: underline; text-underline-offset: 3px; }
+.plan-overview .plan-overview__remove { display: block; margin: -14px 0 4px auto; color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }
+.plan-overview__sources > li[data-changed] { background: var(--rw-bg-paper-soft); box-shadow: inset 2px 0 0 var(--rw-accent); padding-inline: 12px; }
+.plan-overview__badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--rw-accent); color: var(--rw-on-accent); font-size: var(--rw-text-xs); font-weight: 600; white-space: nowrap; }
+.plan-overview__change { border-left-color: var(--rw-accent); font-size: var(--rw-text-base); }
+.plan-overview__change > .plan-overview__link { padding-bottom: 0; }
+.plan-overview__change:focus-visible { outline: 2px solid var(--rw-focus); outline-offset: 2px; }
+.plan-overview h1:focus { outline: none; }
 .plan-overview__source small { display: block; margin-top: 3px; }
 .plan-overview__amount { font-size: var(--rw-text-md); font-weight: 600; font-family: var(--rw-font-sans); font-variant-numeric: tabular-nums; }
 .plan-overview__actions { display: flex; flex-wrap: wrap; gap: 10px 20px; }
@@ -85,8 +94,9 @@
 .plan-overview__secondary:hover { border-color: var(--rw-accent); }
 .plan-overview__link { padding: 8px 0; min-height: 44px; color: var(--rw-accent); border: 0; background: transparent; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .plan-overview__link:hover { color: var(--rw-accent-strong); }
-.plan-overview li > .plan-overview__link { vertical-align: top; min-height: 0; padding: 2px 0; }
-.plan-overview li:has(> .plan-overview__link) { padding: 4px 0; }
+/* A list entry that is just a link, such as a missing answer. */
+.plan-overview li > .plan-overview__link:only-child { vertical-align: top; min-height: 0; padding: 2px 0; }
+.plan-overview li:has(> .plan-overview__link:only-child) { padding: 4px 0; }
 .plan-overview__assumption-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }
 .plan-overview__assumption-line > span:first-child { color: var(--rw-ink); }
 .plan-overview__assumption-line > .plan-overview__link { padding: 0; min-height: 0; font-size: inherit; }

@@ -281,9 +281,32 @@ export interface WorkspaceUndo {
   id: string
   /** German, supplied by the caller ("Vertrag entfernt"). */
   label: string
+  /** Set when the mutation added, changed or removed one contract. */
+  contract?: ContractChange
   createdAt: number
   /** The workspace as it was immediately before the mutation. */
   previous: Workspace
+}
+
+/** Which contract a mutation touched, so the UI can name it and mark its row. */
+export interface ContractChange {
+  kind: 'added' | 'updated' | 'removed'
+  instanceId: string
+  /** Its name at the time of the change. */
+  label: string
+}
+
+const CONTRACT_CHANGE_VERB: Record<ContractChange['kind'], string> = {
+  added: 'hinzugefügt',
+  updated: 'geändert',
+  removed: 'entfernt',
+}
+
+/** "„Mein Depot“ hinzugefügt", or the plain label for every other mutation. */
+export function undoNoticeText(undo: WorkspaceUndo): string {
+  return undo.contract
+    ? `„${undo.contract.label}“ ${CONTRACT_CHANGE_VERB[undo.contract.kind]}`
+    : undo.label
 }
 
 let undoCounter = 0
@@ -577,12 +600,26 @@ export function clearWorkspaceUndo(): void {
  * page wrote straight through `updateWorkspaceStore` and left no handle, so
  * the removal had no "Rückgängig" anywhere.
  */
-export function commitWorkspace(label: string, next: Workspace): WorkspaceUndo {
+export function commitWorkspace(label: string, next: Workspace, contract?: ContractChange): WorkspaceUndo {
   const previous = getWorkspaceSnapshot()
-  const undo: WorkspaceUndo = { id: newUndoId(), label, createdAt: Date.now(), previous }
+  const undo: WorkspaceUndo = { id: newUndoId(), label, contract, createdAt: Date.now(), previous }
   setWorkspaceStore(next)
   publishLastUndo(undo)
   return undo
+}
+
+/** Remove one contract from the live workspace and keep the undo for it. */
+export function removeContract(productId: MultiInstanceProductId, instanceId: string): WorkspaceUndo {
+  const current = getWorkspaceSnapshot()
+  const wsKey = INVENTORY_PRODUCT_REGISTRY[productId].wsKey
+  const instances = (current.baseline.assumptions[wsKey] ?? []) as unknown as AnyInstance[]
+  const label = instances.find((entry) => entry.instanceId === instanceId)?.label
+    || defaultInstanceLabel(productId, 1)
+  return commitWorkspace(
+    'Vertrag entfernt',
+    removeInstanceFromWorkspace(current, productId, instanceId),
+    { kind: 'removed', instanceId, label },
+  )
 }
 
 /**
@@ -716,7 +753,8 @@ export function usePortfolioState(): UsePortfolioStateApi {
    * rather than a convention.
    */
   const commit = useCallback(
-    (label: string, next: Workspace): WorkspaceUndo => commitWorkspace(label, next),
+    (label: string, next: Workspace, contract?: ContractChange): WorkspaceUndo =>
+      commitWorkspace(label, next, contract),
     [],
   )
 
@@ -916,7 +954,7 @@ export function usePortfolioState(): UsePortfolioStateApi {
       const undo = commit('Vertrag hinzugefügt', {
         ...w,
         baseline: { ...w.baseline, assumptions: updated, lastEditedAt: Date.now() },
-      })
+      }, { kind: 'added', instanceId, label: withStatus.label })
       return { instanceId, undo }
     },
     [commit],
@@ -965,7 +1003,7 @@ export function usePortfolioState(): UsePortfolioStateApi {
       commit('Vertrag geändert', {
         ...w,
         baseline: { ...w.baseline, assumptions: updated, lastEditedAt: Date.now() },
-      })
+      }, { kind: 'updated', instanceId, label: patched.label })
       return true
     },
     [commit],
@@ -973,13 +1011,9 @@ export function usePortfolioState(): UsePortfolioStateApi {
 
   const removeInstance = useCallback(
     (productId: MultiInstanceProductId, instanceId: string): WorkspaceUndo =>
-      commit(
-        'Vertrag entfernt',
-        removeInstanceFromWorkspace(getWorkspaceSnapshot(), productId, instanceId),
-      ),
-    [commit],
+      removeContract(productId, instanceId),
+    [],
   )
-
 
   return {
     workspace,

@@ -3,8 +3,9 @@ import type { ProductId } from '../../domain'
 import { activeRules } from '../../rules'
 
 /**
- * One-liners for the § 3 "Sparformen, die du noch hinzufügen kannst" tiles in
- * `ProdukteEingabenPanel`. The voice mirrors the v3 design bundle's tile copy
+ * One-liners for the compare-mode § 3 "Weitere Sparformen vergleichen" tiles in
+ * `ProdukteEingabenPanel`. The type choice of "Vorsorge hinzufügen" uses the
+ * plainer `src/content/vorsorgeTypes.ts`. The voice mirrors the v3 design bundle's tile copy
  * (`direction-d-pages.jsx` L408-413) — short, factual, Schicht number plus
  * the headline benefit so the user can pick at a glance.
  *

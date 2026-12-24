@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import type { AppView } from './app/useRoute'
 import { useRoute, detectSavedMode, appViewFromMode, appViewFromUrl, routeToPath, ROUTES } from './app/useRoute'
 import { useWorkspaceUiState } from './app/useWorkspaceUiState'
+import type { ProductId } from './domain'
 import type { LandingChoice } from './features/landing/LandingPage'
 import { QaFeedbackProvider, QaModeIndicator } from './features/qa-feedback'
 import { AppShell } from './ui/chrome/AppShell'
@@ -209,6 +210,15 @@ function App() {
     setCalculatorView('combine')
   }
 
+  // "Vorsorge hinzufügen" without a pension estimate: collect age and income
+  // on `/` first. Calculator returns to the product's form after the save.
+  function handleStartPlanWith(productId: ProductId) {
+    setPendingChoice({ kind: 'combine', visibleProducts: [productId] })
+    navigate(ROUTES.home)
+    // After `navigate`, whose event resets the view from the saved mode.
+    setCalculatorView('combine')
+  }
+
   // Workspace-tabs collapse: the legacy `rw-dashboard-meta__home-btn`
   // duplicated the chrome nav's Startseite tab and has been removed.
   // The only remaining caller for `handleGoHome` was that button; the chrome
@@ -299,9 +309,9 @@ function App() {
       body = <VertragBearbeitenPage instanceId={route.instanceId} navigate={navigate} />
       break
     case 'vorsorge-neu':
-      // "Vertrag hinzufügen" from the plan. `?produkt=<ProductId>` (read by
+      // "Vorsorge hinzufügen" from the result. `?produkt=<ProductId>` (read by
       // the container, not carried in the Route variant) skips the picker.
-      body = <VorsorgeNeuPage navigate={navigate} />
+      body = <VorsorgeNeuPage navigate={navigate} onStartPlan={handleStartPlanWith} />
       break
     case 'alternativen':
       // Saved "Was wäre wenn"-Alternativen for the plan. `?id=<whatIfId>`

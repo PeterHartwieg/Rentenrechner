@@ -53,7 +53,7 @@ describe('adding a contract on /vorsorge/neu', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' }), {
       target: { value: '150' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Zum Plan hinzufügen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern und Ergebnis ansehen' }))
 
     // The commit reached storage synchronously, before the plan re-mounted.
     const saved = loadSavedWorkspace()

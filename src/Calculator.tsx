@@ -16,7 +16,7 @@ import { useEffect, useMemo, useState } from 'react'
 // the per-pane Vergleich sidebar + its pane registry are likewise gone — the
 // compare-mode surface is now the linear Sober D `VergleichPage`.
 import { MeinPlanPage } from './features/mein-plan/MeinPlanPage'
-import type { PlanTopicIntent } from './features/mein-plan/PlanOverview'
+import type { PlanNotification, PlanTopicIntent } from './features/mein-plan/PlanOverview'
 import { resolveTopicPreselection } from './seo/publicRouteRegistry'
 import { getProductMeta } from './app/productPresentation'
 import { VergleichPage } from './features/vergleich/VergleichPage'
@@ -35,7 +35,10 @@ import { useCalculatorState } from './app/useCalculatorState'
 import { useDerivedViews } from './app/useDerivedViews'
 import { useSimulationResult } from './app/useSimulationResult'
 import type { WorkspaceUiState } from './app/useWorkspaceUiState'
-import { hasStartedPlan, usePortfolioState, withoutPlanInstances } from './app/portfolioState'
+import {
+  hasStartedPlan, undoNoticeText, usePortfolioState, withoutPlanInstances, type MultiInstanceProductId,
+} from './app/portfolioState'
+import { totalsBeforeChange } from './app/planChange'
 import type { Route } from './app/useRoute'
 import { ROUTES } from './app/useRoute'
 import { CalculationWarnings } from './features/results/CalculationWarnings'
@@ -528,10 +531,19 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // or superseding it clears the handle in `portfolioState`, so the banner
   // disappears on its own.
   const { lastUndo, undo: undoWorkspace } = portfolioState
-  const planNotification = useMemo(() => {
+  const planNotification = useMemo<PlanNotification | undefined>(() => {
     if (!lastUndo) return undefined
-    return { message: lastUndo.label, onUndo: () => undoWorkspace(lastUndo) }
-  }, [lastUndo, undoWorkspace])
+    return {
+      id: lastUndo.id,
+      message: undoNoticeText(lastUndo),
+      onUndo: () => undoWorkspace(lastUndo),
+      contract: lastUndo.contract && {
+        kind: lastUndo.contract.kind,
+        instanceId: lastUndo.contract.instanceId,
+        totalsBefore: totalsBeforeChange(lastUndo, combineBasisScenarioId, de2026Rules),
+      },
+    }
+  }, [lastUndo, undoWorkspace, combineBasisScenarioId])
 
   // Plan navigation callbacks handed to MeinPlanPage.
   function handleAddContract(): void {
@@ -552,6 +564,11 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     }
     if (row.instanceId) {
       navigate(ROUTES.vertragBearbeiten(row.instanceId))
+    }
+  }
+  function handleRemoveSource(row: PlanSourceRow): void {
+    if (row.instanceId && row.productId) {
+      portfolioState.removeInstance(row.productId as MultiInstanceProductId, row.instanceId)
     }
   }
   function openWizard(section: WizardSection): void {
@@ -644,6 +661,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             notification={planNotification}
             onAddContract={handleAddContract}
             onEditSource={handleEditSource}
+            onRemoveSource={handleRemoveSource}
             onEditProfile={handleEditProfile}
             onEditPension={handleEditPension}
             onReviewOffer={(instanceId) => {

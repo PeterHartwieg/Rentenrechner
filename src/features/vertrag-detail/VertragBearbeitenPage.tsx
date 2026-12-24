@@ -23,7 +23,7 @@ import type { ProductId } from '../../domain'
 import type { Workspace } from '../../domain/workspace'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
-import { usePortfolioState, type WorkspaceUndo } from '../../app/portfolioState'
+import { usePortfolioState } from '../../app/portfolioState'
 import {
   listWorkspaceInstances,
   type AnyWorkspaceInstance,
@@ -81,11 +81,10 @@ export interface ContractEditorHostProps {
   /** Discard the draft and return to the plan. */
   cancel: () => void
   /**
-   * Remove this contract, cleaning up transfer references, pins and visibility.
-   * Returns the undo handle, or `null` when there is nothing to remove.
+   * Remove this contract, cleaning up transfer references, pins and
+   * visibility, and return to the result, which offers the undo.
    */
-  remove: () => WorkspaceUndo | null
-  undo: (handle: WorkspaceUndo) => void
+  remove: () => void
 }
 
 interface Props {
@@ -162,8 +161,11 @@ export function VertragBearbeitenPage({ instanceId, navigate }: Props) {
       return true
     },
     cancel: () => navigate(ROUTES.home),
-    remove: () => (found ? portfolioState.removeInstance(productId, instanceId) : null),
-    undo: portfolioState.undo,
+    remove: () => {
+      if (!found) return
+      portfolioState.removeInstance(productId, instanceId)
+      navigate(ROUTES.home)
+    },
   }
 
   return <ContractEditorHost key={instanceId} {...props} />

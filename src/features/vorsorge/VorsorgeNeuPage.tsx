@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // VorsorgeNeuPage — container for `/vorsorge/neu` (simplification 2B).
 //
-// Route entry point for "Vertrag hinzufügen" from the plan. Two shapes:
+// Route entry point for "Vorsorge hinzufügen", the one form for a new contract.
+// Two shapes:
 //
 //   /vorsorge/neu                    → contract picker (choose a product)
 //   /vorsorge/neu?produkt=<ProductId> → straight into the editor for a new
@@ -11,9 +12,7 @@
 // union, matching the `?scenario=` convention on `/vergleich/details`: the URL
 // stays the source of truth, the union stays narrow.
 //
-// This file is plumbing only. `ContractPickerProps` is the contract the 2B UI
-// agent implements against; the body below the PLACEHOLDER marker is a
-// throwaway list that proves the wiring.
+// This file is plumbing only; `ContractPicker` renders the steps.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useState } from 'react'
@@ -23,11 +22,11 @@ import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
 import { PRODUCT_REGISTRY, type ProductManifestEntry } from '../../engine/productRegistry'
 import {
+  hasStartedPlan,
   usePortfolioState,
   type AnyInstance,
-  type WorkspaceUndo,
 } from '../../app/portfolioState'
-import { useContractDraft } from '../inventory/useContractDraft'
+import { useContractDraft, type UseContractDraftApi } from '../inventory/useContractDraft'
 import { draftToNewInstance } from '../inventory/contractDraft'
 import type {
   ContractDraft,
@@ -41,10 +40,7 @@ import type { FieldStatus } from '../inventory/onboardingDraft'
 /** Registry metadata in registry order — the picker's option list. */
 const PRODUCT_METADATA: readonly ProductManifestEntry[] = PRODUCT_REGISTRY.map((e) => e.metadata)
 
-/**
- * Props for the not-yet-written presentational contract picker / new-contract
- * editor host. Supplied entirely by this container.
- */
+/** What `ContractPicker` needs, supplied entirely by this container. */
 export interface ContractPickerProps {
   /**
    * The product resolved from `?produkt=`, or `null` when the user arrived
@@ -80,6 +76,8 @@ export interface ContractPickerProps {
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   /** Tick "Weiß ich nicht". Never writes 0, never touches a neighbouring field. */
   setFieldUnknown: (id: string) => void
+  /** Answers "Hast du das schon?". */
+  setOwnership: UseContractDraftApi['setOwnership']
   errors: ContractDraftErrors
   dirty: boolean
   /**
@@ -87,11 +85,18 @@ export interface ContractPickerProps {
    * product has not been chosen yet or validation fails.
    */
   save: () => boolean
-  undo: (handle: WorkspaceUndo) => void
+  /**
+   * Set while there is no pension estimate yet: collect age and income first,
+   * then come back to the chosen product. Saving without them would show a
+   * total for model defaults as if it were the visitor's own.
+   */
+  onStartPlan?: () => void
 }
 
 interface Props {
   navigate: (target: Route, search?: string) => void
+  /** Opens the onboarding form, which returns here with `productId`. */
+  onStartPlan?: (productId: ProductId) => void
 }
 
 /**
@@ -112,7 +117,7 @@ function resolveProduktParam(search: string): ProductId | null {
   return entry ? (entry.metadata.id as ProductId) : null
 }
 
-export function VorsorgeNeuPage({ navigate }: Props) {
+export function VorsorgeNeuPage({ navigate, onStartPlan }: Props) {
   const portfolioState = usePortfolioState()
   const [selectedProductId, setSelectedProductId] = useState<ProductId | null>(() =>
     typeof window === 'undefined' ? null : resolveProduktParam(window.location.search),
@@ -166,6 +171,7 @@ export function VorsorgeNeuPage({ navigate }: Props) {
     fieldSpecs: contractDraft.visibleSpecs,
     patchField: contractDraft.patchField,
     setFieldUnknown: contractDraft.setFieldUnknown,
+    setOwnership: contractDraft.setOwnership,
     errors: contractDraft.errors,
     dirty: contractDraft.dirty,
     save: () => {
@@ -181,7 +187,9 @@ export function VorsorgeNeuPage({ navigate }: Props) {
       navigate(ROUTES.home)
       return true
     },
-    undo: portfolioState.undo,
+    onStartPlan: onStartPlan && selectedProductId && !hasStartedPlan(portfolioState.workspace)
+      ? () => onStartPlan(selectedProductId)
+      : undefined,
   }
 
   return (
