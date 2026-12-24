@@ -21,7 +21,7 @@ it('has a rule set for the real calendar year before rollover becomes overdue', 
   if (status === 'warning') {
     console.warn(`Rules rollover: add officially verified rules for ${RULES_YEAR + 1} before January 1 (follow-up to #171).`)
   }
-  expect(status, `Missing rules for ${calendarYear}; active rules are ${RULES_YEAR}. See the swap TODO in src/rules/index.ts.`)
+  expect(status, `Missing rules for ${calendarYear}; active rules are ${RULES_YEAR}. See the swap TODO in src/rules/active.ts.`)
     .not.toBe('overdue')
 })
 

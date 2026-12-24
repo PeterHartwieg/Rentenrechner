@@ -1,6 +1,6 @@
 import type { AltersvorsorgedepotFundingResult, GermanRules } from '../domain'
 import type { PortfolioFunding } from '../domain/workspace'
-import { selectPortfolioCareerStarterRecipient } from './portfolioCareerStarter'
+import { selectCareerStarterRecipients } from './portfolioCareerStarter'
 import { calculateRiesterHouseholdFunding } from './riesterHousehold'
 import {
   applyJointGuenstigerpruefungAcrossRegimes,
@@ -28,15 +28,17 @@ export function evaluateRiesterTopUp(
   const activeRiester = context.activeRiester.map(contract => contract.instanceId === targetId
     ? { ...contract, monthlyOwnContribution: contract.monthlyOwnContribution + additionalMonthly }
     : contract)
-  const recipient = selectPortfolioCareerStarterRecipient(context.activeAvd, activeRiester,
-    context.careerStarterBonusAlreadyUsed, context.people.self.profile,
-    context.salaryAfterBasisrenteDeduction, rules)
+  const salaryFor = (owner: 'self' | 'partner') => owner === 'partner' && context.partnerSalary
+    ? context.partnerSalary : context.salaryAfterBasisrenteDeduction
+  const recipients = selectCareerStarterRecipients({
+    activeAvd: context.activeAvd, activeRiester, alreadyUsed: context.careerStarterBonusAlreadyUsed,
+    profile: context.people.self.profile, partner: context.people.partner?.profile, salaryFor, rules,
+  })
   const entries = context.entries.map(entry => {
     const raw = activeRiester.find(contract => contract.instanceId === entry.instanceId)!
     return { ...entry, contract: { ...entry.contract, monthlyOwnContribution: raw.monthlyOwnContribution,
-      eligibility: entry.ownedBy === 'partner' ? entry.contract.eligibility : {
-        ...raw.eligibility, careerStarterBonusUsed: raw.eligibility.careerStarterBonusUsed || entry.instanceId !== recipient,
-      } } }
+      eligibility: { ...raw.eligibility, careerStarterBonusUsed: raw.eligibility.careerStarterBonusUsed ||
+        entry.instanceId !== recipients[entry.ownedBy ?? 'self'] } } }
   })
   // Headroom callers skip AVD rows; before any switch year the pools then
   // cannot change a Riester row either.
@@ -49,9 +51,8 @@ export function evaluateRiesterTopUp(
     heldAvd: context.heldAvd,
     activeRiester,
     switchYears: context.switchYears,
-    careerStarterRecipientId: recipient,
-    salaryFor: owner => owner === 'partner' && context.partnerSalary
-      ? context.partnerSalary : context.salaryAfterBasisrenteDeduction,
+    careerStarterRecipients: recipients,
+    salaryFor,
     jointTaxableIncome: context.jointTaxableIncome,
     yearIndices: [yearIndex],
   })

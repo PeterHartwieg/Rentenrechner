@@ -17,7 +17,7 @@ import { RecommenderCard } from './RecommenderCard'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { migrateV1ToV2 } from '../../storage'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { confidenceForResult, confidenceLanguage } from '../../app/evidence'
 import { recommendNextEuro } from '../../app/recommender'
 import { householdMonthlyReal, realDeflator } from '../../app/planSummary'
@@ -42,7 +42,7 @@ function setup() {
     defaultProfile as unknown as Record<string, unknown>,
     v1 as unknown as Record<string, unknown>,
   )
-  const bundle = runCombineSimulation(ws, de2026Rules)
+  const bundle = runCombineSimulation(ws, activeRules)
   const basisId = ws.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')?.id
     ?? ws.baseline.assumptions.returnScenarios[0].id
   const baselineCombined = bundle.combinedByScenarioId[basisId]
@@ -280,7 +280,7 @@ describe('RecommenderCard — audit F02: today\'s euros, scope labels, same figu
     )
     const candidates = recommendNextEuro({
       workspace: ctx.workspace,
-      rules: de2026Rules,
+      rules: activeRules,
       marginalMonthlyEUR: 400,
       baselinePerInstance: ctx.baselinePerInstance,
       baselineCombined: ctx.baselineCombined,
@@ -360,7 +360,7 @@ describe('RecommenderCard — audit F02: today\'s euros, scope labels, same figu
       c.textContent?.includes('Neues Altersvorsorgedepot'),
     )
     expect(avd, 'fixture yields an AVD candidate').toBeTruthy()
-    const year = de2026Rules.altersvorsorgedepot.productStartYear
+    const year = activeRules.altersvorsorgedepot.productStartYear
     expect(avd!.textContent).toContain(`Abschluss erst ab ${year} möglich`)
     expect(avd!.textContent).toContain(getProductMeta('altersvorsorgedepot')!.label)
   })

@@ -27,14 +27,15 @@ All steps below must be ticked before the rule-year branch merges to `main`.
 
 ## 2. Engine update steps
 
-The engine swap point is documented in `src/rules/index.ts` itself
+The engine swap point is documented in `src/rules/active.ts` itself
 (comments at the top of the file). Summary:
 
 - [ ] Copy `src/rules/de2026.ts` to `src/rules/deYYYY.ts` (template) and
       update changed values (BBG, GKV Zusatzbeitrag, Rentenwert, Basiszins,
       cohort tables, etc.).
-- [ ] Update the single re-export line in `src/rules/index.ts`:
-      `export { deYYYYRules as activeRules } from './deYYYY'`.
+- [ ] Rehearse with `npm run test:rollover`, then change the single re-export
+      line in `src/rules/active.ts` (see `docs/rules-versioning.md`,
+      "Rehearse the swap").
 - [ ] Run `npx vitest run`. Goldens that depend on annual rates may need
       updates — review oracle-validated tests (`simulate.integration.test.ts`,
       payroll/retirement-tax/bAV-funding oracles) carefully before bumping
@@ -128,7 +129,7 @@ follow-up issues; do not block the next year's engine update on them.
 
 ## See also
 
-- `src/rules/index.ts` — engine swap point and migration comments.
+- `src/rules/active.ts` — engine swap point and migration comments.
 - `src/rules/de2026.ts` — template for the next year's rule file.
 - `src/seo/publicRouteRegistry.ts` — single source of truth for public
   route metadata, `dateModified`, sitemap inclusion.

@@ -18,7 +18,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultAssumptions } from '../../data/defaultScenario'
 import { buildPortfolioFunding } from '../../engine/portfolioFunding'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import {
   buildWhatIfFromCandidate,
   recommendNextEuro,
@@ -38,7 +38,7 @@ describe('makeBasisrenteCandidate — visible candidate behavior', () => {
     ws.baseline.assumptions.altersvorsorgedepot = []
     ws.baseline.assumptions.basisrente = [{
       ...defaultAssumptions.basisrente, instanceId: 'basis-existing', label: 'Bestehend',
-      status: 'active', contractStartYear: de2026Rules.year, evidenceMap: {}, monthlyGrossContribution: 1000,
+      status: 'active', contractStartYear: activeRules.year, evidenceMap: {}, monthlyGrossContribution: 1000,
     }]
     const g = buildGeneratorContext(ws, 1500)
     const draft = makeBasisrenteCandidate(g)!
@@ -46,7 +46,7 @@ describe('makeBasisrenteCandidate — visible candidate behavior', () => {
     expect(draft.grossMonthlyEUR).toBeGreaterThan(1000)
     const prospective = structuredClone(ws)
     prospective.baseline.assumptions.basisrente.push(draft.newInstance as typeof ws.baseline.assumptions.basisrente[number])
-    const after = buildPortfolioFunding(prospective, de2026Rules)
+    const after = buildPortfolioFunding(prospective, activeRules)
     const netCost = (funding: typeof after) => Object.values(funding.basisrenteByInstanceId).reduce((sum, f) => sum + f.monthlyNetCost, 0)
     expect(netCost(after) - netCost(g.portfolioFunding)).toBeCloseTo(draft.netCashOutEUR, 8)
     expect(draft.netCashOutEUR).toBeCloseTo(1500, 1)
@@ -59,17 +59,17 @@ describe('makeBasisrenteCandidate — visible candidate behavior', () => {
     ws.baseline.assumptions.basisrente = []
     ws.baseline.assumptions.riester = [{
       ...defaultAssumptions.riester, instanceId: 'riester-existing', label: 'Riester', status: 'active',
-      contractStartYear: de2026Rules.year, evidenceMap: {}, monthlyOwnContribution: 150,
+      contractStartYear: activeRules.year, evidenceMap: {}, monthlyOwnContribution: 150,
     }]
     ws.baseline.assumptions.altersvorsorgedepot = [{
       ...defaultAssumptions.altersvorsorgedepot, instanceId: 'avd-existing', label: 'AVD', status: 'active',
-      contractStartYear: de2026Rules.year, evidenceMap: {}, monthlyOwnContribution: 150,
+      contractStartYear: activeRules.year, evidenceMap: {}, monthlyOwnContribution: 150,
     }]
     const g = buildGeneratorContext(ws, budget)
     const draft = makeBasisrenteCandidate(g)!
     const prospective = structuredClone(ws)
     prospective.baseline.assumptions.basisrente.push(draft.newInstance as typeof ws.baseline.assumptions.basisrente[number])
-    const after = buildPortfolioFunding(prospective, de2026Rules)
+    const after = buildPortfolioFunding(prospective, activeRules)
     const netCost = (funding: typeof after) => [funding.basisrenteByInstanceId, funding.riesterByInstanceId, funding.altersvorsorgedepotByInstanceId]
       .flatMap((entries) => Object.values(entries)).reduce((sum, f) => sum + f.monthlyNetCost, 0)
     const incrementalCost = netCost(after) - netCost(g.portfolioFunding)
@@ -154,13 +154,13 @@ describe('makeBasisrenteCandidate — ranking inputs', () => {
 
 describe('makeBasisrenteCandidate — materialized what-if effects', () => {
   function buildInput(ws: ReturnType<typeof buildBerndWorkspace>, eur: number): RecommendNextEuroInput {
-    const bundle = runCombineSimulation(ws, de2026Rules)
+    const bundle = runCombineSimulation(ws, activeRules)
     const basisId =
       ws.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')?.id ??
       ws.baseline.assumptions.returnScenarios[0].id
     return {
       workspace: ws,
-      rules: de2026Rules,
+      rules: activeRules,
       marginalMonthlyEUR: eur,
       baselinePerInstance: bundle.perInstance,
       baselineCombined: bundle.combinedByScenarioId[basisId],

@@ -1,7 +1,7 @@
 import './SensitivityPanel.css'
 import { Fragment, useMemo } from 'react'
 import type { ProductId, PersonalProfile, ScenarioAssumptions } from '../../domain'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { getProductMeta } from '../../app/productPresentation'
 import { runSensitivity, type RobustnessBadge, type SensitivityRunResult } from './sensitivity'
 
@@ -43,7 +43,7 @@ export function SensitivityPanel({ profile, assumptions, visibleProducts, precom
   const result = useMemo(
     () =>
       precomputed ??
-      runSensitivity({ profile, assumptions, rules: de2026Rules, visibleProducts }),
+      runSensitivity({ profile, assumptions, rules: activeRules, visibleProducts }),
     [precomputed, profile, assumptions, visibleProducts],
   )
 

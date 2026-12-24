@@ -1,5 +1,6 @@
 import type { PersonalProfile, ScenarioAssumptions, BavFundingResult, GermanRules } from '../../domain'
 import { formatCurrency, formatPercent } from '../../utils/format'
+import { RULES_YEAR } from '../../rules'
 
 interface Props {
   profile: PersonalProfile
@@ -47,7 +48,7 @@ export function FairnessPanel({ profile, assumptions, bavFunding, rules }: Props
         </div>
         <div>
           <dt>Rechtsstand</dt>
-          <dd>DE 2026, konfigurierbare Regeldatei</dd>
+          <dd>DE {RULES_YEAR}, konfigurierbare Regeldatei</dd>
         </div>
         <div>
           <dt>bAV-Kostenbenchmark</dt>

@@ -11,6 +11,7 @@ import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { PRIMARY_PRODUCT_IDS } from '../../content/triggers'
 import { formatCurrency } from '../../utils/format'
+import { RULES_YEAR } from '../../rules'
 import type { ScenarioAssumptions, PersonalProfile } from '../../domain'
 import { VergleichDetailCard } from './VergleichDetailCard'
 import { LegalFooter } from '../legal/LegalFooter'
@@ -241,7 +242,7 @@ export function VergleichDetailPage({ navigate, selectedScenarioId, onSelectScen
       <div className="vd-main">
         <article className="vd-body">
           <div className="vd-kicker">
-            {isDemo ? 'Beispielrechnung · Standardannahmen 2026' : 'Vergleich › Wohin geht das Geld'}
+            {isDemo ? `Beispielrechnung · Standardannahmen ${RULES_YEAR}` : 'Vergleich › Wohin geht das Geld'}
           </div>
           <h1 className="vd-headline">Wohin geht jeder Euro?</h1>
           {isDemo ? (
@@ -250,7 +251,7 @@ export function VergleichDetailPage({ navigate, selectedScenarioId, onSelectScen
               fließt — Eigenanteil, Förderung oder Arbeitgeberzuschuss, Kosten und
               Steuer — und was im Alter monatlich übrig bleibt. Solange noch kein
               eigener Vergleich angelegt ist, rechnen wir mit Standardannahmen für
-              2026: monatlicher Netto-Aufwand{' '}
+              {RULES_YEAR}: monatlicher Netto-Aufwand{' '}
               <strong>{formatCurrency(monthlyContribution, 0)}</strong>, Laufzeit{' '}
               <strong>{runtimeYears} Jahre</strong>, Renteneintritt mit{' '}
               <strong>{retirementAge}</strong>. Eigene Werte ändern die

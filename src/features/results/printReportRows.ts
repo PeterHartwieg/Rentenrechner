@@ -352,7 +352,7 @@ const PRINT_RENDITEN = ['konservativ', 'basis', 'optimistisch'].map((id) => {
  * shows (issue #408).
  *
  * `RULES_YEAR` is intentionally NOT interpolated here — the print disclaimer
- * already opens with "Stand 2026" copy, and the print Methode block points
+ * already opens with "Stand <Regeljahr>" copy, and the print Methode block points
  * the user to `/methode` for the year-bearing tables.
  */
 export function buildPrintMethodeBullets(

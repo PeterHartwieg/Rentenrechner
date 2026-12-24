@@ -9,7 +9,7 @@ import type { RuleSetMetadata } from './ruleMetadata'
 
 // Rule set for assessment / contribution year 2027 (#488), cut-off 2026-11-29.
 //
-// NOT ACTIVE YET: `src/rules/index.ts` keeps `de2026Rules` as `activeRules`
+// NOT ACTIVE YET: `src/rules/active.ts` keeps `de2026Rules` as `activeRules`
 // until 2027-01-01 (see the dated TODO at the swap point). This file exists so
 // the rollover guard (`ruleYearFreshness.test.ts`) sees a 2027 rule set and the
 // values can be reviewed before the swap. The calendar never selects it.
@@ -36,7 +36,7 @@ import type { RuleSetMetadata } from './ruleMetadata'
 // Pauschbetrag constants live in `legalConstants.ts` — they are cross-year
 // by nature (parametrised tables / values that change only on law amendment),
 // so pinning them to the year-named file would make the active-rule swap-point
-// (`src/rules/index.ts`) drift silently when the year rolls forward. The 2027
+// (`src/rules/active.ts`) drift silently when the year rolls forward. The 2027
 // Besteuerungsanteil (84.5 %) and Versorgungsfreibetrag (12.4 % / 930 / 279 EUR)
 // are already in those tables.
 

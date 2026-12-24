@@ -42,7 +42,7 @@ import {
   type AmountBasis,
   type HouseholdMonthlySplit,
 } from '../engine/moneyBasis'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import { resolveInputStatus } from '../features/results/provenanceHelpers'
 import {
   CONTRIBUTION_FIELD_BY_PRODUCT,
@@ -77,7 +77,7 @@ export function durationOfInstance(
   instance: AnyWorkspaceInstance,
   retirementAge: number,
   retirementEndAge: number,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): DurationDescriptor {
   const payoutMode = instance.payoutMode
   switch (productId) {
@@ -336,7 +336,7 @@ export function selectPlanSummary(
   scenarioId: string,
   options: { simulationError?: unknown; rules?: GermanRules } = {},
 ): PlanSummary {
-  const rules = options.rules ?? de2026Rules
+  const rules = options.rules ?? activeRules
   const wsa = workspace.baseline.assumptions
   const profile = workspace.baseline.profile
   const combined: CombinedResult | undefined = bundle.combinedByScenarioId[scenarioId]

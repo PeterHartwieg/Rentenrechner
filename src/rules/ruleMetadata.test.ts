@@ -118,7 +118,7 @@ describe('active rule-set metadata (#376)', () => {
   })
 
   it('documents the tariff area with external-golden coverage', () => {
-    const tariffArea = activeRulesMetadata.areas.find(area => area.area === 'incomeTax.tariff')
+    const tariffArea = de2026RulesMetadata.areas.find(area => area.area === 'incomeTax.tariff')
     expect(tariffArea).toBeDefined()
     expect(tariffArea?.pinnedBy).toBe('external-golden')
     expect(tariffArea?.effectiveFrom).toBe('2026-01-01')
@@ -130,7 +130,7 @@ describe('active rule-set metadata (#376)', () => {
     // ride on the golden pin. taxRate/saverAllowance carry their own literal
     // tripwires in src/engine/tax.test.ts ("statutory-pin"); the soli alias
     // is pinned through the same constant.
-    const byArea = new Map(activeRulesMetadata.areas.map(area => [area.area, area]))
+    const byArea = new Map(de2026RulesMetadata.areas.map(area => [area.area, area]))
     expect(byArea.get('capitalGains.basiszins')?.pinnedBy).toBe('external-golden')
     expect(byArea.get('capitalGains.basiszins')?.effectiveFrom).toBe('2026-01-01')
     for (const area of [
@@ -177,7 +177,7 @@ describe('active rule-set metadata (#376)', () => {
   it('lookup rejects unknown rule-set IDs instead of passing them through', () => {
     expect(rulesMetadataById(activeRuleSetIdentity)).toBe(activeRulesMetadata)
     expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: 'de2025' })).toBeNull()
-    expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: 'de2027' })).toBeNull()
+    expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: `de${RULES_YEAR + 1}` })).toBeNull()
     expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: '' })).toBeNull()
   })
 })

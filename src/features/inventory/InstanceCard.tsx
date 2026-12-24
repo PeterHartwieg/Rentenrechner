@@ -327,7 +327,8 @@ function Layer3Details({
           <p className="inventory-field-hint">
             Der KVdR-Status (pflichtversichert in der gesetzlichen Krankenversicherung der
             Rentner) wird aus deinem Profil abgeleitet. Bei bAV gilt der §226 Abs. 2 SGB V
-            Freibetrag (ca. 176 EUR/Monat 2026) — der Rechner berücksichtigt dies automatisch.
+            Freibetrag ({formatCurrency(activeRules.socialSecurity.kvFreibetragVersorgungMonthly, 2)}/Monat,
+            Stand {activeRules.year}) — der Rechner berücksichtigt dies automatisch.
           </p>
         </div>
       </div>

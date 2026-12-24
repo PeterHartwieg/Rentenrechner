@@ -8,6 +8,7 @@ import type { WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type { CombinedResult } from '../engine/portfolioCombine'
 import { householdAtRetirementNominal, realDeflator } from '../engine/moneyBasis'
 import { formatExportProvenance } from '../features/results/provenanceHelpers'
+import { RULES_YEAR } from '../rules'
 
 // Re-export so existing call-sites (`useDerivedViews.ts`, `combineCsvWiring.ts`)
 // keep working without a sweeping import-path change. Canonical home is
@@ -67,8 +68,8 @@ function nn(v: number | null): string {
 // is forwarded without the surrounding UI. Mirrors the PDF report header.
 const DISCLAIMER_LINES: readonly string[] = [
   'Modellrechnung. Keine Anlage-, Steuer- oder Rechtsberatung.',
-  'Diese Berechnung ist eine Modellrechnung mit Stand 2026 und ersetzt keine individuelle Beratung.',
-  'Steuersätze, Sozialversicherungsbeiträge und Rentenwert sind auf den Stand 2026 fixiert; tatsächliche Werte zum Renteneintritt können erheblich abweichen.',
+  `Diese Berechnung ist eine Modellrechnung mit Stand ${RULES_YEAR} und ersetzt keine individuelle Beratung.`,
+  `Steuersätze, Sozialversicherungsbeiträge und Rentenwert sind auf den Stand ${RULES_YEAR} fixiert; tatsächliche Werte zum Renteneintritt können erheblich abweichen.`,
   'Annahmen (Rendite, Inflation, Gehaltsentwicklung, Lebenserwartung, Rentenfaktor, Vertragskosten) sind Schätzungen — kleine Abweichungen können das Ergebnis und die Reihenfolge der Produkte ändern.',
 ] as const
 
@@ -207,7 +208,7 @@ export interface CombinePortfolioCsvOptions {
    * emitted as blank rather than throwing.
    */
   perInstanceTaxModes?: Record<string, InstanceTaxModes>
-  /** Shared rules (default: caller must supply de2026Rules). */
+  /** Shared rules (default: caller must supply the active rules). */
   rules?: GermanRules
   /** Shared personal profile (used by bAV lump-sum KV/PV helper). */
   profile?: PersonalProfile

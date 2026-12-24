@@ -15,7 +15,7 @@
  */
 
 import { simulateRetirementComparison } from '../engine/simulate'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import { PRODUCT_IDS } from '../engine/productRegistry'
 import {
   normalizeMonthlyNettoBelastung,
@@ -47,7 +47,7 @@ export function buildAllProductsSimulation(
     ),
     overridden,
     profile,
-    de2026Rules,
+    activeRules,
   )
-  return simulateRetirementComparison(profile, activeAssumptions, de2026Rules)
+  return simulateRetirementComparison(profile, activeAssumptions, activeRules)
 }

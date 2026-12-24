@@ -58,7 +58,7 @@ import {
   riesterResultFromNewLawFunding,
 } from './avdSaverFunding'
 import { calculateRiesterFunding } from './riester'
-import { selectPortfolioCareerStarterRecipient } from './portfolioCareerStarter'
+import { selectCareerStarterRecipients } from './portfolioCareerStarter'
 import { riesterTopUpHeadroomAnnual } from './portfolioRiesterTopUp'
 import { calculateRiesterHouseholdFunding } from './riesterHousehold'
 import { stripInstanceCommonKeys } from './portfolioProjection'
@@ -166,7 +166,7 @@ export function paidUpRiesterFunding(
 // ---------------------------------------------------------------------------
 
 /**
- * Whether the saver has legally consumed the once-per-lifetime career-starter
+ * Whether the saver (`owner`) has legally consumed the once-per-lifetime career-starter
  * bonus. Legacy compare-mode defaults set the display flag even for contracts
  * whose start age was above the statutory limit, so the flag alone is not
  * authoritative. Offered contracts are proposals rather than completed use;
@@ -175,10 +175,11 @@ export function paidUpRiesterFunding(
 export function hasUsedCareerStarterBonus(
   assumptions: Workspace['baseline']['assumptions'],
   rules: GermanRules,
+  owner: 'self' | 'partner' = 'self',
 ): boolean {
   const avdUsed = assumptions.altersvorsorgedepot.some(
     (instance) =>
-      instance.status !== 'offered' &&
+      instance.status !== 'offered' && (instance.ownedBy ?? 'self') === owner &&
       instance.eligibility.careerStarterBonusUsed &&
       instance.eligibility.directlyEligible &&
       instance.eligibility.ageAtContractStart <=
@@ -186,7 +187,7 @@ export function hasUsedCareerStarterBonus(
   )
   const riesterUsed = assumptions.riester.some(
     (instance) =>
-      instance.status !== 'offered' && instance.ownedBy !== 'partner' &&
+      instance.status !== 'offered' && (instance.ownedBy ?? 'self') === owner &&
       instance.eligibility.careerStarterBonusUsed &&
       instance.eligibility.directlyEligible &&
       instance.eligibility.ageAtContractStart <=
@@ -499,24 +500,31 @@ export function buildPortfolioFunding(
   const accumulationYears = Math.max(1, profile.retirementAge - profile.age)
   // `careerStarterBonusUsed` records historical use. Surrendering or replacing
   // the contract does not restore the saver's once-per-lifetime entitlement.
-  const careerStarterBonusAlreadyUsed = hasUsedCareerStarterBonus(wsa, rules)
-  const careerStarterBonusRecipientId = selectPortfolioCareerStarterRecipient(
-    activeAvd, activeRiester, careerStarterBonusAlreadyUsed, profile, salaryAfterBasisrenteDeduction, rules,
-  )
+  const salaryForOwner = (owner: 'self' | 'partner'): SalaryResult =>
+    owner === 'partner' && partnerSalary ? partnerSalary : salaryAfterBasisrenteDeduction
+  const careerStarterBonusAlreadyUsed = {
+    self: hasUsedCareerStarterBonus(wsa, rules, 'self'),
+    partner: hasUsedCareerStarterBonus(wsa, rules, 'partner'),
+  }
+  const careerStarterRecipients = selectCareerStarterRecipients({
+    activeAvd, activeRiester, alreadyUsed: careerStarterBonusAlreadyUsed, profile,
+    partner: workspace.baseline.partner, salaryFor: salaryForOwner, rules,
+  })
   const eligibilityForCareerStarterAllocation = <T extends { careerStarterBonusUsed: boolean }>(
+    owner: 'self' | 'partner',
     instanceId: string,
     eligibility: T,
   ): T => ({
     ...eligibility,
     careerStarterBonusUsed:
-      eligibility.careerStarterBonusUsed || instanceId !== careerStarterBonusRecipientId,
+      eligibility.careerStarterBonusUsed || instanceId !== careerStarterRecipients[owner],
   })
   // AVD funding is per saver, not per contract (`avdSaverFunding.ts`): one
   // Zulage tier ladder and one § 10a base across the saver's subsidised
   // contracts, allocated by contribution share (§ 87 EStG). The AltZertG
   // ceiling binds each contract's own payments separately. The career-starter
-  // bonus belongs to the saver, so only one recipient across all active AVD
-  // and Riester contracts may claim it.
+  // bonus belongs to the saver, so only one recipient across that saver's
+  // active AVD and Riester contracts may claim it.
   //
   // Regime switch (§ 52 Abs. 50a EStG i.d.F. Altersvorsorgereformgesetz):
   // concluding an AV-Depot, or electing the new subsidy for an existing
@@ -527,8 +535,6 @@ export function buildPortfolioFunding(
   // A saver without such a trigger keeps the old regime.
   const firstAvdYearIndex = avdFirstContributionYearIndex(rules)
   const switchYears = reformSwitchYears(wsa.altersvorsorgedepot, wsa.riester, rules)
-  const salaryForOwner = (owner: 'self' | 'partner'): SalaryResult =>
-    owner === 'partner' && partnerSalary ? partnerSalary : salaryAfterBasisrenteDeduction
   // Joint assessment: one § 10a Günstigerprüfung on the joint return, for the
   // old-law Riester pools and the new-law pools alike.
   const jointTaxableIncome = (workspace.baseline.riesterJointAssessment ?? jointAssessment)
@@ -540,7 +546,7 @@ export function buildPortfolioFunding(
     heldAvd: allAvd,
     activeRiester,
     switchYears,
-    careerStarterRecipientId: careerStarterBonusRecipientId,
+    careerStarterRecipients,
     salaryFor: salaryForOwner,
     jointTaxableIncome,
     yearIndices: Array.from({ length: accumulationYears }, (_, yearIndex) => yearIndex),
@@ -593,12 +599,8 @@ export function buildPortfolioFunding(
       ) as unknown as RiesterAssumptions
       return {
         ...singleton,
-        eligibility: instance.ownedBy === 'partner' ? {
-          ...singleton.eligibility,
-          careerStarterBonusUsed: wsa.riester.some(r => r.ownedBy === 'partner' &&
-            r.status !== 'offered' && r.eligibility.careerStarterBonusUsed &&
-            r.eligibility.ageAtContractStart <= rules.riester.careerStarterMaxAge),
-        } : eligibilityForCareerStarterAllocation(
+        eligibility: eligibilityForCareerStarterAllocation(
+          instance.ownedBy ?? 'self',
           instance.instanceId,
           singleton.eligibility,
         ),

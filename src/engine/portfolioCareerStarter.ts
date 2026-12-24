@@ -4,13 +4,56 @@ import { avdFirstContributionYear, calculateAvdFunding } from './altersvorsorged
 import { calculateRiesterFunding } from './riester'
 import { stripInstanceCommonKeys } from './portfolioProjection'
 
-/** Shared contribution-dependent allocation; historical usage remains an input. */
-export function selectPortfolioCareerStarterRecipient(
+type Owner = 'self' | 'partner'
+
+/** Numerical resolution (EUR/year) for comparing benefits; not a statutory value. */
+const BENEFIT_RESOLUTION_ANNUAL = 1e-6
+/**
+ * Comparison key for a benefit that is a difference of two funding results.
+ * The bonus often only replaces an equal tax refund, so the exact difference is
+ * zero and float cancellation can leave about -1e-13. Used to filter and rank
+ * candidates only; no returned amount is rounded.
+ */
+const benefitKey = (benefitAnnual: number) => Math.round(benefitAnnual / BENEFIT_RESOLUTION_ANNUAL)
+
+/** The bonus recipient's instance id per saver; absent when the saver gets none. */
+export type CareerStarterRecipients = Partial<Record<Owner, string>>
+
+/**
+ * The career-starter bonus belongs to the person (§ 84 Satz 2 EStG): each
+ * spouse has an own once-per-lifetime entitlement and history, and at most one
+ * recipient among their own contracts. Shared by the funding pass and the
+ * top-up evaluator.
+ */
+export function selectCareerStarterRecipients(input: {
+  activeAvd: readonly AltersvorsorgedepotInstance[]
+  activeRiester: readonly RiesterInstance[]
+  alreadyUsed: Record<Owner, boolean>
+  profile: PersonalProfile
+  partner?: PersonalProfile
+  salaryFor: (owner: Owner) => SalaryResult
+  rules: GermanRules
+}): CareerStarterRecipients {
+  const recipientOf = (owner: Owner) => selectOwnerRecipient(
+    input.activeAvd.filter(a => (a.ownedBy ?? 'self') === owner),
+    input.activeRiester.filter(r => (r.ownedBy ?? 'self') === owner),
+    input.alreadyUsed[owner],
+    // The children are a household fact kept on the main profile.
+    owner === 'partner' && input.partner
+      ? { ...input.partner, childBirthYears: input.profile.childBirthYears } : input.profile,
+    input.salaryFor(owner),
+    input.rules,
+  )
+  return { self: recipientOf('self'), partner: recipientOf('partner') }
+}
+
+/** Contribution-dependent allocation within one saver's contracts. */
+function selectOwnerRecipient(
   activeAvd: AltersvorsorgedepotInstance[], activeRiester: RiesterInstance[],
   careerStarterBonusAlreadyUsed: boolean, profile: PersonalProfile,
   salaryAfterBasisrenteDeduction: SalaryResult, rules: GermanRules,
 ): string | undefined {
-  const householdRiesterOwnMonthly = activeRiester.filter(instance => instance.ownedBy !== 'partner' && instance.fundingEligible !== false && instance.eligibility.directlyEligible).reduce(
+  const ownerRiesterOwnMonthly = activeRiester.filter(instance => instance.fundingEligible !== false && instance.eligibility.directlyEligible).reduce(
     (sum, instance) => sum + instance.monthlyOwnContribution,
     0,
   )
@@ -59,9 +102,9 @@ export function selectPortfolioCareerStarterRecipient(
           .filter(
             (candidate) =>
               candidate.careerStarterBonusAnnual > 0 &&
-              candidate.realisedBenefitAnnual >= 0,
+              benefitKey(candidate.realisedBenefitAnnual) >= 0,
           ),
-        ...activeRiester.filter(instance => instance.ownedBy !== 'partner' && instance.fundingEligible !== false && instance.eligibility.directlyEligible)
+        ...activeRiester.filter(instance => instance.fundingEligible !== false && instance.eligibility.directlyEligible)
           .map((instance) => {
             const singleton = stripInstanceCommonKeys(
               instance as unknown as Record<string, unknown>,
@@ -71,7 +114,7 @@ export function selectPortfolioCareerStarterRecipient(
               salaryAfterBasisrenteDeduction,
               {
                 ...singleton,
-                monthlyOwnContribution: householdRiesterOwnMonthly,
+                monthlyOwnContribution: ownerRiesterOwnMonthly,
               },
               profile,
               {
@@ -84,7 +127,7 @@ export function selectPortfolioCareerStarterRecipient(
               salaryAfterBasisrenteDeduction,
               {
                 ...singleton,
-                monthlyOwnContribution: householdRiesterOwnMonthly,
+                monthlyOwnContribution: ownerRiesterOwnMonthly,
               },
               profile,
               {
@@ -110,11 +153,11 @@ export function selectPortfolioCareerStarterRecipient(
           .filter(
             (candidate) =>
               candidate.careerStarterBonusAnnual > 0 &&
-              candidate.realisedBenefitAnnual >= 0,
+              benefitKey(candidate.realisedBenefitAnnual) >= 0,
           ),
       ].sort(
         (left, right) =>
-          right.realisedBenefitAnnual - left.realisedBenefitAnnual ||
+          benefitKey(right.realisedBenefitAnnual) - benefitKey(left.realisedBenefitAnnual) ||
           right.allowanceClaimAnnual - left.allowanceClaimAnnual ||
           // Riester candidates share the pooled contribution, so an empty and a
           // paying contract tie above. Follow the allowance destination (R2-2).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildRouteHead, routeOgImagePath } from './routeHead'
 import { renderRouteHeadHtml } from './renderRouteHead'
+import { RULES_YEAR } from '../rules'
 import {
   PUBLIC_ROUTE_IDS,
   buildCanonicalUrl,
@@ -281,6 +282,12 @@ describe('renderRouteHeadHtml — JSON-LD parses + visible-content alignment', (
 
   it.each(PUBLIC_ROUTE_IDS.filter((id) => !(publicRouteRegistry[id] as PublicRoute).faq))(
     'keeps the head HTML unchanged for routes without FAQ (%s)',
-    (routeId) => expect(renderRouteHeadHtml(routeId)).toMatchSnapshot(),
+    (routeId) => {
+      // Titles and descriptions carry RULES_YEAR; the snapshots were captured
+      // with 2026. Dates (`2026-…`) stay as they are.
+      const html = renderRouteHeadHtml(routeId)
+        .replace(new RegExp(`\\b${RULES_YEAR}\\b(?!-)`, 'g'), '2026')
+      expect(html).toMatchSnapshot()
+    },
   )
 })

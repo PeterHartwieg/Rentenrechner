@@ -734,3 +734,139 @@ describe('audit wave 2b review round 6', () => {
     expect(toppedUp.grundzulageAnnual).toBe(avdRules.indirectSpouseBasicAllowanceMax)
   })
 })
+
+describe('career-starter bonus of a Riester recipient once the rule year reaches the product start', () => {
+  const young = { ...childless, age: 23, grossSalaryYear: 30_000 }
+  const starter = { ageAtContractStart: 23, careerStarterBonusUsed: false }
+  const bonus = de2027Rules.altersvorsorgedepot.careerStarterBonus
+
+  function starterWorkspace(over: Partial<RiesterInstance>, avdMonthly?: number): Workspace {
+    const ws = makeWorkspace(young)
+    const base = riester(ws)
+    ws.baseline.assumptions.riester = [{ ...base, contractStartYear: 2026, monthlyOwnContribution: 100,
+      ...over, eligibility: { ...base.eligibility, ...starter } }]
+    // The bonus entitlement is recorded on the Riester contract only, so it is the recipient.
+    ws.baseline.assumptions.altersvorsorgedepot = avdMonthly === undefined
+      ? [] : [{ ...avd(ws, 'avd-a', avdMonthly), eligibility: { ...avd(ws, 'avd-a', avdMonthly).eligibility, ageAtContractStart: 40 } }]
+    return ws
+  }
+  /** Bonus per projection year, summed over all of the saver's contracts. */
+  const bonusByYear = (ws: Workspace, ruleSet: typeof rules) => {
+    const funding = buildPortfolioFunding(ws, ruleSet)
+    const schedules = [...Object.values(funding.riesterYearlyByInstanceId),
+      ...Object.values(funding.altersvorsorgedepotYearlyByInstanceId)]
+    return schedules[0].map((_, year) =>
+      schedules.reduce((sum, schedule) => sum + schedule[year].careerStarterBonusAnnual, 0))
+  }
+
+  it.each([
+    { name: 'switched by an AV-Depot', over: {}, avdMonthly: 50 },
+    { name: 'switched by election only', over: { reformRegimeElected: true }, avdMonthly: undefined },
+    { name: 'not switched', over: {}, avdMonthly: undefined },
+  ])('combine mode pays it exactly once, in year 0: $name', ({ over, avdMonthly }) => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const paid = bonusByYear(starterWorkspace(over, avdMonthly), ruleSet)
+      // Was 0 in every year for both switched cases under the 2027 rules.
+      expect(paid[0]).toBeCloseTo(bonus, 8)
+      expect(paid.slice(1).every(amount => amount === 0)).toBe(true)
+    }
+  })
+
+  /** Bonus per saver and projection year; `ids` are the saver's contracts. */
+  const bonusOf = (funding: ReturnType<typeof buildPortfolioFunding>, ids: string[], year: number) => ids.reduce((sum, id) =>
+    sum + (funding.riesterYearlyByInstanceId[id] ?? funding.altersvorsorgedepotYearlyByInstanceId[id])[year].careerStarterBonusAnnual, 0)
+
+  function coupleWorkspace(reformRegimeElected: boolean): Workspace {
+    const ws = starterWorkspace({ reformRegimeElected })
+    ws.baseline.partner = { ...young }
+    const own = ws.baseline.assumptions.riester[0]
+    ws.baseline.assumptions.riester.push({ ...structuredClone(own), instanceId: 'riester-partner', ownedBy: 'partner' })
+    return ws
+  }
+
+  it.each([true, false])('partner-owned Riester gets the bonus like a self-owned one (elected: %s)', (elected) => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const ws = coupleWorkspace(elected)
+      ws.baseline.assumptions.riester.shift()
+      const funding = buildPortfolioFunding(ws, ruleSet)
+      // Was 0 for the elected partner contract under the 2027 rules.
+      expect(bonusOf(funding, ['riester-partner'], 0)).toBeCloseTo(bonus, 8)
+      expect(bonusOf(funding, ['riester-partner'], 1)).toBe(0)
+      // The recommender's evaluator uses the same allocation.
+      expect(evaluateRiesterTopUp(funding.riesterFundingContext!, ruleSet, 'riester-partner', 0)
+        .riester['riester-partner'].careerStarterBonusAnnual).toBeCloseTo(bonus, 8)
+    }
+  })
+
+  it.each(['self', 'partner'] as const)('float cancellation in the benefit does not drop the bonus (%s)', (owner) => {
+    const id = owner === 'self' ? 'riester-legacy' : 'riester-partner'
+    for (const ruleSet of [rules, de2027Rules]) {
+      for (const elected of [true, false]) {
+        const ws = coupleWorkspace(elected)
+        const contract = ws.baseline.assumptions.riester.find(r => r.instanceId === id)!
+        ws.baseline.assumptions.riester = [contract]
+        const missing: number[] = []
+        // Includes 160.43, where the bonus benefit computed as -2.27e-13 and the bonus was lost.
+        for (let cents = 15_900; cents <= 16_200; cents++) {
+          contract.monthlyOwnContribution = cents / 100
+          const funding = buildPortfolioFunding(ws, ruleSet)
+          const evaluated = evaluateRiesterTopUp(funding.riesterFundingContext!, ruleSet, id, 0).riester[id]
+          if (Math.abs(bonusOf(funding, [id], 0) - bonus) > 1e-8 ||
+            Math.abs(evaluated.careerStarterBonusAnnual - bonus) > 1e-8) missing.push(cents / 100)
+        }
+        expect(missing).toEqual([])
+      }
+    }
+  })
+
+  it.each([true, false])('two eligible spouses each get one bonus; one spouse\'s history does not count for the other (elected: %s)', (elected) => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const ws = coupleWorkspace(elected)
+      const amounts = () => {
+        const funding = buildPortfolioFunding(ws, ruleSet)
+        return [bonusOf(funding, ['riester-legacy'], 0), bonusOf(funding, ['riester-partner'], 0)]
+      }
+      expect(amounts()).toEqual([bonus, bonus])
+      const [self, partner] = ws.baseline.assumptions.riester
+      partner.eligibility = { ...partner.eligibility, careerStarterBonusUsed: true }
+      expect(amounts()).toEqual([bonus, 0])
+      partner.eligibility = { ...partner.eligibility, careerStarterBonusUsed: false }
+      self.eligibility = { ...self.eligibility, careerStarterBonusUsed: true }
+      expect(amounts()).toEqual([0, bonus])
+    }
+  })
+
+  it('two spouses with AV-Depots each get one bonus, and a partner with both products only one', () => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const ws = coupleWorkspace(false)
+      const template = makeWorkspace(young)
+      const depot = (id: string) => {
+        const contract = avd(template, id, 100)
+        return { ...contract, eligibility: { ...contract.eligibility, ...starter } }
+      }
+      ws.baseline.assumptions.altersvorsorgedepot = [depot('avd-self'), { ...depot('avd-partner'), ownedBy: 'partner' }]
+      const funding = buildPortfolioFunding(ws, ruleSet)
+      const total = (ids: string[]) => funding.altersvorsorgedepotYearlyByInstanceId['avd-self']
+        .reduce((sum, _, year) => sum + bonusOf(funding, ids, year), 0)
+      expect(total(['riester-legacy', 'avd-self'])).toBeCloseTo(bonus, 8)
+      expect(total(['riester-partner', 'avd-partner'])).toBeCloseTo(bonus, 8)
+    }
+  })
+
+  it('a switched saver without the entitlement still gets none', () => {
+    const ws = starterWorkspace({}, 50)
+    ws.baseline.assumptions.riester[0].eligibility.careerStarterBonusUsed = true
+    expect(bonusByYear(ws, de2027Rules).every(amount => amount === 0)).toBe(true)
+  })
+
+  it('compare-mode singletons keep paying it once under both rule years', () => {
+    for (const ruleSet of [rules, de2027Rules]) {
+      const salary = calculateSalaryResult(young, ruleSet)
+      const contract = { ...defaultAssumptions.riester, monthlyOwnContribution: 100,
+        eligibility: { ...defaultAssumptions.riester.eligibility, directlyEligible: true, ...starter } }
+      const inYear = (isFirstContributionYear: boolean) =>
+        calculateRiesterFunding(ruleSet, salary, contract, young, { isFirstContributionYear }).careerStarterBonusAnnual
+      expect([inYear(true), inYear(false)]).toEqual([ruleSet.riester.careerStarterBonus, 0])
+    }
+  })
+})

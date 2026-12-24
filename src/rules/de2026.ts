@@ -11,7 +11,7 @@ import type { RuleSetMetadata } from './ruleMetadata'
 // Pauschbetrag constants live in `legalConstants.ts` — they are cross-year
 // by nature (parametrised tables / values that change only on law amendment),
 // so pinning them to the year-named file would make the active-rule swap-point
-// (`src/rules/index.ts`) drift silently when the year rolls forward.
+// (`src/rules/active.ts`) drift silently when the year rolls forward.
 
 export const de2026Rules: GermanRules = {
   year: 2026,

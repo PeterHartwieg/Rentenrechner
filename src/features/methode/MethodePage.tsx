@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './MethodePage.css'
 import { LegalFooter } from '../legal/LegalFooter'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
-import { RULES_YEAR, activeRules, legalConstants } from '../../rules'
+import { RULES_YEAR, activeRules, legalConstants, ruleValueYear } from '../../rules'
 import {
   aktienfondsTeilfreistellungPrivat,
   besteuerungsanteilGrv,
@@ -162,7 +162,7 @@ export function MethodePage({ navigate }: Props) {
   ]
 
   // ─── Statutorische Werte (RULES_YEAR) ─────────────────────────────────
-  // Every value below comes from `activeRules` (= `de2026.ts`). The cohort
+  // Every value below comes from `activeRules` (`src/rules/active.ts`). The cohort
   // helpers (`besteuerungsanteilGrv`, `versorgungsfreibetrag`) are read at
   // `RULES_YEAR` for the headline figures the page advertises.
   const cohortBesteuerungsanteil = besteuerungsanteilGrv(RULES_YEAR)
@@ -548,7 +548,8 @@ export function MethodePage({ navigate }: Props) {
                       {formatCurrency(activeRules.socialSecurity.aktuellerRentenwert, 2)} / EP
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      § 69 SGB VI; Rentenwertbestimmungsverordnung {RULES_YEAR}{' '}
+                      § 69 SGB VI; Rentenwertbestimmungsverordnung{' '}
+                      {ruleValueYear((r) => r.socialSecurity.aktuellerRentenwert)}{' '}
                       <sup className="methode-footnote-ref">[9]</sup>
                     </td>
                   </tr>
@@ -625,7 +626,8 @@ export function MethodePage({ navigate }: Props) {
                       {formatPercent(activeRules.capitalGains.basiszins, 2)}
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      § 18 InvStG; BMF-Schreiben (jährlich){' '}
+                      § 18 InvStG; BMF-Schreiben (jährlich), Wert für{' '}
+                      {ruleValueYear((r) => r.capitalGains.basiszins)}{' '}
                       <sup className="methode-footnote-ref">[7]</sup>
                     </td>
                   </tr>

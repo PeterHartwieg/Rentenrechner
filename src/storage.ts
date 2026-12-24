@@ -16,7 +16,9 @@ import { safeSetItem } from './utils/safeStorage'
 import { singletonViewOfWorkspace } from './engine/portfolioProjection'
 import { STORAGE_KEY_V1, STORAGE_KEY_V2 } from './storageKeys'
 import { averageWageGrowthRate } from './engine/entgeltpunkte'
+// eslint-disable-next-line no-restricted-imports -- historical migration pinned to 2026 → 2027 (#496)
 import { de2026Rules, de2027Rules } from './rules'
+import { getCurrentYear } from './rules/currentYear'
 
 // ---------------------------------------------------------------------------
 // Storage keys
@@ -414,7 +416,7 @@ function isRiesterMeaningful(riester: Record<string, unknown>): boolean {
  * - instanceId: "${productId}-singleton" (deterministic for share-URL stability)
  * - evidenceMap: {} (empty — legacy values treated as model_estimate per Plan §2.4)
  * - status: 'active'
- * - contractStartYear: current year (approximation; user can correct via UI)
+ * - contractStartYear: active rules year (approximation; user can correct via UI)
  */
 export function migrateV1ToV2(
   rawProfile: Record<string, unknown>,
@@ -429,7 +431,9 @@ export function migrateV1ToV2(
   const merged = mergeDeep(assumptionsCopy, defaultAssumptions)
   applyPostMergeMigrations(rawAssumptions, merged)
 
-  const currentYear = new Date().getFullYear()
+  // Rules year, not the calendar: contract inputs stay on the compiled rule set
+  // when the calendar is already past it (same as `addInstanceToWorkspace`).
+  const currentYear = getCurrentYear().rulesYear
 
   const rawBav = assumptionsCopy.bav as Record<string, unknown> | undefined
   const rawEtf = assumptionsCopy.etf as Record<string, unknown> | undefined

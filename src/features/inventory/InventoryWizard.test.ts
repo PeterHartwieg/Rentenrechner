@@ -46,6 +46,7 @@ import {
   saveWorkspace,
   loadSavedWorkspace,
 } from '../../storage'
+import { activeRules } from '../../rules'
 import type { GrvDraft, BavDraft, RiesterDraft, EtfDraft } from './types'
 
 // ---------------------------------------------------------------------------
@@ -62,18 +63,19 @@ describe('estimateEpFromYears', () => {
   })
 
   it('scales linearly with years', () => {
-    // 51_944 EUR is the ACTIVE de2026 Durchschnittsentgelt. The helper used to
+    // The active Durchschnittsentgelt (2026: 51_944 EUR). The helper used to
     // hardcode the obsolete 47_079; it now reads `rules.socialSecurity`, the
     // same denominator `projectStatutoryPension` uses, so 1 year at the
     // Durchschnittsentgelt is exactly 1 EP again.
-    const ep5 = estimateEpFromYears(5, 51_944)
-    const ep10 = estimateEpFromYears(10, 51_944)
+    const { durchschnittsentgelt } = activeRules.socialSecurity
+    const ep5 = estimateEpFromYears(5, durchschnittsentgelt)
+    const ep10 = estimateEpFromYears(10, durchschnittsentgelt)
     expect(ep5).toBeCloseTo(5, 5)
     expect(ep10).toBeCloseTo(ep5 * 2, 5)
   })
 
-  it('caps salary at BBG (101_400)', () => {
-    const epAtBbg = estimateEpFromYears(1, 101_400)
+  it('caps salary at the active BBG', () => {
+    const epAtBbg = estimateEpFromYears(1, activeRules.socialSecurity.pensionCapYear)
     const epAboveBbg = estimateEpFromYears(1, 200_000)
     expect(epAboveBbg).toBeCloseTo(epAtBbg, 5)
   })
@@ -208,13 +210,12 @@ describe('buildWorkspaceFromDraft — Anna (clean-slate, no contracts)', () => {
       basisrenteDraft: null,
       avdDraft: null,
       etfDraft: null,
-      grossSalaryYear: 51_944, // = active de2026 Durchschnittsentgelt → 1 EP/year
+      grossSalaryYear: activeRules.socialSecurity.durchschnittsentgelt, // → 1 EP/year
     })
 
     const ep = ws.baseline.assumptions.statutoryPension.currentEntgeltpunkte
     // At the Durchschnittsentgelt, 10 years ≈ 10 EP (±rounding). The constant
-    // changed from the obsolete hardcoded 47_079 to the active de2026 value
-    // 51_944 when `estimateEpFromYears` started reading the rule set; the old
+    // changed from the obsolete hardcoded 47_079 to the active rule value when `estimateEpFromYears` started reading the rule set; the old
     // literal overstated EP by 10.33 %.
     expect(ep).toBeCloseTo(10, 1)
   })

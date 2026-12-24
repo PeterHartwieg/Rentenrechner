@@ -7,29 +7,29 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules, de2026Rules } from '../../rules'
 import { estimateCareerPension, estimateEpFromYears } from './inventoryHelpers'
 
 describe('estimateEpFromYears — rules-backed', () => {
   it('uses the active Durchschnittsentgelt, not the obsolete 47 079 literal', () => {
-    const { durchschnittsentgelt } = de2026Rules.socialSecurity
-    expect(durchschnittsentgelt).toBe(51_944)
+    const { durchschnittsentgelt } = activeRules.socialSecurity
+    expect(de2026Rules.socialSecurity.durchschnittsentgelt).toBe(51_944)
     // 50 000 EUR/yr for 40 years, per the worked example in the state contract:
     // 0.962575 EP/yr → 38.5030 EP (the old literal produced 42.4818).
     const ep = estimateEpFromYears(40, 50_000)
     expect(ep).toBeCloseTo(40 * (50_000 / durchschnittsentgelt), 6)
-    expect(ep).toBeCloseTo(38.503, 3)
+    expect(estimateEpFromYears(40, 50_000, de2026Rules)).toBeCloseTo(38.503, 3)
   })
 
   it('caps the salary at the Beitragsbemessungsgrenze', () => {
-    const cap = de2026Rules.socialSecurity.pensionCapYear
+    const cap = activeRules.socialSecurity.pensionCapYear
     expect(estimateEpFromYears(1, cap)).toBeCloseTo(estimateEpFromYears(1, cap * 2), 9)
   })
 
   it('honours an injected rule set', () => {
     const rules = {
-      ...de2026Rules,
-      socialSecurity: { ...de2026Rules.socialSecurity, durchschnittsentgelt: 40_000 },
+      ...activeRules,
+      socialSecurity: { ...activeRules.socialSecurity, durchschnittsentgelt: 40_000 },
     }
     expect(estimateEpFromYears(2, 40_000, rules)).toBeCloseTo(2, 9)
   })
@@ -47,17 +47,17 @@ describe('estimateCareerPension', () => {
     if (!r.ok) return
     expect(r.contributionYears).toBe(20)
     expect(r.entgeltpunkte).toBeCloseTo(
-      20 * (50_000 / de2026Rules.socialSecurity.durchschnittsentgelt),
+      20 * (50_000 / activeRules.socialSecurity.durchschnittsentgelt),
       9,
     )
     expect(r.monthlyGrossEUR).toBeCloseTo(
-      r.entgeltpunkte * de2026Rules.socialSecurity.aktuellerRentenwert,
+      r.entgeltpunkte * activeRules.socialSecurity.aktuellerRentenwert,
       9,
     )
     expect(r.assumptions).toEqual({
-      durchschnittsentgelt: de2026Rules.socialSecurity.durchschnittsentgelt,
-      beitragsbemessungsgrenze: de2026Rules.socialSecurity.pensionCapYear,
-      aktuellerRentenwert: de2026Rules.socialSecurity.aktuellerRentenwert,
+      durchschnittsentgelt: activeRules.socialSecurity.durchschnittsentgelt,
+      beitragsbemessungsgrenze: activeRules.socialSecurity.pensionCapYear,
+      aktuellerRentenwert: activeRules.socialSecurity.aktuellerRentenwert,
     })
   })
 

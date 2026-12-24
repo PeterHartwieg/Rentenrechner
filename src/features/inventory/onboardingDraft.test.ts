@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Scenario } from '../../domain/workspace'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { estimateEpFromYears } from './inventoryHelpers'
 import { defaultWorkspace, migrateV1ToV2 } from '../../storage'
 import { validateWorkspace } from '../../utils/scenarioSchema'
@@ -344,10 +344,10 @@ describe('estimateFromPensionDraft', () => {
     expect(result.entgeltpunkte).toBeCloseTo(estimateEpFromYears(20, 50_000), 10)
     // The corrected helper reads the active Durchschnittsentgelt, not the old 47_079 literal.
     expect(result.assumptions.durchschnittsentgelt).toBe(
-      de2026Rules.socialSecurity.durchschnittsentgelt,
+      activeRules.socialSecurity.durchschnittsentgelt,
     )
     expect(result.monthlyGrossEUR).toBeCloseTo(
-      result.entgeltpunkte! * de2026Rules.socialSecurity.aktuellerRentenwert,
+      result.entgeltpunkte! * activeRules.socialSecurity.aktuellerRentenwert,
       10,
     )
     expect(result.note).toMatch(/Renteninformation/)
@@ -375,7 +375,7 @@ describe('estimateFromPensionDraft', () => {
     if (!result.ok) return
     expect(result.contributionYears).toBeNull()
     expect(result.monthlyGrossEUR).toBeCloseTo(
-      30 * de2026Rules.socialSecurity.aktuellerRentenwert,
+      30 * activeRules.socialSecurity.aktuellerRentenwert,
       10,
     )
   })
@@ -741,7 +741,7 @@ describe('requireEntered', () => {
     const career = setDraftFieldValue({ ...pension, system: 'grv' as const, method: 'career' as const }, 'careerStartAge', 22)
     const years = setDraftFieldValue({ ...pension, system: 'grv' as const, method: 'years' as const }, 'contributionYears', 15)
     for (const draft of [career, years]) {
-      const next = applyOnboardingToScenario(scenario, declined, draft, de2026Rules)
+      const next = applyOnboardingToScenario(scenario, declined, draft, activeRules)
       expect(next.assumptions.inputStatus?.['profile.grossSalaryYear']).toBe('unknown')
       expect(next.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
       expect(next.profile.grossSalaryYear).toBe(scenario.profile.grossSalaryYear)
@@ -833,7 +833,7 @@ describe('fresh-scenario inflation assumption', () => {
       stored,
       setDraftFieldValue(profile, 'age', 36),
       pension,
-      de2026Rules,
+      activeRules,
     )
 
     expect(next.assumptions.inflationRate).toBe(0.035)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { PersonalProfile, ScenarioAssumptions } from '../domain'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import { STORAGE_KEY_V1, buildStateJson, loadSavedState } from '../storage'
 import { readUrlState } from '../utils/urlShare'
 import { safeSetItem } from '../utils/safeStorage'
@@ -40,10 +40,10 @@ function harmonizeOnLoad(
   assumptions: ScenarioAssumptions,
 ): ScenarioAssumptions {
   return syncMonthlyContributions(
-    resolveNettoBelastungTarget(profile, assumptions, de2026Rules),
+    resolveNettoBelastungTarget(profile, assumptions, activeRules),
     assumptions,
     profile,
-    de2026Rules,
+    activeRules,
   )
 }
 
@@ -102,7 +102,7 @@ export function useCalculatorState() {
           target,
           { ...current, contributionInput: { kind: 'net' } },
           profile,
-          de2026Rules,
+          activeRules,
         ),
       )
     },
@@ -122,7 +122,7 @@ export function useCalculatorState() {
             },
           },
           profile,
-          de2026Rules,
+          activeRules,
         ),
       )
     },
