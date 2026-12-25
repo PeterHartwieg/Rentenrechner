@@ -1,0 +1,103 @@
+{
+  "stand": "2026-12-24",
+  "eintraege": [
+    {
+      "slug": "bevestor",
+      "start": "1. Quartal 2027 (geplant)",
+      "angabe": "Will eine eigene Lösung für Kinder anbieten.",
+      "stand": "2026-12-24",
+      "source_url": "https://bevestor.de/lp/altersvorsorgedepot"
+    },
+    {
+      "slug": "consorsbank",
+      "start": "2027, Angaben widersprüchlich",
+      "angabe": "Dieselbe Seite nennt „voraussichtlich im Frühjahr 2027“ und „voraussichtlich ab dem zweiten Halbjahr 2027“.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.consorsbank.de/web/Sparen-Anlegen/Anlegen/Altersvorsorgedepot"
+    },
+    {
+      "slug": "deka",
+      "start": "1. Januar 2027",
+      "angabe": "Online-Abschluss für ein Produkt wie Deka-Vorsorge. Voraussetzung ist ein Kinderdepot, das laut Anbieter kostenlos ist.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.deka.de/privatkunden/aktuelles-themen/informationen/altersvorsorge-reform"
+    },
+    {
+      "slug": "flatex",
+      "start": null,
+      "angabe": "Will die Frühstart-Rente in das flatex Kinderdepot aufnehmen, sobald sie verfügbar ist.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.flatex.de/kinderdepot/"
+    },
+    {
+      "slug": "generali-dvag",
+      "start": null,
+      "angabe": "Nennt die Frühstart-Rente als Teil des Angebots. Das „Generali Frühstart-Depot“ (006836) steht in der BZSt-Liste.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.generali.de/presse/mitteilungen/deutschland-macht-rente-generali-dvag-126490"
+    },
+    {
+      "slug": "growney",
+      "start": null,
+      "angabe": "Nennt für das Altersvorsorgedepot ein Mindestalter von 18 Jahren.",
+      "stand": "2026-12-24",
+      "source_url": "https://growney.de/altersvorsorgedepot-2027-rente-mit-etfs"
+    },
+    {
+      "slug": "huk-coburg",
+      "start": null,
+      "angabe": "Arbeitet laut Seite vom 18.02.2026 an einer Produktlösung.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.huk.de/gesundheit-vorsorge-vermoegen/ratgeber/richtig-vorsorgen/fruehstart-rente.html"
+    },
+    {
+      "slug": "ing",
+      "start": null,
+      "angabe": "Nennt kein Angebot; beobachtet die Entwicklung der Frühstart-Rente „gerade aufmerksam“.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.ing.de/sparen-anlegen/altersvorsorge-depot/"
+    },
+    {
+      "slug": "ruv",
+      "start": null,
+      "angabe": "Möchte Lösungen für Familien anbieten und per Newsletter informieren, sobald ein Abschluss möglich ist.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.ruv.de/altersvorsorge/fruehstart-rente"
+    },
+    {
+      "slug": "scalable-capital",
+      "start": null,
+      "angabe": "Will die Frühstart-Rente „schnellstmöglich“ anbieten, sobald sie gesetzlich verankert ist.",
+      "stand": "2026-12-24",
+      "source_url": "https://de.scalable.capital/fruehstartrente"
+    },
+    {
+      "slug": "sunrise",
+      "start": "ab 2027 (in Planung)",
+      "angabe": "Plant die Einführung; Einzelheiten nennt die Seite nicht.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.sunrise.app/de/altersvorsorgedepot"
+    },
+    {
+      "slug": "trade-republic",
+      "start": "1. Januar 2027",
+      "angabe": "Abschluss in der App auf den Namen des Kindes, im Web „bald“. Auch für Kinder, die keine staatliche Zahlung erhalten. Laut Anbieter ohne Depotgebühr, Ausführungskosten und ETF-Produktkosten.",
+      "stand": "2026-12-24",
+      "source_url": "https://traderepublic.com/de-de/fruehstartrente"
+    },
+    {
+      "slug": "trading-212",
+      "start": null,
+      "angabe": "Öffnet die Depots „Flex“ und „Standard“ erst für Kunden ab 18 Jahren.",
+      "stand": "2026-12-24",
+      "source_url": "https://helpcentre.trading212.com/hc/de-de/articles/36527872166045-Was-ist-das-Altersvorsorgedepot-AVD"
+    },
+    {
+      "slug": "wuerttembergische",
+      "start": null,
+      "angabe": "Bietet derzeit keinen Vertrag für die Frühstart-Rente an. Das eigene AV-Depot ist ab 15 Jahren möglich.",
+      "stand": "2026-12-24",
+      "source_url": "https://www.wuerttembergische.de/vermoegen-vorsorge/kindervorsorge/fruehstart-rente/"
+    }
+  ]
+}

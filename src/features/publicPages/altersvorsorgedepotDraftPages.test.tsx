@@ -51,11 +51,11 @@ describe('AV-Depot pages — publication gate', () => {
 })
 
 describe('/altersvorsorgedepot-anbieter', () => {
-  it('renders all 106 rows from .rows in the default order', () => {
+  it('renders all 104 rows from .rows in the default order', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const rows = container.querySelectorAll('.anbieter-table tbody tr')
-    expect(rows).toHaveLength(106)
-    expect(container.querySelectorAll('.anbieter-card')).toHaveLength(106)
+    expect(rows).toHaveLength(104)
+    expect(container.querySelectorAll('.anbieter-card')).toHaveLength(104)
     expect(rows[0].id).toBe('apobank')
     expect(container.textContent).not.toMatch(/Entwurf, nicht veröffentlicht|· Entwurf/)
   })
@@ -70,7 +70,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
   it('uses plain /go/ links with nofollow and no Werbelink', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('.anbieter-table a[href^="/go/"]'))
-    expect(links).toHaveLength(83)
+    expect(links).toHaveLength(81)
     for (const a of links) {
       expect(a.getAttribute('rel')).toBe('nofollow noopener')
       expect(a.getAttribute('aria-label')).toMatch(/^Zur Anbieterseite von .+ \(externe Seite\)$/)
@@ -83,12 +83,23 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const costCells = Array.from(container.querySelectorAll('.anbieter-table tbody tr'), (tr) => tr.children[7])
     const withNumber = costCells.filter((td) => td.querySelector('.anbieter-num'))
-    expect(withNumber).toHaveLength(13)
+    expect(withNumber).toHaveLength(15)
     for (const td of withNumber) expect(td.querySelector('.anbieter-cost-art')?.textContent).toBeTruthy()
     for (const td of costCells.filter((c) => !c.querySelector('.anbieter-num'))) {
       expect(td.textContent).toBe('k. A.')
     }
     expect(container.textContent).toContain('Grundlagen unterschiedlich, nicht direkt vergleichbar')
+  })
+
+  it('shows a stated minimum that is no yearly amount instead of k. A.', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const cell = (slug: string) => container.querySelector(`#${slug}`)?.children[9].textContent ?? ''
+    expect(cell('flatex')).toMatch(/^Sparrate ab 1\s€Für Zulagen gesetzlich/)
+    expect(cell('lv1871')).toMatch(/^25\s€ im Monat \(× 12 = 300\s€ im Jahr\)/)
+    expect(cell('quirion')).toMatch(/^k\. A\./)
+    for (const row of anbieterTable.rows.filter((r) => r.mindestbeitrag !== null)) {
+      expect(cell(row.slug), row.slug).not.toContain('k. A.')
+    }
   })
 
   it('states the 120 € statutory Mindesteigenbeitrag, not that it entfällt', () => {
@@ -110,9 +121,9 @@ describe('/altersvorsorgedepot-anbieter', () => {
 
     fireEvent.click(screen.getByLabelText(/^Versicherer \(46\)/))
     expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(46)
-    expect(screen.getByText(/46 von 106 Anbietern/)).toBeTruthy()
+    expect(screen.getByText(/46 von 104 Anbietern/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Alle anzeigen' }))
-    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(106)
+    expect(container.querySelectorAll('.anbieter-table tbody tr')).toHaveLength(104)
   })
 
   it('finds a provider by certified product name and resets the search', () => {
@@ -121,11 +132,11 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const input = screen.getByRole('searchbox', { name: /Anbieter oder Produkt suchen/ })
     fireEvent.change(input, { target: { value: 'metallrente' } })
     expect(slugs()).toEqual(['allianz', 'deutsche-bank-dws'])
-    expect(screen.getByText(/2 von 106 Anbietern/)).toBeTruthy()
+    expect(screen.getByText(/2 von 104 Anbietern/)).toBeTruthy()
     fireEvent.change(input, { target: { value: 'gibt es nicht' } })
     expect(screen.getByText(/Keine Einträge für diese Auswahl/)).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: 'Alle anzeigen' })[0])
-    expect(slugs()).toHaveLength(106)
+    expect(slugs()).toHaveLength(104)
     expect((input as HTMLInputElement).value).toBe('')
   })
 
@@ -202,6 +213,13 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(text).not.toMatch(/Testsieger|Empfehlung|für dich geeignet|passt zu dir|\bTop\b|bester/i)
   })
 
+  it('lists provider statements on children’s contracts and says the list is incomplete', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    expect(container.querySelector('#kindervertraege')).not.toBeNull()
+    expect(container.querySelectorAll('.kindervertraege tbody tr').length).toBeGreaterThan(0)
+    expect(container.textContent).toContain('Das heißt nicht, dass er keine Kinderverträge anbietet')
+  })
+
   it('links to the Frühstart anchor on the law page', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const hrefs = Array.from(container.querySelectorAll('a'), (a) => a.getAttribute('href'))
@@ -227,6 +245,7 @@ describe('/altersvorsorgedepot-gesetz', () => {
     expect(container.querySelector('#fruehstart-rente')).not.toBeNull()
     const hrefs = Array.from(container.querySelectorAll('a'), (a) => a.getAttribute('href'))
     expect(hrefs).toContain('/altersvorsorgedepot-anbieter/')
+    expect(hrefs).toContain('/altersvorsorgedepot-anbieter/#kindervertraege')
     expect(hrefs).toContain('/altersvorsorgedepot-rechner/')
   })
 
@@ -237,10 +256,12 @@ describe('/altersvorsorgedepot-gesetz', () => {
     expect(text).toContain('BGBl. 2026 I Nr. 371')
     expect(text).not.toMatch(/Verkündung[^.]*steht noch aus/)
     expect(text).not.toMatch(/bereiten wir noch auf/)
-    expect(text).toContain('Für Januar 2026 sind es 20 Euro, wenn das Kind am 31.12.2025')
+    expect(text).toContain('Für Januar 2026 sind es 20 Euro, wenn das Kind am 31.12.2025 selbst sein 6. Lebensjahr vollendet hat, also am 01.01.2020 geboren ist')
     expect(text).toContain('Stirbt das Kind vor Vollendung des 18. Lebensjahres, muss die Frühstart-Rente nicht')
     expect(text).toContain('Wird vor dem 35. Geburtstag ein Vertrag abgeschlossen')
     expect(text).not.toContain('bis zum 35. Geburtstag')
+    // § 9 Abs. 2: the contract alone is not enough, the application data must arrive in time too.
+    expect(text).toContain('spätestens bis zum Ende des Kalendermonats, in dem das 35. Lebensjahr vollendet wird')
   })
 
   it('shows no draft markers', () => {

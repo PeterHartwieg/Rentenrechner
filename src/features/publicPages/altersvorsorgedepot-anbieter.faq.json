@@ -1,7 +1,7 @@
 [
   {
     "q": "Kann ich ein Altersvorsorgedepot schon abschließen?",
-    "a": "Frühestens ab dem 1. Januar 2027. Geförderte Altersvorsorgedepots gibt es nach dem Altersvorsorgereformgesetz erst ab diesem Tag. Jedes Produkt muss vorher zertifiziert sein. Nach der Liste des BZSt vom 23.12.2026 sind 262 Altersvorsorgeprodukte zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem 10.12.2026 wirksam. Zum Stand 23.12.2026 ist in unserer Übersicht noch kein Angebot abschließbar. Viele Anbieter führen Wartelisten oder haben ein Angebot angekündigt.",
+    "a": "Frühestens ab dem 1. Januar 2027. Geförderte Altersvorsorgedepots gibt es nach dem Altersvorsorgereformgesetz erst ab diesem Tag. Jedes Produkt muss vorher zertifiziert sein. Nach der Liste des BZSt vom 23.12.2026 sind 262 Altersvorsorgeprodukte zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem 10.12.2026 wirksam. Zum Stand 24.12.2026 ist in unserer Übersicht noch kein Angebot abschließbar. Viele Anbieter führen Wartelisten oder haben ein Angebot angekündigt.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode",
@@ -10,7 +10,7 @@
   },
   {
     "q": "Welche Anbieter haben ein Altersvorsorgedepot angekündigt?",
-    "a": "Unsere Übersicht enthält zum Stand 23.12.2026 106 Anbieter: 32 mit Warteliste oder Vormerkung, 63 mit angekündigtem Angebot oder Zertifikat und 11 unbestätigte Einträge. Dazu gehören zum Beispiel Trade Republic, Scalable Capital und ING (Warteliste) sowie Deka/Sparkassen, DKB und Union Investment (angekündigt). Die Reihenfolge ist alphabetisch und keine Bewertung.",
+    "a": "Unsere Übersicht enthält zum Stand 24.12.2026 104 Anbieter: 35 mit Warteliste oder Vormerkung, 64 mit angekündigtem Angebot oder Zertifikat und 5 unbestätigte Einträge. Dazu gehören zum Beispiel Trade Republic, Scalable Capital und ING (Warteliste) sowie Deka/Sparkassen, DKB und Union Investment (angekündigt). Die Reihenfolge ist alphabetisch und keine Bewertung.",
     "sources": [
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
     ]
@@ -24,7 +24,7 @@
   },
   {
     "q": "Was kostet ein Altersvorsorgedepot?",
-    "a": "Das legt jeder Anbieter selbst fest. Viele haben ihre Kosten noch nicht veröffentlicht. Gesetzlich begrenzt sind nur die Effektivkosten des Standarddepots: höchstens 1,0 Prozent. Die Kostenangaben in unserer Tabelle stammen von den Anbietern bzw. der verlinkten Quelle und gelten zum jeweils angegebenen Stand.",
+    "a": "Das legt jeder Anbieter selbst fest. Von vielen kennen wir noch keine Kosten. Gesetzlich begrenzt sind nur die Effektivkosten des Standarddepots: höchstens 1,0 Prozent. Die Kostenangaben in unserer Tabelle stammen von den Anbietern bzw. der verlinkten Quelle und gelten zum jeweils angegebenen Stand.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
@@ -97,8 +97,19 @@
     ]
   },
   {
+    "q": "Welche Anbieter bieten Verträge für die Frühstart-Rente an?",
+    "a": "Zum Stand 24.12.2026 nennen Trade Republic und Deka den 1. Januar 2027 als Start. bevestor plant ein Angebot für das erste Quartal 2027, die Consorsbank und Sunrise im Laufe des Jahres 2027. Andere Anbieter nennen keinen Termin oder schließen Verträge für Kinder derzeit aus. Unsere Liste gibt die Angaben der Anbieter mit Quelle wieder, ist nicht vollständig und keine Bewertung.",
+    "sources": [
+      "https://traderepublic.com/de-de/fruehstartrente",
+      "https://www.deka.de/privatkunden/aktuelles-themen/informationen/altersvorsorge-reform",
+      "https://bevestor.de/lp/altersvorsorgedepot",
+      "https://www.consorsbank.de/web/Sparen-Anlegen/Anlegen/Altersvorsorgedepot",
+      "https://www.sunrise.app/de/altersvorsorgedepot"
+    ]
+  },
+  {
     "q": "Gibt es einen Testsieger?",
-    "a": "RentenWiki bewertet und rangiert keine Anbieter. Eine endgültige Bewertung ist auch schwierig, solange viele Kosten nicht veröffentlicht sind und Produktinformationsblätter fehlen. Stiftung Warentest hat über die Preisangebote mehrerer Anbieter berichtet.",
+    "a": "RentenWiki bewertet und rangiert keine Anbieter. Eine endgültige Bewertung ist auch schwierig, solange viele Kosten nicht bekannt sind und Produktinformationsblätter fehlen. Stiftung Warentest hat über die Preisangebote mehrerer Anbieter berichtet.",
     "sources": [
       "https://www.test.de/Altersvorsorgedepot-Preiskampf-der-Anbieter-ING-Trade-Republic-Smartbroker-6335719-0/"
     ]

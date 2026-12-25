@@ -214,6 +214,22 @@
   line-height: 44px;
 }
 
+/* Provider statements on children's contracts: names as written, text gets the room. */
+.kindervertraege tbody th {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: inherit;
+}
+
+.kindervertraege td:last-child {
+  width: 55%;
+}
+
+.kindervertraege-quelle {
+  display: block;
+  font-size: 0.8rem;
+}
+
 .anbieter-legend,
 .anbieter-hinweis {
   margin-top: 12px;
