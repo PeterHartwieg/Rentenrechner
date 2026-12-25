@@ -19,7 +19,7 @@
   border: 1.5px solid;
   border-radius: 999px;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease, transform 80ms ease;
@@ -31,48 +31,42 @@
 }
 
 .lifecycle-chip:focus-visible {
-  outline: 2px solid var(--rw-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
+/* Below the plot at every width: as an overlay it covered the retirement-age
+   label and the right-hand part of the lines. */
 .lifecycle-legend--overlay {
-  position: absolute;
-  top: 16px;
-  right: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 6px 10px;
-  background: var(--rw-bg-paper);
-  border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
-  font-size: 11px;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: var(--rw-space-2);
+  font-size: var(--rw-text-sm);
+  line-height: 1.4;
   color: var(--rw-ink-soft);
-  pointer-events: none;
 }
 
 .lifecycle-legend__item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 8px;
 }
 
 .lifecycle-legend__item--baseline {
   color: var(--rw-ink-soft);
-  font-weight: 600;
 }
 
 .lifecycle-legend__line {
   display: inline-block;
   width: 24px;
-  border-top: 2px solid #334155;
+  border-top: 2px solid var(--rw-ink);
   flex-shrink: 0;
 }
 
 .lifecycle-legend__line--dotted {
   border-top-style: dotted;
-  border-color: #64748b;
+  border-color: var(--rw-rule);
 }
 
 .lifecycle-legend__line--dashed {
@@ -85,22 +79,22 @@
   margin-left: 7px;
   margin-right: 8px;
   border-radius: 50%;
-  background: #334155;
+  background: var(--rw-ink);
   box-shadow: 0 0 0 2px var(--rw-bg-paper), 0 0 0 3px var(--rw-rule-soft);
   flex-shrink: 0;
 }
 
 .lifecycle-legend__dot--ring {
   background: var(--rw-bg-paper);
-  box-shadow: 0 0 0 2px #334155;
+  box-shadow: 0 0 0 2px var(--rw-ink);
 }
 
 .break-even-tooltip {
   background: var(--rw-bg-paper);
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
+  border-radius: var(--rw-radius);
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--rw-text-xs);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
@@ -131,7 +125,7 @@
 }
 
 .break-even-tooltip__product {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .break-even-tooltip__row {
@@ -157,8 +151,8 @@
 
 .lifecycle-baseline-note {
   margin: 0.5rem 0 0;
-  font-size: 0.85rem;
-  color: #475569;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-soft);
 }
 
 .lifecycle-crossovers {
@@ -174,42 +168,15 @@
   padding: 6px 10px;
   border-left: 3px solid var(--rw-rule-soft);
   background: var(--rw-bg-paper-soft);
-  border-radius: 4px;
-  font-size: 13px;
+  border-radius: var(--rw-radius);
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .lifecycle-crossovers__note {
   color: var(--rw-ink-faint);
-  font-size: 12px;
-}
-
-/* ── Tablet and phone (≤ 720px): move the legend below the chart. As an ──
-   overlay it covered plot area at ~590px; below the frame it keeps the
-   plot free and the entries get a readable size.                          */
-@media (max-width: 720px) {
-  /* The legend is a sibling to .break-even-frame inside .break-even-frame-wrap.
-     Below 720px we switch from absolute overlay to a static row under the chart. */
-  .lifecycle-legend--overlay {
-    position: static;
-    top: auto;
-    right: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin-top: 8px;
-    padding: 0;
-    background: transparent;
-    border: none;
-    font-size: 13px;
-    line-height: 1.4;
-    pointer-events: auto;
-  }
-
-  .lifecycle-legend__item {
-    white-space: normal;
-  }
+  font-size: var(--rw-text-xs);
 }
 
 @media (max-width: 480px) {

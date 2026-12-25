@@ -131,7 +131,12 @@ describe('MethodePage — /methode route content', () => {
   })
 
   it('links the licence card to the project development pledge', () => {
-    const { container } = render(<MethodePage />)
+    // The pledge sits in the site footer, which AppShell renders.
+    const { container } = render(
+      <AppShell route={ROUTES.methode} navigate={() => {}}>
+        <MethodePage />
+      </AppShell>,
+    )
     const sponsorLinks = Array.from(container.querySelectorAll('a')).filter((a) =>
       a.getAttribute('href') === '#unterstuetzen',
     )

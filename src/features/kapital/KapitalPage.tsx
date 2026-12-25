@@ -17,7 +17,6 @@ import { VergleichRenditeStrip } from '../vergleich/VergleichRenditeStrip'
 import { KapitalFilterChips } from './KapitalFilterChips'
 import { KapitalWendepunkteTable } from './KapitalWendepunkteTable'
 import { buildWendepunkte } from './wendepunkte'
-import { LegalFooter } from '../legal/LegalFooter'
 import {
   buildChartColorMap,
   buildCombineChipOptions,
@@ -365,7 +364,6 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
           )}
         </article>
       </div>
-      <LegalFooter navigate={navigate} />
     </div>
   )
 }

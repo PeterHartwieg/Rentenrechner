@@ -24,7 +24,7 @@
   gap: 14px;
   padding: 18px 20px;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 10px;
+  border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper);
 }
 
@@ -37,13 +37,13 @@
 .mc-highlight-heading h3 {
   margin: 0 0 2px;
   color: var(--rw-ink);
-  font-size: 0.96rem;
+  font-size: var(--rw-text-base);
 }
 
 .mc-highlight-heading p {
   margin: 0;
   color: var(--rw-ink-faint);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
 }
 
 .mc-highlight-grid {
@@ -62,19 +62,19 @@
   padding: 12px 14px;
   border: 1px solid var(--rw-rule-soft);
   border-left: 4px solid var(--rw-ink-faint);
-  border-radius: 8px;
+  border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper-soft);
 }
 
 .mc-highlight-card span,
 .mc-highlight-card small {
   color: var(--rw-ink-faint);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
 }
 
 .mc-highlight-card strong {
   color: var(--rw-ink);
-  font-size: 1.16rem;
+  font-size: var(--rw-text-md);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -100,7 +100,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--rw-ink);
 }
 
@@ -161,21 +161,21 @@
   align-items: flex-end;
   gap: 1px;
   color: var(--rw-ink-soft);
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .mc-mini-range-value strong {
   color: var(--rw-ink);
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
 }
 
 .mc-mini-range-value small,
 .mc-range-values small {
   color: var(--rw-ink-faint);
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
   font-weight: 600;
 }
 
@@ -196,15 +196,13 @@
 
 .mc-stat-strip span {
   color: var(--rw-ink-faint);
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--rw-text-xs);
+  font-weight: 600;
 }
 
 .mc-stat-strip strong {
   color: var(--rw-ink);
-  font-size: 1rem;
+  font-size: var(--rw-text-base);
 }
 
 .mc-range-list {
@@ -214,13 +212,13 @@
 
 .mc-range-row {
   display: grid;
-  grid-template-columns: 106px minmax(160px, 1fr) minmax(180px, auto);
+  grid-template-columns: 106px minmax(90px, 1fr) minmax(180px, auto);
   gap: 12px;
   align-items: center;
   min-height: 38px;
   padding: 7px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper-soft);
   color: inherit;
   cursor: pointer;
@@ -229,7 +227,7 @@
 
 .mc-range-row:hover,
 .mc-range-row.active {
-  border-color: var(--rw-rule-soft);
+  border-color: var(--rw-ink);
   background: var(--rw-bg-paper);
 }
 
@@ -240,8 +238,8 @@
   align-items: flex-end;
   gap: 1px;
   color: var(--rw-ink-soft);
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -258,12 +256,12 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid var(--rw-rule-soft);
-  border-radius: 8px;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper-soft);
   color: var(--rw-ink-soft);
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -284,12 +282,26 @@
 .mc-table-note {
   margin: 2px 0 0;
   color: var(--rw-ink-faint);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.45;
 }
 
 .mc-table {
-  font-size: 0.84rem;
+  font-size: var(--rw-text-sm);
+}
+
+/* The method page puts this list between two rails, so it runs out of width
+   well before the viewport does. */
+@media (max-width: 1100px) {
+  .mc-range-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .mc-range-values {
+    justify-self: start;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 760px) {
@@ -338,7 +350,7 @@
 
   .mc-table tr {
     border: 1px solid var(--rw-rule-soft);
-    border-radius: 8px;
+    border-radius: var(--rw-radius-lg);
     margin-bottom: 10px;
     padding: 10px 12px;
     background: var(--rw-bg-paper-soft);
@@ -353,18 +365,17 @@
     gap: 8px;
     padding: 4px 0;
     border: none;
-    font-size: 0.84rem;
+    font-size: var(--rw-text-sm);
   }
 
   .mc-table td::before {
+    text-align: left;
     content: attr(data-label);
     flex: 0 0 auto;
     max-width: 55%;
-    font-weight: 700;
-    font-size: 0.76rem;
+    font-weight: 600;
+    font-size: var(--rw-text-xs);
     color: var(--rw-ink-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     padding-top: 2px;
   }
 

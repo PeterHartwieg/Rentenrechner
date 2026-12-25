@@ -27,7 +27,7 @@
   padding: 0;
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
@@ -47,10 +47,11 @@
 }
 
 .angaben-produkte-exclude-mark {
-  font-family: var(--rw-font-mono);
-  color: var(--rw-accent);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--rw-ink-soft);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   line-height: 1;
 }
 
@@ -58,9 +59,9 @@
    "lastEditedAt" data once the workspace data is plumbed through. */
 .angaben-produkte-receipt {
   margin: 0;
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.4px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   border-top: 1px solid var(--rw-rule-soft);
   padding-top: 10px;
@@ -71,14 +72,14 @@
    user opts in. */
 .angaben-produkte-glossar {
   margin-top: 24px;
-  border-top: 1px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
   padding-top: 16px;
 }
 
 .angaben-produkte-glossar__summary {
   cursor: pointer;
   font-family: var(--rw-font-sans);
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
   padding: 6px 0;

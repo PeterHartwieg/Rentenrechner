@@ -11,12 +11,12 @@
 .product-tab {
   flex-shrink: 0;
   padding: 7px 14px;
-  border: 1.5px solid var(--product-color, #c9d7e5);
+  border: 1.5px solid var(--product-color, var(--rw-rule));
   border-radius: 999px;
-  background: #ffffff;
-  color: var(--product-color, #344054);
-  font-size: 0.85rem;
-  font-weight: 700;
+  background: var(--rw-bg-paper);
+  color: var(--product-color, var(--rw-ink-soft));
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.12s, color 0.12s, transform 0.06s;
@@ -31,12 +31,12 @@
 }
 
 .product-tab--active {
-  background: var(--product-color, #2563eb);
-  color: #ffffff;
+  background: var(--product-color, var(--rw-accent));
+  color: var(--rw-on-accent);
 }
 
 .product-tab:focus-visible {
-  outline: 2px solid var(--product-color, #2563eb);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -46,6 +46,6 @@
      getting clipped at the viewport edge. */
   .product-tab {
     padding: 6px 10px;
-    font-size: 0.8rem;
+    font-size: var(--rw-text-xs);
   }
 }

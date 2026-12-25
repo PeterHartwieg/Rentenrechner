@@ -6,6 +6,7 @@ import type { LandingChoice } from './features/landing/LandingPage'
 import { QaFeedbackProvider, QaModeIndicator } from './features/qa-feedback'
 import { AppShell } from './ui/chrome/AppShell'
 import { isEditorialChromeRoute } from './features/articles/articleResolver'
+import './ui/tokens.css'
 import './App.css'
 
 // ---------------------------------------------------------------------------
@@ -369,12 +370,9 @@ function App() {
     }
   }
 
-  // Editorial mode (cream bg + serif H1) — extended by PR 3 to cover the
-  // Artikel hub plus every `/<topic>-rechner` route (which now sits inside
-  // the cream-and-serif `ArticleLayout`). PR 4 added `/methode` (sober).
-  // Legal pages stay sober. `/vertrag/:id` (PR 7) is sober. The home route
-  // is editorial only when the LandingPage is showing (compare/combine
-  // dashboards are sober).
+  // Editorial routes are the reading pages: the Artikel hub, every topic page,
+  // and the home route while it shows the LandingPage. The flag only sets a
+  // class on the shell; all routes share one set of colours and type.
   const isHome = route.kind === 'home'
   const isEditorial =
     (isHome && calculatorView === 'landing') || isEditorialChromeRoute(routeToPath(route))

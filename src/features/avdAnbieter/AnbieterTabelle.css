@@ -4,8 +4,8 @@
 .anbieter-tabelle {
   margin: 24px 0;
   font-family: var(--rw-font-sans);
-  font-size: 0.9rem;
-  color: var(--rw-ink-editorial);
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink);
 }
 
 .anbieter-controls {
@@ -14,6 +14,16 @@
   gap: 12px 24px;
   align-items: flex-start;
   margin-bottom: 12px;
+}
+
+.anbieter-controls button,
+.anbieter-empty button {
+  padding: 0 14px;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
+  color: var(--rw-ink);
+  cursor: pointer;
 }
 
 .anbieter-controls button,
@@ -26,6 +36,11 @@
 .anbieter-sort select,
 .anbieter-search input {
   min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
+  color: var(--rw-ink);
   font: inherit;
 }
 
@@ -41,7 +56,7 @@
 }
 
 .anbieter-filter {
-  border: 1px solid var(--rw-rule-cream);
+  border: 1px solid var(--rw-rule-soft);
   padding: 6px 12px 10px;
   margin: 0;
 }
@@ -57,13 +72,15 @@
   margin: 0;
 }
 
+/* Scrolls in both directions so the column heads stay in view over 100 rows. */
 .anbieter-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--rw-rule-cream);
+  overflow: auto;
+  max-height: min(80vh, 860px);
+  border: 1px solid var(--rw-rule-soft);
 }
 
 .anbieter-table-wrap:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -83,10 +100,14 @@
   padding: 8px;
   text-align: left;
   vertical-align: top;
-  border-top: 1px solid var(--rw-rule-cream);
+  border-top: 1px solid var(--rw-rule-soft);
 }
 
 .anbieter-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--rw-bg-paper-soft);
   white-space: nowrap;
 }
 
@@ -99,9 +120,16 @@
 .anbieter-table th:first-child {
   position: sticky;
   left: 0;
-  background: var(--rw-bg-cream);
   z-index: 1;
   min-width: 140px;
+}
+
+.anbieter-table tbody th:first-child {
+  background: var(--rw-bg-page);
+}
+
+.anbieter-table thead th:first-child {
+  z-index: 3;
 }
 
 .anbieter-sort-btn {
@@ -115,14 +143,14 @@
 }
 
 .anbieter-sort-btn:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
 }
 
 .anbieter-small,
 .anbieter-cost-art {
   display: block;
-  font-size: 0.78rem;
-  color: var(--rw-ink-editorial-soft);
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-soft);
 }
 
 .anbieter-cost-art {
@@ -141,21 +169,21 @@
   margin: 0;
   font-family: inherit;
   font-weight: inherit;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   line-height: 1.4;
-  color: var(--rw-ink-editorial-soft);
+  color: var(--rw-ink-soft);
   overflow-wrap: anywhere;
 }
 
 .anbieter-zert-details summary {
   min-height: 32px;
   line-height: 32px;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   cursor: pointer;
 }
 
 .anbieter-zert-details summary:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
 }
 
 /* The article table style is fixed-layout with equal columns, which would let
@@ -178,13 +206,13 @@
 }
 
 .anbieter-card {
-  border-top: 1px solid var(--rw-rule-cream);
+  border-top: 1px solid var(--rw-rule-soft);
   padding: 12px 0;
 }
 
 .anbieter-card h3 {
   margin: 0 0 8px;
-  font-size: 1.05rem;
+  font-size: var(--rw-text-base);
 }
 
 .anbieter-card dl {
@@ -206,6 +234,13 @@
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.anbieter-card-details > summary {
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--rw-accent);
+  cursor: pointer;
 }
 
 .anbieter-card-link a {
@@ -233,6 +268,42 @@
 .anbieter-legend,
 .anbieter-hinweis {
   margin-top: 12px;
+}
+
+/* Paper cannot scroll or unfold: print the cards at every paper size, with
+   all fields. `useOpenForPrint` in the component covers browsers without
+   ::details-content. */
+@media print {
+  .anbieter-table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .anbieter-table-wrap--cards {
+    display: none;
+  }
+
+  .anbieter-table-wrap--cards + .anbieter-cards {
+    display: block;
+  }
+
+  .anbieter-tabelle details::details-content {
+    display: block;
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  .anbieter-card-details > summary {
+    display: none;
+  }
+
+  .anbieter-card-row {
+    break-inside: avoid;
+  }
+
+  .anbieter-card h3 {
+    break-after: avoid;
+  }
 }
 
 @media (max-width: 767px) {

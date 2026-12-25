@@ -12,11 +12,10 @@ interface Props {
 }
 
 /**
- * Sober D rendite-annahme chip strip for the Vergleich page (R1 rewrite).
+ * Rendite-annahme chip strip, shared by the Vergleich and Kapital pages.
  *
- * Terse rate-only display per `direction-d.jsx` `DirectionDVergleich`: each
- * chip shows the rate (e.g. "3 %"), the selected chip wraps its rate in
- * brackets ("[ 5 % ]"), monospace. No visible scenario labels (Konservativ /
+ * Terse rate-only display: each chip shows the rate (e.g. "3 %"), the
+ * selected chip is filled. No visible scenario labels (Konservativ /
  * Basis / Optimistisch), no inline meta line, no "RENDITE-ANNAHME:" prefix
  * — the design treats this as a numeric filter, not a labelled control.
  *
@@ -45,7 +44,7 @@ export function VergleichRenditeStrip({
             className={`vergleich-rendite-chip${isActive ? ' vergleich-rendite-chip--active' : ''}`}
             onClick={() => onSelect(scenario.id)}
           >
-            {isActive ? `[ ${rate} ]` : rate}
+            {rate}
           </button>
         )
       })}

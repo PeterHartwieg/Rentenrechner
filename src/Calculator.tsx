@@ -51,7 +51,6 @@ import { useCombineSimulation } from './app/useCombineSimulation'
 import { LueckeSchliessenModal } from './features/dashboard/LueckeSchliessenModal'
 import { buildOfferActivationWhatIf } from './app/whatIfPreview'
 import { buildWhatIfFromCandidate } from './app/recommender'
-import { LegalFooter } from './features/legal/LegalFooter'
 import { ErrorStatePanel } from './ui/chrome/ErrorStatePanel'
 import {
   setQaWorkspaceContext,
@@ -808,9 +807,8 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
         (compare) and `MeinPlanPage` (combine) — now render their own
         kicker + H1 inside the Sober D shell, so the chrome heading became
         a duplicate "two-headers" pattern. The outer `AppShell` from
-        `App.tsx` still carries the brand chrome (PR 1); PrintReport +
-        LegalFooter remain siblings of the body so the printable A4 report
-        stays available regardless of route.
+        `App.tsx` still carries the brand chrome (PR 1); PrintReport
+        remains a sibling of the body so the printable A4 report stays available regardless of route.
       */}
       {portfolioState.storageError && (
         <ErrorStatePanel
@@ -854,7 +852,6 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
         selectedScenarioId={!isCombineMode ? result.effectiveScenarioId : undefined}
       />
 
-      <LegalFooter navigate={navigate} />
     </>
   )
 }

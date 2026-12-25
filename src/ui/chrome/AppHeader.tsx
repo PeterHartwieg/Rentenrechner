@@ -1,138 +1,137 @@
 import { useState } from 'react'
+import { Menu } from 'lucide-react'
 import { useViewport } from './useViewport'
 import { MobileSheet } from './MobileSheet'
-import { activeChromeNavId, type ChromeNavId } from './chromeRoutes'
+import { RouteLink, type Navigate } from './RouteLink'
+import { TopicMenu } from './TopicMenu'
+import { HEADER_ITEMS, HOME_ITEM } from './navItems'
+import { activeChromeNavId } from './chromeRoutes'
 import type { AppView, Route } from '../../app/useRoute'
-import { ROUTES, routeToHref } from '../../app/useRoute'
-import { shouldUseSpaNavigation } from '../../app/spaNavigation'
-
-interface NavTarget {
-  route: Route
-  search?: string
-}
 
 interface AppHeaderProps {
-  /** Current route — drives which top-nav tab is highlighted. */
+  /** Current route — drives which top-nav entry is highlighted. */
   route: Route
-  /** Optional kicker (mono uppercase, above the H1). */
+  /** Optional kicker above the H1. */
   kicker?: string
-  /** Optional page H1 override. If omitted, no H1 is rendered (chrome only). */
+  /** Optional page H1. If omitted, no H1 is rendered (chrome only). */
   title?: string
-  /** Editorial mode: cream background + serif H1. Default sober: white + sans. */
+  /** Marks landing and article routes. */
   editorial?: boolean
   /**
    * The resolved in-app view for route `/` (passed down from App.tsx's
-   * `calculatorView` state). Disambiguates which tab lights up on `/` (plan vs
-   * landing). Optional so the component renders for tests / SSR that
-   * don't yet thread it through — defaults to Startseite-highlighted.
+   * `calculatorView` state). Distinguishes the plan from the landing page.
+   * Optional so the component renders for tests / SSR that don't yet thread
+   * it through — defaults to the landing page.
    */
   appView?: AppView | null
-  /** Navigate to a route (passed in from useRoute). */
-  navigate: (target: Route, search?: string) => void
+  navigate: Navigate
 }
 
-const NAV_ITEM_IDS: ReadonlyArray<ChromeNavId> = [
-  'plan',
-  'compare',
-  'home',
-  'angaben',
-  'artikel',
-  'method',
-]
-
-/**
- * Render-time label for a nav tab id. Every label is fixed: "Mein Plan" is
- * always `/` and "Vergleich" is always `/vergleich`, whatever the saved mode.
- * The pre-2D behaviour — one tab that renamed itself and changed destination
- * with saved mode — is gone, because a label that means two different things
- * cannot promise where a click lands.
- */
-function navItemLabel(id: ChromeNavId): string {
-  if (id === 'home') return 'Startseite'
-  if (id === 'angaben') return 'Angaben'
-  if (id === 'plan') return 'Mein Plan'
-  if (id === 'compare') return 'Vergleich'
-  if (id === 'artikel') return 'Artikel'
-  return 'Methode'
+function BrandMark() {
+  return (
+    <svg
+      className="rw-app-header__mark"
+      viewBox="0 0 32 32"
+      width="28"
+      height="28"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect width="32" height="32" rx="7" fill="currentColor" />
+      <path
+        fill="#fff"
+        fillRule="evenodd"
+        d="M9 7h8.5a5.5 5.5 0 0 1 0 11H13v7H9zm4 3.5v4h4.3a2 2 0 0 0 0-4z"
+      />
+      <path fill="#fff" d="M14.6 15.6h4.6L24 25h-4.6z" />
+    </svg>
+  )
 }
 
 /**
- * Map a nav tab id to a `NavTarget` (route + optional search override).
+ * Site header: brand (the way home), main navigation, topic menu.
  *
- *   - `home` (Startseite) carries `?view=landing` so it always opens the
- *     landing/mode-picker, even for returning users with a saved
- *     dashboard. Without the override App.tsx would fall through to
- *     `appViewFromMode(detectSavedMode())` and show the saved dashboard —
- *     which contradicts the label.
- *   - `plan` (Mein Plan) routes to bare `/`, which renders the personal plan
- *     (or its not-started state) for every saved mode.
- *   - `compare` (Vergleich) routes to `/vergleich`, the independent
- *     comparison journey. It reads compare-mode singleton state and never
- *     writes the plan's workspace, so the two destinations cannot clobber
- *     each other.
- *   - 'angaben', 'method', 'artikel' route to their dedicated paths.
- */
-function clickableTarget(id: ChromeNavId): NavTarget {
-  if (id === 'home') return { route: ROUTES.home, search: '?view=landing' }
-  if (id === 'angaben') return { route: ROUTES.eingaben }
-  if (id === 'method') return { route: ROUTES.methode }
-  if (id === 'artikel') return { route: ROUTES.artikel }
-  if (id === 'compare') return { route: ROUTES.vergleich }
-  // 'plan'
-  return { route: ROUTES.home }
-}
-
-/**
- * Top page chrome. Three internal viewport variants:
- *   - desktop: kicker + H1 + six destinations, plan and comparison first.
- *   - tablet:  same layout, smaller type + tighter padding.
- *   - phone:   brand + hamburger row only (bottom tab bar handles the two-way
- *              nav; hamburger opens MobileSheet for overflow links).
- *
- * R1.1: every nav tab now routes to a real target. The active-tab visual
- * treatment (which distinguishes compare from home, both rooted at `/`)
- * is the PR 2.1 concern; this file only owns the route plumbing.
+ *   - desktop / tablet: brand + every destination + the topic menu.
+ *   - phone: brand + menu button. The bottom tab bar (`MobileNav`) carries the
+ *     three main destinations, `MobileSheet` carries all of them.
  */
 export function AppHeader({ route, kicker, title, editorial, appView, navigate }: AppHeaderProps) {
   const viewport = useViewport()
   const [sheetOpen, setSheetOpen] = useState(false)
-  // Read `window.location.search` synchronously each render so the
-  // Startseite tab lights up when the URL carries `?view=landing`. The
-  // earlier `useState`+`rentenwiki:navigated` subscription went stale when
-  // `handleLandingChoice` in App.tsx cleared the override via
-  // `history.replaceState` without dispatching the event (Codex P2 on
-  // PR #298). The synchronisation point is the parent re-render triggered
-  // by `setAppView` — by the time React re-renders AppShell → AppHeader,
-  // `window.location.search` already reflects the new URL. No event
-  // subscription needed.
+  // Read `window.location.search` synchronously on each render: App.tsx's
+  // `handleLandingChoice` clears `?view=landing` through `replaceState`
+  // without an event, and the parent re-render that follows is the only
+  // signal (Codex P2 on PR #298).
   const search = typeof window !== 'undefined' ? window.location.search : ''
   const active = activeChromeNavId(route, search, appView)
+  const isPhone = viewport === 'phone'
 
-  if (viewport === 'phone') {
-    return (
-      <>
-        <header
-          className={`rw-app-header rw-app-header--phone ${editorial ? 'rw-app-header--editorial' : ''}`.trim()}
-        >
-          <span className="rw-app-header__brand">RentenWiki</span>
-          <button
-            type="button"
-            className="rw-app-header__menu-btn"
-            aria-label="Menü öffnen"
-            aria-expanded={sheetOpen}
-            onClick={() => setSheetOpen(true)}
+  return (
+    <>
+      <header
+        className={`rw-app-header rw-app-header--${viewport}${editorial ? ' rw-app-header--editorial' : ''}`}
+      >
+        <div className="rw-app-header__bar">
+          <RouteLink
+            to={HOME_ITEM.route}
+            search={HOME_ITEM.search}
+            navigate={navigate}
+            className="rw-app-header__brand"
+            aria-label="RentenWiki.de – Startseite"
+            aria-current={active === 'home' ? 'page' : undefined}
           >
-            ≡
-          </button>
-        </header>
-        {(kicker || title) && (
-          <div
-            className={`rw-app-header-body rw-app-header-body--phone ${editorial ? 'rw-app-header-body--editorial' : ''}`.trim()}
-          >
-            {kicker && <div className="rw-app-header__kicker">{kicker}</div>}
-            {title && <h1 className="rw-app-header__title">{title}</h1>}
-          </div>
-        )}
+            <BrandMark />
+            <span>RentenWiki.de</span>
+          </RouteLink>
+
+          {isPhone ? (
+            <button
+              type="button"
+              className="rw-app-header__menu-btn"
+              aria-label="Menü öffnen"
+              aria-haspopup="dialog"
+              aria-expanded={sheetOpen}
+              onClick={() => setSheetOpen(true)}
+            >
+              <Menu size={20} aria-hidden="true" />
+              <span>Menü</span>
+            </button>
+          ) : (
+            <nav className="rw-app-header__nav" aria-label="Hauptnavigation">
+              {HEADER_ITEMS.map((item) => {
+                const isActive = item.id === active
+                const link = (
+                  <RouteLink
+                    key={item.id}
+                    to={item.route}
+                    navigate={navigate}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`rw-app-header__nav-item${isActive ? ' rw-app-header__nav-item--active' : ''}`}
+                  >
+                    {item.label}
+                  </RouteLink>
+                )
+                if (item.id !== 'artikel') return link
+                return (
+                  <span key={item.id} className="rw-app-header__nav-group">
+                    {link}
+                    <TopicMenu route={route} navigate={navigate} />
+                  </span>
+                )
+              })}
+            </nav>
+          )}
+        </div>
+      </header>
+
+      {(kicker || title) && (
+        <div className="rw-app-header-body">
+          {kicker && <div className="rw-app-header__kicker">{kicker}</div>}
+          {title && <h1 className="rw-app-header__title">{title}</h1>}
+        </div>
+      )}
+
+      {isPhone && (
         <MobileSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
@@ -140,48 +139,7 @@ export function AppHeader({ route, kicker, title, editorial, appView, navigate }
           route={route}
           appView={appView}
         />
-      </>
-    )
-  }
-
-  const isTablet = viewport === 'tablet'
-
-  return (
-    <header
-      className={`rw-app-header rw-app-header--${isTablet ? 'tablet' : 'desktop'} ${editorial ? 'rw-app-header--editorial' : ''}`.trim()}
-    >
-      <div className="rw-app-header__top">
-        <div className="rw-app-header__title-row">
-          {kicker && <div className="rw-app-header__kicker">{kicker}</div>}
-          {title && <h1 className="rw-app-header__title">{title}</h1>}
-        </div>
-        <nav className="rw-app-header__nav" aria-label="Hauptnavigation">
-          {NAV_ITEM_IDS.map((id) => {
-            const isActive = id === active
-            const target = clickableTarget(id)
-            const href = routeToHref(target.route) + (target.search ?? '')
-            return (
-              <a
-                key={id}
-                href={href}
-                aria-current={isActive ? 'page' : undefined}
-                className={`rw-app-header__nav-item${id === 'plan' || id === 'compare' ? ' rw-app-header__nav-item--primary' : ''}${isActive ? ' rw-app-header__nav-item--active' : ''}`}
-                onClick={(event) => {
-                  if (!shouldUseSpaNavigation(event)) return
-                  event.preventDefault()
-                  if (target.search !== undefined) {
-                    navigate(target.route, target.search)
-                  } else {
-                    navigate(target.route)
-                  }
-                }}
-              >
-                {navItemLabel(id)}
-              </a>
-            )
-          })}
-        </nav>
-      </div>
-    </header>
+      )}
+    </>
   )
 }

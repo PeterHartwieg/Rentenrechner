@@ -1,20 +1,5 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   ModalSlot — Sober D / Hybrid modal primitive.
-
-   Sits in src/ui/chrome/ alongside AppHeader / AppShell / MobileSheet so
-   the dialog system shares the same token vocabulary as the page chrome:
-
-     --rw-bg-paper         #ffffff      panel + close-button fill
-     --rw-bg-paper-soft    #f6f4ef      eyebrow/strip warm-paper background
-     --rw-ink              #111111      title + close-button glyph
-     --rw-ink-soft         #4a4a4a      body fallback ink
-     --rw-ink-faint        #7a7268      eyebrow mono caps
-     --rw-rule             #1a1a1a      2px Sober D header rule + panel edge
-     --rw-rule-soft        #d8d2c7      hairline interior dividers
-     --rw-accent           #8a2e2e      focus ring (sparing use, no headline)
-     --rw-font-sans        IBM Plex Sans (title, body)
-     --rw-font-mono        JetBrains Mono (eyebrow)
-     --rw-mobile-nav-height                phone tab bar reserve
+   ModalSlot: shared dialog. Tokens: src/ui/tokens.css.
 
    The primitive owns: backdrop, panel chrome, header (eyebrow + title +
    close), body scroll container, and phone safe-area inset. Per-modal
@@ -57,10 +42,8 @@
   width: min(720px, 100%);
   max-height: 100%;
   background: var(--rw-bg-paper);
-  border: 1px solid var(--rw-rule);
-  /* Sober D is square-edged on chrome; corners stay sharp so the dialog
-     reads as a printed notice rather than a glossy app card. */
-  border-radius: 0;
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: var(--rw-radius);
   box-shadow: 0 24px 48px rgba(17, 17, 17, 0.18);
   font-family: var(--rw-font-sans);
   color: var(--rw-ink);
@@ -112,7 +95,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 18px 24px 14px;
-  border-bottom: 2px solid var(--rw-rule);
+  border-bottom: 1px solid var(--rw-rule-soft);
   background: var(--rw-bg-paper);
   flex-shrink: 0;
 }
@@ -126,20 +109,19 @@
 
 .rw-modal-slot__eyebrow {
   margin: 0;
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
   color: var(--rw-ink-faint);
 }
 
 .rw-modal-slot__title {
   margin: 0;
   font-family: var(--rw-font-sans);
-  font-size: 22px;
+  font-size: var(--rw-text-lg);
   font-weight: 600;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--rw-ink);
 }
@@ -163,7 +145,7 @@
 }
 
 .rw-modal-slot__close:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -238,7 +220,7 @@
   }
 
   .rw-modal-slot__title {
-    font-size: 19px;
-    letter-spacing: -0.2px;
+    font-size: var(--rw-text-md);
+    letter-spacing: -0.01em;
   }
 }

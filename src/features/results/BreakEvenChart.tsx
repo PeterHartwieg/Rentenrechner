@@ -320,6 +320,8 @@ export function BreakEvenChart({
               <XAxis
                 dataKey="age"
                 tickLine={false}
+                minTickGap={density.tier === 'phone' ? 18 : 12}
+                tick={{ fontSize: density.axisLabelFontSize, fill: '#475569' }}
                 label={density.axisLabelsVisible ? {
                   value: 'Alter (Jahre)',
                   position: 'insideBottom',

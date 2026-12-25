@@ -1,10 +1,6 @@
-/* VergleichDetailPage — Sober D treatment, PR R2 rewrite (May 2026).
-   Six product breakdown cards laid out 3-wide desktop (2 rows × 3) →
-   2-wide tablet (3 rows × 2) → 1-wide phone scroll-snap-y stack.
-   Pure CSS — no JS carousel.
-   Local `--vd-*` names are kept for in-file readability but resolve to the
-   canonical `--rw-*` tokens defined in src/App.css so this surface cannot
-   drift from MeinPlan, Vertrag, Kapital, Vergleich, and the rest of the chrome. */
+/* VergleichDetailPage: product breakdown cards, 3 wide on desktop, 2 on
+   tablet, 1 on phone. The local `--vd-*` names resolve to the canonical
+   tokens in src/ui/tokens.css. */
 
 .vd-shell {
   --vd-ink: var(--rw-ink);
@@ -15,12 +11,9 @@
   --vd-paper: var(--rw-bg-paper-soft);
   --vd-accent: var(--rw-accent);
 
-  /* Flex column so .vd-main can fill the available height and the LegalFooter
-     rendered as the last child sits flush at the shell's bottom edge — same
-     pattern as .kapital-shell / .angaben-shell / .mein-plan-shell. */
   display: flex;
   flex-direction: column;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--vd-ink);
   min-height: 100%;
   font-family: var(--rw-font-sans);
@@ -29,9 +22,7 @@
 .vd-main {
   flex: 1;
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 28px 24px 64px;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 .vd-body {
@@ -41,27 +32,29 @@
 }
 
 .vd-kicker {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--vd-ink-faint);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .vd-headline {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 34px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-3xl);
   line-height: 1.15;
   margin: 0;
   color: var(--vd-ink);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .vd-lead {
-  font-size: 15px;
+  font-size: var(--rw-text-md);
   line-height: 1.55;
-  color: var(--vd-ink);
-  max-width: 820px;
+  color: var(--rw-ink-soft);
+  max-width: var(--rw-measure);
   margin: 0;
   word-break: normal;
   overflow-wrap: anywhere;
@@ -72,15 +65,15 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: baseline;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   color: var(--vd-ink-faint);
-  margin-top: 4px;
+  margin-top: -8px;
 }
 
 .vd-backlink {
-  color: var(--vd-ink);
+  color: var(--rw-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
@@ -93,7 +86,7 @@
 }
 
 .vd-backlink:focus-visible {
-  outline: 2px solid var(--vd-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -123,7 +116,7 @@
   flex-direction: column;
   border: 1px solid var(--vd-rule-soft);
   background: var(--rw-bg-paper);
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   min-width: 0;
   word-break: normal;
   overflow-wrap: anywhere;
@@ -139,17 +132,16 @@
 }
 
 .vd-card__short {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vd-ink-faint);
 }
 
 .vd-card__label {
   margin: 0;
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-  font-size: 16px;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-base);
   font-weight: 600;
   color: var(--vd-ink);
   line-height: 1.25;
@@ -175,10 +167,9 @@
   padding: 10px 16px;
   border-top: 1px solid var(--vd-rule-soft);
   background: var(--vd-paper);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vd-ink-soft);
 }
 
@@ -192,10 +183,10 @@
 }
 
 .vd-card__footer-note {
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-family: var(--rw-font-sans);
   text-transform: none;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: var(--rw-text-xs);
   font-weight: 400;
   line-height: 1.45;
   color: var(--vd-ink-soft);
@@ -220,10 +211,9 @@
 }
 
 .vd-card-section__heading {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--vd-ink-faint);
 }
 
@@ -243,28 +233,28 @@
   justify-content: space-between;
   gap: 12px;
   padding: 3px 0;
-  font-size: 12.5px;
+  font-size: var(--rw-text-xs);
   line-height: 1.5;
 }
 
 .vd-money-row__label {
   color: var(--vd-ink);
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-family: var(--rw-font-sans);
   font-weight: 400;
 }
 
 .vd-money-row__label-suffix {
   color: var(--vd-ink-faint);
-  font-size: 11px;
+  font-size: var(--rw-text-xs);
 }
 
 .vd-money-row__value {
   color: var(--vd-ink);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
   text-align: right;
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: var(--rw-text-xs);
   white-space: nowrap;
 }
 
@@ -281,7 +271,7 @@
 }
 
 .vd-money-row--bold .vd-money-row__value {
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
 }
 
 /* Modifier — top rule + extra top padding (close-rows). */
@@ -293,7 +283,7 @@
 
 /* Modifier — oxblood accent on the value (`= Netto-Rente` only). */
 .vd-money-row--accent .vd-money-row__value {
-  color: var(--vd-accent);
+  color: var(--vd-ink);
 }
 
 /* Kind=info — caller pre-formats the value string; we just dim it. */
@@ -312,16 +302,18 @@
 }
 
 .vd-empty-title {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 28px;
-  line-height: 1.2;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-3xl);
+  line-height: 1.15;
   margin: 0;
   color: var(--vd-ink);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .vd-empty-body {
-  font-size: 14.5px;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
   color: var(--vd-ink-soft);
   margin: 0;
@@ -331,12 +323,12 @@
 
 .vd-empty-cta {
   align-self: flex-start;
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-  font-size: 13px;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
   color: var(--vd-ink);
   background: transparent;
   border: 1px solid var(--vd-rule);
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   padding: 12px 16px;
   min-height: 44px;
   display: inline-flex;
@@ -349,7 +341,7 @@
 }
 
 .vd-empty-cta:focus-visible {
-  outline: 2px solid var(--vd-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -357,58 +349,17 @@
 /* Per `TVergleichDetail`: 2 columns × 3 rows. */
 
 @media (min-width: 640px) and (max-width: 1023px) {
-  .vd-main {
-    padding: 22px 20px 56px;
-  }
-  .vd-headline {
-    /* Canvas TVergleichDetail: Sober-D H1 fontSize 27 px at tablet. */
-    font-size: 27px;
-  }
   .vd-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 }
 
-/* ---- Phone breakpoint ------------------------------------------------- */
-/*
-   Per `MVergleichDetail` (responsive-views.jsx): vertical card stack with
-   CSS scroll-snap-y so the user pages through cards one at a time.
-   `scroll-snap-type: y mandatory` on the grid + `scroll-snap-align: start`
-   on each card item. Pure CSS — no JS carousel.
-*/
+/* ---- Phone breakpoint: cards stack in the page ------------------------ */
 
 @media (max-width: 639px) {
-  .vd-main {
-    padding: 18px 16px 96px; /* extra bottom for MobileNav tab bar */
-  }
-  .vd-headline {
-    /* Canvas MVergleichDetail: Sober-D (non-editorial) H1 21 px on phone. */
-    font-size: 21px;
-  }
   .vd-card-grid {
-    display: flex;
-    flex-direction: column;
-    grid-template-columns: none;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    /* Make this a real scroll-snap container so the y mandatory snap
-       actually engages. Without overflow-y + a height constraint the
-       element is not a scroll container and snapping is silently skipped
-       by the browser (Codex P2 / PR 330 R2). */
-    overflow-y: auto;
-    max-height: calc(100dvh - var(--rw-mobile-nav-height, 56px) - 180px);
-    scroll-snap-type: y mandatory;
-    overscroll-behavior-y: contain;
-  }
-  .vd-card-grid__item {
-    flex: none;
-    max-width: none;
-    scroll-snap-align: start;
-  }
-  .vd-card {
-    height: auto;
-  }
-  .vd-money-row {
-    font-size: 12.5px;
   }
 }

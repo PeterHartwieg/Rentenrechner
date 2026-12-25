@@ -1,28 +1,19 @@
 // @vitest-environment jsdom
 /**
- * LegalLayout — Sober D shell parity tests (R2.3, audit H5).
+ * Legal pages render inside AppShell, which provides the header navigation and
+ * the site footer. LegalLayout itself adds the back link, the H1 and the text
+ * column. These tests verify:
  *
- * Legal pages render inside AppShell, which provides StatusBar + AppHeader
- * nav-tabs. LegalLayout itself adds a back-link header, content area, and a
- * compact mono page-footer (the legacy `MethodFooter` was folded into
- * `LegalFooter` and is not used on legal routes). These tests verify:
- *
- *   1. AppShell chrome (StatusBar, nav-tabs) is present when legal pages are
- *      rendered via the AppShell wrapper — nav-tab active state is null for
- *      legal routes (no tab highlighted).
- *   2. LegalLayout renders its back-link, article title, and page-footer
- *      cross-links in isolation.
- *   3. SPA-navigation is invoked on primary clicks; native browser navigation
- *      is preserved for modified clicks (Cmd/Ctrl/middle).
- *   4. Sober D palette invariants: no legacy blue (#2563eb), no cream class,
- *      no Newsreader serif class on legal elements.
+ *   1. LegalLayout renders its back link, title and content on its own.
+ *   2. The shell's chrome is intact on legal routes, with no tab highlighted.
+ *   3. The footer links between the legal pages navigate inside the app on a
+ *      plain click; modified clicks (Cmd/Ctrl/middle) stay with the browser.
  */
 import { describe, expect, it, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { mockViewport, eachViewport } from '../../test/viewport'
 import { AppShell } from '../../ui/chrome/AppShell'
 import { AppHeader } from '../../ui/chrome/AppHeader'
-import { StatusBar } from '../../ui/chrome/StatusBar'
 import { LegalLayout } from './LegalLayout'
 import { pathToRoute as R } from '../../app/useRoute'
 
@@ -34,7 +25,7 @@ afterEach(() => {
 // ─── LegalLayout in isolation ───────────────────────────────────────────────
 
 describe('LegalLayout', () => {
-  it('renders back-link, H1, children, and page-footer', () => {
+  it('renders back-link, H1 and children', () => {
     render(
       <LegalLayout title="Impressum" navigate={() => {}}>
         <p>Inhalt</p>
@@ -43,10 +34,6 @@ describe('LegalLayout', () => {
     expect(screen.getByText('← Zurück zum Rechner')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Impressum' })).toBeInTheDocument()
     expect(screen.getByText('Inhalt')).toBeInTheDocument()
-    // Page-footer cross-links
-    expect(screen.getByRole('link', { name: 'RentenWiki.de' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Impressum' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Datenschutzerklärung' })).toBeInTheDocument()
   })
 
   it('SPA-navigates home when back-link is clicked with a plain primary click', () => {
@@ -60,28 +47,6 @@ describe('LegalLayout', () => {
     expect(navigate).toHaveBeenCalledOnce()
     // Called with the home route
     expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ kind: 'home' }))
-  })
-
-  it('SPA-navigates to /datenschutz when Datenschutzerklärung is clicked', () => {
-    const navigate = vi.fn()
-    render(
-      <LegalLayout title="Impressum" navigate={navigate}>
-        <p>Inhalt</p>
-      </LegalLayout>,
-    )
-    fireEvent.click(screen.getByRole('link', { name: 'Datenschutzerklärung' }))
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ kind: 'datenschutz' }))
-  })
-
-  it('SPA-navigates to /impressum when Impressum is clicked', () => {
-    const navigate = vi.fn()
-    render(
-      <LegalLayout title="Datenschutzerklärung" navigate={navigate}>
-        <p>Inhalt</p>
-      </LegalLayout>,
-    )
-    fireEvent.click(screen.getByRole('link', { name: 'Impressum' }))
-    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ kind: 'impressum' }))
   })
 
   it('does NOT intercept a Ctrl-click (modifier-click falls through to browser)', () => {
@@ -105,19 +70,6 @@ describe('LegalLayout', () => {
     expect(container.querySelector('.rw-app-shell--editorial')).toBeNull()
     expect(container.querySelector('[class*="editorial"]')).toBeNull()
   })
-
-  it('page-footer separator spans are aria-hidden', () => {
-    const { container } = render(
-      <LegalLayout title="Impressum" navigate={() => {}}>
-        <p>Inhalt</p>
-      </LegalLayout>,
-    )
-    const seps = container.querySelectorAll('.legal-page-footer__sep')
-    expect(seps.length).toBeGreaterThanOrEqual(2)
-    seps.forEach((sep) => {
-      expect(sep.getAttribute('aria-hidden')).toBe('true')
-    })
-  })
 })
 
 // ─── Nav-tab behaviour on legal routes ──────────────────────────────────────
@@ -138,11 +90,11 @@ describe('AppHeader on legal routes', () => {
     expect(active).toBeNull()
   })
 
-  it('all five nav-tab links are still rendered on legal routes (chrome intact)', () => {
+  it('all nav-tab links are still rendered on legal routes (chrome intact)', () => {
     mockViewport('desktop')
     render(<AppHeader route={R('/impressum')} title="" navigate={() => {}} />)
     const nav = screen.getByRole('navigation', { name: /Hauptnavigation/ })
-    for (const label of ['Startseite', 'Angaben', 'Vergleich', 'Artikel', 'Methode']) {
+    for (const label of ['Mein Plan', 'Vergleich', 'Angaben', 'Artikel', 'Methode']) {
       expect(nav.textContent).toContain(label)
     }
   })
@@ -151,7 +103,7 @@ describe('AppHeader on legal routes', () => {
 // ─── AppShell wrapping a legal page ─────────────────────────────────────────
 
 describe('AppShell on legal routes', () => {
-  it('renders StatusBar + AppHeader + content on desktop (no MethodFooter)', () => {
+  it('renders header, content and one site footer on desktop', () => {
     mockViewport('desktop')
     render(
       <AppShell route={R('/impressum')} navigate={() => {}}>
@@ -163,10 +115,26 @@ describe('AppShell on legal routes', () => {
     expect(document.querySelector('.rw-status-bar')).toBeInTheDocument()
     expect(document.querySelector('.rw-app-header')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Impressum' })).toBeInTheDocument()
-    // Legal pages use LegalLayout's own slim page-footer; the methodology
-    // footnotes that used to live in MethodFooter now ride along with the
-    // body-rendered LegalFooter on non-legal routes only.
-    expect(document.querySelector('.rw-method-footer')).not.toBeInTheDocument()
+    expect(document.querySelectorAll('footer')).toHaveLength(1)
+  })
+
+  it.each([
+    ['Impressum', '/datenschutz', 'impressum'],
+    ['Datenschutz', '/impressum', 'datenschutz'],
+  ])('navigates to %s from the footer on %s', (name, path, kind) => {
+    const navigate = vi.fn()
+    render(
+      <AppShell route={R(path)} navigate={navigate}>
+        <LegalLayout title="Titel" navigate={navigate}>
+          <p>Inhalt</p>
+        </LegalLayout>
+      </AppShell>,
+    )
+    const link = within(document.querySelector('footer')!).getByRole('link', { name })
+    fireEvent.click(link, { ctrlKey: true })
+    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.click(link)
+    expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ kind }))
   })
 
   it('does NOT apply editorial mode to the legal shell', () => {
@@ -209,27 +177,6 @@ describe('AppShell on legal routes', () => {
     const bar = document.querySelector('.rw-status-bar')
     // P0 brand guardrail: internal "Rentenrechner" must not appear in chrome.
     expect(bar?.textContent).not.toContain('Rentenrechner')
-    expect(bar?.textContent).toContain('rentenwiki.de')
-  })
-})
-
-// ─── StatusBar on legal routes (standalone) ──────────────────────────────
-
-describe('StatusBar on /impressum', () => {
-  it('renders full mono ribbon on desktop', () => {
-    mockViewport('desktop')
-    render(<StatusBar />)
-    const bar = document.querySelector('.rw-status-bar--desktop')
-    expect(bar).toBeInTheDocument()
-    expect(bar?.textContent).toContain('rentenwiki.de')
-    expect(bar?.textContent).toContain('Unabhängiges Projekt')
-  })
-
-  it('compacts to URL + build date on phone', () => {
-    mockViewport('phone')
-    render(<StatusBar />)
-    const bar = document.querySelector('.rw-status-bar--phone')
-    expect(bar).toBeInTheDocument()
     expect(bar?.textContent).toContain('rentenwiki.de')
   })
 })

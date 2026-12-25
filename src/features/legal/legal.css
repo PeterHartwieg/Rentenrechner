@@ -1,71 +1,55 @@
-/* ─── Legal pages (Impressum, Datenschutz) ────────────────────────────────
-   Sober D shell parity (R2.3). All color values use the global --rw-* tokens
-   set in App.css so legal pages stay visually consistent with the rest of the
-   tool. No cream background, no Newsreader serif — canvas explicitly excludes
-   legal pages from editorial treatment.
-
-   Page-level layout: rendered inside AppShell (which provides StatusBar +
-   AppHeader nav). LegalLayout adds a sober back-link header and a
-   mini-footer with page-scoped nav links. Both inherit the Sober D token
-   palette.
+/* ─── Legal pages (Impressum, Datenschutz) and the site footer ────────────
+   `LegalLayout` renders inside AppShell; `LegalFooter` is rendered once by
+   AppShell on every route. Values come from `src/ui/tokens.css`.
    ─────────────────────────────────────────────────────────────────────────── */
 
-/* ── Page wrapper ──────────────────────────────────────────────────────── */
-
 .legal-page {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 24px 24px 64px;
-  color: var(--rw-ink);
-  font-family: var(--rw-font-sans);
-}
-
-/* ── Back-link header ──────────────────────────────────────────────────── */
-
-.legal-header {
-  padding: 8px 0 24px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--rw-space-5) var(--rw-page-inset) var(--rw-space-8);
 }
 
 .legal-back-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--rw-ink-soft);
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  font-weight: 400;
-  text-decoration: none;
-  transition: color 0.1s;
+  min-height: 44px;
+  margin-bottom: var(--rw-space-3);
+  color: var(--rw-accent);
+  font-size: var(--rw-text-sm);
+  text-underline-offset: 3px;
 }
 
-.legal-back-link:hover {
-  color: var(--rw-ink);
+.legal-article {
+  max-width: var(--rw-measure);
+  overflow-wrap: break-word;
 }
 
 /* ── Article typography ────────────────────────────────────────────────── */
 
 .legal-article h1 {
   margin: 0 0 8px;
-  font-size: clamp(1.6rem, 2.2vw, 2.1rem);
+  font-size: var(--rw-text-3xl);
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  letter-spacing: -0.3px;
-  color: var(--rw-accent);
+  letter-spacing: -0.015em;
+  color: var(--rw-ink);
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .legal-article h2 {
   margin: 28px 0 8px;
-  font-size: 1.15rem;
+  font-size: var(--rw-text-xl);
   font-weight: 600;
   color: var(--rw-ink);
-  border-bottom: 1px solid var(--rw-rule-soft);
-  padding-bottom: 4px;
+  font-family: var(--rw-font-sans);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .legal-article h3 {
   margin: 18px 0 6px;
-  font-size: 1.0rem;
+  font-size: var(--rw-text-base);
   font-weight: 600;
   color: var(--rw-ink);
 }
@@ -75,7 +59,7 @@
 .legal-article ul {
   line-height: 1.65;
   color: var(--rw-ink-soft);
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
 }
 
 .legal-article ul {
@@ -91,14 +75,13 @@
 }
 
 .legal-article a {
-  color: var(--rw-ink);
+  color: var(--rw-accent);
   text-decoration: underline;
-  text-decoration-color: var(--rw-rule-soft);
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 
 .legal-article a:hover {
-  text-decoration-color: var(--rw-ink);
+  color: var(--rw-accent-strong);
 }
 
 .legal-article code {
@@ -117,54 +100,84 @@
   margin: 0 0 16px;
 }
 
-/* ── Page-scoped footer nav ─────────────────────────────────────────────── */
-
-.legal-page-footer {
-  margin-top: 48px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rw-rule-soft);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  color: var(--rw-ink-faint);
-  align-items: center;
-}
-
-.legal-page-footer a {
-  color: var(--rw-ink-soft);
-  text-decoration: none;
-  transition: color 0.1s;
-}
-
-.legal-page-footer a:hover {
-  color: var(--rw-ink);
-}
-
-.legal-page-footer .legal-page-footer__sep {
-  opacity: 0.45;
-}
-
-/* ── App footer (rendered on the calculator home page) ─────────────────── */
+/* ── Site footer ───────────────────────────────────────────────────────── */
 
 .app-footer {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px 56px 16px;
+  gap: var(--rw-space-5);
+  padding: var(--rw-space-6) var(--rw-page-inset);
+  background: var(--rw-bg-paper-soft);
   border-top: 1px solid var(--rw-rule-soft);
-  background: var(--rw-bg-paper);
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  color: var(--rw-ink-faint);
-  /* Stick to the bottom of any flex column parent (AppShell <main>,
-     .kapital-shell, .vd-shell, .angaben-shell, …) so content has visible
-     breathing room above the footer and the footer reaches the edge of
-     the viewport even when the page content is short. */
-  margin-top: auto;
+  color: var(--rw-ink-soft);
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
+  line-height: 1.5;
+}
+
+.app-footer-copy {
+  margin: 0;
+  color: var(--rw-ink);
+  font-size: var(--rw-text-base);
+}
+
+.app-footer-directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1.2fr);
+  gap: var(--rw-space-5) var(--rw-space-6);
+}
+
+.app-footer-heading {
+  margin: 0 0 var(--rw-space-1);
+  color: var(--rw-ink);
+  font-weight: 600;
+}
+
+.app-footer-column ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.app-footer-column--topics ul {
+  columns: 2;
+  column-gap: var(--rw-space-6);
+}
+
+.app-footer-column li {
+  break-inside: avoid;
+}
+
+.app-footer-column a {
+  display: inline-block;
+  padding: 5px 0;
+  color: var(--rw-ink-soft);
+  text-decoration: none;
+}
+
+.app-footer-column a:hover {
+  color: var(--rw-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.app-footer-support {
+  border-top: 1px solid var(--rw-rule-soft);
+  padding-top: var(--rw-space-3);
+}
+
+.app-footer-support > summary {
+  width: fit-content;
+  min-height: 24px;
+  padding: 5px 0;
+  color: var(--rw-ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.app-footer-support > summary:hover {
+  color: var(--rw-accent);
 }
 
 .project-support {
@@ -174,12 +187,8 @@
   justify-content: space-between;
   gap: 16px 32px;
   width: 100%;
-  padding-bottom: 18px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--rw-rule-soft);
-  font-family: var(--rw-font-sans);
-  letter-spacing: normal;
-  scroll-margin-top: 24px;
+  margin-top: var(--rw-space-3);
+  scroll-margin-top: calc(var(--rw-header-height) + 24px);
 }
 
 .project-support__copy {
@@ -190,20 +199,20 @@
 .project-support h2 {
   margin: 0 0 6px;
   color: var(--rw-ink);
-  font-size: 15px;
+  font-size: var(--rw-text-base);
   font-weight: 600;
 }
 
 .project-support p {
   margin: 0;
   color: var(--rw-ink-soft);
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   line-height: 1.6;
 }
 
 .project-support .project-support__note {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--rw-text-xs);
 }
 
 .project-support__action {
@@ -211,7 +220,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--rw-text-xs);
   line-height: 1.5;
   color: var(--rw-ink-soft);
 }
@@ -222,9 +231,9 @@
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--rw-accent);
-  border-radius: 4px;
+  border-radius: var(--rw-radius);
   color: var(--rw-accent);
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -235,83 +244,38 @@
 }
 
 .project-support__link:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 3px;
 }
-
-.app-footer-copy {
-  line-height: 1.6;
-}
-
-.app-footer-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  align-items: baseline;
-}
-
-.app-footer-nav a,
-.app-footer-support summary {
-  color: var(--rw-ink-soft);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.app-footer-nav a:hover,
-.app-footer-support summary:hover {
-  color: var(--rw-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.app-footer-nav a:focus-visible,
-.app-footer-support summary:focus-visible {
-  outline: 2px solid var(--rw-accent);
-  outline-offset: 3px;
-}
-
-.app-footer-support[open] {
-  flex-basis: 100%;
-}
-
-.app-footer-support .project-support {
-  margin: 12px 0 0;
-  padding: 0;
-  border: 0;
-}
-
-/* ── Responsive ────────────────────────────────────────────────────────── */
 
 @media (max-width: 1023px) {
-  .app-footer {
-    padding: 10px 24px 12px;
+  .app-footer-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-}
-
-@media (max-width: 760px) {
-  .legal-page {
-    padding: 16px 16px 48px;
+  .app-footer-column--topics {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
-
-  .app-footer {
-    padding: 12px 16px;
-    align-items: flex-start;
-  }
-
-
 }
 
 @media (max-width: 639px) {
   .app-footer {
-    padding: 10px 14px;
-    font-size: 10.5px;
+    padding-block: var(--rw-space-5);
   }
 
+  .app-footer-column--topics ul {
+    columns: 1;
+  }
+
+  .app-footer-column a {
+    padding: 8px 0;
+  }
 }
 
 @media print {
-  .app-footer {
+  .app-footer,
+  .legal-back-link {
     display: none !important;
   }
 }

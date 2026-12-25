@@ -16,20 +16,18 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
-/* The data-URI chevron stroke %237a7268 matches --rw-ink-faint (#7a7268). */
+/* The data-URI chevron stroke %236a5f5f matches --rw-ink-faint (#6a5f5f). */
 .swf-select {
   appearance: none;
-  background: var(--rw-bg-paper-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%237a7268' stroke-width='1.5' d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center;
-  border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
+  background: var(--rw-bg-paper-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%236a5f5f' stroke-width='1.5' d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
   padding: 5px 28px 5px 10px;
-  font-size: 0.875rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   cursor: pointer;
   min-width: 160px;
@@ -56,7 +54,7 @@
 }
 
 .swf-row-label {
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-soft);
   white-space: nowrap;
 }
@@ -64,20 +62,20 @@
 .swf-row-bar-wrap {
   height: 8px;
   background: var(--rw-bg-paper-soft);
-  border-radius: 4px;
+  border-radius: var(--rw-radius);
   overflow: hidden;
 }
 
 .swf-row-bar {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--rw-radius);
   background: var(--swf-product-color, var(--rw-ink-faint));
   transition: width 0.25s ease;
 }
 
 .swf-row-value {
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -90,7 +88,7 @@
   font-weight: 400;
   color: var(--rw-ink-faint);
   margin-left: 2px;
-  font-size: 0.75rem;
+  font-size: var(--rw-text-xs);
 }
 
 /* Deduction rows — label indented, value in accent-soft amber */
@@ -100,11 +98,11 @@
 }
 
 .swf-row--deduction .swf-row-value {
-  color: var(--rw-accent-soft);
+  color: var(--rw-ink-soft);
 }
 
 .swf-row--deduction .swf-row-bar {
-  background: var(--rw-accent-soft);
+  background: var(--rw-accent);
 }
 
 /* Subtotal rows — top border, muted */
@@ -135,13 +133,13 @@
 }
 
 .swf-row--total .swf-row-label {
-  font-weight: 700;
-  color: #0f766e; /* semantic positive — net payout total */
+  font-weight: 600;
+  color: var(--rw-positive); /* semantic positive — net payout total */
 }
 
 .swf-row--total .swf-row-value {
-  color: #0f766e; /* semantic positive — net payout total */
-  font-size: 0.95rem;
+  color: var(--rw-positive); /* semantic positive — net payout total */
+  font-size: var(--rw-text-base);
 }
 
 .swf-row--total .swf-row-bar {
@@ -150,7 +148,7 @@
 
 /* ── Note footer ── */
 .swf-note {
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   line-height: 1.45;
   margin: 0;

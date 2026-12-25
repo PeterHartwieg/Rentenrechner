@@ -1,25 +1,12 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   Chrome primitives — PR 1 (redesign foundation).
+   Site chrome: header, topic menu, plan section row, phone tab bar and menu.
+   One visual system on every route; all values come from `src/ui/tokens.css`.
 
-   Two visual systems share one chrome:
-   - Editorial (cream bg + Newsreader serif) for Landing + Articles.
-   - Sober    (white bg + IBM Plex Sans)    for tool pages.
-
-   Three viewport variants per primitive, driven by min/max-width media
-   queries that match the useViewport hook constants:
-   - phone   : <640px
-   - tablet  : 640–1023px
-   - desktop : ≥1024px
-   --------------------------------------------------------------------- */
+   Breakpoints match `useViewport`: phone <640, tablet 640–1023, desktop ≥1024.
+   ─────────────────────────────────────────────────────────────────────────── */
 
 .rw-app-shell {
-  /* Cream page body is the canonical surface for both editorial (landing,
-     articles) and Sober D (tool) pages — unified per visible-consistency fix.
-     Cards, nav, and floating popovers keep `--rw-bg-paper` (white) so they
-     pop above the cream body. The `--editorial` modifier still flips the
-     ink color to `--rw-ink-editorial`; the background rule on that modifier
-     is now redundant (same value) but harmless. */
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
   min-height: 100vh;
@@ -27,391 +14,413 @@
   flex-direction: column;
 }
 
-/* Disclaimer-banner restyle (scoped to AppShell only).
-   Tunes the visual join: warm-cream banner above the black status bar.
-   Behaviour (sessionStorage, dismissable, popup) is unchanged — these
-   selectors only override colors. */
-.rw-app-shell .disclaimer-wrap {
-  background: var(--rw-accent-bg);
-  border-bottom-color: var(--rw-rule);
-}
-
-.rw-app-shell .disclaimer-btn,
-.rw-app-shell .disclaimer-btn:hover,
-.rw-app-shell .disclaimer-btn svg {
-  color: var(--rw-accent);
-}
-
-.rw-app-shell .disclaimer-dismiss {
-  color: var(--rw-ink-faint);
-}
-
-.rw-app-shell .disclaimer-dismiss:hover {
-  color: var(--rw-ink);
-}
-
-.rw-app-shell--editorial {
-  background: var(--rw-bg-cream);
-  color: var(--rw-ink-editorial);
-}
-
 .rw-app-shell__body {
   flex: 1 1 auto;
   min-width: 0;
-  /* Flex column so LegalFooter (rendered as a direct child of <main> on /
-     and the topic pages) sticks to the bottom via `margin-top: auto`,
-     and the in-page Sober D shells fill the height instead of leaving a
-     cream gap below the footer when content is shorter than the viewport. */
   display: flex;
   flex-direction: column;
 }
 
-.rw-app-shell--phone .rw-app-shell__body {
-  /* Reserve room so MobileNav's fixed bar never occludes the last row. */
-  padding-bottom: calc(var(--rw-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-}
-
-/* ───── StatusBar ───────────────────────────────────────────────────────── */
-
-.rw-status-bar {
-  background: var(--rw-ink);
-  color: #ffffff;
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 0.4px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  position: relative;
-}
-
-.rw-status-bar--desktop {
-  padding: 6px 56px;
-}
-
-.rw-status-bar--tablet {
-  padding: 6px 24px;
-  font-size: 10.5px;
-}
-
-.rw-status-bar--phone {
-  padding: 5px 14px;
-  font-size: 9.5px;
-  letter-spacing: 0.3px;
-  justify-content: space-between;
-}
-
-.rw-status-bar__dim {
-  opacity: 0.7;
-}
-
-.rw-status-bar__sep {
-  opacity: 0.45;
-}
-
-.rw-status-bar__trailing {
-  margin-left: auto;
-}
-
-/* ───── AppHeader (desktop + tablet) ────────────────────────────────────── */
+/* ───── Header ──────────────────────────────────────────────────────────── */
 
 .rw-app-header {
-  /* Cream chrome header matches the cream page body (PR #325). Same logic
-     applies here: both editorial (landing, articles) and Sober D (tool)
-     pages share one canonical surface so navigating between routes never
-     produces a horizontal seam between the top nav strip and the page
-     body below it. The `--editorial` modifier still flips ink colors to
-     `--rw-ink-editorial` for the kicker, title, and nav items; the
-     background rule on that modifier is now redundant (same value) but
-     harmless. */
-  border-bottom: 2px solid var(--rw-rule);
-  background: var(--rw-bg-cream);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--rw-bg-page);
+  border-bottom: 1px solid var(--rw-rule-soft);
 }
 
-.rw-app-header--editorial {
-  background: var(--rw-bg-cream);
-}
-
-.rw-app-header--desktop {
-  padding: 24px 56px 20px;
-}
-
-.rw-app-header--tablet {
-  padding: 18px 24px 14px;
-}
-
-.rw-app-header__top {
+.rw-app-header__bar {
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--rw-space-5);
+  min-height: var(--rw-header-height);
+  padding: 0 var(--rw-page-inset);
 }
 
-.rw-app-header__title-row {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.rw-app-header__kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  color: var(--rw-ink-faint);
-  text-transform: uppercase;
-}
-
-.rw-app-header--editorial .rw-app-header__kicker {
-  color: var(--rw-ink-editorial-faint);
-}
-
-.rw-app-header__title {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
-  font-family: var(--rw-font-sans);
+.rw-app-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
   color: var(--rw-ink);
+  font-size: var(--rw-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.rw-app-header--editorial .rw-app-header__title {
-  font-family: var(--rw-font-serif);
-  font-weight: 400;
-  letter-spacing: -0.9px;
-  color: var(--rw-ink-editorial);
-  font-size: 42px;
-}
-
-.rw-app-header--tablet .rw-app-header__title {
-  font-size: 27px;
-}
-
-.rw-app-header--tablet.rw-app-header--editorial .rw-app-header__title {
-  font-size: 32px;
+.rw-app-header__mark {
+  flex: 0 0 auto;
+  color: var(--rw-accent);
 }
 
 .rw-app-header__nav {
   display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: 0;
-  font-family: var(--rw-font-sans);
-  font-size: 13px;
+  align-items: stretch;
+  align-self: stretch;
+  gap: var(--rw-space-1);
+  margin-right: -12px;
+}
+
+.rw-app-header__nav-group {
+  display: flex;
+  align-items: stretch;
 }
 
 .rw-app-header__nav-item {
-  box-sizing: border-box;
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 4px 14px;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
+  padding: 0 12px;
   color: var(--rw-ink-soft);
+  font-size: var(--rw-text-base);
   text-decoration: none;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.rw-app-header--editorial .rw-app-header__nav-item {
-  color: var(--rw-ink-editorial-soft);
-}
-
-.rw-app-header .rw-app-header__nav-item--primary {
-  color: var(--rw-ink);
-  background: var(--rw-bg-paper-soft);
-  font-weight: 600;
-  font-size: 15px;
+.rw-app-header__nav-item:hover {
+  color: var(--rw-accent);
 }
 
 .rw-app-header__nav-item--active {
-  border-bottom-color: var(--rw-rule);
-  font-weight: 600;
   color: var(--rw-ink);
-}
-
-.rw-app-header--editorial .rw-app-header__nav-item--active {
-  color: var(--rw-ink-editorial);
-}
-
-.rw-app-header__nav-item--placeholder {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.rw-app-header__nav-item--placeholder:hover {
-  opacity: 0.7;
-}
-
-/* ───── AppHeader — phone variant ───────────────────────────────────────── */
-
-.rw-app-header--phone {
-  box-sizing: border-box;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  padding: 11px 16px 9px;
-  border-bottom: 1px solid var(--rw-rule-soft);
-}
-
-.rw-app-header--phone.rw-app-header--editorial {
-  border-bottom-color: var(--rw-rule-cream);
-}
-
-.rw-app-header__brand {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--rw-font-sans);
-  font-size: 17px;
   font-weight: 600;
-  letter-spacing: -0.2px;
-  color: var(--rw-ink);
 }
 
-.rw-app-header--editorial .rw-app-header__brand {
-  font-family: var(--rw-font-serif);
-  font-weight: 500;
-  color: var(--rw-ink-editorial);
+.rw-app-header__nav-item--active::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px -1px;
+  height: 3px;
+  background: var(--rw-accent);
 }
 
 .rw-app-header__menu-btn {
-  flex-shrink: 0;
-  margin-left: auto;
-  background: transparent;
-  border: 0;
-  color: var(--rw-ink);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 6px 8px;
-  /* Minimum 44×44 tap target on phone */
-  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--rw-ink);
+  font-size: var(--rw-text-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* The prerendered markup always carries the desktop navigation, because the
+   server cannot know the viewport. Hide it on phones until hydration swaps in
+   the menu button. */
+@media (max-width: 639px) {
+  .rw-app-header {
+    position: static;
+  }
+
+  .rw-app-header__nav {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  .rw-app-header__bar {
+    gap: var(--rw-space-3);
+  }
+
+  .rw-app-header__nav {
+    gap: 0;
+    margin-right: -8px;
+  }
+
+  .rw-app-header__nav-item {
+    padding: 0 8px;
+  }
+
+  .rw-app-header__nav-item--active::after {
+    inset-inline: 8px;
+  }
+}
+
+.rw-app-header-body {
+  padding: var(--rw-space-5) var(--rw-page-inset) 0;
+}
+
+.rw-app-header__kicker {
+  color: var(--rw-ink-faint);
+  font-size: var(--rw-text-sm);
+}
+
+.rw-app-header__title {
+  margin: 0;
+  font-size: var(--rw-text-3xl);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+/* ───── Topic menu (desktop + tablet) ───────────────────────────────────── */
+
+.rw-topic-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: -10px;
+}
+
+.rw-topic-menu__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rw-ink-soft);
+  cursor: pointer;
 }
 
-.rw-app-header-body--phone {
-  /* Phone variant mirrors the desktop chrome header: cream for both
-     editorial and Sober D so the in-page H1 strip never seams against
-     the cream body below it. The editorial modifier stays in place to
-     flip ink/font for landing + article routes; its background rule
-     is now redundant (same value) but harmless. */
-  padding: 14px 16px 12px;
-  border-bottom: 2px solid var(--rw-rule);
-  background: var(--rw-bg-cream);
+.rw-topic-menu__button:hover {
+  color: var(--rw-accent);
 }
 
-.rw-app-header-body--phone.rw-app-header-body--editorial {
-  background: var(--rw-bg-cream);
+.rw-topic-menu__button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 
-.rw-app-header-body--phone .rw-app-header__title {
-  font-size: 21px;
-  line-height: 1.12;
+.rw-topic-menu__panel {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: -96px;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 2 * var(--rw-gutter)));
+  max-height: calc(100vh - var(--rw-header-height) - 24px);
+  overflow-y: auto;
+  padding: var(--rw-space-5);
+  columns: 2;
+  column-gap: var(--rw-space-6);
+  background: var(--rw-bg-paper);
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: 0 0 var(--rw-radius-lg) var(--rw-radius-lg);
+  box-shadow: var(--rw-shadow-pop);
 }
 
-.rw-app-header-body--phone.rw-app-header-body--editorial .rw-app-header__title {
-  font-size: 25px;
-  letter-spacing: -0.5px;
+.rw-topic-menu__group {
+  break-inside: avoid;
+  padding-bottom: var(--rw-space-4);
 }
 
-/* ───── MobileNav (phone bottom tab bar) ────────────────────────────────── */
+.rw-topic-menu__heading {
+  margin: 0 0 var(--rw-space-1);
+  color: var(--rw-ink-faint);
+  font-size: var(--rw-text-sm);
+}
+
+.rw-topic-menu__group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rw-topic-menu__group a {
+  display: block;
+  padding: 7px 8px;
+  margin-inline: -8px;
+  border-radius: var(--rw-radius);
+  color: var(--rw-ink);
+  text-decoration: none;
+}
+
+.rw-topic-menu__group a:hover {
+  background: var(--rw-bg-paper-soft);
+  color: var(--rw-accent);
+}
+
+.rw-topic-menu__group a[aria-current='page'] {
+  color: var(--rw-accent);
+  font-weight: 600;
+}
+
+/* ───── Section row inside a saved plan ─────────────────────────────────── */
+
+.rw-section-nav {
+  background: var(--rw-bg-paper-soft);
+  border-bottom: 1px solid var(--rw-rule-soft);
+}
+
+.rw-section-nav ul {
+  display: flex;
+  gap: var(--rw-space-5);
+  margin: 0;
+  padding: 0 var(--rw-page-inset);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.rw-section-nav ul::-webkit-scrollbar {
+  display: none;
+}
+
+.rw-section-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  border-top: 3px solid transparent;
+  box-sizing: border-box;
+  color: var(--rw-ink-soft);
+  font-size: var(--rw-text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rw-section-nav a:hover {
+  color: var(--rw-accent);
+}
+
+.rw-section-nav a[aria-current] {
+  border-bottom-color: var(--rw-accent);
+  color: var(--rw-ink);
+  font-weight: 600;
+}
+
+/* Five labels do not fit one phone row. A tighter gap leaves the last one cut
+   off mid-word, which is the cue that the row scrolls. */
+@media (max-width: 639px) {
+  .rw-section-nav ul {
+    gap: 18px;
+  }
+}
+
+/* ───── Phone tab bar ───────────────────────────────────────────────────── */
 
 .rw-mobile-nav {
   box-sizing: border-box;
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: auto 0 0;
   z-index: 30;
+  display: flex;
+  min-height: var(--rw-mobile-nav-height);
+  padding: 0 var(--rw-space-2) env(safe-area-inset-bottom, 0px);
   background: var(--rw-bg-paper);
   border-top: 1px solid var(--rw-rule-soft);
-  display: flex;
-  padding: 7px 4px calc(11px + env(safe-area-inset-bottom, 0px));
-  min-height: var(--rw-mobile-nav-height);
 }
 
 .rw-mobile-nav__tab {
-  box-sizing: border-box;
   flex: 1 1 0;
   min-width: 0;
-  overflow-wrap: anywhere;
-  text-align: center;
-  font-family: var(--rw-font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--rw-ink-soft);
-  text-decoration: none;
-  padding: 6px 4px;
-  border-top: 2px solid transparent;
-  margin-top: -7px;
-  min-height: 44px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  gap: 3px;
+  border-top: 3px solid transparent;
+  color: var(--rw-ink-soft);
+  font-size: var(--rw-text-xs);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.rw-mobile-nav__tab--active {
+  border-top-color: var(--rw-accent);
+  color: var(--rw-accent);
+  font-weight: 600;
+}
+
+/* The bar is fixed, so the shell keeps its height free below the footer. */
+.rw-app-shell--phone {
+  padding-bottom: calc(var(--rw-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
 }
 
 .rw-app-header__nav-item:focus-visible,
 .rw-app-header__menu-btn:focus-visible,
+.rw-topic-menu__button:focus-visible,
+.rw-section-nav a:focus-visible,
 .rw-mobile-sheet__item:focus-visible,
 .rw-mobile-nav__tab:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: -4px;
 }
 
-.rw-mobile-nav__tab--active {
-  font-weight: 600;
-  color: var(--rw-ink);
-  border-top-color: var(--rw-ink);
-}
-
-.rw-mobile-nav__tab--placeholder {
-  cursor: default;
-  opacity: 0.55;
-}
-
-/* ───── MobileSheet (overflow menu, phone) ──────────────────────────────── */
+/* ───── Phone menu ──────────────────────────────────────────────────────── */
 
 .rw-mobile-sheet {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  z-index: 50;
 }
 
 .rw-mobile-sheet__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  border: 0;
-  cursor: pointer;
+  background: rgba(33, 27, 27, 0.45);
 }
 
 .rw-mobile-sheet__panel {
-  position: relative;
-  background: var(--rw-bg-paper);
-  border-top: 1px solid var(--rw-rule-soft);
-  /* Keep the last menu entry above the persistent phone navigation. */
-  padding: 12px 0 calc(16px + var(--rw-mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px));
-  max-height: 70vh;
+  position: absolute;
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  width: min(100%, 400px);
   overflow-y: auto;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--rw-space-6) + env(safe-area-inset-bottom, 0px));
+  background: var(--rw-bg-paper);
 }
 
-.rw-mobile-sheet__handle {
-  width: 40px;
-  height: 4px;
-  background: var(--rw-rule-soft);
-  border-radius: 2px;
-  margin: 0 auto 12px;
+.rw-mobile-sheet__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--rw-header-height);
+  padding: 0 6px 0 var(--rw-gutter);
+  background: var(--rw-bg-paper);
+  border-bottom: 1px solid var(--rw-rule-soft);
+}
+
+.rw-mobile-sheet__title {
+  font-size: var(--rw-text-md);
+  font-weight: 600;
+}
+
+.rw-mobile-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--rw-ink);
+  cursor: pointer;
+}
+
+.rw-mobile-sheet__group {
+  padding: var(--rw-space-4) 0 var(--rw-space-1);
+}
+
+.rw-mobile-sheet__group + .rw-mobile-sheet__group {
+  border-top: 1px solid var(--rw-rule-soft);
+}
+
+.rw-mobile-sheet__heading {
+  margin: 0;
+  padding: 0 var(--rw-gutter) var(--rw-space-1);
+  color: var(--rw-ink-faint);
+  font-size: var(--rw-text-sm);
+  font-weight: 400;
 }
 
 .rw-mobile-sheet__list {
@@ -422,89 +431,78 @@
 
 .rw-mobile-sheet__item {
   box-sizing: border-box;
-  overflow-wrap: anywhere;
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  /* Reserve a 2px left-border slot via padding-left increment for the
-     active state. Inactive items leave the slot transparent so the row
-     baseline stays stable when the active item moves between routes. */
-  padding: 14px 24px 14px 22px;
-  border-left: 2px solid transparent;
-  font-family: var(--rw-font-sans);
-  font-size: 15px;
-  color: var(--rw-ink);
-  cursor: pointer;
+  display: flex;
+  align-items: center;
   min-height: 44px;
-  border-bottom: 1px solid var(--rw-rule-soft);
+  padding: 6px var(--rw-gutter);
+  color: var(--rw-ink);
+  font-size: var(--rw-text-base);
+  line-height: 1.35;
+  text-decoration: none;
 }
 
-.rw-mobile-sheet__item:last-child {
-  border-bottom: 0;
-}
-
-/* MobileSheet active item — oxblood left-border accent + bold weight.
-   Mirrors the Sober D canvas left-border treatment in
-   `responsive-views.jsx` (article TOC pattern at line 1204). The accent
-   is used here (not on the desktop top-nav underline) because the
-   overflow sheet is a low-frequency surface where a stronger cue is
-   helpful and the brand colour does not compete with adjacent UI. */
 .rw-mobile-sheet__item--active {
-  border-left-color: var(--rw-accent);
+  background: var(--rw-accent-bg);
+  color: var(--rw-accent);
   font-weight: 600;
 }
 
-/* ───── RightRailAccordion ─────────────────────────────────────────────── */
+/* ───── Project line under the footer ───────────────────────────────────── */
+
+.rw-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin: 0;
+  color: var(--rw-ink-faint);
+  font-size: var(--rw-text-xs);
+}
+
+@media print {
+  .rw-app-header,
+  .rw-section-nav,
+  .rw-mobile-nav,
+  .rw-app-shell > .disclaimer-wrap {
+    display: none !important;
+  }
+}
+
+/* ───── Right rail (aside on desktop, disclosure on phone) ──────────────── */
 
 .rw-right-rail {
-  border: 1px solid var(--rw-rule);
-  padding: 16px 20px;
-  background: var(--rw-bg-paper-soft);
   flex-shrink: 0;
   align-self: flex-start;
+  padding: var(--rw-space-4) 20px;
+  background: var(--rw-bg-paper-soft);
+  border-radius: var(--rw-radius-lg);
 }
 
 .rw-right-rail__label {
-  font-family: var(--rw-font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--rw-ink-faint);
-  margin-bottom: 10px;
+  margin-bottom: var(--rw-space-2);
+  font-size: var(--rw-text-base);
+  font-weight: 600;
 }
 
 .rw-right-rail__body {
-  font-family: var(--rw-font-sans);
-  font-size: 13px;
-  color: var(--rw-ink);
+  font-size: var(--rw-text-sm);
 }
 
-/* Phone: collapsed sticky strip above MobileNav, expandable drawer. */
+/* Phone: the strip sits in the page after the main content. It used to be
+   fixed above the tab bar, where it covered whatever was underneath. */
 .rw-right-rail__strip {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  /* Sit above the MobileNav so the two stack cleanly. */
-  bottom: calc(var(--rw-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 8px);
-  z-index: 25;
-  background: var(--rw-bg-paper-soft);
-  border: 1px solid var(--rw-rule);
-  padding: 10px 14px;
-  font-family: var(--rw-font-mono);
-  font-size: 11.5px;
-  color: var(--rw-ink-soft);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  background: var(--rw-bg-paper-soft);
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
+  color: var(--rw-ink);
+  font-size: var(--rw-text-base);
+  text-align: left;
   cursor: pointer;
-  min-height: 44px;
-}
-
-.rw-right-rail__strip-caret {
-  display: inline-block;
-  margin-right: 4px;
 }
 
 .rw-right-rail__strip-count {
@@ -512,88 +510,44 @@
 }
 
 .rw-right-rail__drawer {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--rw-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-  top: 60px; /* Leave the status bar + header partly visible. */
-  z-index: 35;
-  background: var(--rw-bg-paper);
-  border-top: 1px solid var(--rw-rule);
-  display: flex;
-  flex-direction: column;
+  background: var(--rw-bg-paper-soft);
+  border-radius: var(--rw-radius);
 }
 
 .rw-right-rail__drawer-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 4px 4px 4px 16px;
   border-bottom: 1px solid var(--rw-rule-soft);
 }
 
 .rw-right-rail__drawer-title {
-  font-family: var(--rw-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--rw-ink-faint);
+  font-weight: 600;
 }
 
 .rw-right-rail__drawer-close {
-  background: transparent;
-  border: 0;
-  font-size: 18px;
-  color: var(--rw-ink);
-  cursor: pointer;
-  min-width: 44px;
-  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--rw-ink);
+  font-size: var(--rw-text-md);
+  cursor: pointer;
 }
 
 .rw-right-rail__drawer-body {
   padding: 16px;
-  overflow-y: auto;
-  flex: 1 1 auto;
-  font-family: var(--rw-font-sans);
-  font-size: 14px;
-  color: var(--rw-ink);
+  font-size: var(--rw-text-sm);
 }
 
-/* ───── Calculator dashboard meta strip — REMOVED ───────────────────────
-   The dashboard's `.rw-dashboard-meta` kicker + H1 + mode-badge strip was
-   removed because both surfaces below — `VergleichPage` (compare) and
-   `MeinPlanPage` (combine) — carry their own kicker + H1 inside the
-   Sober D shell, so the chrome heading became a duplicate "two-headers"
-   pattern. The brand chrome (logo, status bar, app nav) still lives in
-   the outer `AppShell` / `AppHeader`; the page-level H1 is now the
-   responsibility of the rendered surface.
-   --------------------------------------------------------------------- */
-
-/* Workspace-tabs collapse: the per-workspace segmented control
-   (`.rw-workspace-tabs*`) and its sticky strip are removed — the chrome
-   nav (`.rw-app-header`) now owns route-level navigation, and the legacy
-   `Eingaben / Vergleich / Details & Export` tabs duplicated it. The
-   `WorkspaceTabs` component is deleted in the same PR. */
-
-/* ───── Calculator workspace body wrapper ───────────────────────────────
-   Replaces the legacy `.workspace` + `.workspace-view` pair that gave
-   the dashboard its outer padding + per-view vertical rhythm. Token-
-   driven so it inherits the Sober D paper/ink baseline.
-   --------------------------------------------------------------------- */
-
-/* Transparent + zero-padding wrapper. The Sober D shells inside
-   (`VergleichPage`, `MeinPlanPage`) carry their own cream background and
-   horizontal gutters, so wrapping them in a white card with 56 px padding
-   made them look "embedded" instead of taking over the page. The combine-
-   mode legacy panel area still needs the white card chrome — that lives
-   on `.workspace-view--details` (see App.css). */
+/* Calculator workspace body. The pages inside (`VergleichPage`,
+   `MeinPlanPage`) bring their own gutters, so this wrapper adds none. */
 .rw-dashboard-body {
-  /* Fill the flex column inside <main> so the Sober D shells (cream bg)
-     reach the bottom of the viewport and the trailing LegalFooter lands at
-     the very edge — not on a strip of cream below shorter pages. */
+  /* Fill <main> so the site footer sits at the bottom of short pages. */
   flex: 1 1 auto;
   padding: 0;
   background: transparent;
@@ -611,10 +565,8 @@
 .workspace-view--details.rw-plan-secondary {
   box-sizing: border-box;
   width: 100%;
-  max-width: 960px;
   min-width: 0;
-  margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 var(--rw-page-inset);
   background: transparent;
 }
 
@@ -622,7 +574,7 @@
 
 .rw-plan-disclosure {
   min-width: 0;
-  border-top: 1px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
   color: var(--rw-ink);
   overflow-wrap: anywhere;
 }
@@ -639,7 +591,7 @@
 }
 
 .rw-plan-disclosure > summary:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -657,10 +609,6 @@
 .rw-plan-disclosure__body .mein-plan-cta-row { padding: 0; }
 .rw-plan-disclosure__body .mein-plan-cta { flex: 0 1 auto; max-width: 100%; }
 
-@media (max-width: 639px) {
-  .rw-plan-secondary,
-  .workspace-view--details.rw-plan-secondary { padding-inline: 16px; }
-}
 
 @media print {
   .rw-dashboard-body {

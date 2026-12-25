@@ -1,42 +1,38 @@
 import type { ReactNode } from 'react'
 import './chrome.css'
 import { DisclaimerBanner } from '../../features/workspace/DisclaimerBanner'
-import { StatusBar } from './StatusBar'
+import { LegalFooter } from '../../features/legal/LegalFooter'
 import { AppHeader } from './AppHeader'
+import { SectionNav } from './SectionNav'
 import { MobileNav } from './MobileNav'
+import type { Navigate } from './RouteLink'
 import { useViewport } from './useViewport'
 import type { AppView, Route } from '../../app/useRoute'
 
 interface AppShellProps {
   route: Route
-  navigate: (target: Route, search?: string) => void
+  navigate: Navigate
   kicker?: string
   title?: string
   editorial?: boolean
   /**
-   * Resolved in-app view for route `/`. Threaded down to AppHeader and
-   * MobileNav so the Vergleich tab swaps to "Mein Plan" in combine mode
-   * and the active-tab resolver can disambiguate dashboard vs landing on
-   * `/`. Optional for back-compat with tests / SSR.
+   * Resolved in-app view for route `/`. Threaded down to the navigation so it
+   * can tell the plan from the landing page and show the plan's section row.
+   * Optional for tests / SSR.
    */
   appView?: AppView | null
   children: ReactNode
 }
 
 /**
- * Top-level page chrome wrapper. Composes:
- *   - DisclaimerBanner (P0: stays on sessionStorage; first child of #print-report
- *     in PrintReport.tsx, but ALSO first child of the live shell so the
- *     disclaimer sits ABOVE the status bar per the design spec).
- *   - StatusBar (dark mono ribbon).
- *   - AppHeader (kicker + H1 + nav; or brand + hamburger on phone).
- *   - body slot (children — the route page content). Pages render their own
- *     `LegalFooter` inline, which carries both the methodology footnotes
- *     and the Impressum / Datenschutz / Lizenz strip (legal pages use the
- *     thinner `LegalLayout` footer instead). The previously-separate
- *     `MethodFooter` was folded into `LegalFooter` so there is only one
- *     footer per page.
- *   - MobileNav (phone only — bottom tab bar with safe-area inset).
+ * Top-level page frame, in reading order:
+ *   - DisclaimerBanner (P0: session-only dismissal; first child of the live
+ *     shell, mirroring its place as first child of #print-report).
+ *   - AppHeader (brand + main navigation) and, inside a saved plan, SectionNav.
+ *   - `<main>`: the route's page.
+ *   - LegalFooter: the only footer on the site. The shell owns it, so no route
+ *     can ship without legal links and the not-advice line.
+ *   - MobileNav (phone only).
  */
 export function AppShell({
   route,
@@ -55,7 +51,6 @@ export function AppShell({
       className={`rw-app-shell${editorial ? ' rw-app-shell--editorial' : ''}${isPhone ? ' rw-app-shell--phone' : ''}`}
     >
       <DisclaimerBanner />
-      <StatusBar />
       <AppHeader
         route={route}
         kicker={kicker}
@@ -64,7 +59,9 @@ export function AppShell({
         appView={appView}
         navigate={navigate}
       />
+      <SectionNav route={route} appView={appView} navigate={navigate} />
       <main className="rw-app-shell__body">{children}</main>
+      <LegalFooter navigate={navigate} />
       {isPhone && <MobileNav route={route} navigate={navigate} appView={appView} />}
     </div>
   )

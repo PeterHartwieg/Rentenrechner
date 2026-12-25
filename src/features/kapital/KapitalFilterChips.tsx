@@ -13,7 +13,7 @@ interface Props {
 /**
  * Single-select filter chip row for the `/kapital` page (PR 8).
  *
- * Mirrors the mock's "ANSICHT: Alle Verträge | …" header. Renders chips with
+ * Mirrors the mock's "Ansicht: Alle Verträge | …" header. Renders chips with
  * full labels on tablet / desktop and shorter labels on phone (chips wrap
  * via the parent flex container).
  *
@@ -33,7 +33,7 @@ export function KapitalFilterChips({ options, activeId, onSelect }: Props) {
   // expecting tab-key navigation.
   return (
     <div className="kapital-chips" role="group" aria-label="Ansicht: Auswahl">
-      <span className="kapital-chips-label" aria-hidden="true">ANSICHT:</span>
+      <span className="kapital-chips-label" aria-hidden="true">Ansicht:</span>
       {options.map((option) => {
         const isActive = option.id === activeId
         return (

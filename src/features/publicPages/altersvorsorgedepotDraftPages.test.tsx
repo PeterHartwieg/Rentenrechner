@@ -226,6 +226,18 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(hrefs).toContain('/altersvorsorgedepot-gesetz/#fruehstart-rente')
     expect(hrefs).toContain('/altersvorsorgedepot-rechner/')
   })
+
+  it('unfolds every card for print and folds only those the reader had closed', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const cards = container.querySelectorAll<HTMLDetailsElement>('.anbieter-card-details')
+    expect(cards).toHaveLength(106)
+    cards[1].open = true
+    fireEvent(window, new Event('beforeprint'))
+    fireEvent(window, new Event('beforeprint'))
+    expect(container.querySelectorAll('.anbieter-tabelle details:not([open])')).toHaveLength(0)
+    fireEvent(window, new Event('afterprint'))
+    expect(Array.from(cards).filter((card) => card.open)).toEqual([cards[1]])
+  })
 })
 
 describe('certificate count', () => {

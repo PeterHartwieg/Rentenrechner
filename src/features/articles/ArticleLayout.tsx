@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import './ArticleLayout.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import {
   publicRouteRegistry,
   type PublicRoute,
@@ -43,9 +43,8 @@ interface Props {
    */
   children: ReactNode
   /**
-   * Optional `navigate` handler — threaded through to LegalFooter so the
-   * footer's `Impressum` / `Datenschutz` links use SPA navigation. Defaults
-   * to a no-op (SSG prerender path).
+   * Optional `navigate` handler, so the breadcrumb links use SPA navigation.
+   * Without it (SSG prerender path) they are plain links.
    */
   navigate?: (target: Route) => void
   /**
@@ -67,18 +66,15 @@ interface TocItem {
 }
 
 /**
- * Editorial wrapper for every `/features/publicPages/*Page.tsx` (PR 3).
- *
- * Layout — cream background, Newsreader serif body. Desktop three-column
+ * Frame for every `/features/publicPages/*Page.tsx`. Desktop three-column
  * grid:
  *   - left rail: auto-derived TOC of `<h2 id>` anchors in the body
  *   - center: H1 + summary + "Wartung / Stand" meta line + body
  *   - right rail: "Zum gleichen Thema" (relatedRoutes) + "Diesen Artikel"
  *     (GitHub edit, PDF deferred to PR 11)
  *
- * Tablet: TOC hides, right rail shrinks. Phone: both rails fold below the
- * article body, TOC hides entirely (in-page anchor jumps remain because the
- * `<h2 id>` anchors live inside the body).
+ * Tablet + phone: the TOC becomes a closed disclosure above the text. Phone:
+ * the right rail folds below the article body.
  *
  * The hub article posture (single maintainer, no "Fachprüfung", no fictional
  * bylines, no CC BY-SA 4.0) is hard-coded into the layout — neither the
@@ -225,7 +221,6 @@ export function ArticleLayout({
     return () => observer.disconnect()
   }, [toc])
 
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
   const editHref = githubEditHref ?? defaultGithubEditHref(routeId)
 
   // Render the H1: if `accentTerm` is set, wrap its final occurrence in an
@@ -352,6 +347,23 @@ export function ArticleLayout({
               {route.calculatorCta.label}
             </a>
 
+            {/* Tablet + phone: the left rail is hidden there, so the same list
+                sits above the text. Closed until opened, so filling it after
+                mount does not move the article. */}
+            <details className="article-toc-inline">
+              <summary>
+                In diesem Artikel
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              <ol>
+                {toc.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`}>{item.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+
             {children}
           </article>
 
@@ -415,7 +427,6 @@ export function ArticleLayout({
         Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
       </p>
 
-      <LegalFooter navigate={navigateOrNoop} />
 
       {toast !== null && (
         <div

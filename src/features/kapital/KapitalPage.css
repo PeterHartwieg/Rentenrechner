@@ -1,7 +1,5 @@
-/* KapitalPage — Sober D treatment shared with MeinPlanPage / VertragDetailPage.
-   Local `--kapital-*` names are kept for in-file readability but resolve to the
-   canonical `--rw-*` tokens defined in src/App.css so this surface cannot drift
-   from MeinPlan, Vertrag, and the rest of the chrome. */
+/* KapitalPage: `/kapital`. The local `--kapital-*` names resolve to the
+   canonical tokens in src/ui/tokens.css. */
 
 .kapital-shell {
   --kapital-ink: var(--rw-ink);
@@ -12,13 +10,9 @@
   --kapital-paper: var(--rw-bg-paper-soft);
   --kapital-accent: var(--rw-accent);
 
-  /* Flex column so .kapital-main can fill the available height and the
-     LegalFooter rendered as the last child sits flush at the shell's
-     bottom edge (was: shell carried padding-bottom: 64px which pushed the
-     footer up from the page edge). */
   display: flex;
   flex-direction: column;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--kapital-ink);
   min-height: 100%;
   font-family: var(--rw-font-sans);
@@ -27,9 +21,7 @@
 .kapital-main {
   flex: 1;
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 28px 24px 64px;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 .kapital-body {
@@ -41,40 +33,43 @@
 }
 
 .kapital-kicker {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--kapital-ink-faint);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .kapital-headline {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 34px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-3xl);
   line-height: 1.15;
-  margin: 0;
+  margin: -12px 0 0;
   color: var(--kapital-ink);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .kapital-backline {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--kapital-ink-faint);
 }
 
 .kapital-backlink {
-  color: var(--kapital-ink);
-  text-decoration: underline;
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--rw-accent);
   text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
 }
 
 .kapital-backlink:focus-visible {
-  outline: 2px solid var(--kapital-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 3px;
 }
 
@@ -89,26 +84,25 @@
 }
 
 .kapital-chips-label {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--kapital-ink-faint);
   margin-right: 4px;
 }
 
 .kapital-chip {
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-  font-size: 13px;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
   font-weight: 400;
   padding: 10px 14px;
-  border: 1px solid var(--kapital-rule-soft);
-  background: transparent;
+  border: 1px solid var(--kapital-rule);
+  background: var(--rw-bg-paper);
   color: var(--kapital-ink-soft);
   cursor: pointer;
   /* 44 px minimum tap target on every viewport — design plan §4 / §7. */
   min-height: 44px;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
@@ -118,14 +112,14 @@
 }
 
 .kapital-chip:focus-visible {
-  outline: 2px solid var(--kapital-ink);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
 .kapital-chip--active {
   background: var(--kapital-ink);
   border-color: var(--kapital-ink);
-  color: #ffffff;
+  color: var(--rw-on-accent);
   font-weight: 600;
 }
 
@@ -135,15 +129,13 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--kapital-rule);
-  background: var(--rw-bg-paper);
-  padding: 8px 0 0;
+
 }
 
 .kapital-chart-wrap .chart-panel {
   border: none;
   box-shadow: none;
-  padding: 4px 8px 16px;
+  padding: 0;
   background: transparent;
 }
 
@@ -163,16 +155,20 @@
 }
 
 .kapital-section-num {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 12px;
-  color: var(--kapital-ink-faint);
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-faint);
+  white-space: nowrap;
 }
 
 .kapital-section-title {
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 22px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-xl);
   margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 /* ---- Wendepunkte table ------------------------------------------------- */
@@ -180,7 +176,7 @@
 .kapital-wendepunkte-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
 }
 
 .kapital-wendepunkte-table thead tr {
@@ -189,10 +185,9 @@
 
 .kapital-wendepunkte-table th {
   text-align: left;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--kapital-ink-faint);
   padding: 8px 6px;
   font-weight: 500;
@@ -206,12 +201,13 @@
 
 .kapital-wendepunkte-table .kapital-num {
   text-align: right;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
 }
 
 .kapital-wendepunkte-table .kapital-wendepunkte-age {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   width: 60px;
 }
@@ -242,15 +238,16 @@
 }
 
 .kapital-wendepunkte-card-age {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 16px;
+  font-size: var(--rw-text-base);
   color: var(--kapital-ink);
   min-width: 30px;
 }
 
 .kapital-wendepunkte-card-label {
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   line-height: 1.3;
   color: var(--kapital-ink-soft);
 }
@@ -269,17 +266,16 @@
 }
 
 .kapital-wendepunkte-card-grid dt {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--kapital-ink-faint);
 }
 
 .kapital-wendepunkte-card-grid dd {
   margin: 0;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 13px;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--kapital-ink);
 }
@@ -288,7 +284,7 @@
 
 .kapital-scope {
   margin: 8px 0 16px;
-  font-size: 13px;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
   color: var(--kapital-ink-soft);
 }
@@ -296,7 +292,7 @@
 .kapital-benchmark-note,
 .kapital-empty {
   padding: 24px 0;
-  font-size: 14px;
+  font-size: var(--rw-text-sm);
   color: var(--kapital-ink-soft);
   line-height: 1.5;
   border-top: 1px solid var(--kapital-rule-soft);
@@ -304,36 +300,21 @@
 }
 
 .kapital-empty a {
-  color: var(--kapital-ink);
+  color: var(--rw-accent);
   text-decoration: underline;
 }
 
 /* ---- Phone breakpoint -------------------------------------------------- */
 
 @media (max-width: 639px) {
-  .kapital-main {
-    padding: 18px 16px 96px; /* extra bottom for MobileNav tab bar */
-  }
-  .kapital-headline {
-    font-size: 26px;
-  }
   .kapital-chips {
     gap: 6px;
   }
   .kapital-chip {
-    font-size: 12px;
+    font-size: var(--rw-text-xs);
     padding: 12px 12px;
     min-height: 44px;
   }
 }
 
 /* ---- Tablet breakpoint ------------------------------------------------- */
-
-@media (min-width: 640px) and (max-width: 1023px) {
-  .kapital-main {
-    padding: 22px 20px 56px;
-  }
-  .kapital-headline {
-    font-size: 30px;
-  }
-}

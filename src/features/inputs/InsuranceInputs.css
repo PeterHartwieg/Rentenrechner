@@ -3,14 +3,14 @@
   padding: 10px 12px;
   background: var(--rw-bg-paper-soft);
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
-  font-size: 0.82rem;
+  border-radius: var(--rw-radius);
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
 }
 
 .paid-up-summary h4 {
   margin: 0 0 8px;
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
 }
@@ -37,5 +37,5 @@
   padding-bottom: 2px;
   font-weight: 600;
   color: var(--rw-ink);
-  font-size: 0.8rem;
+  font-size: var(--rw-text-xs);
 }

@@ -1,6 +1,6 @@
 .break-even-note {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: normal;
 }
@@ -30,11 +30,11 @@
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink-soft);
   cursor: pointer;
@@ -72,7 +72,7 @@
 
   .detail-comparison-table tr {
     border: 1px solid var(--rw-rule-soft);
-    border-radius: 8px;
+    border-radius: var(--rw-radius-lg);
     margin-bottom: 10px;
     padding: 10px 12px;
     background: var(--rw-bg-paper-soft);
@@ -85,18 +85,16 @@
     gap: 8px;
     padding: 4px 0;
     border: none;
-    font-size: 0.84rem;
+    font-size: var(--rw-text-sm);
   }
 
   .detail-comparison-table td::before {
     content: attr(data-label);
     flex: 0 0 auto;
     max-width: 55%;
-    font-weight: 700;
-    font-size: 0.76rem;
+    font-weight: 600;
+    font-size: var(--rw-text-xs);
     color: var(--rw-ink-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     padding-top: 2px;
   }
 
@@ -104,8 +102,8 @@
     border-bottom: 1px solid var(--rw-rule-soft);
     padding-bottom: 8px;
     margin-bottom: 4px;
-    font-weight: 700;
-    font-size: 0.9rem;
+    font-weight: 600;
+    font-size: var(--rw-text-sm);
   }
 
   .detail-comparison-table td:first-child::before {

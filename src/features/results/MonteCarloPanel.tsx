@@ -293,7 +293,12 @@ export function MonteCarloPanel({ result }: Props) {
         der mittlere Wert, P90 ein starkes Ergebnis.
       </p>
 
-      <div className="table-scroll mc-table-wrap">
+      <div
+        className="table-scroll mc-table-wrap"
+        role="region"
+        aria-label="Monte-Carlo-Ergebnisse je Produkt"
+        tabIndex={0}
+      >
         <table className="mc-table">
           <thead>
             <tr>

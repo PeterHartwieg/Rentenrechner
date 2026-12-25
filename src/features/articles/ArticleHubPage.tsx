@@ -1,5 +1,4 @@
 import './ArticleHubPage.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import {
   countAllArticles,
@@ -40,7 +39,6 @@ export function ArticleHubPage({ navigate }: Props) {
   const groups = resolveHubGroups()
   const total = countAllArticles()
   const latest = getLatestArticleModified()
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
 
   return (
     <div className="hub-shell">
@@ -101,7 +99,6 @@ export function ArticleHubPage({ navigate }: Props) {
         </div>
       </div>
 
-      <LegalFooter navigate={navigateOrNoop} />
     </div>
   )
 }

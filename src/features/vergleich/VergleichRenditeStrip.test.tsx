@@ -7,7 +7,7 @@
  *   - Three scenarios → three chips
  *   - Inactive chips show bare rate ("3 %") — no scenario label like
  *     "Konservativ" visible
- *   - Active chip wraps the rate in brackets ("[ 5 % ]")
+ *   - Active chip shows the plain rate and carries the active class
  *   - aria-pressed is true on active chip, false on others
  *   - aria-label still names the scenario for screen readers
  *   - onSelect is invoked with the chip's scenario id on click
@@ -55,14 +55,14 @@ describe('VergleichRenditeStrip', () => {
     expect(text).not.toMatch(/Konservativ|Basis|Optimistisch/)
   })
 
-  it('active chip wraps the rate in brackets', () => {
+  it('active chip shows the plain rate', () => {
     const { container } = render(
       <VergleichRenditeStrip scenarios={SCENARIOS} selectedId="basis" onSelect={() => {}} />,
     )
     const activeChip = container.querySelector('.vergleich-rendite-chip--active')
     expect(activeChip).not.toBeNull()
     const normalised = (activeChip!.textContent ?? '').replace(/\s/g, ' ').trim()
-    expect(normalised).toBe('[ 5 % ]')
+    expect(normalised).toBe('5 %')
   })
 
   it('aria-pressed reflects selection state', () => {

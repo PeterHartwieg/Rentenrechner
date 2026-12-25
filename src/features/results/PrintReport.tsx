@@ -822,7 +822,7 @@ function CombinePrintReport({
         </p>
       </section>
 
-      <section className="pr-section">
+      <section className="pr-section pr-section-allow-break">
         <div className="pr-section-title">Mein Plan — Detail je Vertrag</div>
         <p className="pr-note pr-table-note">Kapital und Rentenbeträge zum Rentenbeginn (nominal). Beiträge und Kosten bleiben gesonderte Größen.</p>
         <table className="pr-table pr-main-table">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useViewport } from './useViewport'
 
 interface RightRailAccordionProps {
@@ -17,9 +18,8 @@ interface RightRailAccordionProps {
  * redesigned page. Reused across PRs 5/6/7/8 — get the API right here.
  *
  * - Desktop / tablet: fixed-width aside, always visible.
- * - Phone: collapses to a sticky bottom strip ("▸ Deine Angaben (N Werte) ▾")
- *   that expands to a full-height drawer when tapped. Strip sits ABOVE the
- *   MobileNav tab bar; drawer occupies the area above the tab bar too.
+ * - Phone: collapses to a button ("Deine Angaben (N Werte)") in the page
+ *   flow that opens the content below it.
  */
 export function RightRailAccordion({ label, count, children, desktopWidth = 320 }: RightRailAccordionProps) {
   const viewport = useViewport()
@@ -63,10 +63,10 @@ export function RightRailAccordion({ label, count, children, desktopWidth = 320 
           aria-controls="rw-right-rail-drawer"
         >
           <span>
-            <span className="rw-right-rail__strip-caret" aria-hidden="true">▸</span> {label}
+            {label}
             {typeof count === 'number' && <span className="rw-right-rail__strip-count"> ({count} Werte)</span>}
           </span>
-          <span aria-hidden="true">▾</span>
+          <ChevronDown size={18} aria-hidden="true" />
         </button>
         {open && (
           <section

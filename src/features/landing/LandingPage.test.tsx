@@ -28,7 +28,7 @@ import { renderToString } from 'react-dom/server'
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { createElement, type ReactElement } from 'react'
 import { AppShell } from '../../ui/chrome/AppShell'
-import { pathToRoute } from '../../app/useRoute'
+import { pathToRoute, ROUTES } from '../../app/useRoute'
 import { LandingPage, type LandingChoice } from './LandingPage'
 import { HUB_CLUSTERS, FEATURED_ARTICLE_HREFS, countHubArticles } from './hubClusters'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
@@ -505,9 +505,13 @@ describe('LandingPage — three JSON-LD blocks render inline (issue #03)', () =>
   })
 })
 
-describe('LandingPage — LegalFooter (license posture visible on prerender)', () => {
-  it('renders the LegalFooter so the non-commercial license posture is visible', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} navigate={NOOP} />)
+describe('LandingPage — site footer (license posture visible on prerender)', () => {
+  it('ships the non-commercial license posture and the legal links', () => {
+    const html = renderToString(
+      <AppShell route={ROUTES.home} navigate={NOOP}>
+        <LandingPage onChoice={NOOP} navigate={NOOP} />
+      </AppShell>,
+    )
     expect(html).toContain('PolyForm Noncommercial 1.0.0')
     expect(html).toContain('/impressum')
     expect(html).toContain('/datenschutz')

@@ -77,7 +77,7 @@ export function ScenariosPanel({
 
       {/* ── Sub-section: built-in presets ── */}
       <div className="scenarios-subsection">
-        <h4 className="scenarios-subheading">Vorlagen anwenden</h4>
+        <h3 className="scenarios-subheading">Vorlagen anwenden</h3>
         <p className="preset-intro">
           Lädt eine Beispielkonfiguration und überschreibt alle Annahmen
           (Persönliches Profil bleibt erhalten).
@@ -101,7 +101,7 @@ export function ScenariosPanel({
 
       {/* ── Sub-section: user library ── */}
       <div className="scenarios-subsection">
-        <h4 className="scenarios-subheading">Eigene Szenarien</h4>
+        <h3 className="scenarios-subheading">Eigene Szenarien</h3>
 
         <div className="library-save-row">
           <input

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import './AngabenPage.css'
 import './AngabenProduktePage.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import { ContractDecisionMenu } from '../dashboard/ContractDecisionMenu'
 import { ProdukteEingabenPanel } from '../produkte/ProdukteEingabenPanel'
 import { CombineHaushaltSection } from '../produkte/CombineHaushaltSection'
@@ -44,8 +43,8 @@ import { useNowSnapshot } from './useNowSnapshot'
  * legacy `<CombineDashboardSidebar>` (with its per-card editing UI) is
  * retired in this PR.
  *
- * The `<GlossaryPanel>` lives at the bottom of the article (above
- * `<LegalFooter>`) inside a single `<details>` disclosure. It used to live
+ * The `<GlossaryPanel>` lives at the bottom of the article inside
+ * a single `<details>` disclosure. It used to live
  * inside `<InputsPanel>`; this page is the appropriate host because the
  * glossary is page-scope context, not panel-scope.
  *
@@ -76,7 +75,6 @@ interface Props {
 }
 
 export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
 
   const localWorkspaceUi = useWorkspaceUiState()
   const effectiveWorkspaceUi = workspaceUi ?? localWorkspaceUi
@@ -251,7 +249,6 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
         </div>
       </div>
 
-      <LegalFooter navigate={navigateOrNoop} />
     </div>
   )
 }

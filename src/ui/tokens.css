@@ -1,0 +1,147 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Design tokens — the only place that names a raw colour, type size, spacing
+   step or radius. Feature stylesheets consume `var(--rw-*)`; a new hex value
+   or a one-off `font-size` in a feature stylesheet is a regression.
+
+   Three rules hold the system together:
+
+   1. Oxblood (`--rw-accent`) means "you can act on this": links, primary
+      buttons, focus, the current place in the navigation. Results and other
+      figures are ink, never oxblood — a red amount reads as a debt.
+   2. One typeface. IBM Plex Sans carries headings, prose, labels and figures
+      (`font-variant-numeric: tabular-nums` where figures line up). JetBrains
+      Mono is for literal code and the printed report's figures only.
+   3. Nothing is set smaller than `--rw-text-xs` (13 px), and every ink below
+      keeps at least 4.5:1 on `--rw-bg-page` and `--rw-bg-paper-soft`.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans/ibm-plex-sans-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+}
+
+:root {
+  /* Surfaces */
+  --rw-bg-page: #ffffff;
+  --rw-bg-paper: #ffffff; /* cards, inputs, popovers */
+  --rw-bg-paper-soft: #f7f5f4; /* notes, table heads, the footer band */
+
+  /* Ink — contrast on page / on paper-soft */
+  --rw-ink: #211b1b; /* 16.9 / 15.6 */
+  --rw-ink-soft: #4d4444; /* 9.4 / 8.7 */
+  --rw-ink-faint: #6a5f5f; /* 6.1 / 5.6 */
+  --rw-on-accent: #ffffff;
+
+  /* Lines. `--rw-rule` reaches 3:1 so it can carry input borders
+     (WCAG 1.4.11); `--rw-rule-soft` only separates. */
+  --rw-rule: #8c8180;
+  --rw-rule-soft: #ddd6d4;
+
+  /* Accent — interactive only */
+  --rw-accent: #8a2e2e; /* 8.2 on page */
+  --rw-accent-strong: #6a1f1f;
+  --rw-accent-bg: #faf0ef;
+  --rw-focus: #8a2e2e;
+
+  /* Status */
+  --rw-positive: #1c6440;
+  --rw-positive-bg: #ebf5ef;
+  --rw-positive-rule: #b5d6c2;
+  --rw-warning: #7a4a00;
+  --rw-warning-bg: #fdf5e4;
+  --rw-warning-rule: #e6cf9c;
+  --rw-negative: #b3261e;
+  --rw-negative-bg: #fdf0ee;
+  --rw-negative-rule: #ecbdb8;
+
+  /* Type */
+  --rw-font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --rw-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --rw-text-xs: 0.8125rem; /* 13 — captions, meta */
+  --rw-text-sm: 0.875rem; /* 14 — labels, dense tables */
+  --rw-text-base: 1rem; /* 16 — default */
+  --rw-text-md: 1.125rem; /* 18 — leads, card titles */
+  --rw-text-lg: 1.25rem; /* 20 — h3 */
+  --rw-text-xl: 1.5rem; /* 24 — h2 */
+  --rw-text-2xl: clamp(1.625rem, 1.4rem + 1vw, 1.875rem); /* 26–30 */
+  --rw-text-3xl: clamp(1.75rem, 1.35rem + 1.9vw, 2.5rem); /* 28–40 — h1 */
+  --rw-text-figure: clamp(2.25rem, 1.8rem + 2.2vw, 3.25rem); /* 36–52 — the answer */
+  --rw-measure: 68ch; /* longest comfortable line of prose */
+
+  /* Space — 4 px base */
+  --rw-space-1: 4px;
+  --rw-space-2: 8px;
+  --rw-space-3: 12px;
+  --rw-space-4: 16px;
+  --rw-space-5: 24px;
+  --rw-space-6: 32px;
+  --rw-space-7: 48px;
+  --rw-space-8: 64px;
+
+  /* Shape */
+  --rw-radius: 6px;
+  --rw-radius-lg: 10px;
+  --rw-shadow-pop: 0 8px 28px rgba(33, 27, 27, 0.16);
+
+  /* Page frame. Header, content and footer all use `--rw-page-inset`, so
+     every route shares one left edge. */
+  --rw-page-max: 1120px;
+  --rw-gutter: 32px;
+  --rw-page-inset: max(var(--rw-gutter), calc((100% - var(--rw-page-max)) / 2));
+  --rw-header-height: 64px;
+
+  /* Bottom-tab-bar height (phone). Page content reserves matching padding so
+     the bar never covers the final row. */
+  --rw-mobile-nav-height: 60px;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --rw-gutter: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --rw-gutter: 16px;
+    --rw-header-height: 56px;
+  }
+}

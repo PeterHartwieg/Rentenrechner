@@ -14,9 +14,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  border: 1px solid #e7e2da;
+  border: 1px solid var(--rw-rule-soft);
   border-left-width: 3px;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   padding: 0.875rem;
   background: var(--rw-bg-paper-soft);
 }
@@ -34,7 +34,7 @@
 }
 
 .contract-decision-card--uebertragen {
-  border-left-color: var(--rw-accent-soft);
+  border-left-color: var(--rw-accent);
 }
 
 .contract-decision-card-header {
@@ -47,7 +47,7 @@
 .contract-decision-kind {
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
 }
 
@@ -58,7 +58,7 @@
   align-items: center;
   gap: 0.3rem;
   font-family: var(--rw-font-sans);
-  font-size: 0.8rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
   cursor: pointer;
   user-select: none;
@@ -75,7 +75,7 @@
 
 .contract-decision-description {
   font-family: var(--rw-font-sans);
-  font-size: 0.8rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
   margin: 0;
   line-height: 1.45;
@@ -95,9 +95,9 @@
 .contract-decision-atom {
   display: inline-block;
   font-family: var(--rw-font-sans);
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
   padding: 0.2rem 0.5rem;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   cursor: help;
   white-space: nowrap;
   overflow: hidden;
@@ -109,21 +109,21 @@
    privilege = sage, caveat = sand, info = neutral warm. Restrained tones
    in keeping with Sober D; "info" sheds the legacy blue entirely. */
 .contract-decision-atom--privilege {
-  background: #e8f0ea;
-  color: #2f5d4a;
-  border: 1px solid #cfe0d5;
+  background: var(--rw-positive-bg);
+  color: var(--rw-positive);
+  border: 1px solid var(--rw-positive-rule);
 }
 
 .contract-decision-atom--caveat {
-  background: #f3ebd8;
-  color: #6e5524;
-  border: 1px solid #e3d6b9;
+  background: var(--rw-warning-bg);
+  color: var(--rw-warning);
+  border: 1px solid var(--rw-warning-rule);
 }
 
 .contract-decision-atom--info {
   background: var(--rw-bg-paper-soft);
   color: var(--rw-ink-soft);
-  border: 1px solid #e7e2da;
+  border: 1px solid var(--rw-rule-soft);
 }
 
 /* ── Delta chip (B6 wires deltaByDecisionId) ── */
@@ -131,37 +131,38 @@
 .contract-decision-delta-chip {
   display: inline-flex;
   align-items: center;
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   padding: 0.2rem 0.5rem;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   white-space: nowrap;
   font-weight: 600;
 }
 
 .contract-decision-delta-chip--positive {
-  background: #e8f0ea;
-  color: #2f5d4a;
-  border: 1px solid #cfe0d5;
+  background: var(--rw-positive-bg);
+  color: var(--rw-positive);
+  border: 1px solid var(--rw-positive-rule);
 }
 
 .contract-decision-delta-chip--negative {
-  background: #fbecec;
-  color: var(--rw-accent);
-  border: 1px solid #ecd2d2;
+  background: var(--rw-negative-bg);
+  color: var(--rw-negative);
+  border: 1px solid var(--rw-negative-rule);
 }
 
 .contract-decision-delta-chip--pending {
   background: var(--rw-bg-paper-soft);
   color: var(--rw-ink-faint);
-  border: 1px solid #e7e2da;
+  border: 1px solid var(--rw-rule-soft);
   animation: contract-decision-pulse 1.5s ease-in-out infinite;
 }
 
 .contract-decision-delta-chip--error {
-  background: #f3ebd8;
-  color: #6e5524;
-  border: 1px solid #e3d6b9;
+  background: var(--rw-warning-bg);
+  color: var(--rw-warning);
+  border: 1px solid var(--rw-warning-rule);
 }
 
 @keyframes contract-decision-pulse {

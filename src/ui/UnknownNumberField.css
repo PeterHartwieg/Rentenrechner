@@ -15,6 +15,7 @@
   min-width: 0;
   border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
+  border-radius: var(--rw-radius);
 }
 .unknown-number-field__input input {
   width: 100%;
@@ -48,7 +49,7 @@
   accent-color: var(--rw-accent);
 }
 .unknown-number-field input:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 .unknown-number-field__input:focus-within { outline: 2px solid var(--rw-accent); }

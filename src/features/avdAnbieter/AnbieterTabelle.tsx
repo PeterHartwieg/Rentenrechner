@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import './AnbieterTabelle.css'
 import { activeRules } from '../../rules'
 import { formatCurrency, formatPercent } from '../../utils/format'
@@ -184,10 +184,40 @@ interface Column {
 }
 
 /**
+ * Unfolds every `<details>` inside `rootRef` while the page is printed or
+ * saved as PDF, then folds the ones the reader had closed. Paper cannot be
+ * unfolded, so a closed card would drop its fields from the document.
+ */
+function useOpenForPrint(rootRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = []
+    function openForPrint() {
+      const closed = rootRef.current?.querySelectorAll<HTMLDetailsElement>('details:not([open])') ?? []
+      // Some browsers fire beforeprint twice; keep the ones already recorded.
+      opened = [...opened, ...closed]
+      for (const details of closed) details.open = true
+    }
+    function restore() {
+      for (const details of opened) details.open = false
+      opened = []
+    }
+    window.addEventListener('beforeprint', openForPrint)
+    window.addEventListener('afterprint', restore)
+    return () => {
+      window.removeEventListener('beforeprint', openForPrint)
+      window.removeEventListener('afterprint', restore)
+    }
+  }, [rootRef])
+}
+
+/**
  * Sortable AV-Depot provider table (spec `vergleichstabelle-spec.md`).
  * Renders a real `<table>` from 768 px and an identical card list below,
  * both in the same order. No request, no storage, no tracking.
  */
+/** Fields a phone card shows without opening its details. */
+const CARD_SUMMARY_COLUMNS: ReadonlySet<string> = new Set(['typ', 'status', 'kosten_pct'])
+
 export function AnbieterTabelle({
   table: rawTable,
   defaultSort,
@@ -206,6 +236,8 @@ export function AnbieterTabelle({
   const baseRows = useMemo(() => defaultOrder(table, defaultKeys), [table, defaultKeys])
 
   const enhanced = useIsClient()
+  const rootRef = useRef<HTMLElement>(null)
+  useOpenForPrint(rootRef)
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
 
@@ -240,6 +272,16 @@ export function AnbieterTabelle({
     { id: 'link', header: 'Link', render: (r) => <ProviderLink row={r} table={table} /> },
   ]
 
+  const cardRows = (row: AnbieterRow, include: (id: string) => boolean) =>
+    columns
+      .filter((col) => col.id !== 'anbieter' && col.id !== 'link' && include(col.id))
+      .map((col) => (
+        <div key={col.id} className="anbieter-card-row">
+          <dt>{col.header}</dt>
+          <dd>{col.render(row)}</dd>
+        </div>
+      ))
+
   function toggleSort(key: SortKey) {
     setSort((current) => {
       if (current?.key === key) return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
@@ -270,7 +312,7 @@ export function AnbieterTabelle({
   const caption = `Anbieter von Altersvorsorgedepots, Stand ${formatDate(table.stand)}`
 
   return (
-    <section className="anbieter-tabelle" aria-label="Anbietertabelle">
+    <section ref={rootRef} className="anbieter-tabelle" aria-label="Anbietertabelle">
       {enhanced && (
         <div className="anbieter-controls">
           <div className="anbieter-search">
@@ -388,14 +430,13 @@ export function AnbieterTabelle({
               {rows.map((row) => (
                 <article key={row.slug} className="anbieter-card">
                   <h3>{row.anbieter}</h3>
-                  <dl>
-                    {columns.filter((c) => c.id !== 'anbieter' && c.id !== 'link').map((col) => (
-                      <div key={col.id} className="anbieter-card-row">
-                        <dt>{col.header}</dt>
-                        <dd>{col.render(row)}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <dl>{cardRows(row, (id) => CARD_SUMMARY_COLUMNS.has(id))}</dl>
+                  {/* 106 full cards made the page about 90 phone screens long.
+                      Every card folds the same fields. */}
+                  <details className="anbieter-card-details">
+                    <summary>Alle Angaben</summary>
+                    <dl>{cardRows(row, (id) => !CARD_SUMMARY_COLUMNS.has(id))}</dl>
+                  </details>
                   <p className="anbieter-card-link"><ProviderLink row={row} table={table} /></p>
                 </article>
               ))}

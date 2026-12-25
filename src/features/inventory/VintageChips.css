@@ -10,9 +10,9 @@
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
   line-height: 1.3;
   max-width: 100%;
@@ -28,7 +28,7 @@
 .vintage-chip-body {
   display: block;
   white-space: normal;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.4;
   max-width: 320px;
 }
@@ -37,19 +37,19 @@
    privilege = sage, caveat = sand, info = neutral warm. Restrained Sober D
    tones; "info" drops the legacy blue. */
 .vintage-chip--privilege {
-  background-color: #e8f0ea;
-  color: #2f5d4a;
-  border: 1px solid #cfe0d5;
+  background-color: var(--rw-positive-bg);
+  color: var(--rw-positive);
+  border: 1px solid var(--rw-positive-rule);
 }
 
 .vintage-chip--caveat {
-  background-color: #f3ebd8;
-  color: #6e5524;
-  border: 1px solid #e3d6b9;
+  background-color: var(--rw-warning-bg);
+  color: var(--rw-warning);
+  border: 1px solid var(--rw-warning-rule);
 }
 
 .vintage-chip--info {
   background-color: var(--rw-bg-paper-soft);
   color: var(--rw-ink-soft);
-  border: 1px solid #e7e2da;
+  border: 1px solid var(--rw-rule-soft);
 }

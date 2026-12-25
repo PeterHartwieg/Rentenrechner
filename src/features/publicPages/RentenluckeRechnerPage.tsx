@@ -3,8 +3,7 @@ import { ArticleLayout } from '../articles/ArticleLayout'
 import RentenluckeBody from './rentenluecke-rechner.body.mdx'
 
 interface Props {
-  /** Threaded through to ArticleLayout so the LegalFooter Impressum /
-   *  Datenschutz links use SPA navigation instead of being swallowed by
+  /** Threaded through to ArticleLayout so its internal links use SPA navigation instead of being swallowed by
    *  the no-op fallback. SSG prerender supplies undefined; the rendered
    *  `<a href>` attributes still drive direct loads.
    */
