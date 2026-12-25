@@ -60,6 +60,20 @@ export function ImpressumPage({ navigate }: Props) {
       </section>
 
       <section>
+        <h2>Persönliche Website</h2>
+        <p>
+          Persönliche Website von Peter Hartwieg:{' '}
+          <a
+            href="https://hartwieg.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            hartwieg.com
+          </a>
+        </p>
+      </section>
+
+      <section>
         <h2>Hinweis zur beruflichen Stellung</h2>
         <p>
           Der Anbieter dieses Dienstes ist <strong>weder Steuerberater, noch
