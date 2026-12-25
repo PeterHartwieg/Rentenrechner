@@ -181,7 +181,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
     const ter = Array.from(container.querySelectorAll<HTMLElement>('.avd-gruppe'))
       .find((g) => g.querySelector('h3')?.textContent === 'Kostenart: TER 4') as HTMLElement
     expect(slugsOf(ter)).toEqual(['finanzen-net-zero', 'dkb', 'ing', 'evergreen'])
-    expect(screen.getByText(/sortiert nach Laufende Kosten, aufsteigend innerhalb jeder Kostenart\. Einträge ohne Angabe stehen am Ende\./)).toBeTruthy()
+    expect(screen.getByText(/sortiert nach Laufende Kosten, aufsteigend innerhalb jeder bekannten Kostenart\. Einträge ohne Angabe stehen am Ende\./)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Absteigend sortieren' }))
     expect(slugsOf(container).indexOf('evergreen')).toBeLessThan(slugsOf(container).indexOf('dkb'))
     fireEvent.click(screen.getByRole('button', { name: 'Standardreihenfolge' }))

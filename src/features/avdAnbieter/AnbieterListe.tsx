@@ -304,7 +304,7 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
     ...(filters.suche.trim() === '' ? [] : [`Suche „${filters.suche.trim()}“`]),
   ].join(', ')
   const sortText = sort
-    ? `sortiert nach ${SORT_LABELS[sort.key]}, ${sort.direction === 'asc' ? 'aufsteigend' : 'absteigend'}${sort.key === 'kosten_pct_jahr' ? ' innerhalb jeder Kostenart' : ''}. Einträge ohne Angabe stehen am Ende.`
+    ? `sortiert nach ${SORT_LABELS[sort.key]}, ${sort.direction === 'asc' ? 'aufsteigend' : 'absteigend'}${sort.key === 'kosten_pct_jahr' ? ' innerhalb jeder bekannten Kostenart' : ''}. Einträge ohne Angabe stehen am Ende.`
     : 'nach Status gruppiert, innerhalb jeder Gruppe alphabetisch.'
 
   return (

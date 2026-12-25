@@ -283,13 +283,27 @@ export function defaultOrder(table: AnbieterTable): AnbieterRow[] {
   return indexed.map(({ row }) => row)
 }
 
+/** False for "laufende Kosten (Art k. A.)": the label is no shared cost basis. */
+function kostenartBekannt(row: AnbieterRow): boolean {
+  return row.kosten_pct_art !== null && !row.kosten_pct_art.includes('k. A.')
+}
+
+/** Order of the cost-type blocks: known types A–Z, then all unknown ones as one block. */
+function compareKostenart(a: AnbieterRow, b: AnbieterRow): number {
+  const bekannt = kostenartBekannt(a)
+  if (bekannt !== kostenartBekannt(b)) return bekannt ? -1 : 1
+  return bekannt ? compareValues(alphaKey(a.kosten_pct_art ?? ''), alphaKey(b.kosten_pct_art ?? '')) : 0
+}
+
 /**
  * Sort by one key. Null values come last in both directions; ties keep the
  * default order (stable).
  *
  * Costs are only ordered within the same cost type: a TER and a total cost
  * figure are not comparable, so the types come one after the other (A–Z, in
- * both directions) and the direction applies inside each type.
+ * both directions) and the direction applies inside each type. Figures whose
+ * cost type is unknown are comparable with nothing, not even each other: they
+ * follow the known types in the default order, whatever the direction.
  */
 export function sortRows(
   table: AnbieterTable,
@@ -306,11 +320,10 @@ export function sortRows(
       if (va !== null) return -1
       if (vb !== null) return 1
     } else {
-      const byCostType = key === 'kosten_pct_jahr'
-        ? compareValues(alphaKey(a.kosten_pct_art ?? ''), alphaKey(b.kosten_pct_art ?? ''))
-        : 0
+      const byCostType = key === 'kosten_pct_jahr' ? compareKostenart(a, b) : 0
       if (byCostType !== 0) return byCostType
-      const diff = compareValues(va, vb)
+      const comparable = key !== 'kosten_pct_jahr' || kostenartBekannt(a)
+      const diff = comparable ? compareValues(va, vb) : 0
       if (diff !== 0) return sign * diff
     }
     return (position.get(a.slug) ?? 0) - (position.get(b.slug) ?? 0)
@@ -322,13 +335,16 @@ export interface AnbieterGruppe {
   readonly rows: readonly AnbieterRow[]
 }
 
+const KOSTENART_UNBEKANNT = 'Kostenart nicht bekannt (nicht nach Höhe sortiert)'
+
 function gruppenTitel(table: AnbieterTable, row: AnbieterRow, key: SortKey | null): string {
   switch (key) {
     case null:
     case 'status': return table.statusLabels[row.status]
     case 'typ_gruppe': return row.typ_gruppe
     case 'kosten_pct_jahr':
-      return row.kosten_pct_jahr === null ? 'Ohne einzelne Prozentzahl' : `Kostenart: ${row.kosten_pct_art}`
+      if (row.kosten_pct_jahr === null) return 'Ohne einzelne Prozentzahl'
+      return kostenartBekannt(row) ? `Kostenart: ${row.kosten_pct_art}` : KOSTENART_UNBEKANNT
     case 'depotgebuehr_eur_jahr': return row.depotgebuehr_eur_jahr === null ? 'Depotgebühr: k. A.' : 'Depotgebühr bekannt'
     case 'mindestbeitrag_eur_jahr':
       return row.mindestbeitrag_eur_jahr === null ? 'Kein Betrag im Jahr oder Monat bekannt' : 'Mindestbeitrag bekannt'

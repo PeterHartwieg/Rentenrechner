@@ -157,11 +157,14 @@ describe('sortRows', () => {
       const priced = sorted.filter((r) => r.kosten_pct_jahr !== null)
       // Nulls last: the priced rows are exactly the first ones.
       expect(sorted.slice(0, priced.length)).toEqual(priced)
-      const groups = groupRows(table, priced, 'kosten_pct_jahr')
+      const all = groupRows(table, priced, 'kosten_pct_jahr')
+      expect(all.flatMap((g) => g.rows)).toEqual(priced)
+      // The unknown cost type comes last and has its own test below.
+      const groups = all.slice(0, -1)
+      expect(all.at(-1)?.titel).toMatch(/^Kostenart nicht bekannt/)
       expect(groups.length).toBeGreaterThan(1)
       expect(new Set(groups.map((g) => g.titel)).size).toBe(groups.length)
       // Each type is one contiguous block, in the same A–Z order for both directions.
-      expect(groups.flatMap((g) => g.rows)).toEqual(priced)
       const types = groups.map((g) => alphaKey(g.rows[0].kosten_pct_art ?? ''))
       expect(types).toEqual([...types].sort())
       for (const { titel, rows } of groups) {
@@ -169,6 +172,17 @@ describe('sortRows', () => {
         const values = rows.map((r) => r.kosten_pct_jahr as number)
         expect(values, titel).toEqual([...values].sort((a, b) => (dir === 'asc' ? a - b : b - a)))
       }
+    }
+  })
+
+  it('does not rank providers with an unknown cost type by cost, in either direction', () => {
+    const unknown = base.filter((r) => r.kosten_pct_art?.includes('k. A.'))
+    // Guards the test itself: with equal figures any order would pass.
+    expect(new Set(unknown.map((r) => r.kosten_pct_jahr)).size).toBeGreaterThan(1)
+    for (const dir of ['asc', 'desc'] as const) {
+      const groups = groupRows(table, sortRows(table, base, 'kosten_pct_jahr', dir), 'kosten_pct_jahr')
+      const group = groups.find((g) => g.titel === 'Kostenart nicht bekannt (nicht nach Höhe sortiert)')
+      expect(group?.rows.map((r) => r.slug), dir).toEqual(unknown.map((r) => r.slug))
     }
   })
 
