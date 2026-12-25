@@ -7,7 +7,7 @@ import { alphaKey, parseAnbieterTable } from './anbieterTable'
 import bzst from './bzstZertifikate.json'
 import raw from './kindervertraege.json'
 import { parseKindervertraege } from './kindervertraege'
-import { KindervertragTabelle } from './KindervertragTabelle'
+import { KindervertragListe } from './KindervertragListe'
 
 afterEach(cleanup)
 
@@ -44,10 +44,10 @@ describe('kindervertraege.json', () => {
   })
 })
 
-describe('KindervertragTabelle', () => {
+describe('KindervertragListe', () => {
   it('renders every entry with date and a plain nofollow source link', () => {
-    const { container } = render(<KindervertragTabelle data={raw} table={rawTable} />)
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(raw.eintraege.length)
+    const { container } = render(<KindervertragListe data={raw} table={rawTable} />)
+    expect(container.querySelectorAll('dt')).toHaveLength(raw.eintraege.length)
     const links = Array.from(container.querySelectorAll('a'))
     expect(links.map((a) => a.getAttribute('href')).sort()).toEqual(raw.eintraege.map((e) => e.source_url).sort())
     for (const a of links) expect(a.getAttribute('rel')).toBe('nofollow noopener')

@@ -10,7 +10,10 @@
 
 import rawTable from '../publicPages/altersvorsorgedepot-anbieter.table.json'
 import bzst from './bzstZertifikate.json'
-import { parseAnbieterTable, type AnbieterStatus, type AnbieterZertifizierung } from './anbieterTable'
+import {
+  filterAnchor, parseAnbieterTable, statusKurz,
+  type AnbieterRow, type AnbieterStatus, type AnbieterZertifizierung,
+} from './anbieterTable'
 import { BZST_CERTIFICATES, germanDate } from './bzstKennzahlen'
 
 export { BZST_CERTIFICATES, BZST_EFFECTIVE_2027, BZST_EFFECTIVE_SPLIT, BZST_LIST_DATE } from './bzstKennzahlen'
@@ -35,10 +38,32 @@ export const BZST_BASISRENTEN = bzst.basisrenten.length
 export const BZST_WITHDRAWN = bzst.beendet.length
 export const TABLE_DATE = germanDate(table.stand)
 
-/** "1 Zertifikat" / "3 Zertifikate" for a provider's detail section. */
-export function certificateCount(slug: string): string {
-  const row = table.rows.find((r) => r.slug === slug)
-  if (!row) throw new Error(`anbieterStats: unknown provider "${slug}"`)
-  const count = row.zertifikat_nr.length
-  return count === 1 ? '1 Zertifikat' : `${count} Zertifikate`
-}
+const countRows = (test: (row: AnbieterRow) => boolean) => table.rows.filter(test).length
+const hasGuarantee = (row: AnbieterRow) => row.produktarten.some((art) => art.startsWith('Garantie'))
+
+/** Status groups in the published order, with the wording of the table. */
+export const STATUS_GROUPS = table.statusOrder.map((status) => ({
+  status,
+  label: statusKurz(table, status),
+  count: countStatus(status),
+  anchor: filterAnchor(table, 'status', status),
+}))
+
+/** Provider types in the published (alphabetical) order. */
+export const TYPE_GROUPS = table.typGruppen.map((name) => ({
+  name,
+  count: countRows((r) => r.typ_gruppe === name),
+  waitlist: countRows((r) => r.typ_gruppe === name && r.status === 'waitlist'),
+  guarantee: countRows((r) => r.typ_gruppe === name && hasGuarantee(r)),
+  anchor: filterAnchor(table, 'typ_gruppe', name),
+}))
+
+export const COST_PCT_KNOWN = countRows((r) => r.kosten_pct_jahr !== null)
+export const PRODUCT_TYPE_UNKNOWN = countRows((r) => r.produktarten.length === 0)
+export const GUARANTEE_PROVIDERS = countRows(hasGuarantee)
+
+const minimums = table.rows.flatMap((r) => (r.mindestbeitrag_eur_jahr === null ? [] : [r.mindestbeitrag_eur_jahr]))
+/** Own minimum contributions stated per year or month, in Euro a year. */
+export const MINIMUM_KNOWN = minimums.length
+export const MINIMUM_LOWEST = Math.min(...minimums)
+export const MINIMUM_HIGHEST = Math.max(...minimums)

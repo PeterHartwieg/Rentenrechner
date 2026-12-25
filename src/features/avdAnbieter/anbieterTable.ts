@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // anbieterTable.ts — data contract, default order, sorting and filtering for
-// the AV-Depot provider table (`/altersvorsorgedepot-anbieter`).
+// the AV-Depot provider list (`/altersvorsorgedepot-anbieter`).
 //
 // The handoff ships `altersvorsorgedepot-anbieter.table.json` as an OBJECT
 // (`stand`, `hinweis`, `statusLabels`, `statusOrder`, `columns`,
@@ -14,6 +14,8 @@
 // `affiliate`, `link_typ`, `link_href` or `url`. Ties always fall back to the
 // published default order, so no hidden criterion can move a row.
 // ---------------------------------------------------------------------------
+
+import { slugify } from '../../utils/slugify'
 
 export type AnbieterStatus = 'live' | 'waitlist' | 'announced' | 'rumoured'
 
@@ -88,8 +90,7 @@ export const SORT_KEYS = [
 export type SortKey = typeof SORT_KEYS[number]
 export type SortDirection = 'asc' | 'desc'
 
-export const FILTER_KEYS = ['typ_gruppe', 'status'] as const
-export type FilterKey = typeof FILTER_KEYS[number]
+export type FilterKey = 'typ_gruppe' | 'status'
 
 const STATUSES: readonly AnbieterStatus[] = ['live', 'waitlist', 'announced', 'rumoured']
 const ZERTIFIZIERUNGEN: readonly AnbieterZertifizierung[] = ['zertifiziert', 'nicht_in_liste', 'unklar']
@@ -266,30 +267,14 @@ function compareValues(a: Comparable, b: Comparable): number {
   return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0
 }
 
-/** Parse a comma list prop (`"status,anbieter"`) into known sort keys. */
-export function parseSortKeys(list: string): SortKey[] {
-  return list.split(',').map((k) => k.trim()).filter(Boolean).map((k) => {
-    if (!(SORT_KEYS as readonly string[]).includes(k)) throw new Error(`Unknown sort key "${k}"`)
-    return k as SortKey
-  })
-}
+/** The published default order: status group, then A–Z (spec §4). */
+const DEFAULT_ORDER: readonly SortKey[] = ['status', 'anbieter']
 
-/** Parse a comma list prop (`"typ_gruppe,status"`) into known filter keys. */
-export function parseFilterKeys(list: string): FilterKey[] {
-  return list.split(',').map((k) => k.trim()).filter(Boolean).map((k) => {
-    if (!(FILTER_KEYS as readonly string[]).includes(k)) throw new Error(`Unknown filter key "${k}"`)
-    return k as FilterKey
-  })
-}
-
-/**
- * The fixed, published default order: ascending by each key in turn
- * (`status,anbieter` = status group, then A–Z), source order as last resort.
- */
-export function defaultOrder(table: AnbieterTable, keys: readonly SortKey[]): AnbieterRow[] {
+/** Rows in the published default order, source order as last resort. */
+export function defaultOrder(table: AnbieterTable): AnbieterRow[] {
   const indexed = table.rows.map((row, index) => ({ row, index }))
   indexed.sort((a, b) => {
-    for (const key of keys) {
+    for (const key of DEFAULT_ORDER) {
       const diff = compareValues(sortValue(table, a.row, key), sortValue(table, b.row, key))
       if (diff !== 0) return diff
     }
@@ -299,15 +284,18 @@ export function defaultOrder(table: AnbieterTable, keys: readonly SortKey[]): An
 }
 
 /**
- * Sort by one column. Null values sort last in both directions when
- * `nullsLast` is set; ties keep the default order (stable).
+ * Sort by one key. Null values come last in both directions; ties keep the
+ * default order (stable).
+ *
+ * Costs are only ordered within the same cost type: a TER and a total cost
+ * figure are not comparable, so the types come one after the other (A–Z, in
+ * both directions) and the direction applies inside each type.
  */
 export function sortRows(
   table: AnbieterTable,
   base: readonly AnbieterRow[],
   key: SortKey,
   direction: SortDirection,
-  nullsLast = true,
 ): AnbieterRow[] {
   const position = new Map(base.map((row, index) => [row.slug, index]))
   const sign = direction === 'asc' ? 1 : -1
@@ -315,14 +303,64 @@ export function sortRows(
     const va = sortValue(table, a, key)
     const vb = sortValue(table, b, key)
     if (va === null || vb === null) {
-      if (va === null && vb !== null) return nullsLast ? 1 : -1
-      if (vb === null && va !== null) return nullsLast ? -1 : 1
+      if (va !== null) return -1
+      if (vb !== null) return 1
     } else {
+      const byCostType = key === 'kosten_pct_jahr'
+        ? compareValues(alphaKey(a.kosten_pct_art ?? ''), alphaKey(b.kosten_pct_art ?? ''))
+        : 0
+      if (byCostType !== 0) return byCostType
       const diff = compareValues(va, vb)
       if (diff !== 0) return sign * diff
     }
     return (position.get(a.slug) ?? 0) - (position.get(b.slug) ?? 0)
   })
+}
+
+export interface AnbieterGruppe {
+  readonly titel: string
+  readonly rows: readonly AnbieterRow[]
+}
+
+function gruppenTitel(table: AnbieterTable, row: AnbieterRow, key: SortKey | null): string {
+  switch (key) {
+    case null:
+    case 'status': return table.statusLabels[row.status]
+    case 'typ_gruppe': return row.typ_gruppe
+    case 'kosten_pct_jahr':
+      return row.kosten_pct_jahr === null ? 'Ohne einzelne Prozentzahl' : `Kostenart: ${row.kosten_pct_art}`
+    case 'depotgebuehr_eur_jahr': return row.depotgebuehr_eur_jahr === null ? 'Depotgebühr: k. A.' : 'Depotgebühr bekannt'
+    case 'mindestbeitrag_eur_jahr':
+      return row.mindestbeitrag_eur_jahr === null ? 'Kein Betrag im Jahr oder Monat bekannt' : 'Mindestbeitrag bekannt'
+    case 'anbieter': return 'Nach Name'
+    case 'stand': return 'Nach Stand'
+  }
+}
+
+/** Split sorted rows into headed groups; `null` is the default order. */
+export function groupRows(
+  table: AnbieterTable,
+  rows: readonly AnbieterRow[],
+  key: SortKey | null,
+): AnbieterGruppe[] {
+  const groups = new Map<string, AnbieterRow[]>()
+  for (const row of rows) {
+    const titel = gruppenTitel(table, row, key)
+    groups.set(titel, [...(groups.get(titel) ?? []), row])
+  }
+  return [...groups].map(([titel, members]) => ({ titel, rows: members }))
+}
+
+/** "Warteliste / Vormerkung" → "Warteliste", for places with little room. */
+export function statusKurz(table: AnbieterTable, status: AnbieterStatus): string {
+  return table.statusLabels[status].split(/ [/(]/)[0]
+}
+
+/** Anchor of a filtered view, e.g. `typ-versicherer` or `status-warteliste`. */
+export function filterAnchor(table: AnbieterTable, key: FilterKey, value: string): string {
+  return key === 'status'
+    ? `status-${slugify(statusKurz(table, value as AnbieterStatus))}`
+    : `typ-${slugify(value)}`
 }
 
 export interface FilterState {

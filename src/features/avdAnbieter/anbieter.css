@@ -1,0 +1,577 @@
+/* AV-Depot provider page (/altersvorsorgedepot-anbieter): overview, provider
+   list and collapsed sections. Scoped under .article-body so these rules win
+   over the generic article h3/p/li/a rules. Colours and fonts are the site
+   tokens; every provider gets the same treatment, with no colour for status
+   or certification. */
+
+/* The generic article link colour wins over .article-cta and leaves the button
+   text dark red on black (about 2:1). Restore its intended colour here. */
+.article-body:has(.avd-liste) > a.article-cta,
+.article-body:has(.avd-liste) > a.article-cta:hover {
+  color: var(--rw-bg-cream);
+}
+
+/* --- Section links (phones and tablets, where the contents rail hides) --- */
+.article-body .avd-seitennav {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .article-body .avd-seitennav {
+    display: block;
+    margin: 20px 0 0;
+    border-top: 1px solid var(--rw-rule-cream);
+    border-bottom: 1px solid var(--rw-rule-cream);
+    padding: 6px 0;
+  }
+}
+
+.article-body .avd-seitennav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-body .avd-seitennav li {
+  margin: 0;
+  font-family: var(--rw-font-sans);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.article-body .avd-seitennav a {
+  display: inline-block;
+  padding: 9px 0;
+}
+
+/* --- Status overview ----------------------------------------------------- */
+.article-body .avd-status {
+  margin: 14px 0 20px;
+  border-top: 2px solid var(--rw-rule);
+}
+
+.article-body .avd-status > div {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 2px 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rw-rule-cream);
+}
+
+.article-body .avd-status dt {
+  font-family: var(--rw-font-serif);
+  font-size: 1.08rem;
+  font-weight: 500;
+}
+
+.article-body .avd-status-count {
+  display: inline-block;
+  min-width: 1.8rem;
+  margin-right: 6px;
+  text-align: right;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.article-body .avd-status dd {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--rw-ink-editorial-soft);
+}
+
+/* --- Provider types ------------------------------------------------------ */
+.article-body .avd-typen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  margin: 14px 0 20px;
+  padding: 0;
+  border-top: 2px solid var(--rw-rule);
+  list-style: none;
+}
+
+.article-body .avd-typen li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-content: start;
+  align-items: baseline;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rw-rule-cream);
+  font-weight: 500;
+  font-size: 1.08rem;
+  line-height: 1.3;
+}
+
+.article-body .avd-typen-count,
+.article-body .avd-typen-text {
+  font-family: var(--rw-font-sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.article-body .avd-typen-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.article-body .avd-typen-text {
+  grid-column: 1 / -1;
+  color: var(--rw-ink-editorial-soft);
+}
+
+/* --- Points of comparison, statements on children's contracts ------------ */
+.article-body .avd-punkte {
+  margin: 14px 0 20px;
+  border-top: 2px solid var(--rw-rule);
+}
+
+.article-body .avd-punkte > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rw-rule-cream);
+}
+
+.article-body .avd-punkte dt {
+  font-family: var(--rw-font-serif);
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.article-body .avd-punkte dd {
+  margin: 0;
+  font-family: var(--rw-font-serif);
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1.55;
+}
+
+.article-body .avd-kinder-start {
+  display: block;
+  font-family: var(--rw-font-sans);
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--rw-ink-editorial-soft);
+}
+
+@media (max-width: 639px) {
+  .article-body .avd-status > div,
+  .article-body .avd-punkte > div,
+  .article-body .avd-typen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- How the list is built ------------------------------------------------ */
+.article-body .avd-aufbau {
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: var(--rw-bg-paper-soft);
+  border-left: 2px solid var(--rw-rule);
+}
+
+.article-body .avd-aufbau p {
+  margin: 0;
+  font-family: var(--rw-font-sans);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.article-body:has(.avd-liste) h3 {
+  scroll-margin-top: 16px;
+}
+
+/* --- Collapsed sections --------------------------------------------------- */
+.article-body .avd-fold {
+  border-top: 1px solid var(--rw-rule-cream);
+  border-bottom: 1px solid var(--rw-rule-cream);
+}
+
+.article-body .avd-fold + .avd-fold {
+  border-top: 0;
+}
+
+.article-body .avd-fold > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  font-family: var(--rw-font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+/* --- Provider list ------------------------------------------------------- */
+.article-body .avd-liste {
+  container-type: inline-size;
+  margin: 16px 0 28px;
+  font-family: var(--rw-font-sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.article-body .avd-filter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 16px;
+  scroll-margin-top: 16px;
+}
+
+.article-body .avd-filter .avd-suche,
+.article-body .avd-filter-knoepfe {
+  grid-column: 1 / -1;
+}
+
+.article-body .avd-filter label:nth-of-type(4) {
+  grid-column: 1 / -1;
+}
+
+.article-body .avd-filter label span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.article-body .avd-filter input,
+.article-body .avd-filter select,
+.article-body .avd-filter button {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid var(--rw-ink-editorial-faint);
+  border-radius: 2px;
+  background: var(--rw-bg-paper);
+  color: var(--rw-ink-editorial);
+  /* 16 px keeps iOS from zooming into the field. */
+  font-size: 1rem;
+}
+
+.article-body .avd-filter input,
+.article-body .avd-filter select {
+  width: 100%;
+  padding: 0 10px;
+}
+
+.article-body .avd-filter-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.article-body .avd-filter button {
+  padding: 8px 14px;
+  background: transparent;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.article-body .avd-filter button:hover {
+  border-color: var(--rw-rule);
+  background: var(--rw-bg-paper);
+}
+
+.article-body :is(.avd-filter, .avd-liste, .avd-fold, .avd-seitennav, .avd-typen, .avd-status, .avd-punkte)
+  :is(a, button, input, select, summary):focus-visible,
+.article-body .avd-fold > summary:focus-visible,
+.article-body .avd-ergebnis:focus-visible {
+  outline: 2px solid var(--rw-accent);
+  outline-offset: 2px;
+}
+
+.article-body .avd-ergebnis,
+.article-body .avd-kostenhinweis,
+.article-body .avd-leer,
+.article-body .avd-legende,
+.article-body .avd-hinweis {
+  margin: 0 0 4px;
+  font-family: var(--rw-font-sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.article-body .avd-kostenhinweis,
+.article-body .avd-hinweis {
+  color: var(--rw-ink-editorial-soft);
+}
+
+.article-body .avd-leer {
+  padding: 20px 0;
+}
+
+.article-body .avd-hinweis,
+.article-body .avd-legende {
+  margin-top: 16px;
+}
+
+.article-body .avd-gruppe h3 {
+  margin: 28px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rw-rule);
+  line-height: 1.3;
+}
+
+.article-body .avd-gruppe-anzahl {
+  margin-left: 4px;
+  font-family: var(--rw-font-sans);
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--rw-ink-editorial-soft);
+}
+
+.article-body .avd-spalten {
+  display: none;
+}
+
+.article-body .avd-anbieter {
+  border-bottom: 1px solid var(--rw-rule-cream);
+  scroll-margin-top: 16px;
+}
+
+.article-body .avd-anbieter > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 2px 12px;
+  padding: 12px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.article-body .avd-anbieter > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Same turning triangle as the calculator's disclosures (forms.css). */
+.article-body .avd-anbieter > summary::after {
+  content: '▶' / '';
+  grid-column: -2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  font-size: 0.65rem;
+  color: var(--rw-accent);
+}
+
+.article-body .avd-anbieter[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.article-body .avd-anbieter > summary > * {
+  grid-column: 1;
+}
+
+.article-body .avd-anbieter h4 {
+  grid-row: 1;
+  margin: 0;
+  font-family: var(--rw-font-serif);
+  font-size: 1.12rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.article-body .avd-anbieter > summary:hover h4 {
+  color: var(--rw-accent);
+}
+
+.article-body .avd-meta,
+.article-body .avd-kurz {
+  font-size: 0.85rem;
+}
+
+.article-body .avd-meta,
+.article-body .avd-kurz-label,
+.article-body .avd-kostenart,
+.article-body .avd-notiz,
+.article-body .avd-fehlend,
+.article-body .avd-liste abbr {
+  color: var(--rw-ink-editorial-soft);
+}
+
+.article-body .avd-liste abbr {
+  text-decoration: none;
+}
+
+.article-body .avd-kurz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-body .avd-details {
+  padding: 4px 16px;
+  margin-bottom: 12px;
+  background: #fffcf4;
+  border: 1px solid var(--rw-rule-cream);
+  /* The anchor is on this box; leave room for the summary above it. */
+  scroll-margin-top: 120px;
+}
+
+.article-body .avd-details dl {
+  margin: 0;
+}
+
+.article-body .avd-details dl > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rw-rule-cream);
+}
+
+.article-body .avd-details dt {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.article-body .avd-details dd {
+  margin: 0;
+}
+
+.article-body .avd-notiz {
+  display: block;
+  font-family: var(--rw-font-sans);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.article-body .avd-zertifikate {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+}
+
+.article-body .avd-zertifikate li {
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.article-body .avd-zertifikate-mehr > summary {
+  padding: 6px 0;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.article-body .avd-fehlend,
+.article-body .avd-links {
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.article-body .avd-fehlend {
+  padding: 8px 0;
+}
+
+.article-body .avd-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.article-body .avd-links a {
+  display: inline-block;
+  padding: 11px 0;
+}
+
+/* Room for columns: cost and minimum move next to the name. */
+@container (min-width: 500px) {
+  .article-body .avd-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .article-body .avd-filter select {
+    font-size: 0.9rem;
+  }
+
+  .article-body .avd-filter label:nth-of-type(4) {
+    grid-column: auto;
+  }
+
+  .article-body .avd-spalten,
+  .article-body .avd-anbieter > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem 7rem 16px;
+    gap: 2px 16px;
+  }
+
+  .article-body .avd-spalten {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rw-rule-cream);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .article-body .avd-anbieter > summary {
+    grid-template-rows: auto 1fr;
+  }
+
+  .article-body .avd-kurz {
+    display: contents;
+  }
+
+  .article-body .avd-kurz-kosten,
+  .article-body .avd-kurz-mindest {
+    grid-row: 1 / span 2;
+    padding-top: 3px;
+  }
+
+  .article-body .avd-kurz-kosten {
+    grid-column: 2;
+  }
+
+  .article-body .avd-kurz-mindest {
+    grid-column: 3;
+  }
+
+  .article-body .avd-kurz .avd-kostenart {
+    display: block;
+    font-size: 0.82rem;
+  }
+
+  /* The column header shows these labels; keep them for screen readers. */
+  .article-body .avd-kurz-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .article-body .avd-details dl > div {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 0 16px;
+  }
+
+  .article-body .avd-details dt {
+    padding-top: 1px;
+  }
+}
+
+/* "Als PDF speichern" prints the page: include what is collapsed. */
+@media print {
+  .article-body :is(.avd-anbieter, .avd-fold, .avd-zertifikate-mehr)::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  .article-body :is(.avd-filter, .avd-seitennav) {
+    display: none;
+  }
+}
