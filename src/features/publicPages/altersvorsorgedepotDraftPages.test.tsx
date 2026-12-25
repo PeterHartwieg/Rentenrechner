@@ -55,13 +55,18 @@ describe('/altersvorsorgedepot-anbieter', () => {
   type Container = HTMLElement
   const slugsOf = (container: Container) =>
     Array.from(container.querySelectorAll('.avd-anbieter > .avd-details'), (el) => el.id)
+  /** By id: an attribute selector scans the whole page, too slow when repeated for every provider. */
+  const detailsOf = (container: Container, slug: string) => {
+    const el = document.getElementById(slug)
+    return el && container.contains(el) ? el : null
+  }
   const provider = (container: Container, slug: string) =>
-    container.querySelector(`[id="${slug}"]`)?.closest('details') as HTMLDetailsElement
+    detailsOf(container, slug)?.closest('details') as HTMLDetailsElement
   const summaryOf = (container: Container, slug: string) =>
     provider(container, slug).querySelector('summary') as HTMLElement
   /** Value of one fact in a provider's details; undefined when it is listed as "k. A.". */
   const fact = (container: Container, slug: string, name: string) =>
-    Array.from(container.querySelectorAll(`[id="${slug}"] dl > div`))
+    Array.from(detailsOf(container, slug)?.querySelectorAll('dl > div') ?? [])
       .find((div) => div.querySelector('dt')?.textContent === name)?.querySelector('dd') ?? undefined
 
   it('renders all 104 providers in the default order, closed, under status headings', () => {
@@ -110,7 +115,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
   it('shows source and Stand for every provider', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     for (const row of anbieterTable.rows) {
-      const links = container.querySelector(`[id="${row.slug}"] .avd-links`) as HTMLElement
+      const links = detailsOf(container, row.slug)?.querySelector('.avd-links') as HTMLElement
       expect(within(links).getByRole('link', { name: /^Quelle zu/, hidden: true }).getAttribute('href')).toBe(row.source_url)
       expect(links.textContent, row.slug).toContain(`Stand ${row.stand.split('-').reverse().join('.')}`)
     }
@@ -119,7 +124,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
   it('shows every known value of the table and names the unknown ones', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     for (const row of anbieterTable.rows) {
-      const missing = container.querySelector(`[id="${row.slug}"] .avd-fehlend`)?.textContent ?? ''
+      const missing = detailsOf(container, row.slug)?.querySelector('.avd-fehlend')?.textContent ?? ''
       expect(fact(container, row.slug, 'Kosten laut Anbieter')?.textContent, row.slug).toBe(row.kosten_laut_anbieter)
       expect(fact(container, row.slug, 'Zertifizierung')?.textContent, row.slug).toContain(row.zertifizierung_status)
       for (const [name, known] of [
