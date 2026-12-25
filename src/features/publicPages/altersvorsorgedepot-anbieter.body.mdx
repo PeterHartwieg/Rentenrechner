@@ -2,8 +2,10 @@ import { Faq } from './Faq'
 import faq from './altersvorsorgedepot-anbieter.faq.json'
 import anbieterTable from './altersvorsorgedepot-anbieter.table.json'
 import kindervertraege from '../avdAnbieter/kindervertraege.json'
-import { AnbieterTabelle } from '../avdAnbieter/AnbieterTabelle'
-import { KindervertragTabelle } from '../avdAnbieter/KindervertragTabelle'
+import anbieterTexte from '../avdAnbieter/anbieterTexte.json'
+import { AnbieterListe } from '../avdAnbieter/AnbieterListe'
+import { SeitenNavigation, StatusUebersicht, TypUebersicht, Vergleichspunkte } from '../avdAnbieter/AnbieterUeberblick'
+import { KindervertragListe } from '../avdAnbieter/KindervertragListe'
 import {
   AVD_BASIC_ALLOWANCE_MAX, AVD_BREAK_EVEN_RATE, AVD_BREAK_EVEN_RATE_ROUNDED, AVD_CAREER_STARTER_AGE_LIMIT,
   AVD_CAREER_STARTER_BONUS, AVD_CHILD_ALLOWANCE_MAX, AVD_CHILD_ALLOWANCE_RATE, AVD_CONTRACT_CONTRIBUTION_CAP,
@@ -19,9 +21,8 @@ import {
   AVD_TRANSFER_COST_WINDOW_YEARS_WORD, FRUEHSTART_MONTHLY,
 } from './avdDraftRuleCopy'
 import {
-  ANBIETER_ANNOUNCED, ANBIETER_CERTIFIED, ANBIETER_NOT_LISTED, ANBIETER_RUMOURED, ANBIETER_TOTAL,
-  ANBIETER_UNCLEAR, ANBIETER_WAITLIST, BZST_ASSIGNED, BZST_BASISRENTEN, BZST_CERTIFICATES, BZST_CHECKED_DATE,
-  BZST_EFFECTIVE_SPLIT, BZST_EXCLUDED, BZST_LIST_DATE, BZST_WITHDRAWN, TABLE_DATE, certificateCount,
+  ANBIETER_TOTAL, BZST_ASSIGNED, BZST_BASISRENTEN, BZST_CERTIFICATES, BZST_CHECKED_DATE, BZST_EFFECTIVE_SPLIT,
+  BZST_EXCLUDED, BZST_LIST_DATE, BZST_WITHDRAWN, TABLE_DATE,
 } from '../avdAnbieter/anbieterStats'
 
 {/* Source: AV-Depot handoff v2 (anbieter-v2.de.md, Stand 2026-11-07), updated since.
@@ -30,115 +31,63 @@ import {
     publicRouteRegistry ('/altersvorsorgedepot-anbieter'); the FAQ renders
     from altersvorsorgedepot-anbieter.faq.json (also the FAQPage JSON-LD). */}
 
-*Stand: {TABLE_DATE} (Zertifizierung laut BZSt-Liste vom {BZST_LIST_DATE}; Kosten und Quellen je Anbieter mit eigenem Stand in der Tabelle)*
+<SeitenNavigation />
 
 ## Kurzantwort
 
-- **Zertifiziert:** Nach der [Liste des Bundeszentralamts für Steuern (BZSt)](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html) vom {BZST_LIST_DATE} sind {BZST_CERTIFICATES} Altersvorsorgeprodukte zertifiziert, {BZST_EFFECTIVE_SPLIT}. In unserer Übersicht haben {ANBIETER_CERTIFIED} von {ANBIETER_TOTAL} Anbietern mindestens ein solches Zertifikat; {ANBIETER_NOT_LISTED} stehen nicht in der Liste, bei {ANBIETER_UNCLEAR} ist die Zuordnung unklar. Ein Zertifikat ist keine Bewertung von Kosten oder Qualität.
-- **Abschließbar:** Verträge sind frühestens ab dem 01.01.2027 möglich, nur mit zertifizierten Produkten. Am {TABLE_DATE} war noch kein Angebot abschließbar.
-- **Warteliste oder Vormerkung:** {ANBIETER_WAITLIST} Anbieter, darunter Trade Republic, Scalable Capital, ING, comdirect, flatex, quirion und Smartbroker+.
-- **Angekündigt:** {ANBIETER_ANNOUNCED} Anbieter, darunter Deka/Sparkassen, DKB, Consorsbank und Union Investment.
-- **Unbestätigt:** {ANBIETER_RUMOURED} Einträge, bei denen es nur allgemeine Informationen oder Medienberichte gibt.
-- **Verträge für Kinder:** Was einzelne Anbieter zur Frühstart-Rente sagen, steht im Abschnitt [Kinderverträge](#kindervertraege).
-- **Förderung:** Die Zulagen sind gesetzlich festgelegt und bei jedem Anbieter gleich. Die Regeln erklären wir auf der Seite [Altersvorsorgedepot-Gesetz](/altersvorsorgedepot-gesetz/).
-- **Wovon die Förderung abhängt:** von Kindern, Einkommen und Beitragshöhe, vom Alter und von einem bestehenden Riester-Vertrag. Rechenbeispiele stehen im Abschnitt [So wirkt die Förderung in typischen Situationen](#fuer-wen).
+Ein Altersvorsorgedepot (AV-Depot) ist ein staatlich gefördertes Depot mit Fonds und ETFs für die Rente. Eine Beitragsgarantie hat es nicht. An das geförderte Geld kommst du vor der Rente nur in Ausnahmefällen.
 
-<h2 id="anbietertabelle">Anbietertabelle</h2>
+Unsere Liste enthält {ANBIETER_TOTAL} Anbieter. So weit sind sie am {TABLE_DATE}:
+
+<StatusUebersicht />
+
+- **Förderung:** Die Zulagen sind gesetzlich festgelegt und bei jedem Anbieter gleich. Die Regeln stehen auf der Seite [Altersvorsorgedepot-Gesetz](/altersvorsorgedepot-gesetz/), Rechenbeispiele im Abschnitt [So wirkt die Förderung in typischen Situationen](#fuer-wen).
+- **Verträge für Kinder:** Was einzelne Anbieter zur Frühstart-Rente sagen, steht im Abschnitt [Kinderverträge](#kindervertraege).
+
+<h2 id="anbietertypen">Anbietertypen</h2>
+
+Wir fassen die Anbieter in sechs Gruppen zusammen. Wähle eine Gruppe, um nur diese Anbieter in der Liste zu sehen.
+
+<TypUebersicht />
+
+<h2 id="vergleichspunkte">Was du vergleichen kannst</h2>
+
+<Vergleichspunkte />
+
+<h2 id="anbietertabelle">Alle Anbieter</h2>
 
 {/* Entscheidungen Peter 31.10.2026, 10:44: Kostensortierung mit Kostenart je Zelle; Kennzeichnung „Werbelink*“; /go/ ohne Logging bis zur Datenschutz-Freigabe (Sätze „Dabei zählen wir derzeit keine Klicks …“ erst mit der freigegebenen Datenschutz-Formulierung ersetzen); „Für wen“ bleibt auf dieser Seite. */}
 {/* Entscheidungen Peter 31.10.2026, 12:10–14:08 (siehe decisions.md): Start mit einfachen Links, affiliate: false überall; Werbelinks erst bei echtem Traffic und nach der Aktivierungs-Checkliste (Spec §9 Nr. 16); Versicherer nie mit Werbelink; Netzwerk-Tracking später nur nach Einwilligung (CMP), zum Start kein Banner und keine Skripte; Anrede „du“; Typ-Gruppen zusammengefasst (Online-Broker, Bank / Direktbank); einfache Filter nach Typ und Status. */}
-{/* Spezifikation: drafts/vergleichstabelle-spec.md (31.10.2026). Box A wird automatisch durch Box B ersetzt, sobald mindestens eine Zeile affiliate: true hat. Derzeit sind alle Zeilen affiliate: false. */}
+{/* Spezifikation: drafts/vergleichstabelle-spec.md (31.10.2026). Vor dem ersten Werbelink muss der Hinweis über der Liste durch Box B ersetzt werden. Derzeit sind alle Zeilen affiliate: false. */}
 
-> **So ist die Tabelle aufgebaut.** Die Grundreihenfolge ist fest: nach Status gruppiert und innerhalb jeder Gruppe alphabetisch. Du kannst die Tabelle selbst nach einzelnen Spalten sortieren, nach Typ und Status filtern und nach einem Anbieter oder Produktnamen suchen. Ob ein Anbieter aufgenommen wird, an welcher Stelle er steht und wie er dargestellt wird, hängt nie von einer Provision ab. Wir vergeben keine Noten, keine Plätze und keine Siegel wie „Testsieger“. Zurzeit erhalten wir für keinen Link auf dieser Seite eine Provision.
+<div className="avd-aufbau" id="anbieter-im-detail">
+Die Grundreihenfolge ist fest: nach Status gruppiert und innerhalb jeder Gruppe alphabetisch. Du kannst die Liste selbst sortieren und filtern. Ob ein Anbieter aufgenommen wird, an welcher Stelle er steht und wie er dargestellt wird, hängt nie von einer Provision ab. Wir vergeben keine Noten, keine Plätze und keine Siegel wie „Testsieger“. Zurzeit erhalten wir für keinen Link auf dieser Seite eine Provision.
+</div>
 
-<AnbieterTabelle
-  table={anbieterTable}
-  defaultSort="status,anbieter"
-  sortable="anbieter,typ_gruppe,status,kosten_pct_jahr,depotgebuehr_eur_jahr,mindestbeitrag_eur_jahr,stand"
-  filters="typ_gruppe,status"
-  nullsLast
-  mobile="cards"
-/>
+Öffne einen Anbieter, um alle Angaben mit Quelle und Stand zu sehen. [Liste überspringen](#kosten-worauf-es-beim-vergleich-ankommt)
 
-{/* Nur anzeigen, wenn mindestens ein Werbelink aktiv ist (direkt unter der Tabelle bzw. der Kartenliste):
-\* Werbelink: Eröffnest du über diesen Link ein Depot, erhält rentenwiki.de möglicherweise eine Provision. Für dich ändert sich der Preis nicht. Auf die Reihenfolge und Darstellung in der Tabelle hat das keinen Einfluss.
-*/}
-
-**Sortierung:** Ohne eigene Auswahl ist die Tabelle nach Status gruppiert (abschließbar, Warteliste, angekündigt, unbestätigt) und innerhalb jeder Gruppe alphabetisch sortiert. Du kannst nach Anbieter, Typ, Status, laufenden Kosten, Depotgebühr, Mindestbeitrag und Stand sortieren und nach Typ und Status filtern. Ohne Auswahl zeigen die Filter alle Einträge; die Sortierung gilt auch für die gefilterte Liste. Einträge ohne Angabe („k. A.“) stehen dabei immer am Ende. Keine Reihenfolge ist eine Bewertung. Die Suche findet Anbieter auch über Produktnamen, Inhaber und Nummern der Zertifikate. Mit „Standardreihenfolge“ kehrst du zur Grundreihenfolge zurück, mit „Alle anzeigen“ setzt du die Filter zurück.
-
-## So liest du die Tabelle
+<details className="avd-fold" id="so-liest-du-die-tabelle">
+<summary>Was die Angaben bedeuten</summary>
 
 - **Status** zeigt, was der Anbieter öffentlich gemacht hat. *Warteliste* heißt, du kannst dich vormerken lassen. *Angekündigt* heißt, der Anbieter hat ein Angebot genannt oder ein Zertifikat, wir kennen aber keine Vormerkung. *Unbestätigt* heißt, es gibt nur allgemeine Informationen oder einen Medienbericht.
 - **Produktarten** nennt, ob der Anbieter ein Standarddepot, ein AV-Depot ohne Garantie oder ein Garantieprodukt ({AVD_GUARANTEE_PARTIAL} oder {AVD_GUARANTEE_FULL} Prozent) angekündigt hat.
 - **Kosten laut Anbieter** gibt die Angabe des Anbieters wörtlich oder sinngemäß wieder. Aktionen wie übernommene ETF-Kosten sind oft befristet. Verbindlich sind erst die Effektivkosten im Produktinformationsblatt.
 - **Typ** beschreibt die Art des Anbieters. Zum Sortieren und Filtern fassen wir die Typen in sechs Gruppen zusammen: Bank / Direktbank, Fondsgesellschaft / Fondsplattform, Online-Broker, Robo-Advisor / Vermögensverwaltung, Versicherer und Sonstige (Fintech/App).
 - **Anlageauswahl** gibt wieder, welche Fonds oder ETFs der Anbieter genannt hat, soweit bekannt.
-- **Laufende Kosten p. a.** zeigt eine Prozentzahl nur, wenn der Anbieter selbst eine nennt. Darunter steht, was die Zahl umfasst, zum Beispiel nur die ETF-Kosten (TER), eine Verwaltungsgebühr oder die Effektivkosten, und ob sie erst nach einer Aktion gilt. Die Zahlen sind deshalb nicht direkt vergleichbar. Fehlt eine Angabe, steht dort „k. A.“ (keine Angabe). Das gilt auch, wenn der Anbieter nur eine Spanne oder die Kosten einzelner Fonds nennt: Daraus leiten wir keine einzelne Zahl ab. Die veröffentlichten Werte stehen dann unter „Kosten laut Anbieter“.
+- **Laufende Kosten p. a.** zeigt eine Prozentzahl nur, wenn der Anbieter selbst eine nennt. Daneben steht, was die Zahl umfasst, zum Beispiel nur die ETF-Kosten (TER), eine Verwaltungsgebühr oder die Effektivkosten, und ob sie erst nach einer Aktion gilt. Die Zahlen sind deshalb nicht direkt vergleichbar. Fehlt eine Angabe, steht dort „k. A.“ (keine Angabe). Manchmal nennt der Anbieter nur eine Spanne oder die Kosten einzelner Fonds; daraus leiten wir keine einzelne Zahl ab. Dann steht dort „siehe Details“, und die veröffentlichten Werte findest du unter „Kosten laut Anbieter“.
 - **Depotgebühr** zeigt die Depotgebühr in Euro im Jahr, soweit der Anbieter sie beziffert.
 - **Mindestbeitrag** ist der Mindestbeitrag des Anbieters, soweit veröffentlicht. Monatsangaben rechnen wir zum Sortieren auf ein Jahr um (× 12). Für die Zulagen gilt unabhängig davon ein gesetzlicher Mindesteigenbeitrag von {AVD_MINIMUM_OWN_CONTRIBUTION} Euro im Jahr.
 - **Stand** ist das Datum, an dem wir die Angabe zuletzt geprüft haben oder an dem die Quelle veröffentlicht wurde.
 - **Zertifizierung** zeigt, ob die BZSt-Liste (Stand {BZST_LIST_DATE}) für den Anbieter ein Zertifikat nach den neuen Regeln nennt. „Nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners, zum Beispiel einer Depotbank, zertifiziert sein. „Zuordnung unklar“ steht dort, wo die Liste einen möglichen Bezug nennt, den wir nicht sicher zuordnen können. Wir nennen Zertifikatsnummern und Produktnamen laut BZSt.
 - **Link** führt über rentenwiki.de/go/… zur Seite des Anbieters. Dabei zählen wir derzeit keine Klicks. Du verlässt dann rentenwiki.de. Abschluss und Vertrag laufen ausschließlich beim Anbieter.
 
-<h2 id="methode">Methodik und Quellen</h2>
+**Sortierung und Filter:** Ohne eigene Auswahl ist die Liste nach Status gruppiert (abschließbar, Warteliste, angekündigt, unbestätigt) und innerhalb jeder Gruppe alphabetisch sortiert. Du kannst nach Anbieter, Typ, Status, laufenden Kosten, Depotgebühr, Mindestbeitrag und Stand sortieren. Nach laufenden Kosten sortieren wir nur innerhalb derselben Kostenart, weil sich die Zahlen sonst nicht vergleichen lassen; die Kostenarten stehen alphabetisch untereinander. Ist die Kostenart nicht bekannt, sortieren wir nicht nach Höhe: Diese Einträge stehen in der Grundreihenfolge hinter den bekannten Kostenarten. Einträge ohne Angabe stehen immer am Ende. Keine Reihenfolge ist eine Bewertung. Die Suche findet Anbieter auch über Produktnamen, Inhaber und Nummern der Zertifikate.
 
-- **Quellen:** Für jeden Eintrag verlinken wir die Quelle, vorrangig die Seite oder Pressemitteilung des Anbieters. Medienberichte nutzen wir nur, wenn es keine Anbieterquelle gibt. Diese Einträge stehen immer in der Gruppe „unbestätigt“.
-- **Zertifizierung:** Quelle ist die [Liste aller erteilten Zertifikate des BZSt](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html), Stand {BZST_LIST_DATE}, von uns geprüft am {BZST_CHECKED_DATE}. Sie nennt {BZST_CERTIFICATES} Zertifikate für Altersvorsorgeverträge nach den neuen Regeln, {BZST_EFFECTIVE_SPLIT}. Von den {BZST_CERTIFICATES} Zertifikaten ordnen wir {BZST_ASSIGNED} einem Anbieter in der Tabelle zu. Die übrigen {BZST_EXCLUDED} sind Bauspar-Produkte (Eigenheimrente) und keine Depots. Nicht mitgezählt sind {BZST_BASISRENTEN} Basisrenten und {BZST_WITHDRAWN} Zertifikate, die der Anbieter wieder aufgegeben hat. Ist ein Produkt auf eine Partnerbank zertifiziert, steht es beim Anbieter, wenn der Produktname oder die Anbieterseite das erkennen lässt, sonst bei der Partnerbank. Die BZSt-Liste wird fortlaufend geändert; maßgeblich ist die Veröffentlichung im Bundessteuerblatt.
-- **Aufnahme:** Wir nehmen nur Anbieter auf, die Verbrauchern einen eigenen Vertrag anbieten wollen. Reine Fondsanbieter, technische Dienstleister und Banken, die nur Produkte eines anderen Anbieters vermitteln, sind nicht aufgeführt. Einträge ohne Quelle nehmen wir nicht auf. Zertifikatsinhaber aus der BZSt-Liste nehmen wir zusätzlich auf, auch wenn wir keine eigene Angebotsseite des Anbieters kennen.
-- **Unsicherheit:** Ist eine Angabe nicht ausreichend belegt, ordnen wir den Anbieter als „unbestätigt“ ein.
-- **Kein Ranking:** Wir vergeben keine Noten und keine Platzierungen. Wir nennen keinen „Testsieger“.
-- **Links und Provisionen:** Alle Anbieter-Links führen über rentenwiki.de/go/… direkt zur Seite des Anbieters (rel="nofollow"). Dabei zählen wir derzeit keine Klicks und speichern keine Daten. Zurzeit ist kein Link ein Werbelink, und kein Anbieter hat für die Aufnahme bezahlt. Sollten wir später Werbelinks nutzen, kennzeichnen wir sie direkt am Link mit „Werbelink*“ und erklären das unter der Tabelle. Provisionen ändern weder die Aufnahme noch die Reihenfolge noch die Darstellung eines Anbieters.
-- **Aktualisierung:** Wir prüfen die Angaben regelmäßig. Änderungen stehen im [Changelog](#changelog). Hast du eine neue oder abweichende Angabe gefunden? Schreib uns.
+</details>
 
-## Anbieter im Detail
+<AnbieterListe table={anbieterTable} texte={anbieterTexte} />
 
-Die folgenden Anbieter werden besonders häufig gesucht. Sie sind alphabetisch sortiert. Alle Angaben stammen vom Anbieter und gelten zum genannten Stand; die Angabe zur Zertifizierung stammt aus der BZSt-Liste.
-
-### comdirect
-
-Direktbank der Commerzbank, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten: uns nicht bekannt. Mindestbeitrag laut Anbieter: 10 Euro im Monat. Stand: 27.08.2026. Zertifizierung: zertifiziert ({certificateCount('comdirect')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### Consorsbank
-
-Direktbank, angekündigt. Angekündigt sind zwei Standarddepots („Standarddepot“ und „Standarddepot Fokus“) und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depotführung, Sparplan und Umschichtung 0 Euro; laufende Kosten der ETFs (TER) im Standarddepot 0,10 und 0,12 Prozent, in der Variante „Fokus“ 0,10 und 0,22 Prozent. Für die Jahre 2027 bis 2030 schreibt die Consorsbank diese ETF-Kosten als Bonus gut. Mindestsparrate: 10 Euro. Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('consorsbank')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### Deka / Sparkassen
-
-Fondsgesellschaft der Sparkassen, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Standarddepot 0,1 Prozent im Jahr, Depot kostenlos, Variante „VorsorgePlus“ 1,0 bis 1,5 Prozent, jeweils zuzüglich weiterer Kosten im Fonds. Einzelne Sparkassen haben eigene Zertifikate für ein „S-Vorsorge-Depot“; sie stehen in der Tabelle unter „Sparkassen (S-Vorsorge-Depot)“. Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('deka')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### DKB
-
-Direktbank, angekündigt. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depotführung kostenlos, laufende Kosten der zwei vorausgewählten ETFs (TER) 0,19 Prozent im Jahr. Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('dkb')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### flatex
-
-Broker (flatexDEGIRO), Warteliste. Angekündigt sind zwei Standarddepots („Core“ und „Plus“) und ein AV-Depot ohne Garantie („Flex“). Kosten laut Anbieter: keine Depotgebühr und keine Orderprovision; laufende Kosten der ETFs (TER) bei „Core“ 0,06 und 0,07 Prozent, bei „Plus“ höchstens 0,23 Prozent, bei „Flex“ 0,03 bis 0,85 Prozent. flatex erstattet diese Kosten unter Bedingungen in den ersten fünf Jahren ab Produktstart. Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('flatex')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### ING
-
-Direktbank, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: keine eigenen Gebühren; vorausgewählte ETFs mit 0,2 Prozent laufenden Produktkosten im Jahr, bei eigener Auswahl ab 0,03 Prozent, jeweils zuzüglich Transaktionskosten. Mindestbeitrag laut Anbieter: 10 Euro im Monat. Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('ing')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### quirion
-
-Robo-Advisor, Warteliste. Angekündigt sind ein Standarddepot („Standard“) und ein verwaltetes AV-Depot („Pro“). Kosten laut Anbieter: „Standard“ 0 Euro für Depot und Orders; die ETF-Kosten (TER 0,07 und 0,08 Prozent) und die Transaktionskosten in den ETFs werden erstattet, eine Dauer nennt die Seite nicht. „Pro“ kostet 0,48 Prozent im Jahr zuzüglich ETF-Kosten von 0,13 bis 0,20 Prozent. Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('quirion')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### Scalable Capital
-
-Neobroker, Warteliste. Angekündigt sind ein Standarddepot und ein AV-Depot ohne Garantie. Kosten laut Anbieter: Depot 0 Euro; beim Standarddepot ETF-Kosten bis Ende 2027 übernommen, danach höchstens 0,15 Prozent. Stand: 07.11.2026. Zertifizierung: zertifiziert ({certificateCount('scalable-capital')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### Smartbroker+
-
-Broker mit der Baader Bank als Depotbank, Warteliste. Angekündigt ist ein Standarddepot. Kosten laut Anbieter: Depot und Orders 0 Euro, ETF-Kosten für mindestens drei Jahre erstattet (bis 25.000 Euro). Stand: 23.12.2026. Zertifizierung: zertifiziert ({certificateCount('smartbroker-plus')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### Trade Republic
-
-Neobroker, Warteliste. Angekündigt sind ein Standarddepot, ein Depot für Selbstentscheider und eine Vermögensverwaltung. Kosten laut Anbieter: Depot und Sparplan 0 Euro; das Standarddepot ist laut Anbieter „komplett kostenfrei“; im Depot für Selbstentscheider entfallen bei Dutzenden ETFs die Produktkosten; die Vermögensverwaltung kostet 0,30 Prozent Verwaltungsgebühr im Jahr. Stand: 24.12.2026. Zertifizierung: zertifiziert ({certificateCount('trade-republic')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-### Union Investment
-
-Fondsgesellschaft der Volks- und Raiffeisenbanken, angekündigt. Angekündigt sind ein Standarddepot, ein AV-Depot ohne Garantie und ein Garantieprodukt (100 Prozent). Kosten: kein Ausgabeaufschlag; weitere Kosten sind uns nicht bekannt. Stand: 07.11.2026. Zertifizierung: zertifiziert ({certificateCount('union-investment')} laut BZSt, Stand {BZST_LIST_DATE}).
-
-## Kosten: Worauf es beim Vergleich ankommt
+<h2 id="kosten-worauf-es-beim-vergleich-ankommt">Kosten: Worauf es beim Vergleich ankommt</h2>
 
 Die Förderung ist überall gleich. Unterschiede gibt es vor allem bei den Kosten. Gesetzlich gilt:
 
@@ -194,7 +143,9 @@ Im Alter werden Auszahlungen aus geförderten Beiträgen voll mit dem dann gelte
 
 ### Altersvorsorgedepot oder normales ETF-Depot
 
-| | Altersvorsorgedepot | Normales ETF-Depot |
+<div className="article-table-scroll" role="region" aria-label="Altersvorsorgedepot und normales ETF-Depot, horizontal scrollbar" tabIndex={0}>
+
+| Merkmal | Altersvorsorgedepot | Normales ETF-Depot |
 |---|---|---|
 | Staatliche Förderung | Grund- und Kinderzulage, Sonderausgabenabzug bis {AVD_SPECIAL_EXPENSE_OWN_CAP} € Eigenbeitrag plus Zulagen | keine |
 | Steuer in der Ansparphase | Erträge werden nicht laufend besteuert | Erträge unterliegen der Abgeltungsteuer |
@@ -204,6 +155,8 @@ Im Alter werden Auszahlungen aus geförderten Beiträgen voll mit dem dann gelte
 | Anlageauswahl | Fonds, ETFs und öffentliche Anleihen nach gesetzlicher Liste, höchstens Risikoklasse {AVD_MAX_RISK_CLASS}; keine Einzelaktien | frei |
 | Einzahlung | höchstens {AVD_CONTRACT_CONTRIBUTION_CAP} € im Jahr je Vertrag; gefördert bis {AVD_SPECIAL_EXPENSE_OWN_CAP} € | keine gesetzliche Grenze |
 | Kosten | Effektivkosten nach einheitlichem Verfahren ausgewiesen; Standarddepot höchstens {AVD_STANDARD_COST_CAP} % im Jahr | je nach Depot und Fonds |
+
+</div>
 
 Das nicht geförderte Sparen über {AVD_SPECIAL_EXPENSE_OWN_CAP} Euro im Jahr ist auch außerhalb eines Altersvorsorgevertrags möglich. Welcher Weg nach Steuern mehr ergibt, hängt vor allem von der Förderung und vom Steuersatz heute und im Alter ab.
 
@@ -234,7 +187,8 @@ Die neuen Regeln bringen typischerweise mehr Zulage, wenn mehr als der bisherige
 
 Die Beispiele sind vereinfacht und zeigen nur die Förderung für ein Beitragsjahr ab 2027. Nicht berücksichtigt sind Kosten, Erträge, Inflation, Solidaritätszuschlag und Kirchensteuer. Steuersätze sind Annahmen. Die Beispiele beziehen sich auf keinen bestimmten Anbieter, zeigen die Rechenweise und sagen nicht, ob ein Vertrag für dich passt. Stand: 31.10.2026.
 
-**Beispiel 1: Zulagen bei zwei Kindern und {EX1.contribution} Euro Eigenbeitrag**
+<details className="avd-fold">
+<summary>Beispiel 1: Zulagen bei zwei Kindern und {EX1.contribution} Euro Eigenbeitrag</summary>
 
 Annahme: rentenversicherungspflichtig beschäftigt, Kindergeld für zwei Kinder, Eigenbeitrag {EX1.contribution} Euro im Jahr ({EX1.monthly} Euro im Monat).
 
@@ -245,7 +199,9 @@ Annahme: rentenversicherungspflichtig beschäftigt, Kindergeld für zwei Kinder,
 
 Besteht schon ein Riester-Vertrag und lagen die beitragspflichtigen Einnahmen im Vorjahr bei {EX1.riesterIncome} Euro, gilt bisher: Zulagen {RIESTER_BASIC_ALLOWANCE} € + {EX1.children} × {RIESTER_CHILD_ALLOWANCE_POST_2007} € = {EX1.oldTotal} €. Der Mindesteigenbeitrag beträgt {RIESTER_MIN_CONTRIBUTION_PCT} % von {EX1.riesterIncome} € = {EX1.oldGross} € minus {EX1.oldTotal} € = {EX1.oldRemainder} €, also den Sockelbetrag von {RIESTER_MINIMUM_OWN_CONTRIBUTION} €. Für {RIESTER_MINIMUM_OWN_CONTRIBUTION} Euro Eigenbeitrag gibt es damit die vollen {EX1.oldTotal} Euro. Ein neues AV-Depot würde beide Verträge auf die neuen Regeln umstellen: Für {RIESTER_MINIMUM_OWN_CONTRIBUTION} Euro gäbe es dann keine Zulage mehr (unter {AVD_MINIMUM_OWN_CONTRIBUTION} Euro Mindesteigenbeitrag), für {EX1.contribution} Euro aber {EX1.total} Euro.
 
-**Beispiel 2: Günstigerprüfung bei {EX2.contribution} Euro Eigenbeitrag und {EX2.taxRate} % Grenzsteuersatz**
+</details>
+<details className="avd-fold">
+<summary>Beispiel 2: Günstigerprüfung bei {EX2.contribution} Euro Eigenbeitrag und {EX2.taxRate} % Grenzsteuersatz</summary>
 
 Annahme: keine Kinder, Eigenbeitrag {EX2.contribution} Euro im Jahr ({EX2.monthly} Euro im Monat), angenommener Grenzsteuersatz {EX2.taxRate} %.
 
@@ -256,7 +212,9 @@ Annahme: keine Kinder, Eigenbeitrag {EX2.contribution} Euro im Jahr ({EX2.monthl
 
 Auszahlungen, die auf geförderten Beiträgen beruhen, werden grundsätzlich nachgelagert besteuert; für nicht geförderte Beiträge können andere Regeln gelten. Wie viel Vorteil am Ende bleibt, hängt vom Steuersatz im Alter ab.
 
-**Beispiel 3: Beginn mit {EX3.startAge} Jahren und {EX3.contribution} Euro Eigenbeitrag**
+</details>
+<details className="avd-fold">
+<summary>Beispiel 3: Beginn mit {EX3.startAge} Jahren und {EX3.contribution} Euro Eigenbeitrag</summary>
 
 Annahme: keine Kinder, Beginn 2027, Auszahlung ab {AVD_PAYOUT_MIN_AGE}, also rund {EX3.yearsWord} Beitragsjahre.
 
@@ -267,7 +225,9 @@ Annahme: keine Kinder, Beginn 2027, Auszahlung ab {AVD_PAYOUT_MIN_AGE}, also run
 
 Die rechnerische Verteilung bis {AVD_PAYOUT_PLAN_END_AGE} ist keine garantierte Rente. Nicht berücksichtigt sind Kosten, Wertentwicklung, Steuern und das Risiko, länger als bis zum Ende des Auszahlungsplans zu leben.
 
-**Beispiel 4: Berufseinsteigerbonus bei {EX4.contribution} Euro Eigenbeitrag**
+</details>
+<details className="avd-fold">
+<summary>Beispiel 4: Berufseinsteigerbonus bei {EX4.contribution} Euro Eigenbeitrag</summary>
 
 Annahme: {EX4.age} Jahre, Minijob, Eigenbeitrag {EX4.contribution} Euro im Jahr ({EX4.monthly} Euro im Monat). Förderberechtigt ist die Person nur, wenn sie im Minijob in der gesetzlichen Rentenversicherung pflichtversichert ist.
 
@@ -278,6 +238,8 @@ Annahme: {EX4.age} Jahre, Minijob, Eigenbeitrag {EX4.contribution} Euro im Jahr 
 
 Ohne Pflichtversicherung in der Rentenversicherung und ohne mittelbare Berechtigung über einen Ehepartner gibt es keine Förderung. Ob eine Pflichtversicherung besteht, zeigt zum Beispiel der Versicherungsverlauf bei der Deutschen Rentenversicherung.
 
+</details>
+
 ## Frühstart-Rente
 
 Für Kinder der ersten Jahrgänge zahlt der Staat {FRUEHSTART_MONTHLY} Euro im Monat in ein zertifiziertes Standarddepot auf den Namen des Kindes. Das Gesetz ist am 11.12.2026 verkündet worden und gilt zum überwiegenden Teil ab dem 01.01.2027. Wer Anspruch hat, was ohne Vertrag passiert und welche Regeln gelten, steht auf der Seite [Altersvorsorgedepot-Gesetz](/altersvorsorgedepot-gesetz/#fruehstart-rente).
@@ -286,7 +248,7 @@ Für Kinder der ersten Jahrgänge zahlt der Staat {FRUEHSTART_MONTHLY} Euro im M
 
 Nicht jeder Anbieter öffnet Kinderverträge zum Start. Die Liste gibt wieder, was Anbieter auf ihren eigenen Seiten dazu sagen. Sie ist alphabetisch sortiert und keine Bewertung.
 
-<KindervertragTabelle data={kindervertraege} table={anbieterTable} />
+<KindervertragListe data={kindervertraege} table={anbieterTable} />
 
 Die Liste ist nicht vollständig. Fehlt ein Anbieter, haben wir auf den geprüften Seiten keine klare Aussage gefunden, oder wir konnten die Seite nicht prüfen. Das heißt nicht, dass er keine Kinderverträge anbietet. Frag vor dem Abschluss beim Anbieter nach.
 
@@ -302,13 +264,25 @@ Ein geförderter Vertrag kann frühestens ab dem 01.01.2027 und nur mit einem ze
 
 Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene geförderte Verträge gefördert. Beiträge ab dem {AVD_FIRST_UNSUBSIDISED_CONTRACT_WORD} Vertrag erhalten keine Förderung.
 
+<div id="faq">
 <Faq items={faq} title="Häufige Fragen zu den Anbietern" />
+</div>
 
 ## Weiterführende Seiten
 
 - [Altersvorsorgedepot-Gesetz: Was ab 1.1.2027 gilt](/altersvorsorgedepot-gesetz/)
 - [Altersvorsorgedepot-Rechner](/altersvorsorgedepot-rechner/)
 - [Riester vs. Altersvorsorgedepot](/riester-vs-altersvorsorgedepot/)
+
+<h2 id="methode">Methodik und Quellen</h2>
+
+- **Quellen:** Für jeden Eintrag verlinken wir die Quelle, vorrangig die Seite oder Pressemitteilung des Anbieters. Medienberichte nutzen wir nur, wenn es keine Anbieterquelle gibt. Diese Einträge stehen immer in der Gruppe „unbestätigt“.
+- **Zertifizierung:** Quelle ist die [Liste aller erteilten Zertifikate des BZSt](https://www.bzst.de/DE/Unternehmen/RenteVorsorge/ZertifizierungAltersvorsorgeprodukte/ListeZertifikate/listezertifikate_node.html), Stand {BZST_LIST_DATE}, von uns geprüft am {BZST_CHECKED_DATE}. Sie nennt {BZST_CERTIFICATES} Zertifikate für Altersvorsorgeverträge nach den neuen Regeln, {BZST_EFFECTIVE_SPLIT}. Von den {BZST_CERTIFICATES} Zertifikaten ordnen wir {BZST_ASSIGNED} einem Anbieter in der Liste zu. Die übrigen {BZST_EXCLUDED} sind Bauspar-Produkte (Eigenheimrente) und keine Depots. Nicht mitgezählt sind {BZST_BASISRENTEN} Basisrenten und {BZST_WITHDRAWN} Zertifikate, die der Anbieter wieder aufgegeben hat. Ist ein Produkt auf eine Partnerbank zertifiziert, steht es beim Anbieter, wenn der Produktname oder die Anbieterseite das erkennen lässt, sonst bei der Partnerbank. Die BZSt-Liste wird fortlaufend geändert; maßgeblich ist die Veröffentlichung im Bundessteuerblatt.
+- **Aufnahme:** Wir nehmen nur Anbieter auf, die Verbrauchern einen eigenen Vertrag anbieten wollen. Reine Fondsanbieter, technische Dienstleister und Banken, die nur Produkte eines anderen Anbieters vermitteln, sind nicht aufgeführt. Einträge ohne Quelle nehmen wir nicht auf. Zertifikatsinhaber aus der BZSt-Liste nehmen wir zusätzlich auf, auch wenn wir keine eigene Angebotsseite des Anbieters kennen.
+- **Unsicherheit:** Ist eine Angabe nicht ausreichend belegt, ordnen wir den Anbieter als „unbestätigt“ ein.
+- **Kein Ranking:** Wir vergeben keine Noten und keine Platzierungen. Wir nennen keinen „Testsieger“.
+- **Links und Provisionen:** Alle Anbieter-Links führen über rentenwiki.de/go/… direkt zur Seite des Anbieters (rel="nofollow"). Dabei zählen wir derzeit keine Klicks und speichern keine Daten. Zurzeit ist kein Link ein Werbelink, und kein Anbieter hat für die Aufnahme bezahlt. Sollten wir später Werbelinks nutzen, kennzeichnen wir sie direkt am Link mit „Werbelink*“ und erklären das unter der Liste. Provisionen ändern weder die Aufnahme noch die Reihenfolge noch die Darstellung eines Anbieters.
+- **Aktualisierung:** Wir prüfen die Angaben regelmäßig. Änderungen stehen im [Changelog](#changelog). Hast du eine neue oder abweichende Angabe gefunden? Schreib uns.
 
 ## Quellen
 
@@ -317,10 +291,14 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 - Frühstartrentengesetz, BGBl. 2026 I Nr. 371 vom 11.12.2026: https://www.recht.bund.de/bgbl/1/2026/371/VO.html
 - Stiftung Warentest, Bericht über die Preise der Anbieter: https://www.test.de/Altersvorsorgedepot-Preiskampf-der-Anbieter-ING-Trade-Republic-Smartbroker-6335719-0/
 - Bisherige Fassung der §§ 10a, 84, 85, 86 EStG (gilt für Riester-Bestandsverträge weiter): https://www.gesetze-im-internet.de/estg/
-- Anbieterangaben: jeweils verlinkt in der Anbietertabelle (Spalte Quelle, mit Stand).
+- Anbieterangaben: jeweils verlinkt in der Anbieterliste (bei jedem Anbieter unter „Quelle“, mit Stand).
 
 <h2 id="changelog">Changelog</h2>
 
+<details className="avd-fold">
+<summary>Alle Änderungen anzeigen</summary>
+
+- **25.12.2026:** Seite neu gegliedert: Überblick nach Status und Anbietertyp am Anfang, danach eine Liste mit aufklappbaren Angaben je Anbieter statt der breiten Tabelle. Nach laufenden Kosten wird nur noch innerhalb derselben Kostenart sortiert, bei nicht bekannter Kostenart gar nicht nach Höhe. Am Computer lässt sich die Liste als Tabelle mit allen Anbietern und Spalten im Vollbild öffnen. Die Angaben zu den Anbietern sind unverändert.
 - **24.12.2026:** Übersicht ergänzt, was Anbieter zu Kinderverträgen für die Frühstart-Rente sagen. Seiten weiterer Anbieter geprüft (Stand in der Tabelle). Neue Kostenangaben bei Fidelity, R+V, bevestor, Sunrise und Trade Republic, neuer Mindestbeitrag bei LV 1871 und Sunrise. bevestor, beatvest und InterRisk stehen jetzt unter „Warteliste“, die Versicherungskammer Bayern unter „Angekündigt“. Entfernt: onvista bank (Geschäftsbetrieb eingestellt) und LYNX (Seite zum Altersvorsorgedepot nicht mehr abrufbar). Wo wir keine Kosten kennen, steht das jetzt so in der Tabelle; vorher hieß es, der Anbieter habe nichts veröffentlicht.
 - **23.12.2026:** Zertifizierungsstatus auf die BZSt-Liste vom 23.12.2026 umgestellt. Zwölf Zertifikatsinhaber neu aufgenommen. Produkte, die auf eine Partnerbank zertifiziert sind, stehen jetzt beim Anbieter, wenn Produktname oder Anbieterseite das belegen (zum Beispiel comdirect, finanzen.net zero, Traders Place, Tomorrow, UnitPlus). Das Zertifikat der Provinzial Lebensversicherung Hannover steht jetzt bei VGH. Kosten und Mindestbeiträge für die Anbieter aktualisiert, deren Seiten wir an diesem Tag geprüft haben (Stand in der Tabelle). Suche nach Anbieter und Produktname ergänzt. Abschnitt zur Frühstart-Rente nach der Verkündung des Gesetzes überarbeitet.
 - **09.12.2026:** Zertifizierungsstatus laut BZSt-Liste vom 03.12.2026 für alle Anbieter ergänzt (neue Spalte „Zertifizierung“); zehn Anbieter aus der BZSt-Liste neu aufgenommen; zehn Versicherer und Fondsplattformen von „unbestätigt“ auf „angekündigt“ gesetzt, weil sie ein Zertifikat haben. Kosten und Anbieterquellen nicht erneut geprüft.
@@ -329,6 +307,8 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 - **31.10.2026:** Abschnitt „So wirkt die Förderung in typischen Situationen“ (vorher „Für wen ein Altersvorsorgedepot sinnvoll sein kann“) gekürzt und allgemeiner formuliert; Anrede auf „du“ umgestellt; Filter nach Typ und Status und zusammengefasste Typ-Gruppen ergänzt (Entwurf).
 - **31.10.2026:** Abschnitt „Für wen ein Altersvorsorgedepot sinnvoll sein kann“ mit vier vereinfachten Rechenbeispielen und vier Fragen im FAQ ergänzt (Entwurf).
 - **30.10.2026:** Erste Fassung. 84 Anbieter, Stand der Angaben je Anbieter in der Tabelle.
+
+</details>
 
 ---
 

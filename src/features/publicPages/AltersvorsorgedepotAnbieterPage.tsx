@@ -7,7 +7,7 @@ interface Props {
 }
 
 /**
- * Article page for `/altersvorsorgedepot-anbieter` (AV-Depot handoff v2): provider overview with the sortable AnbieterTabelle.
+ * Article page for `/altersvorsorgedepot-anbieter` (AV-Depot handoff v2): short overview, then every provider in the filterable AnbieterListe.
  */
 export function AltersvorsorgedepotAnbieterPage({ navigate }: Props = {}) {
   return (

@@ -72,6 +72,25 @@ describe('effective dates', () => {
   })
 })
 
+describe('overview counts', () => {
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+  it('status and type groups each add up to all providers', () => {
+    expect(sum(stats.STATUS_GROUPS.map((g) => g.count))).toBe(table.rows.length)
+    expect(sum(stats.TYPE_GROUPS.map((g) => g.count))).toBe(table.rows.length)
+    expect(sum(stats.TYPE_GROUPS.map((g) => g.waitlist))).toBe(stats.ANBIETER_WAITLIST)
+    expect(sum(stats.TYPE_GROUPS.map((g) => g.guarantee))).toBe(stats.GUARANTEE_PROVIDERS)
+  })
+
+  it('known values are counted from the rows', () => {
+    const minimums = table.rows.flatMap((r) => r.mindestbeitrag_eur_jahr ?? [])
+    expect(stats.MINIMUM_KNOWN).toBe(minimums.length)
+    expect([stats.MINIMUM_LOWEST, stats.MINIMUM_HIGHEST]).toEqual([Math.min(...minimums), Math.max(...minimums)])
+    expect(stats.COST_PCT_KNOWN).toBe(table.rows.filter((r) => r.kosten_pct_jahr !== null).length)
+    expect(stats.PRODUCT_TYPE_UNKNOWN).toBe(table.rows.filter((r) => r.produktarten.length === 0).length)
+  })
+})
+
 describe('literals outside the page bodies quote the same numbers', () => {
   const certificates = `vom ${stats.BZST_LIST_DATE} sind ${stats.BZST_CERTIFICATES} Altersvorsorgeprodukte zertifiziert, ${stats.BZST_EFFECTIVE_SPLIT}`
 

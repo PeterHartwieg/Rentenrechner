@@ -24,7 +24,7 @@
   },
   {
     "q": "Was kostet ein Altersvorsorgedepot?",
-    "a": "Das legt jeder Anbieter selbst fest. Von vielen kennen wir noch keine Kosten. Gesetzlich begrenzt sind nur die Effektivkosten des Standarddepots: höchstens 1,0 Prozent. Die Kostenangaben in unserer Tabelle stammen von den Anbietern bzw. der verlinkten Quelle und gelten zum jeweils angegebenen Stand.",
+    "a": "Das legt jeder Anbieter selbst fest. Von vielen kennen wir noch keine Kosten. Gesetzlich begrenzt sind nur die Effektivkosten des Standarddepots: höchstens 1,0 Prozent. Die Kostenangaben in unserer Liste stammen von den Anbietern bzw. der verlinkten Quelle und gelten zum jeweils angegebenen Stand.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
@@ -39,7 +39,7 @@
   },
   {
     "q": "Gibt es Altersvorsorgedepots mit Garantie?",
-    "a": "Das Altersvorsorgedepot und das Standarddepot haben keine Beitragsgarantie. Daneben gibt es Garantieprodukte, bei denen der Anbieter zum Beginn der Auszahlung 80 oder 100 Prozent der eingezahlten Beiträge und Zulagen zusagt. Welche Anbieter Garantieprodukte angekündigt haben, siehst du in der Spalte Produktarten.",
+    "a": "Das Altersvorsorgedepot und das Standarddepot haben keine Beitragsgarantie. Daneben gibt es Garantieprodukte, bei denen der Anbieter zum Beginn der Auszahlung 80 oder 100 Prozent der eingezahlten Beiträge und Zulagen zusagt. Welche Anbieter Garantieprodukte angekündigt haben, siehst du in der Liste beim jeweiligen Anbieter unter „Produktarten“.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
@@ -47,7 +47,7 @@
   },
   {
     "q": "Welchen Mindestbeitrag muss ich zahlen?",
-    "a": "Für die Zulagen verlangt das Gesetz ab dem Beitragsjahr 2027 einen Mindesteigenbeitrag von 120 Euro im Jahr. Anbieter können eigene Mindestbeiträge festlegen. Soweit veröffentlicht, stehen sie in der Spalte Mindestbeitrag.",
+    "a": "Für die Zulagen verlangt das Gesetz ab dem Beitragsjahr 2027 einen Mindesteigenbeitrag von 120 Euro im Jahr. Anbieter können eigene Mindestbeiträge festlegen. Soweit veröffentlicht, stehen sie in der Liste beim jeweiligen Anbieter unter „Mindestbeitrag“.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
