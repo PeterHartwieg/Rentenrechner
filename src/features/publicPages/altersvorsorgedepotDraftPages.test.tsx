@@ -52,6 +52,8 @@ describe('AV-Depot pages — publication gate', () => {
 })
 
 describe('/altersvorsorgedepot-anbieter', () => {
+  const LEGEND = /Hellblau.*niedrigster bekannter Einzelwert.*Hellgelb.*höchster bekannter Einzelwert.*Keine Bewertung.*alle 104 Anbieter, auch wenn du filterst.*nur innerhalb derselben Kostenart/
+  const JUDGEMENT = /günstig|teuer|Testsieger|Empfehlung|\bbeste/i
   type Container = HTMLElement
   const slugsOf = (container: Container) =>
     Array.from(container.querySelectorAll('.avd-anbieter > .avd-details'), (el) => el.id)
@@ -162,7 +164,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
   it('shows a stated minimum that is no yearly amount instead of k. A.', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     expect(summaryOf(container, 'flatex').textContent).toMatch(/Mindestbeitrag: Sparrate ab 1\s€$/)
-    expect(fact(container, 'lv1871', 'Mindestbeitrag')?.textContent).toMatch(/^25\s€ im Monat \(× 12 = 300\s€ im Jahr\)$/)
+    expect(fact(container, 'lv1871', 'Mindestbeitrag')?.textContent).toMatch(/^25\s€ im Monat \(höchster bekannter Einzelwert beim Mindestbeitrag im Jahr\) \(× 12 = 300\s€ im Jahr\)$/)
     expect(summaryOf(container, 'quirion').textContent).toMatch(/Mindestbeitrag: k\. A\.$/)
   })
 
@@ -385,6 +387,48 @@ describe('/altersvorsorgedepot-anbieter', () => {
       expect(namesOf(groupOf(dialog, 'Kostenart nicht bekannt'))).toEqual(unknown)
     })
 
+    it('marks the lowest and highest known values, in words too, with a legend above the table', () => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      const dialog = open()
+      const legend = dialog.querySelector('.avd-farblegende') as HTMLElement
+      expect(legend.textContent).toMatch(LEGEND)
+      expect(legend.compareDocumentPosition(dialog.querySelector('table') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+      const slugOf = new Map(anbieterTable.rows.map((r) => [r.anbieter, r.slug]))
+      const marked = (column: string, extreme: string) => rowsOf(dialog)
+        .filter((tr) => cellOf(tr, column).querySelector(`.avd-extrem-${extreme}`))
+        .map((tr) => slugOf.get(tr.querySelector('th')?.textContent ?? '')).sort()
+      expect(marked('Laufende Kosten p. a.', 'niedrigster')).toEqual(['apobank', 'finanzen-net-zero'])
+      expect(marked('Laufende Kosten p. a.', 'hoechster')).toEqual(['evergreen', 'tomorrow'])
+      expect(marked('Depotgebühr', 'hoechster')).toEqual(['fidelity'])
+      expect(marked('Mindestbeitrag', 'hoechster')).toEqual(['lv1871'])
+
+      for (const mark of dialog.querySelectorAll('td .avd-extrem')) {
+        const lowest = mark.classList.contains('avd-extrem-niedrigster')
+        expect(mark.querySelector('.avd-nur-vorlesen')?.textContent)
+          .toMatch(lowest ? /^ \(niedrigster bekannter Einzelwert / : /^ \(höchster bekannter Einzelwert /)
+        expect(mark.querySelector('svg, img')).toBeNull()
+        expect(mark.textContent).not.toMatch(JUDGEMENT)
+      }
+      expect(legend.textContent).not.toMatch(JUDGEMENT)
+      for (const tr of rowsOf(dialog)) {
+        for (const column of COLUMNS) {
+          if (['Laufende Kosten p. a.', 'Depotgebühr', 'Mindestbeitrag'].includes(column)) continue
+          expect(cellOf(tr, column).querySelector('.avd-extrem'), column).toBeNull()
+        }
+      }
+    })
+
+    it('does not move the marks when the rows are filtered', () => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      const dialog = open()
+      fireEvent.change(dialog.querySelector('input[type="search"]') as HTMLElement, { target: { value: 'dkb' } })
+      // The only visible TER is still not "the lowest".
+      expect(namesOf(dialog)).toEqual([anbieterTable.rows.find((r) => r.slug === 'dkb')?.anbieter])
+      expect(cellOf(rowsOf(dialog)[0], 'Laufende Kosten p. a.').querySelector('.avd-extrem')).toBeNull()
+      expect(dialog.querySelector('.avd-farblegende')?.textContent).toMatch(LEGEND)
+    })
+
     it('is not offered without JavaScript', () => {
       const html = renderToString(<AltersvorsorgedepotAnbieterPage />)
       expect(html).not.toContain(OPEN)
@@ -424,6 +468,24 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(html.match(/<details class="avd-anbieter">/g)).toHaveLength(104)
     expect(html.indexOf('id="apobank"')).toBeLessThan(html.indexOf('id="zurich"'))
     expect(html).toContain('id="ing"')
+  })
+
+  it('marks the same values in the list, with the legend, already in the prerendered HTML', () => {
+    const page = document.createElement('div')
+    page.innerHTML = renderToString(<AltersvorsorgedepotAnbieterPage />)
+    const list = page.querySelector('.avd-liste') as HTMLElement
+    expect(list.querySelector('.avd-farblegende')?.textContent).toMatch(LEGEND)
+    const cost = (slug: string) => list.querySelector(`#${slug}`)?.closest('details')?.querySelector('.avd-kurz-kosten')
+    expect(cost('finanzen-net-zero')?.querySelector('.avd-extrem-niedrigster')?.textContent)
+      .toMatch(/^0,09\s% \(niedrigster bekannter Einzelwert in dieser Kostenart\)$/)
+    expect(cost('evergreen')?.querySelector('.avd-extrem-hoechster')?.textContent)
+      .toMatch(/^0,79\s% \(höchster bekannter Einzelwert in dieser Kostenart\)$/)
+    // Unknown cost type, a single figure of its type, and equal figures throughout.
+    for (const slug of ['deka', 'postbank', 'raisin', 'quirion', 'trade-republic']) {
+      expect(cost(slug)?.querySelector('.avd-extrem'), slug).toBeNull()
+    }
+    // Stated only as text ("Sparrate ab 1 €").
+    expect(list.querySelector('#flatex')?.closest('details')?.querySelector('.avd-kurz .avd-extrem')).toBeNull()
   })
 
   it('states the same counts in the overview, the list and the FAQ', () => {

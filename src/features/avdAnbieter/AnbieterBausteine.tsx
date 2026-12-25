@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import { providerLinkRel, type AnbieterRow, type AnbieterTable } from './anbieterTable'
+import type { Extrem, ExtremSpalte } from './extremwerte'
 
 export function KeineAngabe() {
   return <abbr title="keine Angabe">k. A.</abbr>
@@ -66,6 +68,48 @@ export function QuelleLink({ row }: { row: AnbieterRow }) {
 /** Stays visible wherever cost figures of several providers are shown. */
 export function Kostenhinweis({ table }: { table: AnbieterTable }) {
   return <>Laufende Kosten: {table.kostenSortHinweis}. Die Kostenart steht bei jeder Zahl.</>
+}
+
+const EXTREM_BEZUG: Readonly<Record<ExtremSpalte, string>> = {
+  kosten_pct_jahr: 'in dieser Kostenart',
+  depotgebuehr_eur_jahr: 'bei der Depotgebühr im Jahr',
+  mindestbeitrag_eur_jahr: 'beim Mindestbeitrag im Jahr',
+}
+
+/**
+ * A figure, tinted when it is the lowest or highest known one of its column.
+ * Neutral on purpose: no icon, no good/bad colours, the same words for both.
+ */
+export function Wert({ marke, spalte, children }: {
+  marke: Extrem | undefined
+  spalte: ExtremSpalte
+  children: ReactNode
+}) {
+  if (marke === undefined) return <>{children}</>
+  return (
+    <span className={`avd-extrem avd-extrem-${marke}`}>
+      {children}
+      <span className="avd-nur-vorlesen">
+        {` (${marke === 'niedrigster' ? 'niedrigster' : 'höchster'} bekannter Einzelwert ${EXTREM_BEZUG[spalte]})`}
+      </span>
+    </span>
+  )
+}
+
+/** Explains the tints; stands above the list and above the full-screen table. */
+export function Farblegende({ table }: { table: AnbieterTable }) {
+  return (
+    <p className="avd-farblegende">
+      <span className="avd-extrem avd-extrem-niedrigster">Hellblau, Linie unten</span>: niedrigster bekannter
+      Einzelwert. <span className="avd-extrem avd-extrem-hoechster">Hellgelb, Linie oben</span>: höchster bekannter
+      Einzelwert. Keine Bewertung.{' '}
+      <span className="avd-farblegende-regeln">
+        Verglichen werden immer alle {table.rows.length} Anbieter, auch wenn du filterst: laufende Kosten nur innerhalb
+        derselben Kostenart, Depotgebühr und Mindestbeitrag als Betrag im Jahr. Spannen und Angaben ohne bekannte
+        Kostenart sind nicht markiert; dort können niedrigere oder höhere Zahlen stehen.
+      </span>
+    </p>
+  )
 }
 
 /** Notes below the list and below the full-screen table. */
