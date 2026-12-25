@@ -780,7 +780,7 @@ export const publicRouteRegistry = {
     summary:
       'Anbieterangaben gemäß § 5 TMG, Kontakt, Hinweis zur beruflichen Stellung ' +
       'sowie Haftungs- und Lizenzhinweise für RentenWiki.de.',
-    dateModified: '2026-05-05',
+    dateModified: '2026-12-25',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: false,
