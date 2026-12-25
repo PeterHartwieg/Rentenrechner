@@ -78,7 +78,7 @@ const EXTREM_BEZUG: Readonly<Record<ExtremSpalte, string>> = {
 
 /**
  * A figure, tinted when it is the lowest or highest known one of its column.
- * Neutral on purpose: no icon, no good/bad colours, the same words for both.
+ * Green and red only tell the two apart: no icon, no judgement, the same words for both.
  */
 export function Wert({ marke, spalte, children }: {
   marke: Extrem | undefined
@@ -100,13 +100,14 @@ export function Wert({ marke, spalte, children }: {
 export function Farblegende({ table }: { table: AnbieterTable }) {
   return (
     <p className="avd-farblegende">
-      <span className="avd-extrem avd-extrem-niedrigster">Hellblau, Linie unten</span>: niedrigster bekannter
-      Einzelwert. <span className="avd-extrem avd-extrem-hoechster">Hellgelb, Linie oben</span>: höchster bekannter
+      <span className="avd-extrem avd-extrem-niedrigster">Hellgrün, Linie unten</span>: niedrigster bekannter
+      Einzelwert. <span className="avd-extrem avd-extrem-hoechster">Hellrot, Linie oben</span>: höchster bekannter
       Einzelwert. Keine Bewertung.{' '}
       <span className="avd-farblegende-regeln">
         Verglichen werden immer alle {table.rows.length} Anbieter, auch wenn du filterst: laufende Kosten nur innerhalb
-        derselben Kostenart, Depotgebühr und Mindestbeitrag als Betrag im Jahr. Spannen und Angaben ohne bekannte
-        Kostenart sind nicht markiert; dort können niedrigere oder höhere Zahlen stehen.
+        derselben Kostenart, Depotgebühr und Mindestbeitrag als Betrag im Jahr. Spannen, Angaben in Textform (zum
+        Beispiel „Sparrate ab 1 €“) und Angaben ohne bekannte Kostenart sind nicht markiert; dort können niedrigere oder
+        höhere Zahlen stehen.
       </span>
     </p>
   )

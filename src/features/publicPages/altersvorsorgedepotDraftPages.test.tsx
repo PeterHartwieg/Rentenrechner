@@ -52,7 +52,7 @@ describe('AV-Depot pages — publication gate', () => {
 })
 
 describe('/altersvorsorgedepot-anbieter', () => {
-  const LEGEND = /Hellblau.*niedrigster bekannter Einzelwert.*Hellgelb.*höchster bekannter Einzelwert.*Keine Bewertung.*alle 104 Anbieter, auch wenn du filterst.*nur innerhalb derselben Kostenart/
+  const LEGEND = /Hellgrün, Linie unten: niedrigster bekannter Einzelwert.*Hellrot, Linie oben: höchster bekannter Einzelwert.*Keine Bewertung.*alle 104 Anbieter, auch wenn du filterst.*nur innerhalb derselben Kostenart.*Spannen, Angaben in Textform \(zum Beispiel „Sparrate ab 1 €“\) und Angaben ohne bekannte Kostenart sind nicht markiert; dort können niedrigere oder höhere Zahlen stehen/
   const JUDGEMENT = /günstig|teuer|Testsieger|Empfehlung|\bbeste/i
   type Container = HTMLElement
   const slugsOf = (container: Container) =>

@@ -313,9 +313,10 @@
   padding: 20px 0;
 }
 
-/* Lowest and highest known value of a column. Blue and yellow of equal
-   lightness, so neither reads as good or bad; the line below or above tells
-   them apart without colour and survives printing. */
+/* Lowest (green) and highest (red) known value of a column. Muted tints of
+   equal lightness, so neither stands out more; the line below or above tells
+   them apart without colour and survives printing. The lines keep at least
+   3:1 against their own tint and every background of the page. */
 .article-body .avd-extrem {
   position: relative;
   padding: 0 4px;
@@ -324,14 +325,14 @@
 }
 
 .article-body .avd-extrem-niedrigster {
-  background: #d3e4ef;
-  border-color: #6f93aa;
+  background: #d3e8d6;
+  border-color: #4c8560;
   border-bottom-width: 2px;
 }
 
 .article-body .avd-extrem-hoechster {
-  background: #f2e0a9;
-  border-color: #a68b3d;
+  background: #f8dad5;
+  border-color: #b3574f;
   border-top-width: 2px;
 }
 
