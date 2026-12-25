@@ -33,7 +33,7 @@ const SPALTEN = [
   ['Zusammenfassung', 15],
 ] as const
 
-const ANBIETER_BREITE = 9.5
+const ANBIETER_BREITE = 10
 const GESAMTBREITE = SPALTEN.reduce((summe, [, breite]) => summe + breite, ANBIETER_BREITE)
 
 function Zeile({ row, table, text }: { row: AnbieterRow; table: AnbieterTable; text: string | undefined }) {

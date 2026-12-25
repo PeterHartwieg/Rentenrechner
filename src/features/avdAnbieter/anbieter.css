@@ -659,11 +659,12 @@
 
 .article-body .avd-vollbild-scroll {
   /* Header row and first column stay in place: keep focused links clear of them. */
-  scroll-padding: 60px 20px 20px 10.5rem;
+  scroll-padding: 60px 20px 20px 11rem;
   flex: 1 1 0;
   min-height: 0;
+  /* No side padding here: sticky cells would stop at it and leave a gap in
+     which the scrolled columns show. The outer cells carry the gutter. */
   margin: 10px -20px 0;
-  padding: 0 20px;
   overflow: auto;
   border-top: 2px solid var(--rw-rule);
 }
@@ -707,6 +708,11 @@
   position: sticky;
   left: 0;
   z-index: 1;
+  padding-left: 20px;
+}
+
+.article-body .avd-vollbild tr > :last-child {
+  padding-right: 20px;
 }
 
 .article-body .avd-vollbild thead th:first-child {
@@ -731,7 +737,7 @@
 
 .article-body .avd-vollbild-gruppe > th:first-child {
   position: static;
-  padding: 18px 0 8px;
+  padding: 18px 20px 8px;
   border-bottom-color: var(--rw-rule);
   font-family: var(--rw-font-serif);
   font-size: 1.2rem;
@@ -741,7 +747,7 @@
 /* The group name stays readable while the columns scroll sideways. */
 .article-body .avd-vollbild-gruppe > th > span {
   position: sticky;
-  left: 10px;
+  left: 20px;
 }
 
 .article-body .avd-vollbild .avd-kostenart {
@@ -765,7 +771,11 @@
   position: sticky;
   left: 0;
   max-width: 60rem;
-  padding: 0 10px 24px;
+  padding: 0 20px 24px;
+}
+
+.article-body .avd-vollbild .avd-leer {
+  padding: 20px;
 }
 
 /* "Als PDF speichern" prints the page: include what is collapsed. */
