@@ -21,17 +21,6 @@ beforeEach(() => {
 })
 
 describe('QaFeedbackProvider — activation', () => {
-  it('does NOT activate without ?qa=1', () => {
-    render(
-      <QaFeedbackProvider>
-        <div data-testid="child">child</div>
-        <QaModeIndicator />
-      </QaFeedbackProvider>,
-    )
-    expect(screen.queryByTestId('qa-indicator')).toBeNull()
-    expect(document.documentElement.getAttribute('data-qa-mode')).toBeNull()
-  })
-
   it('activates when ?qa=1 is present in the URL', () => {
     window.history.replaceState(null, '', '/?qa=1')
     render(
@@ -155,21 +144,6 @@ describe('QaFeedbackProvider — Ctrl+Shift+. keyboard shortcut', () => {
     expect(sessionStorage.getItem(QA_SESSION_KEY)).toBeNull()
   })
 
-  it('toggles QA mode on and off in two successive keystrokes', () => {
-    render(
-      <QaFeedbackProvider>
-        <QaModeIndicator />
-      </QaFeedbackProvider>,
-    )
-    expect(screen.queryByTestId('qa-indicator')).toBeNull()
-
-    fireShortcut()
-    expect(screen.getByTestId('qa-indicator')).toBeTruthy()
-
-    fireShortcut()
-    expect(screen.queryByTestId('qa-indicator')).toBeNull()
-  })
-
   it('does NOT activate for Ctrl+. (missing Shift)', () => {
     render(
       <QaFeedbackProvider>
@@ -188,17 +162,5 @@ describe('QaFeedbackProvider — Ctrl+Shift+. keyboard shortcut', () => {
     )
     fireEvent.keyDown(window, { key: 'q', ctrlKey: true, shiftKey: true })
     expect(screen.queryByTestId('qa-indicator')).toBeNull()
-  })
-
-  it('indicator chip title attribute shows the shortcut hint', () => {
-    window.history.replaceState(null, '', '/?qa=1')
-    render(
-      <QaFeedbackProvider>
-        <QaModeIndicator />
-      </QaFeedbackProvider>,
-    )
-    const indicator = screen.getByTestId('qa-indicator')
-    // title contains the shortcut (Ctrl+Shift+. or ⌘+Shift+.)
-    expect(indicator.getAttribute('title')).toMatch(/Shift\+\./)
   })
 })

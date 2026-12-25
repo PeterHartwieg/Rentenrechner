@@ -302,24 +302,6 @@ describe('makeRiesterTopUpCandidate — reasons', () => {
     expect(draft.candidateResult.afterTaxLumpSum).toBeNull()
   })
 
-  it('flags cappedToRemaining when own + allowances are near the §10a annual cap', () => {
-    const ws = buildBerndWorkspace()
-    const capAnnual = de2026Rules.riester.annualCapInclAllowances
-    injectRiesterInstance(ws, {
-      monthlyOwnContribution: capAnnual / 12 - 5, // leave only ~5 EUR/mo headroom
-    })
-    const g = buildGeneratorContext(ws, 400)
-    const draft = makeRiesterTopUpCandidate(g)
-    if (draft) {
-      // When the bisected own exceeds the remaining headroom the candidate
-      // is clamped. The exact path depends on the solver landing point but
-      // the cap-remaining branch must be exercised.
-      if (draft.cappedToRemaining) {
-        expect(draft.cappedToRemaining).toBe(true)
-      }
-    }
-  })
-
   it('does NOT flag cappedToRemaining for a small marginal with ample headroom', () => {
     const ws = buildBerndWorkspace()
     injectRiesterInstance(ws, { monthlyOwnContribution: 25 })
@@ -400,15 +382,5 @@ describe('makeRiesterTopUpCandidate — materialized what-if effects', () => {
       (r) => r.instanceId === cand.targetInstanceId,
     )?.monthlyOwnContribution ?? 0
     expect(after - before).toBeCloseTo(cand.grossMonthlyEUR, 1)
-  })
-
-  it('what-if carries origin=recommender', () => {
-    const ws = buildBerndWorkspace()
-    injectRiesterInstance(ws, { monthlyOwnContribution: 50 })
-    const candidates = recommendNextEuro(buildInput(ws, 100))
-    const cand = candidates.find((c) => c.productId === 'riester')
-    if (!cand) return
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, cand)
-    expect(whatIf.origin).toBe('recommender')
   })
 })

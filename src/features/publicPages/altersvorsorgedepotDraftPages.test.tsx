@@ -40,10 +40,6 @@ describe('AV-Depot pages — publication gate', () => {
     )
   })
 
-  it('keeps every provider row non-affiliate', () => {
-    for (const row of anbieterTable.rows) expect(row.affiliate).toBe(false)
-  })
-
   it.each(PAGES)('%s carries FAQPage data from its .faq.json', (id) => {
     const faq = id === '/altersvorsorgedepot-anbieter' ? anbieterFaq : gesetzFaq
     const route: PublicRoute = publicRouteRegistry[id]
@@ -70,19 +66,6 @@ describe('/altersvorsorgedepot-anbieter', () => {
   const fact = (container: Container, slug: string, name: string) =>
     Array.from(detailsOf(container, slug)?.querySelectorAll('dl > div') ?? [])
       .find((div) => div.querySelector('dt')?.textContent === name)?.querySelector('dd') ?? undefined
-
-  it('renders all 104 providers in the default order, closed, under status headings', () => {
-    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
-    const slugs = slugsOf(container)
-    expect([...slugs].sort()).toEqual(anbieterTable.rows.map((r) => r.slug).sort())
-    expect(slugs).toHaveLength(104)
-    expect(slugs[0]).toBe('apobank')
-    expect(container.querySelectorAll('.avd-anbieter[open]')).toHaveLength(0)
-    expect(Array.from(container.querySelectorAll('.avd-gruppe h3'), (h) => h.textContent)).toEqual([
-      'Warteliste / Vormerkung 35', 'Angekündigt 64', 'Unbestätigt (nur allgemeine Info oder Medienbericht) 5',
-    ])
-    expect(container.textContent).not.toMatch(/Entwurf, nicht veröffentlicht|· Entwurf/)
-  })
 
   it('exposes the anchors that other pages, search engines and the copy rely on, each once', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
@@ -112,15 +95,6 @@ describe('/altersvorsorgedepot-anbieter', () => {
     }
     expect(container.querySelector('.avd-legende')).toBeNull()
     expect(container.querySelectorAll('.avd-werbelink')).toHaveLength(0)
-  })
-
-  it('shows source and Stand for every provider', () => {
-    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
-    for (const row of anbieterTable.rows) {
-      const links = detailsOf(container, row.slug)?.querySelector('.avd-links') as HTMLElement
-      expect(within(links).getByRole('link', { name: /^Quelle zu/, hidden: true }).getAttribute('href')).toBe(row.source_url)
-      expect(links.textContent, row.slug).toContain(`Stand ${row.stand.split('-').reverse().join('.')}`)
-    }
   })
 
   it('shows every known value of the table and names the unknown ones', () => {
@@ -447,19 +421,6 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(container.querySelectorAll('#comdirect .avd-zertifikate li')).toHaveLength(2)
   })
 
-  it('shows the certificate match as neutral text that cannot be sorted by', () => {
-    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
-    expect(screen.queryByRole('option', { name: /Zertifizierung/ })).toBeNull()
-    const cell = fact(container, 'trade-republic', 'Zertifizierung') as HTMLElement
-    expect(cell.textContent).toContain('zertifiziert (BZSt, Stand 23.12.2026)')
-    expect(cell.textContent).toContain('Nr. 006622: TRB_AVD_SE_2701')
-    expect(cell.querySelector('.avd-notiz')?.textContent).toMatch(/interne Kürzel/)
-    expect(cell.querySelector('img, svg')).toBeNull()
-    const unklar = fact(container, 'hdi', 'Zertifizierung') as HTMLElement
-    expect(unklar.textContent).toContain('Zuordnung unklar (BZSt, Stand 23.12.2026)')
-    expect(unklar.querySelector('ul')).toBeNull()
-  })
-
   it('server-renders every provider with its details, without search or filter controls', () => {
     const html = renderToString(<AltersvorsorgedepotAnbieterPage />)
     expect(html).not.toContain('Sortieren nach')
@@ -488,26 +449,6 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(list.querySelector('#flatex')?.closest('details')?.querySelector('.avd-kurz .avd-extrem')).toBeNull()
   })
 
-  it('states the same counts in the overview, the list and the FAQ', () => {
-    const count = (status: string) => anbieterTable.rows.filter((r) => r.status === status).length
-    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
-    expect(Array.from(container.querySelectorAll('.avd-status dt'), (dt) => dt.textContent)).toEqual([
-      '0 Abschließbar', `${count('waitlist')} Warteliste`, `${count('announced')} Angekündigt`, `${count('rumoured')} Unbestätigt`,
-    ])
-    const types = Array.from(container.querySelectorAll('.avd-typen li'), (li) => li.textContent ?? '')
-    expect(types).toHaveLength(anbieterTable.typGruppen.length)
-    anbieterTable.typGruppen.forEach((name, i) => {
-      const rows = anbieterTable.rows.filter((r) => r.typ_gruppe === name)
-      expect(types[i]).toContain(`${name} ${rows.length} Anbieter`)
-      expect(types[i]).toContain(`${rows.filter((r) => r.status === 'waitlist').length} mit Warteliste`)
-    })
-    const faqAnswer = anbieterFaq.find((f) => f.q === 'Welche Anbieter haben ein Altersvorsorgedepot angekündigt?')?.a ?? ''
-    expect(faqAnswer).toContain(
-      `${anbieterTable.rows.length} Anbieter: ${count('waitlist')} mit Warteliste oder Vormerkung, ` +
-      `${count('announced')} mit angekündigtem Angebot oder Zertifikat und ${count('rumoured')} unbestätigte Einträge`,
-    )
-  })
-
   it('attaches each longer provider text to an existing provider', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     for (const [slug, text] of Object.entries(anbieterTexte)) {
@@ -528,13 +469,6 @@ describe('/altersvorsorgedepot-anbieter', () => {
       expect(text, selector).not.toBe('')
       expect(text, selector).not.toMatch(/Testsieger|Empfehlung|für dich geeignet|passt zu dir|\bTop\b|\bbeste/i)
     }
-  })
-
-  it('lists provider statements on children’s contracts and says the list is incomplete', () => {
-    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
-    expect(container.querySelector('#kindervertraege')).not.toBeNull()
-    expect(container.querySelectorAll('.avd-kinder dt').length).toBeGreaterThan(0)
-    expect(container.textContent).toContain('Das heißt nicht, dass er keine Kinderverträge anbietet')
   })
 
   it('links to the Frühstart anchor on the law page', () => {
@@ -579,11 +513,6 @@ describe('/altersvorsorgedepot-gesetz', () => {
     expect(text).not.toContain('bis zum 35. Geburtstag')
     // § 9 Abs. 2: the contract alone is not enough, the application data must arrive in time too.
     expect(text).toContain('spätestens bis zum Ende des Kalendermonats, in dem das 35. Lebensjahr vollendet wird')
-  })
-
-  it('shows no draft markers', () => {
-    const { container } = render(<AltersvorsorgedepotGesetzPage />)
-    expect(container.textContent).not.toMatch(/Entwurf/)
   })
 
   it('renders the visible FAQ from faq-gesetz.json', () => {

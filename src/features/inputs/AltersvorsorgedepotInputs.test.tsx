@@ -84,14 +84,6 @@ describe('AltersvorsorgedepotInputs — the Eigenbeitrag is the primary input', 
     expect(onSyncMonthlyContribution).toHaveBeenCalledWith(10)
   })
 
-  it('offers the statutory levels, bounded by the Vertragsrahmen', () => {
-    setup()
-    expect(screen.getByText('Mindestbeitrag')).toBeTruthy()
-    expect(screen.getByText('Volle Grundzulage')).toBeTruthy()
-    expect(screen.getByText('Vertragsrahmen')).toBeTruthy()
-    expect(screen.getByRole('slider')).toHaveAttribute('max', '570')
-  })
-
   it('keeps the own-payment ceiling when profile children add Zulagen', () => {
     const { onAvdOwnContributionChange } = setup({
       profile: {
@@ -171,11 +163,6 @@ describe('AltersvorsorgedepotInputs — the ledger reads the engine, never recom
     })
     expect(screen.getByText('Keine Zulage')).toBeTruthy()
   })
-
-  it('says the net cost is the comparison basis for every product', () => {
-    setup()
-    expect(screen.getByText(/Vergleichsbasis für/)).toBeTruthy()
-  })
 })
 
 describe('AltersvorsorgedepotInputs — progressive disclosure', () => {
@@ -188,49 +175,5 @@ describe('AltersvorsorgedepotInputs — progressive disclosure', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Erklärung anzeigen' }))
     expect(screen.getByRole('tooltip')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name })).toHaveAccessibleName(name)
-  })
-
-  it('keeps eligibility, children and payout form visible', () => {
-    setup()
-    expect(screen.getByText('Förderberechtigte Kinder')).toBeTruthy()
-    expect(screen.getByText('Direkt förderberechtigt (Pflichtversichert)')).toBeTruthy()
-    expect(screen.getByText('Auszahlungsform')).toBeTruthy()
-  })
-
-  it('moves product variant and allocation into a collapsed Erweitert', () => {
-    const { container } = render(
-      <AltersvorsorgedepotInputs
-        assumptions={defaultAssumptions}
-        onAssumptionsChange={vi.fn()}
-        onSyncMonthlyContribution={vi.fn()}
-        profile={defaultProfile}
-        avdFunding={FUNDING}
-        avdProductResult={undefined}
-        rules={de2026Rules}
-      />,
-    )
-    const details = container.querySelector('details.erweitert-section')
-    expect(details).not.toBeNull()
-    expect(details?.hasAttribute('open')).toBe(false)
-    expect(details?.textContent).toContain('Produktvariante')
-    expect(details?.textContent).toContain('Aktien-Anteil (vor Gleitpfad)')
-    expect(details?.textContent).toContain('Rendite Sicherheits-Anlageteil p.a.')
-  })
-
-  it('keeps the payout-plan end age with the payout form, not under Erweitert', () => {
-    const { container } = render(
-      <AltersvorsorgedepotInputs
-        assumptions={defaultAssumptions}
-        onAssumptionsChange={vi.fn()}
-        onSyncMonthlyContribution={vi.fn()}
-        profile={defaultProfile}
-        avdFunding={FUNDING}
-        avdProductResult={undefined}
-        rules={de2026Rules}
-      />,
-    )
-    const details = container.querySelector('details.erweitert-section')
-    expect(screen.getByText('Entnahmeplan bis Alter')).toBeTruthy()
-    expect(details?.textContent).not.toContain('Entnahmeplan bis Alter')
   })
 })

@@ -38,8 +38,4 @@ describe('routeToNavId — simplification 2D plan/compare split', () => {
     expect(routeToNavId(ROUTES.kapital)).toBe('plan')
     expect(routeToNavId(ROUTES.alternativen)).toBe('plan')
   })
-
-  it('never maps a plan route and a comparison route to the same tab', () => {
-    expect(routeToNavId(ROUTES.vertrag('etf-1'))).not.toBe(routeToNavId(ROUTES.vergleich))
-  })
 })

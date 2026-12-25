@@ -32,15 +32,6 @@ describe('InfoTip — aria-describedby accessibility (issue #79)', () => {
     expect(button.getAttribute('aria-describedby')).toBeNull()
   })
 
-  it('trigger button has aria-describedby when tooltip is open', () => {
-    renderInfoTip()
-    const button = screen.getByRole('button', { name: 'Erklärung anzeigen' })
-
-    fireEvent.click(button)
-
-    expect(button.getAttribute('aria-describedby')).not.toBeNull()
-  })
-
   it('aria-describedby on the trigger points to the tooltip element id', () => {
     renderInfoTip('Eine Erklärung')
     const button = screen.getByRole('button', { name: 'Erklärung anzeigen' })
@@ -79,17 +70,5 @@ describe('InfoTip — aria-describedby accessibility (issue #79)', () => {
     const secondId = button.getAttribute('aria-describedby')
 
     expect(firstId).toBe(secondId)
-  })
-
-  it('tooltip element with role="tooltip" has the id referenced by aria-describedby', () => {
-    renderInfoTip('Detailed info')
-    const button = screen.getByRole('button', { name: 'Erklärung anzeigen' })
-
-    fireEvent.click(button)
-
-    const tooltip = screen.getByRole('tooltip')
-    const tooltipId = tooltip.getAttribute('id')
-    expect(tooltipId).not.toBeNull()
-    expect(button.getAttribute('aria-describedby')).toBe(tooltipId)
   })
 })

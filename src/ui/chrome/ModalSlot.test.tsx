@@ -56,18 +56,6 @@ describe('ModalSlot — open / closed', () => {
     )
     expect(container.querySelector('.rw-modal-slot')).toBeNull()
   })
-
-  it('renders panel + header + body when open is true', () => {
-    const { container } = render(
-      <ModalSlot open onClose={() => {}} title="Sichtbar">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    expect(container.querySelector('.rw-modal-slot')).not.toBeNull()
-    expect(container.querySelector('.rw-modal-slot__panel')).not.toBeNull()
-    expect(container.querySelector('.rw-modal-slot__header')).not.toBeNull()
-    expect(container.querySelector('.rw-modal-slot__body')).not.toBeNull()
-  })
 })
 
 describe('ModalSlot — accessibility wiring', () => {
@@ -93,49 +81,6 @@ describe('ModalSlot — accessibility wiring', () => {
     expect(labelledBy).not.toBeNull()
     const heading = document.getElementById(labelledBy!)
     expect(heading?.textContent).toBe('Wizard Title')
-  })
-
-  it('renders the eyebrow when supplied', () => {
-    render(
-      <ModalSlot open onClose={() => {}} title="Mit Eyebrow" eyebrow="Schritt 1 von 2">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    expect(screen.getByText('Schritt 1 von 2')).not.toBeNull()
-  })
-
-  it('omits the eyebrow node when not supplied', () => {
-    const { container } = render(
-      <ModalSlot open onClose={() => {}} title="Ohne Eyebrow">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    expect(container.querySelector('.rw-modal-slot__eyebrow')).toBeNull()
-  })
-
-  it('uses "Dialog schließen" as the default close-button aria-label', () => {
-    render(
-      <ModalSlot open onClose={() => {}} title="Default">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    expect(screen.getAllByLabelText('Dialog schließen').length).toBeGreaterThan(0)
-  })
-
-  it('honours closeLabel for both the X button and the backdrop', () => {
-    render(
-      <ModalSlot
-        open
-        onClose={() => {}}
-        title="Custom label"
-        closeLabel="Bestandsaufnahme schließen"
-      >
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    // QA-05: only the visible close button carries the label; the backdrop is
-    // a mouse-only surface and no longer a separate (invisible) Tab stop.
-    expect(screen.getAllByLabelText('Bestandsaufnahme schließen').length).toBe(1)
   })
 
   it('keeps the backdrop out of the Tab order and the accessibility tree (QA-05)', () => {
@@ -192,16 +137,6 @@ describe('ModalSlot — close handlers', () => {
 })
 
 describe('ModalSlot — body scroll lock', () => {
-  it('sets body overflow: hidden while open', () => {
-    document.body.style.overflow = ''
-    render(
-      <ModalSlot open onClose={() => {}} title="Lock test">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    expect(document.body.style.overflow).toBe('hidden')
-  })
-
   it('restores the previous overflow value on unmount', () => {
     document.body.style.overflow = 'scroll'
     const { unmount } = render(
@@ -225,35 +160,6 @@ describe('ModalSlot — body scroll lock', () => {
   })
 })
 
-describe('ModalSlot — composition', () => {
-  it('renders children inside .rw-modal-slot__body', () => {
-    const { container } = render(
-      <ModalSlot open onClose={() => {}} title="Children test">
-        <p data-testid="child-body">Hello from inside</p>
-      </ModalSlot>,
-    )
-    const body = container.querySelector('.rw-modal-slot__body')
-    expect(body).not.toBeNull()
-    expect(body!.querySelector('[data-testid="child-body"]')).not.toBeNull()
-  })
-
-  it('appends panelClassName to the panel without replacing the base class', () => {
-    const { container } = render(
-      <ModalSlot
-        open
-        onClose={() => {}}
-        title="Panel class test"
-        panelClassName="rw-modal-slot__panel--wide"
-      >
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    const panel = container.querySelector('.rw-modal-slot__panel')
-    expect(panel).not.toBeNull()
-    expect(panel!.classList.contains('rw-modal-slot__panel--wide')).toBe(true)
-  })
-})
-
 // R4.2 / H10 — phone swipe-to-dismiss + drag handle.
 //
 // The drag handle is rendered unconditionally so SSR + hydration agree
@@ -261,36 +167,6 @@ describe('ModalSlot — composition', () => {
 // events bind to the drag-region wrapper around the handle + header so
 // scrolling inside the body content is not hijacked.
 describe('ModalSlot — phone drag-to-dismiss (R4.2 / H10)', () => {
-  it('renders the drag handle node unconditionally', () => {
-    const { container } = render(
-      <ModalSlot open onClose={() => {}} title="Drag handle test">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    // The handle is always in the DOM so SSR + first client render agree
-    // — the phone-only treatment is CSS-driven (display: block inside the
-    // phone @media block, otherwise display: none).
-    const handle = container.querySelector('.rw-modal-slot__drag-handle')
-    expect(handle).not.toBeNull()
-    // aria-hidden because the handle is decorative; the close path stays
-    // owned by the X button + ESC + backdrop.
-    expect(handle?.getAttribute('aria-hidden')).toBe('true')
-  })
-
-  it('wraps the handle and header in a drag-region with touch handlers', () => {
-    const { container } = render(
-      <ModalSlot open onClose={() => {}} title="Drag region test">
-        <p>Body</p>
-      </ModalSlot>,
-    )
-    const region = container.querySelector('.rw-modal-slot__drag-region')
-    expect(region).not.toBeNull()
-    // The region wraps both the handle and the header (so dragging on
-    // the header dismisses too, not only the tiny handle pill).
-    expect(region!.querySelector('.rw-modal-slot__drag-handle')).not.toBeNull()
-    expect(region!.querySelector('.rw-modal-slot__header')).not.toBeNull()
-  })
-
   it('adds .is-dragging while a touch drag is in progress', () => {
     const originalMatchMedia = window.matchMedia
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({

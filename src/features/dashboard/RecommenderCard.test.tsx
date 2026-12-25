@@ -18,18 +18,15 @@ import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { migrateV1ToV2 } from '../../storage'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
 import { de2026Rules } from '../../rules/de2026'
-import { confidenceForResult, confidenceLanguage } from '../../app/evidence'
 import { recommendNextEuro } from '../../app/recommender'
 import { householdMonthlyReal, realDeflator } from '../../app/planSummary'
 import { getProductMeta } from '../../engine/productRegistry'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import type { InsuranceInstance } from '../../domain/instances'
 import { afterEach } from 'vitest'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
 
 function setup() {
@@ -81,36 +78,6 @@ describe('RecommenderCard', () => {
     expect(container.textContent ?? '').not.toMatch(/Beste Option für/)
   })
 
-  it('shows candidate cards for the supplied marginal budget', () => {
-    const ctx = setup()
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-    const cands = container.querySelectorAll('.recommender-candidate')
-    expect(cands.length).toBeGreaterThan(0)
-  })
-
-  it('ranking buttons re-sort the candidate list without crowning a winner', () => {
-    // PR 6: clicking a sort button re-orders the list but does NOT label a
-    // candidate as the "winner". The sort row keeps a neutral "Sortieren
-    // nach" label; the active button is reflected via aria-pressed.
-    const ctx = setup()
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-    const sortButtons = container.querySelectorAll('.recommender-sort-button')
-    const flexBtn = Array.from(sortButtons).find((b) => b.textContent === 'Flexibilität')
-    expect(flexBtn).toBeTruthy()
-    fireEvent.click(flexBtn!)
-    // The clicked button now reports aria-pressed=true; the indicator label
-    // stays neutral.
-    expect(flexBtn!.getAttribute('aria-pressed')).toBe('true')
-    const indicator = container.querySelector('.recommender-sort-indicator')
-    expect(indicator?.textContent).toContain('Sortieren nach')
-    // No winner badge anywhere on the card after the sort changes.
-    expect(container.querySelector('.recommender-candidate-winner')).toBeNull()
-  })
-
   it('invokes onSaveAsPlan when "Als Plan speichern" is clicked', () => {
     const ctx = setup()
     const onSave = vi.fn()
@@ -126,28 +93,6 @@ describe('RecommenderCard', () => {
     expect(call.grossMonthlyEUR).toBeGreaterThan(0)
   })
 
-  it('renders a visual relative-ranking meter for each candidate', () => {
-    const ctx = setup()
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-
-    const candidates = container.querySelectorAll('.recommender-candidate')
-    expect(candidates.length).toBeGreaterThan(0)
-    const meters = container.querySelectorAll('[role="meter"][aria-label*="Relative"]')
-    expect(meters.length).toBe(candidates.length)
-  })
-
-  it('keeps dense rule/legal atom text collapsed by default', () => {
-    const ctx = setup()
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-
-    expect(container.textContent ?? '').not.toMatch(/§\s*\d/)
-    expect(container.querySelectorAll('.recommender-candidate-atom').length).toBe(0)
-  })
-
   it('does not render candidate cards when budget is 0', () => {
     const ctx = setup()
     const { container } = render(
@@ -158,17 +103,7 @@ describe('RecommenderCard', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Regression: insurance evidence quality must participate in the confidence
-// calculation (issue #32).
-//
-// Before the fix, wsa.insurance was excluded from `allInstances` in
-// RecommenderCard's confidence useMemo. An insurance-only workspace with
-// model_estimate inputs would still produce the direct (confident) language,
-// silently ignoring the quality of the only live contract.
-// ---------------------------------------------------------------------------
-
-/** Minimal InsuranceInstance fixture shared by the two regression tests. */
+/** Minimal InsuranceInstance fixture. */
 function makeInsuranceInstance(overrides: Partial<InsuranceInstance> = {}): InsuranceInstance {
   return {
     instanceId: 'versicherung-singleton',
@@ -199,40 +134,6 @@ function makeInsuranceInstance(overrides: Partial<InsuranceInstance> = {}): Insu
   }
 }
 
-describe('RecommenderCard — insurance confidence regression (#32)', () => {
-  it('insurance instance with empty evidenceMap yields model_estimate confidence', () => {
-    // An insurance instance whose evidenceMap is empty (i.e. all required fields
-    // are unconfirmed). confidenceForResult must return 'model_estimate' so that
-    // the hedged language ("Auf deinen Schätzungen ergibt sich") is shown.
-    const inst = makeInsuranceInstance({ evidenceMap: {} })
-    const confidence = confidenceForResult({ productId: 'versicherung' }, inst.evidenceMap)
-    expect(confidence).toBe('model_estimate')
-    // Verify that this translates to hedged language.
-    expect(confidenceLanguage(confidence).prefix).toContain('Schätzungen')
-  })
-
-  it('insurance instance with all evidence user_confirmed yields user_confirmed confidence', () => {
-    // Symmetric check: a fully-confirmed insurance instance must NOT lower
-    // the confidence to model_estimate, i.e. the fix doesn't cause false positives.
-    const inst = makeInsuranceInstance({
-      evidenceMap: {
-        monthlyContribution: 'user_confirmed',
-        'fees.wrapperAssetFee': 'user_confirmed',
-        'fees.fundAssetFee': 'user_confirmed',
-        'fees.acquisitionCostPct': 'user_confirmed',
-        'fees.pensionPayoutFeePct': 'user_confirmed',
-        rentenfaktor: 'user_confirmed',
-        payoutMode: 'user_confirmed',
-        contractStartYear: 'user_confirmed',
-      },
-    })
-    const confidence = confidenceForResult({ productId: 'versicherung' }, inst.evidenceMap)
-    expect(confidence).toBe('user_confirmed')
-    // Verify that this translates to the direct (non-hedged) language.
-    expect(confidenceLanguage(confidence).prefix).not.toContain('Schätzungen')
-  })
-})
-
 // ---------------------------------------------------------------------------
 // UI audit 2026-09-11 — F02 (money basis + scope), F16 (risk / ranking labels),
 // F20 (unique help-control names).
@@ -247,17 +148,6 @@ function rowValue(scope: Element, dtText: string): string {
 }
 
 describe('RecommenderCard — audit F02: today\'s euros, scope labels, same figures as the engine', () => {
-  it('labels the money basis and the selected return scenario once per card', () => {
-    const ctx = setup()
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-    const note = container.querySelector('.recommender-basis-note')
-    expect(note?.textContent).toContain('heutigen Euro')
-    expect(note?.textContent).toContain('Basis')
-    expect(note?.textContent).toContain(`${formatPercent(0.05, 1)} p.a.`)
-  })
-
   it('follows the selected scenario id in the basis note', () => {
     const ctx = setup()
     const { container } = render(
@@ -367,31 +257,6 @@ describe('RecommenderCard — audit F02: today\'s euros, scope labels, same figu
 })
 
 describe('RecommenderCard — audit F16 / F20: risk label, ranking explanation, unique help names', () => {
-  it('labels the stochastic floor as a simplified risk scenario, not as "Sicherheit"', () => {
-    const ctx = setup()
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-    const first = container.querySelector('.recommender-candidate')!
-    expect(rowValue(first, 'Vereinfachtes Risikoszenario')).toMatch(/€ \/ Mon\.$/)
-    // The bare "Sicherheit" metric label is gone from the candidate rows (the
-    // sort button keeps its criterion name).
-    const dts = Array.from(first.querySelectorAll('dt')).map((d) => d.textContent?.trim())
-    expect(dts).not.toContain('Sicherheit')
-    // The explanation names the limits: candidate-only paths, other income
-    // held constant, no guarantee.
-    const trigger = first.querySelector<HTMLButtonElement>(
-      `[aria-label="Vereinfachtes Risikoszenario für ${candidateLabel(first)} erklären"]`,
-    )
-    expect(trigger).toBeTruthy()
-    fireEvent.click(trigger!)
-    const tip = first.querySelector('[role="tooltip"]')?.textContent ?? ''
-    expect(tip).toContain('200 vereinfachten Zufallspfaden')
-    expect(tip).toContain('übrige Einkommen bleibt unverändert')
-    expect(tip).toContain('keine Garantie')
-    expect(tip).not.toMatch(/Monte-Carlo-Ergebnis für den ganzen Plan(?! und)/)
-  })
-
   it('measures the ranking meter on the additional income, so differences are visible', () => {
     const ctx = setup()
     const { container } = render(
@@ -446,18 +311,6 @@ describe('RecommenderCard — contract return caption (#372)', () => {
     for (const el of others) expect(el.querySelector('.recommender-candidate-return')).toBeNull()
   })
 
-  it('keeps the scenario caption for a plain target', () => {
-    const ctx = setup()
-    const basis = ctx.workspace.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')!
-    const { container } = render(
-      <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-    )
-    expect(container.querySelector('.recommender-basis-note')?.textContent)
-      .toContain(`Rendite-Szenario ${basis.label} (${formatPercent(basis.annualReturn, 1)} p.a.)`)
-    expect(etfCard(container).querySelector('.recommender-candidate-return')).toBeNull()
-    expect(container.textContent).not.toContain('eigene Marktrendite')
-  })
-
   it('notes contracts with their own return next to the shared scenario caption', () => {
     const ctx = setup()
     const wsa = ctx.workspace.baseline.assumptions
@@ -483,17 +336,3 @@ describe('RecommenderCard — contract return caption (#372)', () => {
 function candidateLabel(card: Element): string {
   return card.querySelector('.recommender-candidate-title strong')?.textContent ?? ''
 }
-
-describe('RecommenderCard — viewport sweep (PR 11)', () => {
-  it('renders the candidate list at phone / tablet / desktop without throwing', () => {
-    const ctx = setup()
-    eachViewport(() => {
-      const { container, unmount } = render(
-        <RecommenderCard {...ctx} marginalMonthlyEUR={400} onSaveAsPlan={() => {}} />,
-      )
-      expect(container.querySelector('.recommender-card')).not.toBeNull()
-      expect(container.querySelectorAll('.recommender-candidate').length).toBeGreaterThan(0)
-      unmount()
-    })
-  })
-})

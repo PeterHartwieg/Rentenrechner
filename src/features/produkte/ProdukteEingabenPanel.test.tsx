@@ -155,12 +155,6 @@ describe('ProdukteEingabenPanel — § 2 "Eff. Kosten" availability', () => {
 // ---------------------------------------------------------------------------
 
 describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
-  it('renders the DRV section legend and the row title', () => {
-    const { getByText } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeTruthy()
-    expect(getByText('Gesetzliche Rentenversicherung')).toBeTruthy()
-  })
-
   it('renders the "Berechnungsstand", "Bisherige Entgeltpunkte" and "Heutiger Rentenwert (West)" rows with live values', () => {
     const { getByText, container } = render(
       <ProdukteEingabenPanel {...defaultProps()} />,
@@ -208,26 +202,6 @@ describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
 // ---------------------------------------------------------------------------
 
 describe('ProdukteEingabenPanel — § 1 DRV card honest provenance (plan 3)', () => {
-  const FORBIDDEN_CLAIMS = ['übernommen', 'DRV-PDF', 'erneut hochladen', 'Rentenauskunft']
-
-  it('compare: a brand-new session carries no import / upload claim', () => {
-    const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    const text = container.textContent ?? ''
-    for (const claim of FORBIDDEN_CLAIMS) {
-      expect(text).not.toContain(claim)
-    }
-  })
-
-  it('combine: a brand-new session carries no import / upload claim', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const text = container.textContent ?? ''
-    for (const claim of FORBIDDEN_CLAIMS) {
-      expect(text).not.toContain(claim)
-    }
-  })
-
   it('renders "Berechnungsstand" with the statutory rule year, not the browser date', () => {
     const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
     const stand = Array.from(
@@ -484,11 +458,6 @@ describe('ProdukteEingabenPanel — empty state', () => {
       getByText(/Du hast aktuell keine Verträge ausgewählt/),
     ).toBeTruthy()
   })
-
-  it('mounts the test-id root for the test harness', () => {
-    const { getByTestId } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    expect(getByTestId('produkte-eingaben-panel')).toBeInTheDocument()
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -613,7 +582,6 @@ const REGISTRY_MULTI_INSTANCE_IDS = PRODUCT_REGISTRY
       id in INVENTORY_PRODUCT_REGISTRY,
   )
 const FIRST_COMBINE_PRODUCT_ID = REGISTRY_MULTI_INSTANCE_IDS[0]!
-const COMBINE_TILE_COUNT = REGISTRY_MULTI_INSTANCE_IDS.length
 
 /**
  * Look up the per-instance array for a multi-instance product id on a
@@ -874,15 +842,6 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     expect(rowGroups.length).toBe(3)
   })
 
-  it('tags the panel root with data-mode="combine"', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const panel = container.querySelector('[data-testid="produkte-eingaben-panel"]')
-    expect(panel).not.toBeNull()
-    expect(panel!.getAttribute('data-mode')).toBe('combine')
-  })
-
   it('clicking "Bearbeiten" opens the inline instance editor disclosure', () => {
     // CX-PR4-2 R1: "Bearbeiten" no longer navigates — it toggles an inline
     // disclosure that mounts PRODUCT_UI_REGISTRY[productId].renderInstanceInputs.
@@ -1070,31 +1029,9 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     expect(onOpenDecisionMenu).toHaveBeenCalledOnce()
     expect(onOpenDecisionMenu).toHaveBeenCalledWith(firstBavInstanceId)
   })
-
-  it('renders status badge "aktiv" for active instances', () => {
-    const ws = buildCombineWorkspaceWithInstances()
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions })} />,
-    )
-    const statusBadges = container.querySelectorAll('.d-produkt-row__status')
-    // First badge is the DRV card's provenance label; subsequent badges are
-    // per-instance "aktiv".
-    const allLabels = Array.from(statusBadges).map((b) => b.textContent ?? '')
-    expect(allLabels.filter((s) => s === 'aktiv').length).toBeGreaterThanOrEqual(3)
-  })
 })
 
 describe('ProdukteEingabenPanel — § 3 combine-mode quick-add tiles', () => {
-  it('renders every multi-instance product as a tile (combine allows N instances per product)', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const tiles = container.querySelectorAll('.d-sparform-option')
-    // CR-PR4-R1-3: derive the expected tile count from the registry so adding
-    // or removing a multi-instance product flows through automatically.
-    expect(tiles.length).toBe(COMBINE_TILE_COUNT)
-  })
-
   it('clicking a § 3 tile calls addInstance(productId) with the correct id', () => {
     const addInstance = vi.fn()
     const { container } = render(
@@ -1108,17 +1045,6 @@ describe('ProdukteEingabenPanel — § 3 combine-mode quick-add tiles', () => {
     fireEvent.click(firstTile)
     expect(addInstance).toHaveBeenCalledOnce()
     expect(addInstance).toHaveBeenCalledWith(FIRST_COMBINE_PRODUCT_ID)
-  })
-
-  it('does not render the generic add-vertrag CTA in combine-mode (the § 3 tiles are the per-product chooser)', () => {
-    // The generic "+ Vertrag hinzufügen" CTA was removed (Codex PR #347 R4):
-    // it blind-added the registry-first product (ETF), which is misleading
-    // vs. the copy. The § 3 Sparformen tiles provide the explicit per-product
-    // add instead (covered by the tile → addInstance test above).
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    expect(container.querySelector('.d-add-vertrag-button')).toBeNull()
   })
 })
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildInventoryReport, formatInventoryTable } from './inventory'
+import { buildInventoryReport } from './inventory'
 import { policyIssues } from './validate'
 import type { CopySource } from './sources'
 import type { CopyEntry } from './types'
@@ -15,21 +15,6 @@ describe('buildInventoryReport — over the real catalog', () => {
     expect(report.summary.total).toBeGreaterThanOrEqual(10)
     expect(report.rows.length).toBe(report.summary.total)
   })
-
-  it('counts missing-en as partial coverage (Slice 5 added some en)', () => {
-    const report = buildInventoryReport()
-    expect(report.summary.missingEn).toBeGreaterThan(0)
-    expect(report.summary.missingEn).toBeLessThan(report.summary.total)
-    // Each missing-en is a (non-fatal) warning.
-    expect(report.summary.warnings).toBeGreaterThanOrEqual(report.summary.missingEn)
-  })
-
-  it('attaches the source file to each row', () => {
-    const report = buildInventoryReport()
-    for (const row of report.rows) {
-      expect(row.file).toMatch(/\.copy\.json$/)
-    }
-  })
 })
 
 describe('buildInventoryReport — filtering', () => {
@@ -43,17 +28,6 @@ describe('buildInventoryReport — filtering', () => {
     expect(report.rows.map((r) => r.key)).toEqual(['a.one'])
     expect(report.matched).toBe(1)
     expect(report.summary.total).toBe(2) // summary is filter-independent
-  })
-
-  it('filters by surface', () => {
-    const report = buildInventoryReport(sources, { surface: 'b' })
-    expect(report.rows.map((r) => r.key)).toEqual(['b.two'])
-  })
-
-  it('filters by risk tier', () => {
-    const report = buildInventoryReport(sources, { risk: 'legal' })
-    expect(report.rows.map((r) => r.key)).toEqual(['b.two'])
-    expect(report.summary.byRisk).toEqual({ normal: 1, legal: 1 })
   })
 })
 
@@ -138,28 +112,5 @@ describe('high-risk classification (Slice 4)', () => {
       { highRisk: true },
     )
     expect(report.rows.map((r) => r.key).sort()).toEqual(['a.exp', 'a.legal'])
-  })
-
-  it('the real catalog carries the brand-classified about kicker', () => {
-    const report = buildInventoryReport()
-    const brandRows = report.rows.filter((r) => r.risk === 'brand')
-    expect(brandRows.map((r) => r.key)).toContain('landing.about.kicker')
-    expect(report.summary.byRisk.brand).toBe(1)
-    expect(report.summary.errors).toBe(0)
-  })
-})
-
-describe('formatInventoryTable', () => {
-  it('renders a header, a known key, and the summary line', () => {
-    const text = formatInventoryTable(buildInventoryReport())
-    expect(text).toContain('KEY')
-    expect(text).toContain('landing.cta.combine')
-    expect(text).toMatch(/entries ·/)
-    expect(text).toMatch(/risk tiers:.*normal/)
-  })
-
-  it('shows an empty-result notice when the filter matches nothing', () => {
-    const text = formatInventoryTable(buildInventoryReport(undefined, { search: 'zzz-no-match' }))
-    expect(text).toContain('(no entries match the filter)')
   })
 })

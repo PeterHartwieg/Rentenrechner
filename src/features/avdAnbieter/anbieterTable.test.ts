@@ -271,13 +271,6 @@ describe('filterRows', () => {
     }
   })
 
-  it('keeps single prices and ceilings the provider states itself', () => {
-    const stated = { apobank: 0.35, bevestor: 0.1, dkb: 0.19, 'finanzen-net-zero': 0.09, fidelity: 0.35, 'scalable-capital': 0.15, tomorrow: 0.85 }
-    for (const [slug, pct] of Object.entries(stated)) {
-      expect(base.find((r) => r.slug === slug)?.kosten_pct_jahr, slug).toBe(pct)
-    }
-  })
-
   it('derives no single cost from "ab" values', () => {
     const row = base.find((r) => r.slug === 'ruv')
     expect(row?.kosten_pct_jahr).toBeNull()

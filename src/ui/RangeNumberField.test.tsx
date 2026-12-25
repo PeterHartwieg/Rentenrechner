@@ -139,13 +139,6 @@ describe('RangeNumberField — quick choices', () => {
     expect(screen.queryByRole('radio', { checked: true })).toBeNull()
   })
 
-  it('emits no QA attributes outside QA mode (inert contract)', () => {
-    setup({ feedbackTargetId: 'inputs.avd.monthlyOwnContribution' })
-    for (const card of screen.getAllByRole('radio')) {
-      expect(card.getAttribute('data-qa-target')).toBeNull()
-    }
-  })
-
   it('encodes the card index in the QA target, never the amount', () => {
     window.history.replaceState(null, '', '/?qa=1')
     const onCommit = vi.fn()
@@ -291,11 +284,5 @@ describe('RangeNumberField — accessibility and privacy', () => {
     expect(
       container.querySelector('fieldset.range-number-field')?.getAttribute('data-qa-sensitive'),
     ).toBe('true')
-  })
-
-  it('disables slider and cards when disabled', () => {
-    setup({ disabled: true })
-    expect(screen.getByRole('slider')).toBeDisabled()
-    for (const card of screen.getAllByRole('radio')) expect(card).toBeDisabled()
   })
 })

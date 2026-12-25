@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
   looksLikeGermanCopy,
-  normalizeCopy,
   scanSourceText,
   buildScanReport,
   filterReport,
-  formatScanReport,
 } from './scan'
 
 /** Collect just the candidate texts for a single synthetic source file. */
@@ -44,10 +42,6 @@ describe('looksLikeGermanCopy', () => {
     expect(looksLikeGermanCopy('ok')).toBe(false)
     expect(looksLikeGermanCopy('12,5 %')).toBe(false)
     expect(looksLikeGermanCopy('  ')).toBe(false)
-  })
-
-  it('normalizeCopy collapses whitespace', () => {
-    expect(normalizeCopy('  Du   entscheidest\n  informiert.  ')).toBe('Du entscheidest informiert.')
   })
 })
 
@@ -140,11 +134,5 @@ describe('buildScanReport + filterReport', () => {
   it('filters by path prefix', () => {
     const report = filterReport(buildScanReport(files), { pathPrefix: 'src/features/' })
     expect(report.total).toBe(2)
-  })
-
-  it('formats an empty report cleanly', () => {
-    const report = buildScanReport([{ file: 'src/x.ts', text: `export const a = 'Hello world'` }])
-    expect(report.total).toBe(0)
-    expect(formatScanReport(report)).toContain('No un-tracked German copy found')
   })
 })

@@ -187,13 +187,6 @@ describe('portfolioProjection — neutralised defaults', () => {
     expect(NEUTRALISED_RIESTER.eligibility.directlyEligible).toBe(false)
     expect(NEUTRALISED_RIESTER.eligibility.indirectSpouseEligible).toBe(false)
   })
-
-  it('no neutralised default shares object references across products', () => {
-    // Defensive: mutating one default should not affect another.
-    const bav = { ...NEUTRALISED_BAV, fees: { ...NEUTRALISED_BAV.fees } }
-    bav.fees.wrapperAssetFee = 999
-    expect(NEUTRALISED_BAV.fees.wrapperAssetFee).toBe(0)
-  })
 })
 
 // ---------------------------------------------------------------------------

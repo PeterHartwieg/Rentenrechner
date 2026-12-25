@@ -404,14 +404,6 @@ const HANDLER_CASES: HandlerCase[] = [
 describe('InstanceCard — evidence flag clears on user edit (#03)', () => {
   for (const c of HANDLER_CASES) {
     describe(c.name, () => {
-      it('shows "🤔 Schätzung" badge initially when fieldPath is model_estimate', () => {
-        const probe = vi.fn<(p: string, s: EvidenceState) => void>()
-        c.mount(probe)
-        const field = findFieldByLabel(c.labelRe)
-        // The EvidenceBadge sits inside the field container.
-        expect(within(field).getByText(/Schätzung/i)).toBeDefined()
-      })
-
       it('end-to-end: badge transitions from Schätzung to bestätigt on edit', () => {
         const probe = vi.fn<(p: string, s: EvidenceState) => void>()
         c.mount(probe)

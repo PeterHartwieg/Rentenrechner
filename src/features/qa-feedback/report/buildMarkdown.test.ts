@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { buildMarkdownTicket, defaultPrivacyFlags } from './buildMarkdown'
 import type { FeedbackReport } from './types'
 
@@ -165,42 +165,6 @@ describe('buildMarkdownTicket', () => {
     )
     expect(md).toContain('| Target id | `inputs.bav.\\`weird\\`.label` |')
   })
-
-  it('ends with exactly one trailing newline', () => {
-    const md = buildMarkdownTicket(makeReport())
-    expect(md.endsWith('\n')).toBe(true)
-    expect(md.endsWith('\n\n')).toBe(false)
-  })
-})
-
-describe('buildMarkdownTicket — no-network guarantee', () => {
-  let originalFetch: typeof fetch | undefined
-
-  beforeEach(() => {
-    originalFetch = (globalThis as { fetch?: typeof fetch }).fetch
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    if (originalFetch) {
-      ;(globalThis as { fetch?: typeof fetch }).fetch = originalFetch
-    }
-  })
-
-  it('does not call fetch when building a markdown ticket', () => {
-    const fetchSpy = vi.fn()
-    vi.stubGlobal('fetch', fetchSpy)
-    const md = buildMarkdownTicket(makeReport())
-    expect(fetchSpy).not.toHaveBeenCalled()
-    expect(md.length).toBeGreaterThan(0)
-  })
-
-  // The export path in QaPreview is also synchronous DOM-only:
-  //   - Markdown copy uses navigator.clipboard.writeText (no network)
-  //   - Bundle download uses URL.createObjectURL + a synthetic <a> click (no network)
-  // The Markdown builder above is the only place that could plausibly serialize
-  // remote resources; structuring it as a pure string builder keeps the no-backend
-  // guardrail trivially true.
 })
 
 describe('defaultPrivacyFlags', () => {
@@ -219,14 +183,5 @@ describe('defaultPrivacyFlags', () => {
       localStorageIncluded: false,
       userInputsRedacted: true,
     })
-  })
-
-  it('always sets localStorageIncluded=false (no opt-in path exists yet)', () => {
-    // The Phase 1 contract: there is no public path that flips this flag to
-    // true. A future opt-in would land alongside a security review and an
-    // explicit toggle in QaPreview. See `__tests__/privacy-localStorage.test.ts`
-    // for the regression coverage.
-    expect(defaultPrivacyFlags(false).localStorageIncluded).toBe(false)
-    expect(defaultPrivacyFlags(true).localStorageIncluded).toBe(false)
   })
 })

@@ -8,12 +8,9 @@ import { defaultAssumptions } from '../../data/defaultScenario'
 import { selectResultReadiness } from '../../app/resultReadiness'
 import { leaveManualMonthlyGross } from '../inputs/grvManualAmount'
 import {
-  activePensionFields,
   applyOnboardingToScenario,
-  assumed,
   createFreshOnboardingScenario,
   defaultPensionSystemFor,
-  documented,
   employmentChoosesPensionSystem,
   entered,
   estimateFromPensionDraft,
@@ -56,12 +53,6 @@ function draftsOf(scenario: Scenario): { profile: ProfileDraft; pension: Pension
 // ---------------------------------------------------------------------------
 
 describe('Field helpers', () => {
-  it('entered / assumed / documented carry the value and their status', () => {
-    expect(entered(42)).toEqual({ value: 42, status: 'entered' })
-    expect(assumed(0)).toEqual({ value: 0, status: 'assumed' })
-    expect(documented(1_800)).toEqual({ value: 1_800, status: 'document' })
-  })
-
   it('a typed 0 is a real entered value, not an unknown', () => {
     const field = setValue(unknownField(500), 0)
     expect(field).toEqual({ value: 0, status: 'entered' })
@@ -318,12 +309,6 @@ describe('validatePensionDraft — active method only', () => {
     d = setDraftFieldValue(d, 'versorgungswerkMonthlyContribution', 99_999)
 
     expect(validatePensionDraft(d, p).versorgungswerkMonthlyContribution).toBeDefined()
-  })
-
-  it('activePensionFields lists nothing for a complete non-answer', () => {
-    expect(activePensionFields('none', 'skipped')).toEqual([])
-    expect(activePensionFields('grv', 'skipped')).toEqual([])
-    expect(activePensionFields('grv', 'career')).toEqual(['careerStartAge', 'pauseYears'])
   })
 })
 

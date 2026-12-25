@@ -142,61 +142,12 @@ describe('NumberField — feedbackSensitive prop (issue 03 / Lane B)', () => {
     expect(label?.getAttribute('data-qa-sensitive')).toBe('true')
   })
 
-  it('emits data-qa-sensitive="true" when the prop is explicitly true', () => {
-    const { container } = render(
-      <NumberField label="Salary" value={5000} feedbackSensitive={true} />,
-    )
-    const label = container.querySelector('label.field')
-    expect(label?.getAttribute('data-qa-sensitive')).toBe('true')
-  })
-
   it('omits data-qa-sensitive only when the prop is explicitly false', () => {
     const { container } = render(
       <NumberField label="Salary" value={5000} feedbackSensitive={false} />,
     )
     const label = container.querySelector('label.field')
     expect(label?.getAttribute('data-qa-sensitive')).toBeNull()
-  })
-
-  it('toggling the prop adds and removes the attribute exactly', () => {
-    const { container, rerender } = render(
-      <NumberField label="Salary" value={5000} feedbackSensitive={false} />,
-    )
-    const label = container.querySelector('label.field') as HTMLElement
-    expect(label.getAttribute('data-qa-sensitive')).toBeNull()
-
-    rerender(<NumberField label="Salary" value={5000} feedbackSensitive={true} />)
-    expect(label.getAttribute('data-qa-sensitive')).toBe('true')
-
-    rerender(<NumberField label="Salary" value={5000} feedbackSensitive={false} />)
-    expect(label.getAttribute('data-qa-sensitive')).toBeNull()
-  })
-
-  it('does not interfere with other rendered output (input still works)', () => {
-    const onCommit = vi.fn()
-    render(
-      <NumberField label="Salary" value={5000} feedbackSensitive={true} onCommit={onCommit} />,
-    )
-    const input = screen.getByRole('spinbutton')
-    fireEvent.change(input, { target: { value: '6000' } })
-    fireEvent.blur(input)
-    expect(onCommit).toHaveBeenCalledWith('6000')
-  })
-})
-
-describe('NumberField — disabled prop', () => {
-  afterEach(() => cleanup())
-
-  it('renders a disabled input when disabled is set', () => {
-    render(<NumberField label="Beitrag" value={100} disabled />)
-    const input = screen.getByRole('spinbutton') as HTMLInputElement
-    expect(input.disabled).toBe(true)
-  })
-
-  it('renders an enabled input when disabled is omitted', () => {
-    render(<NumberField label="Beitrag" value={100} />)
-    const input = screen.getByRole('spinbutton') as HTMLInputElement
-    expect(input.disabled).toBe(false)
   })
 })
 

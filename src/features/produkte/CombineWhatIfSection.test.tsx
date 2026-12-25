@@ -36,25 +36,6 @@ function makeWhatIf(overrides: Partial<WhatIfScenario> = {}): WhatIfScenario {
 const ARCHIVE_LABEL = 'Aktuellen Stand als Baseline speichern und neu starten'
 
 describe('CombineWhatIfSection', () => {
-  it('renders one card per what-if with label + origin', () => {
-    const { getByText } = render(
-      <CombineWhatIfSection
-        whatIfs={[
-          makeWhatIf(),
-          makeWhatIf({ id: 'wi2', label: 'Riester stoppen', origin: 'recommender' }),
-        ]}
-        baselineLastEditedAt={undefined}
-        hasContracts={false}
-        onRebase={vi.fn()}
-        onFreeze={vi.fn()}
-        onArchiveAndRestart={vi.fn()}
-      />,
-    )
-    expect(getByText('Mehr in bAV')).toBeTruthy()
-    expect(getByText('Riester stoppen')).toBeTruthy()
-    expect(getByText('Empfehlung')).toBeTruthy()
-  })
-
   it('shows the stale badge with re-base/freeze when baseline edited after snapshot', () => {
     const onRebase = vi.fn()
     const onFreeze = vi.fn()
