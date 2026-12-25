@@ -65,6 +65,9 @@ export default defineConfig({
     // when Vitest creates a worker for every available CPU. Bound contention
     // so `npm run verify` is reliable without a VITEST_MAX_WORKERS override.
     maxWorkers: 4,
+    // Production deploys run the full suite on a slower Workers Builds machine,
+    // where the slowest UI tests can exceed Vitest's 5s default (issue #543).
+    testTimeout: 20_000,
     // Default per-file isolation is load-bearing: several engine/rules tests
     // mutate the shared `legalConstants` singleton (always restored per test).
     // If `isolate: false` is ever adopted, those mutations would leak across
