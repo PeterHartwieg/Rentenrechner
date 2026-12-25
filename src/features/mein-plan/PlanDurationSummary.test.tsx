@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { DurationDescriptor, PlanSourceRow } from '../../app/planSummary'
+import type { RetirementIncomeTimeline } from '../../engine/retirementIncomeTimeline'
+import { formatCurrency } from '../../utils/format'
 import { PlanDurationSummary, PlanDurationText } from './PlanDurationSummary'
 import { checkpointAges, isPayingAt } from './durationCheckpoints'
 
@@ -107,6 +109,50 @@ describe('later-life checkpoints (audit F13)', () => {
     expect(cutoff).not.toHaveTextContent('pro Monat in heutigen Euro')
     // The user's own target is not a computed source net and stays visible.
     expect(within(table).getByRole('row', { name: /^Dein Wunsch/ })).toHaveTextContent('2.000')
+  })
+
+  describe('with a household income timeline', () => {
+    const rows = [
+      row('Gesetzliche Rente', { kind: 'lifelong' }, 1200),
+      row('Depot', { kind: 'drawdown-shared-horizon', endAge: 90, sharedWith: [] }, 900),
+    ]
+    // 1.234 is deliberately not 2.100 minus 900: the total is supplied, never summed here.
+    const incomeTimeline: RetirementIncomeTimeline = {
+      retirementAge: 67,
+      horizonAge: 100,
+      points: Array.from({ length: 34 }, (_, i) => {
+        const net = 67 + i < 90 ? 2100 : 1234
+        return { age: 67 + i, netMonthlyNominal: net, netMonthlyReal: net, statutoryNetMonthlyReal: 1200, contractsNetMonthlyReal: net - 1200, payingInstanceIds: [] }
+      }),
+    }
+    const renderWith = (canShowAmounts: boolean, targetMonthly?: number) => render(
+      <PlanDurationSummary rows={rows} canShowAmounts={canShowAmounts} incomeTimeline={incomeTimeline} retirementAge={67}
+        targetMonthly={targetMonthly} onEditSharedHorizon={vi.fn()} onOpenKapital={vi.fn()} />)
+
+    it('shows the recomputed total per age and when the target is missed', () => {
+      renderWith(true, 2000)
+      const cells = Array.from(screen.getByTestId('plan-duration-household-net').querySelectorAll('td')).map((td) => td.textContent)
+      expect(cells).toEqual([2100, 2100, 2100, 1234, 1234, 1234].map((value) => formatCurrency(value)))
+      const cutoff = screen.getByTestId('plan-duration-cutoff')
+      expect(cutoff).toHaveTextContent('Zusammen bleiben dann rund 1.234')
+      expect(cutoff).not.toHaveTextContent('Diese Summe rechnen wir hier nicht aus')
+      expect(screen.getByTestId('plan-duration-target-missed')).toHaveTextContent('wird ab Alter 90 nicht mehr erreicht')
+    })
+
+    it('stays quiet about the target when it holds, is missed from the start, or is unset', () => {
+      for (const target of [1000, 3000, undefined]) {
+        renderWith(true, target)
+        expect(screen.queryByTestId('plan-duration-target-missed')).not.toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('ignores the timeline while amounts are blocked', () => {
+      renderWith(false, 2000)
+      expect(screen.queryByTestId('plan-duration-household-net')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('plan-duration-target-missed')).not.toBeInTheDocument()
+      expect(screen.getByTestId('plan-duration-cutoff')).not.toHaveTextContent('1.234')
+    })
   })
 
   it('derives the checkpoint ages from the retirement age', () => {

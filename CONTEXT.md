@@ -50,6 +50,7 @@ naming code, tests, issues, and ADRs.
 | **Provenance kind** | Display-layer confidence label (`'user' \| 'confirmed' \| 'model' \| 'default'`) used by `ProvLabel` / `FieldWithProv` in `src/features/results/provenance.tsx`. |
 | **Input status** | Per-field answer state independent of evidence: `'unknown' \| 'assumed' \| 'entered' \| 'document'` (`src/domain/inputStatus.ts`). Carried in an `InputStatusMap` on instances, workspace assumptions and scenario assumptions. Absent means `assumed`; `unknown` means the user explicitly said so and **never** writes a value (a typed `0` is an entered zero). |
 | **Readiness** | Whether a result may be shown, and why not: `'available' \| 'estimated' \| 'incomplete' \| 'error'` plus blocking reasons with route targets (`selectResultReadiness` in `src/app/resultReadiness.ts`). A blocked household total is suppressed everywhere — UI, CSV and PDF — never approximated. |
+| **Income timeline** | Household net per year of retirement: `combinePortfolio` re-run over the contracts still paying at each age, so tax and KV/PV are recomputed rather than a row subtracted. Its first point equals the plan total. Statutory pension and PKV cost keep today's purchasing power; level contract payouts keep eroding with inflation. Not available while the GRV is not payable at the chosen Rentenbeginn. Engine: `src/engine/retirementIncomeTimeline.ts`; plan and CSV wiring: `src/app/retirementTimeline.ts`. |
 | **Plan summary** | One scoped household result for the plan surface: total on both money bases, per-source rows with duration descriptors, the target gap and the readiness verdict. Built by `selectPlanSummary` in `src/app/planSummary.ts`. |
 | **Alternative** | User-facing name for a what-if on the plan surface (`/alternativen`). **Apply** writes the what-if's diff onto the current baseline (`applyWhatIf`, refused when stale or shape-drifted); **undo** restores the whole workspace from the handle the mutation returned. |
 | **Undo handle** | `WorkspaceUndo` — a whole-workspace snapshot plus a German label, returned by every recording mutation. One level, in memory, module-level (so it survives a route change), never persisted; superseded by the next mutation and cleared once consumed. |
@@ -85,6 +86,7 @@ behaviour; tests live next to the module unless noted.
 | Compare-mode top-level | `src/engine/simulate.ts` (`simulateRetirementComparison`) |
 | Pre-scenario funding context (bAV, Basisrente, AVD, Riester) | `src/engine/simulationContext.ts` (`buildContext`; plus `EtfCalculationContext` — the first narrow per-product context, ADR-0003) |
 | Combine-mode top-level | `src/engine/portfolioCombine.ts` (`combinePortfolio`) |
+| Household income by age after contracts end | `src/engine/retirementIncomeTimeline.ts` (`projectRetirementIncomeTimeline`) |
 | Combine-mode adapter (per-instance projection + simulation orchestration) | `src/engine/portfolioAdapter.ts` (thin) |
 
 ### Combine-mode submodules — the architecture-readability split
