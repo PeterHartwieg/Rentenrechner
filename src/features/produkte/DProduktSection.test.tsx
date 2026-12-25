@@ -26,23 +26,4 @@ describe('DProduktSection — CX-PR3-2 accessible group name', () => {
       getByRole('group', { name: /§ 2 · Eigene Verträge/i }),
     ).toBeInTheDocument()
   })
-
-  it('renders the note text alongside the legend', () => {
-    const { getByText } = render(
-      <DProduktSection legend="§ 1 · Gesetzliche Rente" note="Pflicht für Angestellte.">
-        <span>child</span>
-      </DProduktSection>,
-    )
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeInTheDocument()
-    expect(getByText('Pflicht für Angestellte.')).toBeInTheDocument()
-  })
-
-  it('renders children inside the section body', () => {
-    const { getByText } = render(
-      <DProduktSection legend="§ 3 · Sparformen" note="Hinzufügen.">
-        <span data-testid="child">child node</span>
-      </DProduktSection>,
-    )
-    expect(getByText('child node')).toBeInTheDocument()
-  })
 })

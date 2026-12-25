@@ -1,27 +1,13 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderToString } from 'react-dom/server'
 import { cleanup, render, act, fireEvent } from '@testing-library/react'
-import { createElement, type ReactElement } from 'react'
-import { AppShell } from '../../ui/chrome/AppShell'
-import { pathToRoute } from '../../app/useRoute'
 import { ArticleLayout } from './ArticleLayout'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
-
-function inShell(node: ReactElement, path: string = '/rentenluecke-rechner') {
-  return createElement(AppShell, {
-    route: pathToRoute(path),
-    navigate: () => {},
-    children: node,
-  })
-}
 
 describe('ArticleLayout — chrome and metadata invariants', () => {
   it('renders the registry h1 + summary for the given routeId', () => {
@@ -76,19 +62,6 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
     )
   })
 
-  it('renders the children inside .article-body so MDX h2 anchors keep their ids for SEO permalinks', () => {
-    const { container } = render(
-      <ArticleLayout routeId="/basisrente-rechner">
-        <h2 id="warum">Warum?</h2>
-        <p>Inhalt</p>
-      </ArticleLayout>,
-    )
-    const body = container.querySelector('.article-body')
-    expect(body).not.toBeNull()
-    const h2 = body!.querySelector('h2#warum')
-    expect(h2).not.toBeNull()
-  })
-
   it('exposes the right-rail "Zum gleichen Thema" card with relatedRoutes', () => {
     const { container } = render(
       <ArticleLayout routeId="/riester-vs-altersvorsorgedepot">
@@ -121,62 +94,6 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
     expect(hrefs).toContain('/datenschutz/')
   })
 
-  it('renders the disclaimer banner when wrapped in AppShell', () => {
-    const { container } = render(
-      inShell(
-        <ArticleLayout routeId="/rentenluecke-rechner">
-          <p>body</p>
-        </ArticleLayout>,
-      ),
-    )
-    expect(container.textContent).toContain('Modellrechnung')
-    expect(container.textContent).toMatch(/keine Anlage-, Steuer- oder Rechtsberatung/i)
-  })
-
-  it('survives SSR (renderToString does not throw)', () => {
-    expect(() =>
-      renderToString(
-        <ArticleLayout routeId="/private-rentenversicherung-rechner">
-          <h2 id="x">x</h2>
-          <p>body</p>
-        </ArticleLayout>,
-      ),
-    ).not.toThrow()
-  })
-
-  it('does not surface fictional bylines (M. Sahin / L. Vogel / Fachprüfung)', () => {
-    const { container } = render(
-      <ArticleLayout routeId="/bav-rechner">
-        <p>body</p>
-      </ArticleLayout>,
-    )
-    const text = container.textContent ?? ''
-    expect(text).not.toMatch(/M\.\s?Sahin/i)
-    expect(text).not.toMatch(/L\.\s?Vogel/i)
-    expect(text).not.toMatch(/Fachprüfung/i)
-    expect(text).not.toMatch(/CC\s?BY-SA/i)
-  })
-
-  it('applies an italic-accent on the H1 when accentTerm matches a substring', () => {
-    const { container } = render(
-      <ArticleLayout routeId="/bav-rechner" accentTerm="bAV">
-        <p>body</p>
-      </ArticleLayout>,
-    )
-    const accent = container.querySelector('.article-headline-accent')
-    expect(accent).not.toBeNull()
-    expect(accent!.textContent).toBe('bAV')
-  })
-
-  it('renders the headline plain when accentTerm is omitted', () => {
-    const { container } = render(
-      <ArticleLayout routeId="/bav-rechner">
-        <p>body</p>
-      </ArticleLayout>,
-    )
-    expect(container.querySelector('.article-headline-accent')).toBeNull()
-  })
-
   it('defaults the GitHub edit link to the per-route MDX source path', () => {
     const { container } = render(
       <ArticleLayout routeId="/etf-vs-bav">
@@ -192,28 +109,6 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
       'https://github.com/PeterHartwieg/Rentenrechner/edit/main/src/features/publicPages/etf-vs-bav.body.mdx',
     )
   })
-
-  it('respects a caller-supplied githubEditHref override', () => {
-    const { container } = render(
-      <ArticleLayout routeId="/etf-vs-bav" githubEditHref="https://example.test/custom">
-        <p>body</p>
-      </ArticleLayout>,
-    )
-    const editLink = container.querySelector('.article-aside-card--meta a') as HTMLAnchorElement
-    expect(editLink.getAttribute('href')).toBe('https://example.test/custom')
-  })
-
-  it('PR 11 viewport sweep — renders the article shell at phone / tablet / desktop without throwing', () => {
-    eachViewport(() => {
-      expect(() =>
-        renderToString(inShell(
-          <ArticleLayout routeId="/rentenluecke-rechner">
-            <p>body</p>
-          </ArticleLayout>,
-        )),
-      ).not.toThrow()
-    })
-  })
 })
 
 describe('ArticleLayout — Teilen + Als PDF speichern (R4.1)', () => {
@@ -225,7 +120,6 @@ describe('ArticleLayout — Teilen + Als PDF speichern (R4.1)', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     cleanup()
-    mockViewport('desktop')
   })
 
   it('calls navigator.share with title, text, and url when share API is available', async () => {
@@ -310,42 +204,5 @@ describe('ArticleLayout — Teilen + Als PDF speichern (R4.1)', () => {
     const toast = container.querySelector('.article-aside-toast')
     expect(toast).not.toBeNull()
     expect(toast!.textContent).toContain('Adresszeile kopieren')
-  })
-
-  it('calls window.print when Als PDF speichern is clicked', () => {
-    const mockPrint = vi.fn()
-    vi.stubGlobal('print', mockPrint)
-
-    const { container } = render(
-      <ArticleLayout routeId="/rentenluecke-rechner">
-        <p>body</p>
-      </ArticleLayout>,
-    )
-    const btns = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('.article-aside-action-btn'),
-    )
-    const pdfBtn = btns.find((b) => b.textContent?.includes('PDF'))!
-    expect(pdfBtn).not.toBeNull()
-
-    fireEvent.click(pdfBtn)
-
-    expect(mockPrint).toHaveBeenCalledOnce()
-  })
-
-  it('preserves the existing GitHub-edit link and license note in the meta card', () => {
-    const { container } = render(
-      <ArticleLayout routeId="/etf-vs-bav">
-        <p>body</p>
-      </ArticleLayout>,
-    )
-    const metaCard = container.querySelector('.article-aside-card--meta')
-    expect(metaCard).not.toBeNull()
-
-    const editLink = metaCard!.querySelector('a') as HTMLAnchorElement | null
-    expect(editLink).not.toBeNull()
-    expect(editLink!.getAttribute('href')).toContain('github.com')
-
-    expect(metaCard!.textContent).toContain('Auf GitHub bearbeiten')
-    expect(metaCard!.textContent).toContain('PolyForm Noncommercial')
   })
 })

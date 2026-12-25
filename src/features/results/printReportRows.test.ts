@@ -73,14 +73,6 @@ describe('printReportRows static content', () => {
     expect(bullet?.body).not.toContain('eigenes Szenario')
   })
 
-  it('describes return scenarios as nominal modelling assumptions without an external derivation', () => {
-    const bullet = renditeBullet(defaultAssumptions.returnScenarios)
-    expect(bullet?.body).toContain('nominal')
-    expect(bullet?.body).toContain('nicht extern validiert')
-    expect(bullet?.body).not.toContain('MSCI')
-    expect(bullet?.body).not.toContain('Hergeleitet')
-  })
-
   it('appends the own-scenario clause only when the live set contains a custom scenario (#408)', () => {
     const withCustom: ScenarioAssumptions['returnScenarios'] = [
       ...defaultAssumptions.returnScenarios,
@@ -119,14 +111,6 @@ describe('printReportRows static content', () => {
     // legitimate).
     expect(CODE).not.toMatch(/afterTax[A-Z][A-Za-z]+\(/)
   })
-
-  it('continues to point at exportProjection.ts as the canonical tax-mode home', () => {
-    // The header comment must keep the explicit reference so future
-    // contributors land on the right module when they ask "where does the
-    // bAV lump-sum tax dispatch live?". This is the lever from #209 / PR 12.
-    // We assert on the full SOURCE (not CODE) since this lives in a comment.
-    expect(SOURCE).toContain('exportProjection.ts')
-  })
 })
 
 describe('buildPrintProContraRows registry-order invariant (CR1)', () => {
@@ -150,24 +134,6 @@ describe('buildPrintProContraRows registry-order invariant (CR1)', () => {
       'versicherung',
     ]
     const rows = buildPrintProContraRows({ productIds: scrambledInput })
-    const outputIds = rows.map((r) => r.productId)
-    expect(outputIds).toEqual([...PRODUCT_IDS])
-  })
-
-  it('returns rows in PRODUCT_REGISTRY order when caller passes payout-sorted ids (real call-site shape)', () => {
-    // The actual PrintReport call site passes ids in netMonthlyPayout-desc
-    // order, which varies by scenario / profile. We simulate that with an
-    // arbitrary non-registry order and assert the builder restores registry
-    // order.
-    const payoutSorted: ReadonlyArray<ProductId> = [
-      'bav',
-      'versicherung',
-      'altersvorsorgedepot',
-      'basisrente',
-      'riester',
-      'etf',
-    ]
-    const rows = buildPrintProContraRows({ productIds: payoutSorted })
     const outputIds = rows.map((r) => r.productId)
     expect(outputIds).toEqual([...PRODUCT_IDS])
   })

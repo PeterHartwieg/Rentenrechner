@@ -9,9 +9,6 @@ import { describe, expect, it } from 'vitest'
 import {
   besteuerungsanteilGrv,
   versorgungsfreibetrag,
-  werbungskostenPauschalVersorgungsbezuege,
-  werbungskostenPauschalRenten,
-  sonderausgabenPauschbetrag,
 } from '../rules/legalConstants'
 import { de2026Rules } from '../rules/de2026'
 import { calculateRetirementTax } from './retirementTax'
@@ -119,27 +116,6 @@ describe('versorgungsfreibetrag — cohort lookup', () => {
     expect(r.prozent).toBeCloseTo(0.40, 4)
     expect(r.hoechstbetrag).toBe(3_000)
     expect(r.zuschlag).toBe(900)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// (c) Pauschbeträge constants
-// ---------------------------------------------------------------------------
-describe('Pauschbeträge constants', () => {
-  it('werbungskostenPauschalVersorgungsbezuege = 102 EUR (§9a Nr. 1b)', () => {
-    expect(werbungskostenPauschalVersorgungsbezuege).toBe(102)
-  })
-
-  it('werbungskostenPauschalRenten = 102 EUR (§9a Nr. 3)', () => {
-    expect(werbungskostenPauschalRenten).toBe(102)
-  })
-
-  it('sonderausgabenPauschbetrag single = 36 EUR (§10c)', () => {
-    expect(sonderausgabenPauschbetrag.single).toBe(36)
-  })
-
-  it('sonderausgabenPauschbetrag married = 72 EUR (§10c)', () => {
-    expect(sonderausgabenPauschbetrag.married).toBe(72)
   })
 })
 

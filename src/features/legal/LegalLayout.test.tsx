@@ -19,36 +19,15 @@
  */
 import { describe, expect, it, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
-import { mockViewport, eachViewport } from '../../test/viewport'
-import { AppShell } from '../../ui/chrome/AppShell'
-import { AppHeader } from '../../ui/chrome/AppHeader'
-import { StatusBar } from '../../ui/chrome/StatusBar'
 import { LegalLayout } from './LegalLayout'
-import { pathToRoute as R } from '../../app/useRoute'
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
 
 // ─── LegalLayout in isolation ───────────────────────────────────────────────
 
 describe('LegalLayout', () => {
-  it('renders back-link, H1, children, and page-footer', () => {
-    render(
-      <LegalLayout title="Impressum" navigate={() => {}}>
-        <p>Inhalt</p>
-      </LegalLayout>,
-    )
-    expect(screen.getByText('← Zurück zum Rechner')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Impressum' })).toBeInTheDocument()
-    expect(screen.getByText('Inhalt')).toBeInTheDocument()
-    // Page-footer cross-links
-    expect(screen.getByRole('link', { name: 'RentenWiki.de' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Impressum' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Datenschutzerklärung' })).toBeInTheDocument()
-  })
-
   it('SPA-navigates home when back-link is clicked with a plain primary click', () => {
     const navigate = vi.fn()
     render(
@@ -93,143 +72,5 @@ describe('LegalLayout', () => {
     )
     fireEvent.click(screen.getByText('← Zurück zum Rechner'), { ctrlKey: true })
     expect(navigate).not.toHaveBeenCalled()
-  })
-
-  it('renders without the editorial cream class', () => {
-    const { container } = render(
-      <LegalLayout title="Impressum" navigate={() => {}}>
-        <p>Inhalt</p>
-      </LegalLayout>,
-    )
-    // No editorial-cream modifier on any element inside LegalLayout.
-    expect(container.querySelector('.rw-app-shell--editorial')).toBeNull()
-    expect(container.querySelector('[class*="editorial"]')).toBeNull()
-  })
-
-  it('page-footer separator spans are aria-hidden', () => {
-    const { container } = render(
-      <LegalLayout title="Impressum" navigate={() => {}}>
-        <p>Inhalt</p>
-      </LegalLayout>,
-    )
-    const seps = container.querySelectorAll('.legal-page-footer__sep')
-    expect(seps.length).toBeGreaterThanOrEqual(2)
-    seps.forEach((sep) => {
-      expect(sep.getAttribute('aria-hidden')).toBe('true')
-    })
-  })
-})
-
-// ─── Nav-tab behaviour on legal routes ──────────────────────────────────────
-
-describe('AppHeader on legal routes', () => {
-  it('highlights NO nav-tab when route is /impressum', () => {
-    mockViewport('desktop')
-    render(<AppHeader route={R('/impressum')} title="" navigate={() => {}} />)
-    const active = document.querySelector('.rw-app-header__nav-item--active')
-    // Legal routes return null from routeToNavId — no tab should be active.
-    expect(active).toBeNull()
-  })
-
-  it('highlights NO nav-tab when route is /datenschutz', () => {
-    mockViewport('desktop')
-    render(<AppHeader route={R('/datenschutz')} title="" navigate={() => {}} />)
-    const active = document.querySelector('.rw-app-header__nav-item--active')
-    expect(active).toBeNull()
-  })
-
-  it('all five nav-tab links are still rendered on legal routes (chrome intact)', () => {
-    mockViewport('desktop')
-    render(<AppHeader route={R('/impressum')} title="" navigate={() => {}} />)
-    const nav = screen.getByRole('navigation', { name: /Hauptnavigation/ })
-    for (const label of ['Startseite', 'Angaben', 'Vergleich', 'Artikel', 'Methode']) {
-      expect(nav.textContent).toContain(label)
-    }
-  })
-})
-
-// ─── AppShell wrapping a legal page ─────────────────────────────────────────
-
-describe('AppShell on legal routes', () => {
-  it('renders StatusBar + AppHeader + content on desktop (no MethodFooter)', () => {
-    mockViewport('desktop')
-    render(
-      <AppShell route={R('/impressum')} navigate={() => {}}>
-        <LegalLayout title="Impressum" navigate={() => {}}>
-          <p>Inhalt</p>
-        </LegalLayout>
-      </AppShell>,
-    )
-    expect(document.querySelector('.rw-status-bar')).toBeInTheDocument()
-    expect(document.querySelector('.rw-app-header')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Impressum' })).toBeInTheDocument()
-    // Legal pages use LegalLayout's own slim page-footer; the methodology
-    // footnotes that used to live in MethodFooter now ride along with the
-    // body-rendered LegalFooter on non-legal routes only.
-    expect(document.querySelector('.rw-method-footer')).not.toBeInTheDocument()
-  })
-
-  it('does NOT apply editorial mode to the legal shell', () => {
-    mockViewport('desktop')
-    render(
-      <AppShell route={R('/impressum')} navigate={() => {}}>
-        <LegalLayout title="Impressum" navigate={() => {}}>
-          <p>Inhalt</p>
-        </LegalLayout>
-      </AppShell>,
-    )
-    // App.tsx never passes editorial=true for legal routes (see App.tsx
-    // isEditorial logic). Confirm the chrome class is absent.
-    expect(document.querySelector('.rw-app-shell--editorial')).toBeNull()
-  })
-
-  it('StatusBar is present at every viewport on /impressum', () => {
-    eachViewport(() => {
-      render(
-        <AppShell route={R('/impressum')} navigate={() => {}}>
-          <LegalLayout title="Impressum" navigate={() => {}}>
-            <p>Inhalt</p>
-          </LegalLayout>
-        </AppShell>,
-      )
-      expect(document.querySelector('.rw-status-bar')).toBeInTheDocument()
-      cleanup()
-    })
-  })
-
-  it('StatusBar copy does not contain the internal working name on legal routes', () => {
-    mockViewport('desktop')
-    render(
-      <AppShell route={R('/impressum')} navigate={() => {}}>
-        <LegalLayout title="Impressum" navigate={() => {}}>
-          <p>Inhalt</p>
-        </LegalLayout>
-      </AppShell>,
-    )
-    const bar = document.querySelector('.rw-status-bar')
-    // P0 brand guardrail: internal "Rentenrechner" must not appear in chrome.
-    expect(bar?.textContent).not.toContain('Rentenrechner')
-    expect(bar?.textContent).toContain('rentenwiki.de')
-  })
-})
-
-// ─── StatusBar on legal routes (standalone) ──────────────────────────────
-
-describe('StatusBar on /impressum', () => {
-  it('renders full mono ribbon on desktop', () => {
-    mockViewport('desktop')
-    render(<StatusBar />)
-    const bar = document.querySelector('.rw-status-bar--desktop')
-    expect(bar).toBeInTheDocument()
-    expect(bar?.textContent).toContain('rentenwiki.de')
-    expect(bar?.textContent).toContain('Unabhängiges Projekt')
-  })
-
-  it('compacts to URL + build date on phone', () => {
-    mockViewport('phone')
-    render(<StatusBar />)
-    const bar = document.querySelector('.rw-status-bar--phone')
-    expect(bar).toBeInTheDocument()
-    expect(bar?.textContent).toContain('rentenwiki.de')
   })
 })

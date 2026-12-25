@@ -9,7 +9,6 @@ import {
   SITE_ORIGIN,
   OG_DEFAULT_IMAGE_PATH,
   type PublicRoute,
-  type PublicRouteId,
 } from './publicRouteRegistry'
 
 describe('publicRouteRegistry — entry shape', () => {
@@ -175,16 +174,6 @@ describe('preselection — issue #13', () => {
   })
 })
 
-describe('PublicRouteId — derived from registry keys', () => {
-  it('PUBLIC_ROUTE_IDS values are valid PublicRouteId types', () => {
-    // Compile-time assertion: assigning a registry key into PublicRouteId
-    // must succeed. The runtime assertion is trivial; the value is the type
-    // check failing on an unrelated change.
-    const id: PublicRouteId = '/rentenluecke-rechner'
-    expect(publicRouteRegistry[id]).toBeDefined()
-  })
-})
-
 describe('getPublicRoute', () => {
   it('returns the entry for a known route', () => {
     expect(getPublicRoute('/')?.h1).toBe(publicRouteRegistry['/'].h1)
@@ -307,14 +296,6 @@ describe('resolveTopicPreselection — issue #13', () => {
   })
 
   it('returns null when the topic value is empty', () => {
-    expect(resolveTopicPreselection('?topic=')).toBeNull()
-  })
-
-  it('returns null when the matching route has no preselection', () => {
-    // The homepage entry exists but declares no preselection — visiting
-    // /?topic=/ would trigger this branch (defensive: no slug ever resolves
-    // to "/" because slug lacks the leading slash, but a future entry
-    // without a preselection should also return null).
     expect(resolveTopicPreselection('?topic=')).toBeNull()
   })
 

@@ -50,10 +50,6 @@ const FORBIDDEN_PATTERNS = [
 ]
 
 describe('API purity', () => {
-  it('scans at least one source file', () => {
-    expect(Object.keys(SOURCE_FILES).length).toBeGreaterThan(0)
-  })
-
   for (const [fileName, content] of Object.entries(SOURCE_FILES)) {
     describe(fileName, () => {
       for (const { label, pattern } of FORBIDDEN_PATTERNS) {

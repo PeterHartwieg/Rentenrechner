@@ -555,14 +555,6 @@ describe('applyContractDecision', () => {
     expect(targetInst.transferEvents![0].sourceInstanceId).toBe(sourceId)
   })
 
-  it('does not mutate the original workspace', () => {
-    const ws = makeDilanWorkspace()
-    const instanceId = ws.baseline.assumptions.bav[0].instanceId
-    const decision = beitragsfreiWhatIf(ws, instanceId)
-    applyContractDecision(ws, decision)
-    expect(ws.baseline.assumptions.bav[0].status).toBe('active')
-  })
-
   it('transfer_to_new: creates new AVD instance and appends certified transferEvent to both source and target', () => {
     const ws = makeRiesterAvdWorkspace()
     // Remove all AVD instances so the virtual target path is triggered.

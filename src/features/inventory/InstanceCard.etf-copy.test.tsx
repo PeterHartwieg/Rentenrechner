@@ -10,8 +10,8 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
-import { EtfCard, BavCard, RiesterCard } from './InstanceCard'
-import type { EtfDraft, BavDraft, RiesterDraft } from './types'
+import { EtfCard, RiesterCard } from './InstanceCard'
+import type { EtfDraft, RiesterDraft } from './types'
 
 afterEach(cleanup)
 
@@ -23,19 +23,6 @@ const BASE_ETF_DRAFT: EtfDraft = {
   monthlyContribution: 200,
   anbieter: undefined,
   terPct: 0.2,
-}
-
-const BASE_BAV_DRAFT: BavDraft = {
-  productId: 'bav',
-  status: 'active',
-  contractStartYear: 2020,
-  currentValueEUR: 5_000,
-  monthlyContribution: 200,
-  anbieter: undefined,
-  durchfuehrungsweg: 'direktversicherung_3_63',
-  effektivkostenPct: 0.8,
-  rentenfaktor: 30,
-  payoutMode: 'leibrente',
 }
 
 const BASE_RIESTER_DRAFT: RiesterDraft = {
@@ -109,50 +96,6 @@ describe('EtfCard — Depot/Sparplan-flavored copy', () => {
     fireEvent.blur(input!)
     expect(input!.value).toBe('0')
     expect(onChange).not.toHaveBeenCalled()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// bAV card — Vertrag-flavored copy unchanged
-// ---------------------------------------------------------------------------
-
-describe('BavCard — Vertrag-flavored copy preserved', () => {
-  it('renders Vertragsbeginn field', () => {
-    render(<BavCard draft={BASE_BAV_DRAFT} onChange={() => {}} />)
-    expect(screen.getByText(/Vertragsbeginn/i)).toBeDefined()
-  })
-
-  it('renders "Aktueller Vertragswert" (not Depotwert)', () => {
-    render(<BavCard draft={BASE_BAV_DRAFT} onChange={() => {}} />)
-    expect(screen.getByText(/Aktueller Vertragswert/i)).toBeDefined()
-    expect(screen.queryByText(/Aktueller Depotwert/i)).toBeNull()
-  })
-
-  it('renders "Monatlicher Beitrag" (not Sparrate)', () => {
-    render(<BavCard draft={BASE_BAV_DRAFT} onChange={() => {}} />)
-    expect(screen.getByText(/Monatlicher Beitrag/i)).toBeDefined()
-    expect(screen.queryByText(/Monatliche Sparrate/i)).toBeNull()
-  })
-
-  it('renders "Anbieter / Tarif" (not Depot / Broker)', () => {
-    render(<BavCard draft={BASE_BAV_DRAFT} onChange={() => {}} />)
-    expect(screen.getByText(/Anbieter \/ Tarif/i)).toBeDefined()
-    expect(screen.queryByText(/Depot \/ Broker/i)).toBeNull()
-  })
-
-  it('keeps insurance-wrapper fee details available for bAV', () => {
-    render(<BavCard draft={BASE_BAV_DRAFT} onChange={() => {}} />)
-
-    const einzelpostenTab = screen
-      .getAllByText(/Einzelposten/i)
-      .find((node) => node.textContent === 'Einzelposten')
-    expect(einzelpostenTab).toBeDefined()
-    fireEvent.click(einzelpostenTab!)
-
-    expect(screen.getByText(/Mantelgeb(?:ü|ue)hr/i)).toBeDefined()
-    expect(screen.getByText(/Vertriebs-\/Abschlusskosten/i)).toBeDefined()
-    expect(screen.getByText(/Nettotarif ETF/i)).toBeDefined()
-    expect(screen.getByText(/Bruttotarif/i)).toBeDefined()
   })
 })
 

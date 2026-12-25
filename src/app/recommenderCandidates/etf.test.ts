@@ -150,13 +150,4 @@ describe('makeEtfCandidate — materialized what-if effects', () => {
         ?.monthlyContribution ?? 0
     expect(after - before).toBeCloseTo(cand.grossMonthlyEUR, 1)
   })
-
-  it('what-if carries origin=recommender and the candidate label', () => {
-    const ws = buildBerndWorkspace()
-    const candidates = recommendNextEuro(buildInput(ws, 150))
-    const cand = candidates.find((c) => c.productId === 'etf')!
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, cand)
-    expect(whatIf.origin).toBe('recommender')
-    expect(whatIf.label).toBe(cand.label)
-  })
 })

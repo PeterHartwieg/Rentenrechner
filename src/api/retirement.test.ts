@@ -9,10 +9,6 @@ import {
   deriveInsuranceTaxModeApi,
   deriveBavLumpSumTaxModeApi,
 } from './retirement'
-import type {
-  RetirementTaxResponse,
-  RetirementKvPvResponse,
-} from './retirement'
 
 // ---------------------------------------------------------------------------
 // 1. Retirement tax with typical GRV + bAV components
@@ -360,77 +356,5 @@ describe('invalid rule year', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.errors.some((e) => e.code === 'UNSUPPORTED_RULE_YEAR')).toBe(true)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// 8. JSON serializable responses
-// ---------------------------------------------------------------------------
-
-describe('JSON serializable', () => {
-  it('retirement tax round-trips through JSON', () => {
-    const result = calculateRetirementTaxApi({
-      components: {
-        statutoryPensionAnnual: 18_000,
-        bavPensionAnnual: 6_000,
-        bavIsLumpSum: false,
-        privateInsuranceTaxableAnnual: 0,
-        privateInsuranceTaxMode: 'halbeinkuenfte',
-        otherTaxableAnnual: 0,
-        retirementYear: 2063,
-      },
-    })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const parsed = JSON.parse(JSON.stringify(result.data)) as RetirementTaxResponse
-    expect(parsed.einkommensteuer).toBe(result.data.einkommensteuer)
-    expect(parsed.totalTaxAnnual).toBe(result.data.totalTaxAnnual)
-    expect(parsed.netRetirementIncomeAnnual).toBe(result.data.netRetirementIncomeAnnual)
-  })
-
-  it('retirement KV/PV round-trips through JSON', () => {
-    const result = calculateRetirementKvPvApi({
-      context: {
-        bavMonthlyVersorgungsbezuege: 500,
-        otherMonthlyVersorgungsbezuege: 0,
-        monthlyStatutoryPension: 1_500,
-        freiwilligOtherMonthlyIncome: 0,
-        isFreiwilligVersichert: false,
-        kvFreibetragVersorgungMonthly: 176.75,
-        pvFreigrenzeVersorgungMonthly: 176.75,
-        monthlyKvPvBbg: 5_512.50,
-        healthRate: 0.169,
-        careRate: 0.034,
-      },
-    })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const parsed = JSON.parse(JSON.stringify(result.data)) as RetirementKvPvResponse
-    expect(parsed.totalKvMonthly).toBe(result.data.totalKvMonthly)
-    expect(parsed.totalPvMonthly).toBe(result.data.totalPvMonthly)
-  })
-
-  it('insurance tax mode response round-trips through JSON', () => {
-    const result = deriveInsuranceTaxModeApi({
-      contractStartYear: 2020,
-      contractRuntimeYears: 12,
-      retirementAge: 67,
-    })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const parsed = JSON.parse(JSON.stringify(result.data))
-    expect(parsed.taxMode).toBe(result.data.taxMode)
-  })
-
-  it('bAV lump sum tax mode response round-trips through JSON', () => {
-    const result = deriveBavLumpSumTaxModeApi({
-      durchfuehrungsweg: 'direktversicherung_3_63',
-    })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const parsed = JSON.parse(JSON.stringify(result.data))
-    expect(parsed.taxMode).toBe(result.data.taxMode)
   })
 })

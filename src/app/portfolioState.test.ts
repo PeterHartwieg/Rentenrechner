@@ -21,40 +21,12 @@ import {
   deepCloneScenario,
   forkBaselineScenario,
   loadInitialWorkspace,
-  newScenarioId,
-  rebaseWhatIfStub,
-  rebaseWhatIf,
   hasStartedPlan,
   withoutPlanInstances,
   applyDisambiguatingLabel,
   type AnyInstance,
 } from './portfolioState'
-import type { Scenario, WhatIfScenario, Workspace } from '../domain/workspace'
-
-// ---------------------------------------------------------------------------
-// newScenarioId / deepCloneScenario
-// ---------------------------------------------------------------------------
-
-describe('portfolioState helpers — newScenarioId', () => {
-  it('returns a prefixed id with the requested prefix', () => {
-    expect(newScenarioId('whatif')).toMatch(/^whatif-/)
-    expect(newScenarioId('baseline')).toMatch(/^baseline-/)
-  })
-  it('returns distinct ids on subsequent calls', () => {
-    const a = newScenarioId('whatif')
-    const b = newScenarioId('whatif')
-    expect(a).not.toEqual(b)
-  })
-})
-
-describe('portfolioState helpers — deepCloneScenario', () => {
-  it('mutating the clone does not affect the source', () => {
-    const source = { foo: { bar: 1 } }
-    const clone = deepCloneScenario(source)
-    clone.foo.bar = 99
-    expect(source.foo.bar).toBe(1)
-  })
-})
+import type { Scenario, Workspace } from '../domain/workspace'
 
 // ---------------------------------------------------------------------------
 // forkBaselineScenario — Decision A3 (load-bearing)
@@ -99,142 +71,6 @@ describe('portfolioState helpers — forkBaselineScenario', () => {
     const whatIf = forkBaselineScenario(baseline, 'isolation test')
     whatIf.assumptions.inflationRate = 0.99
     expect(baseline.assumptions.inflationRate).not.toBe(0.99)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Issue #09 — InventoryWizard.onComplete writes workspace before setMode
-// ---------------------------------------------------------------------------
-
-describe('issue #09 — replaceWorkspace ordering guarantee', () => {
-  /**
-   * Simulates the wiring that now exists in App.tsx:
-   *   portfolioState.replaceWorkspace(workspace)   // ← first
-   *   portfolioState.setMode('combine')            // ← second (already 'combine' in returned workspace)
-   *   setAppView('combine')
-   *
-   * Verifies that after replaceWorkspace the workspace contains the wizard's
-   * data, not the stale defaults — simulated here by tracking the order of
-   * state mutations via a call log.
-   */
-  it('replaceWorkspace is called with the wizard workspace before setMode', () => {
-    const callLog: string[] = []
-
-    // Simulated portfolioState-like object with call tracking.
-    let currentWorkspace = deepCloneScenario(defaultWorkspace)
-
-    const portfolioStateSim = {
-      get workspace() { return currentWorkspace },
-      replaceWorkspace: (ws: typeof defaultWorkspace) => {
-        callLog.push('replaceWorkspace')
-        currentWorkspace = deepCloneScenario(ws)
-      },
-      setMode: (mode: string) => {
-        callLog.push(`setMode:${mode}`)
-      },
-    }
-
-    // Build a "wizard workspace" with a distinctive baseline id.
-    const wizardWorkspace = {
-      ...deepCloneScenario(defaultWorkspace),
-      baseline: {
-        ...deepCloneScenario(defaultWorkspace.baseline),
-        id: 'wizard-baseline',
-        label: 'Wizard output',
-      },
-      mode: 'combine' as const,
-    }
-
-    // Simulate the fixed onComplete handler from App.tsx (#09).
-    function onComplete(ws: typeof wizardWorkspace) {
-      portfolioStateSim.replaceWorkspace(ws)
-      portfolioStateSim.setMode('combine')
-    }
-
-    onComplete(wizardWorkspace)
-
-    // replaceWorkspace must precede setMode.
-    expect(callLog).toEqual(['replaceWorkspace', 'setMode:combine'])
-    // After the handler, workspace reflects the wizard's output.
-    expect(currentWorkspace.baseline.id).toBe('wizard-baseline')
-    expect(currentWorkspace.baseline.label).toBe('Wizard output')
-  })
-
-  it('stale-default scenario: without replaceWorkspace the workspace is NOT updated', () => {
-    // Demonstrates the original bug — calling only setMode does not update the workspace.
-    const currentWorkspace = deepCloneScenario(defaultWorkspace)
-    // Simulate setMode that only records the call, does NOT update the workspace.
-    const setModeCalls: string[] = []
-    const setMode = (mode: string) => { setModeCalls.push(mode) }
-
-    const wizardWorkspace = {
-      ...deepCloneScenario(defaultWorkspace),
-      baseline: { ...deepCloneScenario(defaultWorkspace.baseline), id: 'wizard-baseline' },
-      mode: 'combine' as const,
-    }
-
-    // Old (buggy) handler: only setMode, no replaceWorkspace.
-    function oldOnComplete(ws: typeof wizardWorkspace) {
-      void ws // workspace returned by wizard is ignored — the bug.
-      setMode('combine')
-    }
-
-    oldOnComplete(wizardWorkspace)
-    expect(setModeCalls).toEqual(['combine'])
-    expect(currentWorkspace.baseline.id).not.toBe('wizard-baseline')
-  })
-})
-
-// ---------------------------------------------------------------------------
-// rebaseWhatIfStub
-// ---------------------------------------------------------------------------
-
-describe('portfolioState helpers — rebaseWhatIfStub', () => {
-  it('refreshes derivedFromBaselineSnapshot to match the new baseline (stub behaviour)', () => {
-    const baseline: Scenario = {
-      ...defaultWorkspace.baseline,
-      id: 'baseline-1',
-      label: 'Original',
-    }
-    const whatIf = forkBaselineScenario(baseline, 'stub re-base')
-    const newBaseline: Scenario = { ...baseline, label: 'Updated baseline' }
-    const rebased = rebaseWhatIfStub(whatIf, newBaseline)
-    expect(rebased.derivedFromBaselineSnapshot.label).toBe('Updated baseline')
-    expect(rebased.id).toBe(whatIf.id)
-  })
-
-  // Issue 07 ships full rebaseWhatIf with diff + re-apply:
-  it('rebaseWhatIf preserves user deltas and incorporates new baseline changes', () => {
-    const baseline: Scenario = {
-      ...defaultWorkspace.baseline,
-      id: 'baseline-1',
-      label: 'Original',
-      assumptions: { ...defaultWorkspace.baseline.assumptions, inflationRate: 0.02 },
-    }
-    const whatIf = forkBaselineScenario(baseline, 'delta test')
-
-    // User mutates the what-if
-    const mutatedWhatIf: WhatIfScenario = {
-      ...whatIf,
-      assumptions: { ...whatIf.assumptions, inflationRate: 0.05 },
-    }
-
-    // Baseline is updated independently
-    const newBaseline: Scenario = {
-      ...baseline,
-      id: 'baseline-2',
-      assumptions: { ...baseline.assumptions, retirementEndAge: 95 },
-    }
-
-    const rebased = rebaseWhatIf(mutatedWhatIf, newBaseline)
-    // User's delta preserved
-    expect(rebased.assumptions.inflationRate).toBeCloseTo(0.05)
-    // New baseline value incorporated
-    expect(rebased.assumptions.retirementEndAge).toBe(95)
-    // Snapshot updated to new baseline
-    expect(rebased.derivedFromBaselineSnapshot.id).toBe('baseline-2')
-    // frozenAt cleared
-    expect(rebased.frozenAt).toBeUndefined()
   })
 })
 

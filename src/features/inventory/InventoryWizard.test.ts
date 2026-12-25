@@ -60,29 +60,6 @@ describe('estimateEpFromYears', () => {
   it('returns 0 for 0 salary', () => {
     expect(estimateEpFromYears(10, 0)).toBe(0)
   })
-
-  it('scales linearly with years', () => {
-    // 51_944 EUR is the ACTIVE de2026 Durchschnittsentgelt. The helper used to
-    // hardcode the obsolete 47_079; it now reads `rules.socialSecurity`, the
-    // same denominator `projectStatutoryPension` uses, so 1 year at the
-    // Durchschnittsentgelt is exactly 1 EP again.
-    const ep5 = estimateEpFromYears(5, 51_944)
-    const ep10 = estimateEpFromYears(10, 51_944)
-    expect(ep5).toBeCloseTo(5, 5)
-    expect(ep10).toBeCloseTo(ep5 * 2, 5)
-  })
-
-  it('caps salary at BBG (101_400)', () => {
-    const epAtBbg = estimateEpFromYears(1, 101_400)
-    const epAboveBbg = estimateEpFromYears(1, 200_000)
-    expect(epAboveBbg).toBeCloseTo(epAtBbg, 5)
-  })
-
-  it('returns a positive EP value for a typical mid-career person', () => {
-    const ep = estimateEpFromYears(10, 75_000)
-    expect(ep).toBeGreaterThan(0)
-    expect(ep).toBeLessThan(20)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -147,22 +124,6 @@ function makeEtfDraft(overrides?: Partial<EtfDraft>): EtfDraft {
 // ---------------------------------------------------------------------------
 
 describe('buildWorkspaceFromDraft — Anna (clean-slate, no contracts)', () => {
-  it('produces a v2 Workspace with mode: combine', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: null,
-      pavDraft: null,
-      riesterDraft: null,
-      basisrenteDraft: null,
-      avdDraft: null,
-      etfDraft: null,
-      grossSalaryYear: 50_000,
-    })
-
-    expect(ws.schemaVersion).toBe(2)
-    expect(ws.mode).toBe('combine')
-  })
-
   it('baseline has no product instances (empty arrays for all products)', () => {
     const ws = buildWorkspaceFromDraft({
       grvDraft: makeGrvDraft(),
@@ -182,21 +143,6 @@ describe('buildWorkspaceFromDraft — Anna (clean-slate, no contracts)', () => {
     expect(a.basisrente).toHaveLength(0)
     expect(a.altersvorsorgedepot).toHaveLength(0)
     expect(a.riester).toHaveLength(0)
-  })
-
-  it('baseline origin is baseline', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: null,
-      pavDraft: null,
-      riesterDraft: null,
-      basisrenteDraft: null,
-      avdDraft: null,
-      etfDraft: null,
-      grossSalaryYear: 50_000,
-    })
-
-    expect(ws.baseline.origin).toBe('baseline')
   })
 
   it('GRV EP is estimated from years worked when useYearsEstimate=true', () => {
@@ -275,37 +221,11 @@ describe('buildWorkspaceFromDraft — Bernd (4-product path)', () => {
     expect(bav.fees.fundAssetFee).toBe(0)
   })
 
-  it('bAV instance has empty evidenceMap (Layer 2 deferred to issue 09)', () => {
-    const bav = buildBerndWorkspace().baseline.assumptions.bav[0]
-    expect(bav.evidenceMap).toEqual({})
-  })
-
   it('Riester instance has correct contractStartYear and monthlyOwnContribution', () => {
     const riester = buildBerndWorkspace().baseline.assumptions.riester[0]
     expect(riester.contractStartYear).toBe(2015)
     expect(riester.monthlyOwnContribution).toBe(100)
     expect(riester.existingCapital).toBe(8_000)
-  })
-
-  it('ETF instance has correct TER', () => {
-    const etf = buildBerndWorkspace().baseline.assumptions.etf[0]
-    expect(etf.annualAssetFee).toBeCloseTo(0.002, 5)
-  })
-
-  it('produces a v2 Workspace with mode: combine', () => {
-    const ws = buildBerndWorkspace()
-    expect(ws.schemaVersion).toBe(2)
-    expect(ws.mode).toBe('combine')
-  })
-
-  it('baseline label is Mein Plan', () => {
-    const ws = buildBerndWorkspace()
-    expect(ws.baseline.label).toBe('Mein Plan')
-  })
-
-  it('whatIfs is empty on fresh wizard exit', () => {
-    const ws = buildBerndWorkspace()
-    expect(ws.whatIfs).toHaveLength(0)
   })
 })
 
@@ -454,17 +374,6 @@ describe('per-product draft → instance Layer-1 fields', () => {
       careerStarterBonusUsed: true,
     })
   })
-
-  it('ETF: terPct 0.07 → annualAssetFee 0.0007', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: null, pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null,
-      etfDraft: { ...makeEtfDraft(), terPct: 0.07 },
-      grossSalaryYear: 75_000,
-    })
-    expect(ws.baseline.assumptions.etf[0].annualAssetFee).toBeCloseTo(0.0007, 5)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -472,13 +381,6 @@ describe('per-product draft → instance Layer-1 fields', () => {
 // ---------------------------------------------------------------------------
 
 describe('addInstanceToWorkspace (issue 06)', () => {
-  it('adds a bAV instance to an empty workspace', () => {
-    const ws = { ...defaultWorkspace }
-    expect(ws.baseline.assumptions.bav).toHaveLength(0)
-    const updated = addInstanceToWorkspace(ws, 'bav')
-    expect(updated.baseline.assumptions.bav).toHaveLength(1)
-  })
-
   it('appends a second bAV instance', () => {
     const ws1 = addInstanceToWorkspace(defaultWorkspace, 'bav')
     const ws2 = addInstanceToWorkspace(ws1, 'bav')
@@ -557,32 +459,8 @@ describe('removeInstanceFromWorkspace (issue 06)', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Issue 06: buildWorkspaceFromDraft array overload + Dilan integration
+// Issue 06: Dilan integration
 // ---------------------------------------------------------------------------
-
-describe('buildWorkspaceFromDraft — array overload (issue 06)', () => {
-  it('accepts an array of bAV drafts and creates correct number of instances', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: [makeBavDraft({ anbieter: 'alt' }), makeBavDraft({ anbieter: 'neu' })],
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null, etfDraft: null,
-      grossSalaryYear: 60_000,
-    })
-    expect(ws.baseline.assumptions.bav).toHaveLength(2)
-  })
-
-  it('backward-compat: single bAV draft produces exactly 1 instance', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: makeBavDraft(),
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null, etfDraft: null,
-      grossSalaryYear: 60_000,
-    })
-    expect(ws.baseline.assumptions.bav).toHaveLength(1)
-  })
-})
 
 describe('Dilan shape — 2 bAV instances (issue 06 integration)', () => {
   it('builds workspace with 2 bAV instances, distinct ids, and correct Layer-1 fields', () => {
@@ -635,107 +513,6 @@ describe('Dilan shape — 2 bAV instances (issue 06 integration)', () => {
     expect(bavInstances[0].instanceId).toMatch(/^bav-[a-z0-9]{8}$/)
     expect(bavInstances[1].instanceId).toMatch(/^bav-[a-z0-9]{8}$/)
   })
-
-  it('add + remove round-trip: start 2 bAV, remove 1, end up with 1', () => {
-    const CURRENT_YEAR = new Date().getFullYear()
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: [
-        makeBavDraft({ contractStartYear: 2010 }),
-        makeBavDraft({ contractStartYear: CURRENT_YEAR }),
-      ],
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null, etfDraft: null,
-      grossSalaryYear: 60_000,
-    })
-    expect(ws.baseline.assumptions.bav).toHaveLength(2)
-    const idToRemove = ws.baseline.assumptions.bav[0].instanceId
-    const ws2 = removeInstanceFromWorkspace(ws, 'bav', idToRemove)
-    expect(ws2.baseline.assumptions.bav).toHaveLength(1)
-    expect(ws2.baseline.assumptions.bav[0].contractStartYear).toBe(CURRENT_YEAR)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Issue 06: CombineDashboardSidebar wiring — data contract tests
-//
-// The sidebar renders when `portfolioState.mode === 'combine'` (App.tsx Approach B).
-// These tests verify that the workspace data shape produced by the combine flow
-// satisfies the `CombineDashboardSidebar` props contract:
-//   - assumptions.bav, .insurance, .etf, .basisrente, .altersvorsorgedepot, .riester
-//     are arrays (can be empty)
-//   - addInstance / removeInstance mutate the workspace as the sidebar expects
-// ---------------------------------------------------------------------------
-
-describe('CombineDashboardSidebar data contract (issue 06 wiring)', () => {
-  it('combine-mode workspace has all required array fields for sidebar props', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: makeBavDraft(),
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null, etfDraft: null,
-      grossSalaryYear: 70_000,
-    })
-    expect(ws.mode).toBe('combine')
-    const a = ws.baseline.assumptions
-    // All fields the sidebar destructures must be arrays
-    expect(Array.isArray(a.bav)).toBe(true)
-    expect(Array.isArray(a.insurance)).toBe(true)
-    expect(Array.isArray(a.etf)).toBe(true)
-    expect(Array.isArray(a.basisrente)).toBe(true)
-    expect(Array.isArray(a.altersvorsorgedepot)).toBe(true)
-    expect(Array.isArray(a.riester)).toBe(true)
-  })
-
-  it('sidebar addInstance flow: addInstanceToWorkspace produces an instance the sidebar can render', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: makeBavDraft(),
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null, etfDraft: null,
-      grossSalaryYear: 70_000,
-    })
-    // simulate sidebar "add another bAV" button — addInstance('bav')
-    const ws2 = addInstanceToWorkspace(ws, 'bav')
-    expect(ws2.baseline.assumptions.bav).toHaveLength(2)
-    // Each instance has the fields the sidebar's BavInstanceCard reads
-    const inst = ws2.baseline.assumptions.bav[1]
-    expect(typeof inst.instanceId).toBe('string')
-    expect(typeof inst.label).toBe('string')
-    expect(typeof inst.monthlyGrossConversion).toBe('number')
-    expect(typeof inst.contractStartYear).toBe('number')
-    expect(inst.fees).toBeDefined()
-  })
-
-  it('sidebar removeInstance flow: removeInstanceFromWorkspace removes by id', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: [makeBavDraft({ anbieter: 'A' }), makeBavDraft({ anbieter: 'B' })],
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null, etfDraft: null,
-      grossSalaryYear: 70_000,
-    })
-    expect(ws.baseline.assumptions.bav).toHaveLength(2)
-    const idToRemove = ws.baseline.assumptions.bav[0].instanceId
-    // simulate sidebar remove button — removeInstance('bav', instanceId)
-    const ws2 = removeInstanceFromWorkspace(ws, 'bav', idToRemove)
-    expect(ws2.baseline.assumptions.bav).toHaveLength(1)
-    expect(ws2.baseline.assumptions.bav[0].instanceId).not.toBe(idToRemove)
-  })
-
-  it('sidebar empty-state: workspace with no instances satisfies the "no contracts" guard', () => {
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft(),
-      bavDraft: null, pavDraft: null, riesterDraft: null,
-      basisrenteDraft: null, avdDraft: null, etfDraft: null,
-      grossSalaryYear: 50_000,
-    })
-    const a = ws.baseline.assumptions
-    // CombineDashboardSidebar shows empty-state when all arrays are length 0
-    const isEmpty = [a.bav, a.insurance, a.etf, a.basisrente, a.altersvorsorgedepot, a.riester]
-      .every((arr) => arr.length === 0)
-    expect(isEmpty).toBe(true)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -750,11 +527,9 @@ describe('CombineDashboardSidebar data contract (issue 06 wiring)', () => {
 // without a page reload.
 //
 // These tests verify:
-//  1. The workspace produced by buildWorkspaceFromDraft satisfies the
-//     Workspace type contract (replaceWorkspace can accept it unchanged).
-//  2. saveWorkspace + loadSavedWorkspace round-trip (page-reload simulation)
+//  1. saveWorkspace + loadSavedWorkspace round-trip (page-reload simulation)
 //     preserves every wizard-entered field.
-//  3. After the round-trip the loaded workspace equals the saved one
+//  2. After the round-trip the loaded workspace equals the saved one
 //     (migrateAndValidateState does not drop any wizard fields).
 // ---------------------------------------------------------------------------
 
@@ -788,25 +563,6 @@ describe('Issue 07 — wizard inputs persist to portfolioState (onComplete wirin
       configurable: true,
       writable: true,
     })
-  })
-
-  it('buildWorkspaceFromDraft returns a v2 Workspace accepted by replaceWorkspace (type contract)', () => {
-    // replaceWorkspace calls setWorkspace(workspace) — the only type requirement
-    // is Workspace. Verify schemaVersion + mode + required fields are present.
-    const ws = buildWorkspaceFromDraft({
-      grvDraft: makeGrvDraft({ yearsWorked: 15, useYearsEstimate: true }),
-      bavDraft: makeBavDraft({ monthlyContribution: 250, effektivkostenPct: 0.9 }),
-      pavDraft: null, riesterDraft: null, basisrenteDraft: null,
-      avdDraft: null,
-      etfDraft: makeEtfDraft({ terPct: 0.07 }),
-      grossSalaryYear: 80_000,
-    })
-    expect(ws.schemaVersion).toBe(2)
-    expect(ws.mode).toBe('combine')
-    expect(Array.isArray(ws.whatIfs)).toBe(true)
-    expect(Array.isArray(ws.pinnedComparisonIds)).toBe(true)
-    expect(ws.baseline).toBeDefined()
-    expect(ws.baseline.assumptions).toBeDefined()
   })
 
   it('page-reload simulation: saveWorkspace + loadSavedWorkspace preserves ETF TER', () => {

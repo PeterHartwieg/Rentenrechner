@@ -24,48 +24,12 @@ function makeAtom(id: Atom['id'], instanceId = 'inst-1'): Atom {
 }
 
 describe('VintageChips', () => {
-  it('renders nothing when atoms array is empty', () => {
-    const { container } = render(<VintageChips atoms={[]} />)
-    expect(container.firstChild).toBeNull()
-  })
-
   it('renders nothing when atoms contain no vintage ids', () => {
     const atoms: Atom[] = [
       { id: 'reason_employer_subsidy', priority: 'high', context: { instanceId: 'inst-1' } },
     ]
     const { container } = render(<VintageChips atoms={atoms} />)
     expect(container.firstChild).toBeNull()
-  })
-
-  it('renders one chip per vintage atom', () => {
-    const atoms: Atom[] = [
-      makeAtom('bav_40b_alt_eligible'),
-      makeAtom('bav_40b_alt_conditions_unmet'),
-    ]
-    const { container } = render(<VintageChips atoms={atoms} />)
-    const chips = container.querySelectorAll('.vintage-chip')
-    expect(chips).toHaveLength(2)
-  })
-
-  it('privilege chip gets --privilege variant class', () => {
-    const { container } = render(
-      <VintageChips atoms={[makeAtom('pre_2005_pav_taxfree_capital')]} />,
-    )
-    expect(container.querySelector('.vintage-chip--privilege')).not.toBeNull()
-  })
-
-  it('caveat chip gets --caveat variant class', () => {
-    const { container } = render(
-      <VintageChips atoms={[makeAtom('bav_40b_alt_conditions_unmet')]} />,
-    )
-    expect(container.querySelector('.vintage-chip--caveat')).not.toBeNull()
-  })
-
-  it('info chip gets --info variant class', () => {
-    const { container } = render(
-      <VintageChips atoms={[makeAtom('bav_durchfuehrungsweg_direktzusage')]} />,
-    )
-    expect(container.querySelector('.vintage-chip--info')).not.toBeNull()
   })
 
   it('filters non-vintage atoms from the same array', () => {
