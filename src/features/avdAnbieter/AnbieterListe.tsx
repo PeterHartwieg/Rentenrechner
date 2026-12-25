@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { flushSync } from 'react-dom'
 import { Maximize2 } from 'lucide-react'
 import './anbieter.css'
-import { AnbieterLink, Hinweise, KeineAngabe, Kostenhinweis, QuelleLink } from './AnbieterBausteine'
+import { AnbieterLink, Farblegende, Hinweise, KeineAngabe, Kostenhinweis, QuelleLink, Wert } from './AnbieterBausteine'
 import { AnbieterFilter } from './AnbieterFilter'
 import { AnbieterVollbild } from './AnbieterVollbild'
 import { fakten, hatWeitereKostenzahlen, kostenProzent, mindestbeitragText } from './anbieterFakten'
@@ -24,6 +24,7 @@ import {
   type SortState,
 } from './anbieterTable'
 import { germanDate } from './bzstKennzahlen'
+import { extremwerte, type Marken } from './extremwerte'
 
 interface Props {
   /** The provider table object (`altersvorsorgedepot-anbieter.table.json`). */
@@ -41,22 +42,29 @@ function useIsClient(): boolean {
   return useSyncExternalStore(subscribeNoop, () => true, () => false)
 }
 
-function KostenKurz({ row }: { row: AnbieterRow }) {
+function KostenKurz({ row, marken }: { row: AnbieterRow; marken: Marken }) {
   const prozent = kostenProzent(row)
   if (prozent !== null) {
-    return <>{prozent} <span className="avd-kostenart">{row.kosten_pct_art}</span></>
+    return (
+      <>
+        <Wert marke={marken.kosten_pct_jahr} spalte="kosten_pct_jahr">{prozent}</Wert>{' '}
+        <span className="avd-kostenart">{row.kosten_pct_art}</span>
+      </>
+    )
   }
   return hatWeitereKostenzahlen(row) ? <>siehe Details</> : <KeineAngabe />
 }
 
-function Anbieter({ row, table, text, mitStatus }: {
+function Anbieter({ row, table, text, marken, mitStatus }: {
   row: AnbieterRow
   table: AnbieterTable
   text: string | undefined
+  marken: Marken
   /** False while the group heading already names the status. */
   mitStatus: boolean
 }) {
-  const alle = fakten(row, table)
+  const alle = fakten(row, table, marken)
+  const mindest = mindestbeitragText(row)
   const fehlend = alle.filter(([, wert]) => wert === null).map(([name]) => name)
   return (
     <details className="avd-anbieter">
@@ -67,10 +75,13 @@ function Anbieter({ row, table, text, mitStatus }: {
         </span>{' '}
         <span className="avd-kurz">
           <span className="avd-kurz-kosten">
-            <span className="avd-kurz-label">Laufende Kosten p. a.: </span><KostenKurz row={row} />
+            <span className="avd-kurz-label">Laufende Kosten p. a.: </span><KostenKurz row={row} marken={marken} />
           </span>{' '}
           <span className="avd-kurz-mindest">
-            <span className="avd-kurz-label">Mindestbeitrag: </span>{mindestbeitragText(row) ?? <KeineAngabe />}
+            <span className="avd-kurz-label">Mindestbeitrag: </span>
+            {mindest === null ? <KeineAngabe /> : (
+              <Wert marke={marken.mindestbeitrag_eur_jahr} spalte="mindestbeitrag_eur_jahr">{mindest}</Wert>
+            )}
           </span>
         </span>
       </summary>
@@ -116,6 +127,8 @@ const onlyGroup = (key: FilterKey, value: string): FilterState => ({ ...EMPTY_FI
 export function AnbieterListe({ table: rawTable, texte }: Props) {
   const table = useMemo(() => parseAnbieterTable(rawTable), [rawTable])
   const baseRows = useMemo(() => defaultOrder(table), [table])
+  // Over all providers, whatever is filtered: a filter must not create a new "lowest".
+  const marken = useMemo(() => extremwerte(table.rows), [table])
   const filterViews = useMemo(() => new Map<string, FilterState>([
     ...table.typGruppen.map((g) => [filterAnchor(table, 'typ_gruppe', g), onlyGroup('typ_gruppe', g)] as const),
     ...table.statusOrder.map((s) => [filterAnchor(table, 'status', s), onlyGroup('status', s)] as const),
@@ -218,6 +231,7 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
 
       <p className="avd-ergebnis" aria-live="polite" tabIndex={-1} ref={resultRef}>{ergebnis}</p>
       <p className="avd-kostenhinweis"><Kostenhinweis table={table} /></p>
+      <Farblegende table={table} />
 
       {rows.length === 0 && <p className="avd-leer">Keine Einträge für diese Auswahl.</p>}
 
@@ -235,6 +249,7 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
               row={row}
               table={table}
               text={texte[row.slug]}
+              marken={marken.get(row.slug) ?? {}}
               mitStatus={sort !== null && sort.key !== 'status'}
             />
           ))}
@@ -248,6 +263,7 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
           table={table}
           texte={texte}
           groups={groups}
+          marken={marken}
           filter={<AnbieterFilter {...filterProps} />}
           ergebnis={ergebnis}
           onClose={schliesseVollbild}

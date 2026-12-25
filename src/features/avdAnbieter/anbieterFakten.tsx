@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { formatCurrency, formatPercent } from '../../utils/format'
-import { Zertifizierung } from './AnbieterBausteine'
+import { Wert, Zertifizierung } from './AnbieterBausteine'
 import type { AnbieterRow, AnbieterTable } from './anbieterTable'
+import type { Marken } from './extremwerte'
 
 export function kostenProzent(row: AnbieterRow): string | null {
   return row.kosten_pct_jahr === null ? null : formatPercent(row.kosten_pct_jahr / 100, 2)
@@ -21,7 +22,11 @@ export function hatWeitereKostenzahlen(row: AnbieterRow): boolean {
 }
 
 /** Every fact of a provider; `null` means the figure is not known to us. */
-export function fakten(row: AnbieterRow, table: AnbieterTable): readonly (readonly [string, ReactNode | null])[] {
+export function fakten(
+  row: AnbieterRow,
+  table: AnbieterTable,
+  marken: Marken,
+): readonly (readonly [string, ReactNode | null])[] {
   const prozent = kostenProzent(row)
   const mindest = mindestbeitragText(row)
   return [
@@ -30,15 +35,23 @@ export function fakten(row: AnbieterRow, table: AnbieterTable): readonly (readon
     ['Kosten laut Anbieter', row.kosten_laut_anbieter],
     ['Laufende Kosten p. a.', prozent === null ? null : (
       <>
-        {prozent} <span className="avd-kostenart">{row.kosten_pct_art}</span>
+        <Wert marke={marken.kosten_pct_jahr} spalte="kosten_pct_jahr">{prozent}</Wert>{' '}
+        <span className="avd-kostenart">{row.kosten_pct_art}</span>
         {row.kosten_pct_hinweis !== null && <span className="avd-notiz"> {row.kosten_pct_hinweis}</span>}
       </>
     )],
-    ['Depotgebühr', row.depotgebuehr_eur_jahr === null ? null : `${formatCurrency(row.depotgebuehr_eur_jahr)} im Jahr`],
-    ['Mindestbeitrag', mindest === null ? null
-      : row.mindestbeitrag_eur_monat !== null && row.mindestbeitrag_eur_jahr !== null
-        ? `${mindest} (× 12 = ${formatCurrency(row.mindestbeitrag_eur_jahr)} im Jahr)`
-        : mindest],
+    ['Depotgebühr', row.depotgebuehr_eur_jahr === null ? null : (
+      <Wert marke={marken.depotgebuehr_eur_jahr} spalte="depotgebuehr_eur_jahr">
+        {`${formatCurrency(row.depotgebuehr_eur_jahr)} im Jahr`}
+      </Wert>
+    )],
+    ['Mindestbeitrag', mindest === null ? null : (
+      <>
+        <Wert marke={marken.mindestbeitrag_eur_jahr} spalte="mindestbeitrag_eur_jahr">{mindest}</Wert>
+        {row.mindestbeitrag_eur_monat !== null && row.mindestbeitrag_eur_jahr !== null
+          && ` (× 12 = ${formatCurrency(row.mindestbeitrag_eur_jahr)} im Jahr)`}
+      </>
+    )],
     ['Anlageauswahl', row.anlageauswahl],
     ['Zertifizierung', <Zertifizierung key="z" row={row} />],
   ]

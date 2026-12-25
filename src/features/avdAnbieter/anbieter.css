@@ -292,6 +292,7 @@
 
 .article-body .avd-ergebnis,
 .article-body .avd-kostenhinweis,
+.article-body .avd-farblegende,
 .article-body .avd-leer,
 .article-body .avd-legende,
 .article-body .avd-hinweis {
@@ -303,12 +304,49 @@
 }
 
 .article-body .avd-kostenhinweis,
+.article-body .avd-farblegende,
 .article-body .avd-hinweis {
   color: var(--rw-ink-editorial-soft);
 }
 
 .article-body .avd-leer {
   padding: 20px 0;
+}
+
+/* Lowest (green) and highest (red) known value of a column. Muted tints of
+   equal lightness, so neither stands out more; the line below or above tells
+   them apart without colour and survives printing. The lines keep at least
+   3:1 against their own tint and every background of the page. */
+.article-body .avd-extrem {
+  position: relative;
+  padding: 0 4px;
+  border: 0 solid;
+  color: var(--rw-ink-editorial);
+}
+
+.article-body .avd-extrem-niedrigster {
+  background: #d3e8d6;
+  border-color: #4c8560;
+  border-bottom-width: 2px;
+}
+
+.article-body .avd-extrem-hoechster {
+  background: #f8dad5;
+  border-color: #b3574f;
+  border-top-width: 2px;
+}
+
+.article-body .avd-farblegende-regeln {
+  display: block;
+}
+
+.article-body .avd-nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .article-body .avd-hinweis,
@@ -543,6 +581,10 @@
     font-size: 0.82rem;
   }
 
+  .article-body .avd-anbieter .avd-extrem {
+    margin-left: -4px;
+  }
+
   /* The column header shows these labels; keep them for screen readers. */
   .article-body .avd-kurz-label {
     position: absolute;
@@ -657,6 +699,15 @@
   margin: 0;
 }
 
+.article-body .avd-vollbild .avd-farblegende {
+  margin: 4px 0 0;
+}
+
+/* Keep the figures in line with the unmarked ones in their column. */
+.article-body .avd-vollbild td .avd-extrem {
+  margin-left: -4px;
+}
+
 .article-body .avd-vollbild-scroll {
   /* Header row and first column stay in place: keep focused links clear of them. */
   scroll-padding: 60px 20px 20px 11rem;
@@ -675,6 +726,8 @@
 }
 
 .article-body .avd-vollbild table {
+  /* The article layout turns tables into blocks on narrow windows. */
+  display: table;
   margin: 0;
   /* Collapsed borders do not travel with sticky cells. */
   border-collapse: separate;
