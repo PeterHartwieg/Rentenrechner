@@ -348,7 +348,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Anbieterangaben gemäß § 5 TMG, Kontakt, Hinweis zur beruflichen Stellung sowie Haftungs- und Lizenzhinweise für RentenWiki.de.",
   "url": "https://rentenwiki.de/impressum/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-05-05",
+  "dateModified": "2026-12-25",
   "@type": "AboutPage"
 }
 </script>"
