@@ -89,6 +89,20 @@ export const SORT_KEYS = [
 ] as const
 export type SortKey = typeof SORT_KEYS[number]
 export type SortDirection = 'asc' | 'desc'
+export interface SortState {
+  readonly key: SortKey
+  readonly direction: SortDirection
+}
+
+export const SORT_LABELS: Readonly<Record<SortKey, string>> = {
+  anbieter: 'Anbieter',
+  typ_gruppe: 'Typ',
+  status: 'Status',
+  kosten_pct_jahr: 'Laufende Kosten',
+  depotgebuehr_eur_jahr: 'Depotgebühr',
+  mindestbeitrag_eur_jahr: 'Mindestbeitrag',
+  stand: 'Stand',
+}
 
 export type FilterKey = 'typ_gruppe' | 'status'
 

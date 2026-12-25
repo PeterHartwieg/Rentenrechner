@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
+import { Maximize2 } from 'lucide-react'
 import './anbieter.css'
-import { formatCurrency, formatPercent } from '../../utils/format'
+import { AnbieterLink, Hinweise, KeineAngabe, Kostenhinweis, QuelleLink } from './AnbieterBausteine'
+import { AnbieterFilter } from './AnbieterFilter'
+import { AnbieterVollbild } from './AnbieterVollbild'
+import { fakten, hatWeitereKostenzahlen, kostenProzent, mindestbeitragText } from './anbieterFakten'
 import {
   EMPTY_FILTERS,
+  SORT_LABELS,
   defaultOrder,
   filterAnchor,
   filterRows,
   groupRows,
-  isFiltered,
   parseAnbieterTable,
-  providerLinkRel,
   sortRows,
   statusKurz,
   type AnbieterRow,
@@ -18,8 +21,7 @@ import {
   type AnbieterTable,
   type FilterKey,
   type FilterState,
-  type SortDirection,
-  type SortKey,
+  type SortState,
 } from './anbieterTable'
 import { germanDate } from './bzstKennzahlen'
 
@@ -30,19 +32,6 @@ interface Props {
   readonly texte: Readonly<Record<string, string>>
 }
 
-const SORT_LABELS: Readonly<Record<SortKey, string>> = {
-  anbieter: 'Anbieter',
-  typ_gruppe: 'Typ',
-  status: 'Status',
-  kosten_pct_jahr: 'Laufende Kosten',
-  depotgebuehr_eur_jahr: 'Depotgebühr',
-  mindestbeitrag_eur_jahr: 'Mindestbeitrag',
-  stand: 'Stand',
-}
-
-/** Dates start newest first, everything else ascending. */
-const firstDirection = (key: SortKey): SortDirection => (key === 'stand' ? 'desc' : 'asc')
-
 // Progressive enhancement: the server render (and a no-JS reader) gets the
 // full list in the default order without controls; the client switches the
 // controls on after hydration. `useSyncExternalStore` keeps the first client
@@ -52,90 +41,12 @@ function useIsClient(): boolean {
   return useSyncExternalStore(subscribeNoop, () => true, () => false)
 }
 
-function KeineAngabe() {
-  return <abbr title="keine Angabe">k. A.</abbr>
-}
-
-function kostenProzent(row: AnbieterRow): string | null {
-  return row.kosten_pct_jahr === null ? null : formatPercent(row.kosten_pct_jahr / 100, 2)
-}
-
-/** Amount as stated; the yearly conversion belongs in the details. */
-function mindestbeitragText(row: AnbieterRow): string | null {
-  if (row.mindestbeitrag_eur_monat !== null) return `${formatCurrency(row.mindestbeitrag_eur_monat)} im Monat`
-  if (row.mindestbeitrag_eur_jahr !== null) return `${formatCurrency(row.mindestbeitrag_eur_jahr)} im Jahr`
-  // A stated minimum that is no yearly amount ("Sparrate ab 1 €") stays readable, but unsorted.
-  return row.mindestbeitrag
-}
-
-/** Cost figures that do not add up to one comparable percentage. */
-function hatWeitereKostenzahlen(row: AnbieterRow): boolean {
-  return /\d.*[%€]/.test(row.kosten_laut_anbieter)
-}
-
 function KostenKurz({ row }: { row: AnbieterRow }) {
   const prozent = kostenProzent(row)
   if (prozent !== null) {
     return <>{prozent} <span className="avd-kostenart">{row.kosten_pct_art}</span></>
   }
   return hatWeitereKostenzahlen(row) ? <>siehe Details</> : <KeineAngabe />
-}
-
-/** Longer certificate lists start collapsed so one provider cannot fill a screen. */
-const MAX_OPEN_CERTIFICATES = 3
-
-/**
- * BZSt certificate match as plain text. Deliberately neutral: no seal, no
- * icon and no colour — a certificate is not a rating of cost or quality.
- */
-function Zertifizierung({ row }: { row: AnbieterRow }) {
-  const count = row.zertifikat_nr.length
-  const list = count > 0 && (
-    <ul className="avd-zertifikate">
-      {row.zertifikat_nr.map((nr, index) => (
-        <li key={nr}>
-          Nr. {nr}
-          {row.zertifikat_produkte[index] !== undefined && <>: {row.zertifikat_produkte[index]}</>}
-        </li>
-      ))}
-    </ul>
-  )
-  return (
-    <>
-      {row.zertifizierung_status}
-      {count > MAX_OPEN_CERTIFICATES ? (
-        <details className="avd-zertifikate-mehr">
-          <summary>{count} Zertifikate anzeigen</summary>
-          {list}
-        </details>
-      ) : list}
-      {row.zertifizierung_hinweis !== null && <span className="avd-notiz"> {row.zertifizierung_hinweis}</span>}
-    </>
-  )
-}
-
-/** Every fact of a provider; `null` means the figure is not known to us. */
-function fakten(row: AnbieterRow, table: AnbieterTable): readonly (readonly [string, ReactNode | null])[] {
-  const prozent = kostenProzent(row)
-  const mindest = mindestbeitragText(row)
-  return [
-    ['Status / Anmeldung', table.statusLabels[row.status]],
-    ['Produktarten', row.produktarten.length > 0 ? row.produktarten.join(', ') : null],
-    ['Kosten laut Anbieter', row.kosten_laut_anbieter],
-    ['Laufende Kosten p. a.', prozent === null ? null : (
-      <>
-        {prozent} <span className="avd-kostenart">{row.kosten_pct_art}</span>
-        {row.kosten_pct_hinweis !== null && <span className="avd-notiz"> {row.kosten_pct_hinweis}</span>}
-      </>
-    )],
-    ['Depotgebühr', row.depotgebuehr_eur_jahr === null ? null : `${formatCurrency(row.depotgebuehr_eur_jahr)} im Jahr`],
-    ['Mindestbeitrag', mindest === null ? null
-      : row.mindestbeitrag_eur_monat !== null && row.mindestbeitrag_eur_jahr !== null
-        ? `${mindest} (× 12 = ${formatCurrency(row.mindestbeitrag_eur_jahr)} im Jahr)`
-        : mindest],
-    ['Anlageauswahl', row.anlageauswahl],
-    ['Zertifizierung', <Zertifizierung key="z" row={row} />],
-  ]
 }
 
 function Anbieter({ row, table, text, mitStatus }: {
@@ -147,7 +58,6 @@ function Anbieter({ row, table, text, mitStatus }: {
 }) {
   const alle = fakten(row, table)
   const fehlend = alle.filter(([, wert]) => wert === null).map(([name]) => name)
-  const linkText = row.link_label ?? 'Zur Anbieterseite'
   return (
     <details className="avd-anbieter">
       <summary>
@@ -182,39 +92,12 @@ function Anbieter({ row, table, text, mitStatus }: {
         </dl>
         {fehlend.length > 0 && <p className="avd-fehlend"><KeineAngabe /> zu: {fehlend.join(', ')}</p>}
         <p className="avd-links">
-          {row.link_href !== null && (
-            <span>
-              <a
-                href={row.link_href}
-                rel={providerLinkRel(row, table.linkPolicy)}
-                aria-label={`${linkText} von ${row.anbieter} (externe Seite)`}
-              >
-                {linkText}
-              </a>
-              {row.affiliate && <span className="avd-werbelink"> {table.linkPolicy.werbelinkLabel}</span>}
-            </span>
-          )}{' '}
-          <a href={row.source_url} rel="nofollow noopener" aria-label={`Quelle zu ${row.anbieter} (externe Seite)`}>
-            Quelle
-          </a>{' '}
+          <AnbieterLink row={row} table={table} />{' '}
+          <QuelleLink row={row} />{' '}
           <span>Stand {germanDate(row.stand)}</span>
         </p>
       </div>
     </details>
-  )
-}
-
-function Auswahl({ label, value, onChange, children }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  children: ReactNode
-}) {
-  return (
-    <label>
-      <span>{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
-    </label>
   )
 }
 
@@ -239,10 +122,20 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
   ]), [table])
 
   const enhanced = useIsClient()
-  const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
+  const [sort, setSort] = useState<SortState | null>(null)
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
   const resultRef = useRef<HTMLParagraphElement>(null)
   const filterRef = useRef<HTMLDivElement>(null)
+  const [vollbild, setVollbild] = useState(false)
+  const vollbildRef = useRef<HTMLButtonElement>(null)
+
+  const schliesseVollbild = useCallback(() => {
+    // The page behind is inert until the dialog has left the DOM.
+    flushSync(() => setVollbild(false))
+    vollbildRef.current?.focus()
+    // The button is hidden when the window became narrow in the meantime.
+    if (document.activeElement !== vollbildRef.current) resultRef.current?.focus({ preventScroll: true })
+  }, [])
 
   useEffect(() => {
     if (!enhanced) return
@@ -293,11 +186,6 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
   }, [table, baseRows, sort, filters])
   const groups = groupRows(table, rows, sort?.key ?? null)
 
-  const countFor = (key: FilterKey, value: string) => table.rows.filter((r) => r[key] === value).length
-  const selected = (key: FilterKey) => [...filters[key]][0] ?? ''
-  const select = (key: FilterKey) => (value: string) =>
-    setFilters((current) => ({ ...current, [key]: new Set(value === '' ? [] : [value]) }))
-
   const filterText = [
     ...filters.typ_gruppe,
     ...[...filters.status].map((s) => statusKurz(table, s as AnbieterStatus)),
@@ -306,6 +194,12 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
   const sortText = sort
     ? `sortiert nach ${SORT_LABELS[sort.key]}, ${sort.direction === 'asc' ? 'aufsteigend' : 'absteigend'}${sort.key === 'kosten_pct_jahr' ? ' innerhalb jeder bekannten Kostenart' : ''}. Einträge ohne Angabe stehen am Ende.`
     : 'nach Status gruppiert, innerhalb jeder Gruppe alphabetisch.'
+  const ergebnis = (
+    <>
+      <strong>{rows.length} von {table.rows.length} Anbietern</strong>{filterText !== '' && ` (${filterText})`}, {sortText}
+    </>
+  )
+  const filterProps = { table, filters, setFilters, sort, setSort }
 
   return (
     <section className="avd-liste" aria-label="Anbieterliste">
@@ -313,60 +207,17 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
       {table.typGruppen.map((g) => <span key={g} id={filterAnchor(table, 'typ_gruppe', g)} />)}
 
       {enhanced && (
-        <div className="avd-filter" role="search" aria-label="Anbieter suchen und filtern" ref={filterRef}>
-          <label className="avd-suche">
-            <span>Anbieter oder Produkt suchen</span>
-            <input
-              type="search"
-              value={filters.suche}
-              autoComplete="off"
-              onChange={(event) => {
-                const suche = event.target.value
-                setFilters((current) => ({ ...current, suche }))
-              }}
-            />
-          </label>
-          <Auswahl label="Typ" value={selected('typ_gruppe')} onChange={select('typ_gruppe')}>
-            <option value="">Alle Typen</option>
-            {table.typGruppen.map((g) => <option key={g} value={g}>{g} ({countFor('typ_gruppe', g)})</option>)}
-          </Auswahl>
-          <Auswahl label="Status" value={selected('status')} onChange={select('status')}>
-            <option value="">Jeder Status</option>
-            {table.statusOrder.map((s) => (
-              <option key={s} value={s}>{statusKurz(table, s)} ({countFor('status', s)})</option>
-            ))}
-          </Auswahl>
-          <Auswahl
-            label="Sortieren nach"
-            value={sort?.key ?? ''}
-            onChange={(value) => setSort(value === '' ? null : { key: value as SortKey, direction: firstDirection(value as SortKey) })}
-          >
-            <option value="">Standardreihenfolge</option>
-            {table.sortableColumns.map((k) => <option key={k} value={k}>{SORT_LABELS[k]}</option>)}
-          </Auswahl>
-          {(sort || isFiltered(filters)) && (
-            <div className="avd-filter-knoepfe">
-              {sort && (
-                <button
-                  type="button"
-                  onClick={() => setSort({ key: sort.key, direction: sort.direction === 'asc' ? 'desc' : 'asc' })}
-                >
-                  {sort.direction === 'asc' ? 'Absteigend sortieren' : 'Aufsteigend sortieren'}
-                </button>
-              )}
-              {sort && <button type="button" onClick={() => setSort(null)}>Standardreihenfolge</button>}
-              {isFiltered(filters) && (
-                <button type="button" onClick={() => setFilters(EMPTY_FILTERS)}>Alle anzeigen</button>
-              )}
-            </div>
-          )}
-        </div>
+        <>
+          <AnbieterFilter {...filterProps} ref={filterRef} />
+          <button type="button" className="avd-vollbild-oeffnen" ref={vollbildRef} onClick={() => setVollbild(true)}>
+            <Maximize2 size={16} aria-hidden="true" />
+            Vollbild: alle Anbieter und Spalten
+          </button>
+        </>
       )}
 
-      <p className="avd-ergebnis" aria-live="polite" tabIndex={-1} ref={resultRef}>
-        <strong>{rows.length} von {table.rows.length} Anbietern</strong>{filterText !== '' && ` (${filterText})`}, {sortText}
-      </p>
-      <p className="avd-kostenhinweis">Laufende Kosten: {table.kostenSortHinweis}. Die Kostenart steht bei jeder Zahl.</p>
+      <p className="avd-ergebnis" aria-live="polite" tabIndex={-1} ref={resultRef}>{ergebnis}</p>
+      <p className="avd-kostenhinweis"><Kostenhinweis table={table} /></p>
 
       {rows.length === 0 && <p className="avd-leer">Keine Einträge für diese Auswahl.</p>}
 
@@ -390,14 +241,18 @@ export function AnbieterListe({ table: rawTable, texte }: Props) {
         </div>
       ))}
 
-      {table.rows.some((r) => r.affiliate) && (
-        <p className="avd-legende">
-          * Werbelink: Eröffnest du über diesen Link ein Depot, erhält rentenwiki.de möglicherweise
-          eine Provision. Für dich ändert sich der Preis nicht. Auf die Reihenfolge und Darstellung
-          in der Liste hat das keinen Einfluss.
-        </p>
+      <Hinweise table={table} />
+
+      {vollbild && (
+        <AnbieterVollbild
+          table={table}
+          texte={texte}
+          groups={groups}
+          filter={<AnbieterFilter {...filterProps} />}
+          ergebnis={ergebnis}
+          onClose={schliesseVollbild}
+        />
       )}
-      <p className="avd-hinweis">{table.hinweis}</p>
     </section>
   )
 }

@@ -255,6 +255,143 @@ describe('/altersvorsorgedepot-anbieter', () => {
     })
   })
 
+  describe('full-screen table', () => {
+    const OPEN = 'Vollbild: alle Anbieter und Spalten'
+    const COLUMNS = [
+      'Anbieter', 'Typ', 'Status / Anmeldung', 'Zertifizierung', 'Produktarten', 'Laufende Kosten p. a.',
+      'Kosten laut Anbieter', 'Depotgebühr', 'Mindestbeitrag', 'Anlageauswahl', 'Stand', 'Link / Quelle', 'Zusammenfassung',
+    ]
+    const trigger = () => screen.getByText(OPEN).closest('button') as HTMLButtonElement
+    const open = () => {
+      trigger().focus()
+      fireEvent.click(trigger())
+      return document.querySelector('dialog') as HTMLDialogElement
+    }
+    const rowsOf = (dialog: HTMLElement) => Array.from(dialog.querySelectorAll('th[scope="row"]'), (th) => th.parentElement as HTMLElement)
+    const namesOf = (dialog: HTMLElement) => rowsOf(dialog).map((tr) => tr.querySelector('th')?.textContent)
+    const cellOf = (tr: Element, column: string) => tr.children[COLUMNS.indexOf(column)]
+    const groupOf = (dialog: HTMLElement, title: string) => Array.from(dialog.querySelectorAll('tbody'))
+      .find((body) => body.querySelector('.avd-vollbild-gruppe')?.textContent?.startsWith(title)) as HTMLElement
+
+    it('opens as a labelled modal dialog with all providers and all columns', () => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      expect(document.querySelector('dialog')).toBeNull()
+      const dialog = open()
+      expect(dialog.open).toBe(true)
+      expect(dialog.getAttribute('aria-modal')).toBe('true')
+      expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('Alle Anbieter und Spalten')
+      expect(document.body.style.overflow).toBe('hidden')
+
+      expect(Array.from(dialog.querySelectorAll('thead th'), (th) => th.textContent)).toEqual(COLUMNS)
+      const rows = rowsOf(dialog)
+      expect(rows).toHaveLength(104)
+      expect(namesOf(dialog).sort()).toEqual(anbieterTable.rows.map((r) => r.anbieter).sort())
+      for (const tr of rows) expect(tr.children).toHaveLength(COLUMNS.length)
+      expect(dialog.textContent).toContain('Grundlagen unterschiedlich, nicht direkt vergleichbar')
+      expect(dialog.textContent).toContain('Keine Anlage-, Steuer- oder Rechtsberatung')
+      expect(dialog.textContent).not.toMatch(/Testsieger|Empfehlung|\bTop\b|\bbeste/i)
+    })
+
+    it('shows the same values as the list, with the cost type next to every percentage', () => {
+      const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+      const byName = new Map(rowsOf(open()).map((tr) => [tr.querySelector('th')?.textContent, tr]))
+      for (const row of anbieterTable.rows) {
+        const tr = byName.get(row.anbieter) as Element
+        expect(cellOf(tr, 'Typ').textContent, row.slug).toBe(row.typ)
+        expect(cellOf(tr, 'Stand').textContent, row.slug).toBe(row.stand.split('-').reverse().join('.'))
+        for (const name of COLUMNS.slice(2, 10)) {
+          const listed = fact(container, row.slug, name)?.textContent
+          const pointer = name === 'Laufende Kosten p. a.' && /\d.*[%€]/.test(row.kosten_laut_anbieter)
+          expect(cellOf(tr, name).textContent, `${row.slug} ${name}`)
+            .toBe(listed ?? (pointer ? 'siehe „Kosten laut Anbieter“' : 'k. A.'))
+        }
+        if (row.kosten_pct_jahr !== null) {
+          expect(cellOf(tr, 'Laufende Kosten p. a.').querySelector('.avd-kostenart')?.textContent, row.slug).toBe(row.kosten_pct_art)
+        }
+        const links = Array.from(cellOf(tr, 'Link / Quelle').querySelectorAll('a'))
+        expect(links.map((a) => a.getAttribute('href')), row.slug)
+          .toEqual([row.link_href, row.source_url].filter((href) => href !== null))
+        for (const a of links) expect(a.getAttribute('rel')).toBe('nofollow noopener')
+        expect(cellOf(tr, 'Zusammenfassung').textContent, row.slug)
+          .toBe((anbieterTexte as Record<string, string>)[row.slug] ?? '')
+      }
+    })
+
+    it('closes with the button and returns the focus to the trigger', () => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      const dialog = open()
+      const close = within(dialog).getByText('Vollbild schließen').closest('button') as HTMLButtonElement
+      expect(document.activeElement).toBe(close)
+      fireEvent.click(close)
+      expect(document.querySelector('dialog')).toBeNull()
+      expect(document.activeElement).toBe(trigger())
+      expect(document.body.style.overflow).toBe('')
+    })
+
+    it.each([
+      ['Escape', (dialog: HTMLElement) => fireEvent.keyDown(dialog, { key: 'Escape' })],
+      ['the browser’s own cancel request', (dialog: HTMLElement) => fireEvent(dialog, new Event('cancel', { cancelable: true }))],
+    ])('closes with %s and returns the focus to the trigger', (_, cancel) => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      cancel(open())
+      expect(document.querySelector('dialog')).toBeNull()
+      expect(document.activeElement).toBe(trigger())
+      expect(document.body.style.overflow).toBe('')
+    })
+
+    it('keeps the keyboard focus inside', () => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      const dialog = open()
+      const first = document.activeElement as HTMLElement
+      const last = Array.from(dialog.querySelectorAll('a')).at(-1) as HTMLElement
+      last.focus()
+      fireEvent.keyDown(last, { key: 'Tab' })
+      expect(document.activeElement).toBe(first)
+      fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+      expect(document.activeElement).toBe(last)
+    })
+
+    it('takes over the filter of the list and hands changes back', () => {
+      const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+      fireEvent.change(screen.getByRole('combobox', { name: 'Typ' }), { target: { value: 'Versicherer' } })
+      const dialog = open()
+      expect(rowsOf(dialog)).toHaveLength(46)
+      expect(dialog.querySelector('.avd-ergebnis')?.textContent).toContain('46 von 104 Anbietern (Versicherer)')
+      fireEvent.change(dialog.querySelector('input[type="search"]') as HTMLElement, { target: { value: 'metallrente' } })
+      expect(namesOf(dialog)).toEqual(['Allianz'])
+      fireEvent.change(dialog.querySelector('input[type="search"]') as HTMLElement, { target: { value: 'gibt es nicht' } })
+      expect(dialog.querySelector('.avd-leer')?.textContent).toBe('Keine Einträge für diese Auswahl.')
+      fireEvent.click(within(dialog).getByText('Alle anzeigen'))
+      expect(rowsOf(dialog)).toHaveLength(104)
+      fireEvent.click(within(dialog).getByText('Vollbild schließen'))
+      expect(slugsOf(container)).toHaveLength(104)
+    })
+
+    it('sorts costs only within the same cost type and never ranks unknown types', () => {
+      render(<AltersvorsorgedepotAnbieterPage />)
+      const dialog = open()
+      const nameOf = (slug: string) => anbieterTable.rows.find((r) => r.slug === slug)?.anbieter
+      fireEvent.change(dialog.querySelectorAll('select')[2], { target: { value: 'kosten_pct_jahr' } })
+      expect(namesOf(groupOf(dialog, 'Kostenart: TER 4'))).toEqual(['finanzen-net-zero', 'dkb', 'ing', 'evergreen'].map(nameOf))
+      for (const body of dialog.querySelectorAll('tbody')) {
+        const types = new Set(Array.from(rowsOf(body), (tr) =>
+          cellOf(tr, 'Laufende Kosten p. a.').querySelector('.avd-kostenart')?.textContent))
+        expect(types.size, body.querySelector('.avd-vollbild-gruppe')?.textContent ?? '').toBe(1)
+      }
+      const unknown = namesOf(groupOf(dialog, 'Kostenart nicht bekannt'))
+      expect(unknown.length).toBeGreaterThan(0)
+      fireEvent.click(within(dialog).getByText('Absteigend sortieren'))
+      expect(namesOf(groupOf(dialog, 'Kostenart: TER 4'))[0]).toBe(nameOf('evergreen'))
+      expect(namesOf(groupOf(dialog, 'Kostenart nicht bekannt'))).toEqual(unknown)
+    })
+
+    it('is not offered without JavaScript', () => {
+      const html = renderToString(<AltersvorsorgedepotAnbieterPage />)
+      expect(html).not.toContain(OPEN)
+      expect(html).not.toContain('<dialog')
+    })
+  })
+
   it('collapses long certificate lists and leaves short ones open', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const long = container.querySelector('#baader-bank details') as HTMLDetailsElement
