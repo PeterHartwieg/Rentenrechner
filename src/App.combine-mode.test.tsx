@@ -1,18 +1,12 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import App from './App'
 import { addInstanceToWorkspace } from './features/inventory/inventoryHelpers'
 import { buildStateJson, defaultWorkspace, STORAGE_KEY_V1, STORAGE_KEY_V2 } from './storage'
 import { defaultAssumptions, defaultProfile } from './data/defaultScenario'
 import type { Workspace } from './domain/workspace'
-
-// The first render in this file pays the one-shot `React.lazy` chunk
-// resolution for `Calculator`; the polls below allow 8s for it, which is above
-// vitest's 5s default test timeout. Raise the timeout rather than shortening
-// the poll — under full-suite load the wait is real, not a hung assertion.
-vi.setConfig({ testTimeout: 20_000 })
 
 afterEach(() => {
   cleanup()

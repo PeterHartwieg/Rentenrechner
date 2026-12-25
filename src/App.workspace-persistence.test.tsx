@@ -14,13 +14,11 @@
 // mount (`src/app/portfolioState.ts`). These tests pin both halves: the store
 // survives the route change, and the write reaches localStorage synchronously.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 import { defaultWorkspace, loadSavedWorkspace, STORAGE_KEY_V2 } from './storage'
 import type { Workspace } from './domain/workspace'
-
-vi.setConfig({ testTimeout: 20_000 })
 
 afterEach(() => {
   cleanup()

@@ -6,15 +6,13 @@
 // statutory pension „Noch offen“ when it was never given — and never the empty
 // "Dein Plan beginnt hier." start screen.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import { defaultProfile } from './data/defaultScenario'
 import { selectResultReadiness } from './app/resultReadiness'
 import type { Workspace } from './domain/workspace'
-
-vi.setConfig({ testTimeout: 20_000 })
 
 afterEach(() => {
   cleanup()
