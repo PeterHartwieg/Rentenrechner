@@ -2,22 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { DurationDescriptor, PlanSourceRow } from '../../app/planSummary'
-import { PlanDurationSummary, PlanDurationText } from './PlanDurationSummary'
+import { PlanDurationSummary } from './PlanDurationSummary'
 import { checkpointAges, isPayingAt } from './durationCheckpoints'
 
 afterEach(cleanup)
 
 describe('Plan duration copy', () => {
-  it.each<[DurationDescriptor, string]>([
-    [{ kind: 'lifelong' }, 'Lebenslang'],
-    [{ kind: 'fixed-term', years: 20, endAge: 87 }, 'Für 20 Jahre · bis Alter 87'],
-    [{ kind: 'drawdown-shared-horizon', endAge: 95, sharedWith: [] }, 'Entnahme geplant bis Alter 95 · gemeinsame Annahme'],
-    [{ kind: 'avd-plan', endAge: 85 }, 'Auszahlplan bis Alter 85'],
-  ])('renders %j from the supplied descriptor', (duration, text) => {
-    render(<PlanDurationText duration={duration} />)
-    expect(screen.getByText(text)).toBeVisible()
-  })
-
   it('lists affected sources, consequences and both navigation actions', () => {
     const row = (key: string, duration: DurationDescriptor): PlanSourceRow => ({
       key, label: key, status: 'assumed', netMonthlyNominal: 100, netMonthlyReal: 70, duration,

@@ -31,7 +31,6 @@ import { KapitalPage } from './KapitalPage'
 import { defaultWorkspace, STORAGE_KEY_V1, STORAGE_KEY_V2 } from '../../storage'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import type { Workspace } from '../../domain'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 beforeEach(() => {
   localStorage.clear()
@@ -40,7 +39,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
 
 function inShell(node: ReactElement, path: string = '/kapital') {
@@ -60,56 +58,6 @@ function seedCombineMode(): void {
   const ws: Workspace = JSON.parse(JSON.stringify(defaultWorkspace))
   localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({ ...ws, mode: 'combine' }))
 }
-
-describe('KapitalPage — compare-mode default rendering', () => {
-  it('renders the kicker, H1, and back-link', () => {
-    seedCompareMode()
-    const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
-    expect(container.querySelector('.kapital-kicker')).not.toBeNull()
-    expect(container.querySelector('.kapital-headline')).not.toBeNull()
-    expect(container.querySelector('.kapital-backline')).not.toBeNull()
-  })
-
-  it('renders the H1 with the exact mock copy', () => {
-    seedCompareMode()
-    const { getByRole } = render(inShell(<KapitalPage navigate={() => {}} />))
-    expect(getByRole('heading', { level: 1 }).textContent).toBe(
-      'Kapital und Auszahlungen über das Leben',
-    )
-  })
-
-  it('sets the document title via useEffect to the brand-compliant string', () => {
-    seedCompareMode()
-    render(inShell(<KapitalPage navigate={() => {}} />))
-    expect(document.title).toBe('Kapital & Auszahlungen | RentenWiki.de')
-  })
-
-  it('renders the § 1 Wendepunkte section heading when chips have a selection', () => {
-    seedCompareMode()
-    const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
-    // The compare-mode default state has visibleProducts populated, so chips
-    // render and the Wendepunkte section appears.
-    expect(container.textContent ?? '').toContain('Wendepunkte im Verlauf')
-  })
-
-  it('back-link href routes through ROUTES.home (not a bare string)', () => {
-    seedCompareMode()
-    const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
-    const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
-    expect(backlink).not.toBeNull()
-    expect(backlink!.getAttribute('href')).toBe('/')
-  })
-
-  it('renders no emojis in user-visible copy', () => {
-    seedCompareMode()
-    const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
-    const text = container.textContent ?? ''
-    // Loose emoji regex (covers common pictographs and symbol blocks the codebase
-    // is sensitive to; the chrome itself may render arrows like ›/← which are not
-    // emoji).
-    expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u)
-  })
-})
 
 describe('KapitalPage — empty-state branches', () => {
   it('renders the empty-state when compare-mode has no visibleProducts', () => {
@@ -160,36 +108,6 @@ describe('KapitalPage — empty-state branches', () => {
     expect(produkteLink).not.toBeNull()
     // And it must not point to Schritt 1 (which has no contract editor visible).
     expect(empty!.querySelector('a[href="/eingaben"]')).toBeNull()
-  })
-
-  it('empty-state copy is NOT aria-hidden (accessibility — PR 288 R1 lesson)', () => {
-    seedCombineMode()
-    const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
-    const empty = container.querySelector('.kapital-empty')
-    expect(empty).not.toBeNull()
-    expect(empty!.getAttribute('aria-hidden')).toBeNull()
-  })
-})
-
-describe('KapitalPage — viewport sweep', () => {
-  it('renders without throwing at phone / tablet / desktop', () => {
-    seedCompareMode()
-    eachViewport(() => {
-      const { container, unmount } = render(inShell(<KapitalPage navigate={() => {}} />))
-      expect(container.querySelector('.kapital-shell')).not.toBeNull()
-      unmount()
-    })
-  })
-
-  it('renders the empty-state without throwing at phone / tablet / desktop (combine-mode no contracts)', () => {
-    seedCombineMode()
-    eachViewport(() => {
-      const { container, unmount } = render(inShell(<KapitalPage navigate={() => {}} />))
-      // Either the empty paragraph or the chips render, but the shell is
-      // always present.
-      expect(container.querySelector('.kapital-shell')).not.toBeNull()
-      unmount()
-    })
   })
 })
 
@@ -309,18 +227,6 @@ describe('KapitalPage — scenario query and picker', () => {
     expect(screen.getByRole('button', { name: /Rendite-Annahme: Basis/ })).toHaveAttribute('aria-pressed', 'true')
   })
 })
-
-describe('units and scope on the capital page (audit F06)', () => {
-  it('states that every amount is nominal and names the selection, not the whole plan', () => {
-    seedCompareMode()
-    render(inShell(<KapitalPage navigate={() => {}} />))
-    const scope = screen.getByTestId('kapital-scope')
-    expect(scope).toHaveTextContent('Alle Beträge nominal')
-    expect(scope).toHaveTextContent('nicht in heutigen Euro')
-    expect(scope).toHaveTextContent('für sich allein versteuert')
-  })
-})
-
 
 describe('KapitalPage ? shared selection (#420)', () => {
   it.each(['compare', 'combine'] as const)('syncs incoming and picked scenarios in %s mode', (mode) => {

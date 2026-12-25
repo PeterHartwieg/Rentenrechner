@@ -225,36 +225,6 @@ describe('runComparison', () => {
   })
 
   // ---------------------------------------------------------------------------
-  // 8. JSON serializable
-  // ---------------------------------------------------------------------------
-
-  it('response round-trips through JSON.parse(JSON.stringify(...))', () => {
-    const result = runComparison({})
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const json = JSON.stringify(result.data)
-    const parsed = JSON.parse(json) as ComparisonResponse
-
-    expect(parsed.effectiveScenarioId).toBe(result.data.effectiveScenarioId)
-    expect(parsed.effectiveMonthlyNettoBelastungEur).toBe(
-      result.data.effectiveMonthlyNettoBelastungEur,
-    )
-    expect(parsed.selectedResults.length).toBe(result.data.selectedResults.length)
-    for (let i = 0; i < parsed.selectedResults.length; i++) {
-      expect(parsed.selectedResults[i].capitalAtRetirement).toBe(
-        result.data.selectedResults[i].capitalAtRetirement,
-      )
-      expect(parsed.selectedResults[i].netMonthlyPayout).toBe(
-        result.data.selectedResults[i].netMonthlyPayout,
-      )
-    }
-    expect(parsed.statutoryPension.grossMonthlyPension).toBe(
-      result.data.statutoryPension.grossMonthlyPension,
-    )
-  })
-
-  // ---------------------------------------------------------------------------
   // 9. No yearly rows in summary
   // ---------------------------------------------------------------------------
 

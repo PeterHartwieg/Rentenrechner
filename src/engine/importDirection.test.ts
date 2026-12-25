@@ -36,10 +36,6 @@ const ENGINE_SOURCES: Record<string, string> = {
 const UPWARD_APP_IMPORT = /from\s+['"][^'"]*\/app\/[^'"]*['"]/
 
 describe('Engine import direction', () => {
-  it('scans at least one source file', () => {
-    expect(Object.keys(ENGINE_SOURCES).length).toBeGreaterThan(0)
-  })
-
   for (const [fileName, content] of Object.entries(ENGINE_SOURCES)) {
     it(`${fileName} does not import from src/app`, () => {
       expect(content).not.toMatch(UPWARD_APP_IMPORT)

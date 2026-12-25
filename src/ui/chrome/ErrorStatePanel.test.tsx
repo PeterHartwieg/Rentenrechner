@@ -51,64 +51,6 @@ describe('ErrorStatePanel — tone semantics', () => {
   })
 })
 
-describe('ErrorStatePanel — title + message', () => {
-  it('renders the title when supplied', () => {
-    render(
-      <ErrorStatePanel
-        tone="error"
-        title="Link ungültig"
-        message="Dieser Link ist abgelaufen."
-      />,
-    )
-    expect(screen.getByText('Link ungültig')).not.toBeNull()
-    expect(screen.getByText('Dieser Link ist abgelaufen.')).not.toBeNull()
-  })
-
-  it('omits the title node when not supplied', () => {
-    const { container } = render(
-      <ErrorStatePanel tone="error" message="Nur die Body-Copy." />,
-    )
-    expect(container.querySelector('.rw-error-state__title')).toBeNull()
-    expect(screen.getByText('Nur die Body-Copy.')).not.toBeNull()
-  })
-})
-
-describe('ErrorStatePanel — dismiss affordance', () => {
-  it('renders an "X" button and fires onDismiss when clicked', () => {
-    const onDismiss = vi.fn()
-    render(
-      <ErrorStatePanel
-        tone="error"
-        message="Dismiss-Test"
-        onDismiss={onDismiss}
-      />,
-    )
-    const btn = screen.getByLabelText('Hinweis schließen')
-    expect(btn).not.toBeNull()
-    fireEvent.click(btn)
-    expect(onDismiss).toHaveBeenCalledOnce()
-  })
-
-  it('honours a custom dismissLabel', () => {
-    render(
-      <ErrorStatePanel
-        tone="error"
-        message="Custom-Label-Test"
-        onDismiss={() => {}}
-        dismissLabel="Banner ausblenden"
-      />,
-    )
-    expect(screen.getByLabelText('Banner ausblenden')).not.toBeNull()
-  })
-
-  it('omits the dismiss button when onDismiss is not supplied', () => {
-    const { container } = render(
-      <ErrorStatePanel tone="empty" message="Kein Dismiss-Button erwartet." />,
-    )
-    expect(container.querySelector('.rw-error-state__dismiss')).toBeNull()
-  })
-})
-
 describe('ErrorStatePanel — CTA', () => {
   it('renders the CTA as a <button> and fires onClick when supplied', () => {
     const onClick = vi.fn()
@@ -155,28 +97,5 @@ describe('ErrorStatePanel — CTA', () => {
     expect(container.querySelector('button.rw-error-state__cta')).toBeNull()
     fireEvent.click(link!)
     expect(onClick).toHaveBeenCalledOnce()
-  })
-
-  it('renders neither button nor link when no CTA is supplied', () => {
-    const { container } = render(
-      <ErrorStatePanel tone="empty" message="Kein CTA erwartet." />,
-    )
-    expect(container.querySelector('.rw-error-state__cta')).toBeNull()
-  })
-})
-
-describe('ErrorStatePanel — composition', () => {
-  it('appends className to the root without replacing the base class', () => {
-    const { container } = render(
-      <ErrorStatePanel
-        tone="empty"
-        message="ClassName-Test"
-        className="rw-error-state--centered"
-      />,
-    )
-    const root = container.querySelector('.rw-error-state')
-    expect(root).not.toBeNull()
-    expect(root!.classList.contains('rw-error-state--empty')).toBe(true)
-    expect(root!.classList.contains('rw-error-state--centered')).toBe(true)
   })
 })

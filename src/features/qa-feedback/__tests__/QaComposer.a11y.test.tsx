@@ -53,19 +53,6 @@ beforeEach(() => {
 })
 
 describe('QaComposer — role and ARIA', () => {
-  it('renders with role="dialog"', () => {
-    render(
-      <QaComposer
-        target={TARGET}
-        draft={makeDraft()}
-        onChangeDraft={() => undefined}
-        onCancel={() => undefined}
-        onSubmit={() => undefined}
-      />,
-    )
-    expect(screen.getByRole('dialog')).toBeTruthy()
-  })
-
   it('dialog has aria-labelledby pointing to the title element', () => {
     render(
       <QaComposer

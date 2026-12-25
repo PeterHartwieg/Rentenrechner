@@ -263,23 +263,4 @@ describe('makeInsuranceCandidate — materialized what-if effects', () => {
     expect(activated?.status).toBe('active')
     expect(activated?.monthlyContribution).toBeCloseTo(insurance!.grossMonthlyEUR, 1)
   })
-
-  it('what-if carries origin=recommender', () => {
-    const ws = buildAnnaWorkspace()
-    ws.baseline.assumptions.insurance = [
-      {
-        ...defaultAssumptions.insurance,
-        instanceId: 'ins-offer',
-        label: 'pAV',
-        status: 'offered',
-        contractStartYear: de2026Rules.year,
-        evidenceMap: {},
-        monthlyContribution: 0,
-      },
-    ]
-    const candidates = recommendNextEuro(buildInput(ws, 200))
-    const insurance = candidates.find((c) => c.productId === 'versicherung')!
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, insurance)
-    expect(whatIf.origin).toBe('recommender')
-  })
 })

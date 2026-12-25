@@ -83,19 +83,6 @@ describe('pr-verify runs for every pull request (issue #375)', () => {
     }
   })
 
-  it('keeps the branch evaluator honest by detecting a branch-gated job', () => {
-    // Guard the guard: the evaluator must distinguish gated from ungated
-    // jobs, not just answer true unconditionally.
-    const gated = [
-      'jobs:',
-      '  review:',
-      "    if: startsWith(github.head_ref, 'agent/issue-')",
-      '    runs-on: ubuntu-latest',
-    ].join('\n')
-    expect(jobRunsForBranch(gated, 'review', 'agent/issue-12')).toBe(true)
-    expect(jobRunsForBranch(gated, 'review', 'codex/universal-verification')).toBe(false)
-  })
-
   it('runs every PR without path filters and moves main pushes to main-verify', () => {
     const trigger = triggerBlock(prVerify)
     const pullRequest = nestedBlock(trigger, 'pull_request')

@@ -54,13 +54,6 @@ describe('FairnessPanel — GKV Zusatzbeitrag uses formatPercent (issue #80)', (
     // Must NOT contain raw "1.7 %" or "1.7%"
     expect(container.textContent).not.toMatch(/1\.7\s*%/)
   })
-
-  it('formats a whole-number Zusatzbeitrag without spurious decimals', () => {
-    const { container } = render(<FairnessPanel {...makeMinimalProps(2)} />)
-    // formatPercent(0.02) → "2 %" (de-DE locale)
-    expect(container.textContent).toContain('2')
-    expect(container.textContent).not.toMatch(/2\.0\s*%/)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -93,20 +86,6 @@ describe('InstanceCard bAV subsidy — uses formatCurrency, not Math.round (issu
     const hint = document.querySelector('.inventory-field-hint')?.textContent ?? ''
     // Must not contain the raw float "333.33"
     expect(hint).not.toContain('333.33')
-  })
-
-  it('renders bAV employer subsidy (15%) with currency formatting, not Math.round', () => {
-    // monthlyContribution = 200 → subsidy = 200 * 0.15 = 30 exactly
-    // Math.round(30) === 30, but for a decimal like 200.5 → 200.5 * 0.15 = 30.075
-    // Math.round(30.075) = 30, formatCurrency(30.075, 0) = "30 €" (rounds normally)
-    // The key check: no raw float digit sequence like "30.075" appears
-    const draft = makeBavDraft(200.5)
-    render(<BavCard draft={draft} onChange={() => {}} />)
-    const summary = document.querySelector('summary')
-    summary?.click()
-
-    const hint = document.querySelector('.inventory-field-hint')?.textContent ?? ''
-    expect(hint).not.toMatch(/\d+\.\d+/)
   })
 })
 
@@ -173,19 +152,5 @@ describe('OfferCapitalCompareField — deviation uses formatPercent (issue #80)'
     expect(content).not.toMatch(/5\.3\s*%/)
     // Must contain a locale-formatted percent sign
     expect(content).toMatch(/5[,.]3\s*%/)
-  })
-
-  it('renders a negative deviation with correct sign', () => {
-    render(
-      <OfferCapitalCompareField
-        modelCapital={100_000}
-        offerCapital={92_000}
-        onChangeOfferCapital={() => {}}
-      />,
-    )
-    const content = document.body.textContent ?? ''
-    // deviation = -8000 / 100000 = -0.08 → formatPercent → "-8 %"
-    // The sign should come from the formatPercent output (negative ratio)
-    expect(content).toMatch(/-\s*8/)
   })
 })

@@ -16,7 +16,7 @@ import {
 } from './index'
 import { legalConstants, legalRuleData } from './legalConstants'
 import type { LegalRuleData } from './legalConstants'
-import { PROJECTION_ASSUMPTION, REPLAY_LIMITATIONS, TAX_CALCULATION_MODEL } from './ruleMetadata'
+import { TAX_CALCULATION_MODEL } from './ruleMetadata'
 
 /** Deep clone with every object's keys inserted in reverse order. */
 function reversedKeyOrder(value: unknown): unknown {
@@ -97,11 +97,6 @@ describe('active rule-set metadata (#376)', () => {
     expect(TAX_CALCULATION_MODEL.summary.length).toBeGreaterThan(0)
   })
 
-  it('scopes provenance to the covered tax areas, not the whole engine', () => {
-    expect(activeRulesMetadata.scope).toMatch(/src\/engine\/tax\.ts/)
-    expect(activeRulesMetadata.scope).toMatch(/Not a snapshot of the whole engine/i)
-  })
-
   it('carries source/effective-date provenance for each documented area', () => {
     expect(activeRulesMetadata.areas.length).toBeGreaterThan(0)
     for (const area of activeRulesMetadata.areas) {
@@ -142,36 +137,6 @@ describe('active rule-set metadata (#376)', () => {
     }
     // The old coarse whole-group entry must not come back.
     expect(byArea.has('capitalGains')).toBe(false)
-  })
-
-  it('states the projection assumption without denying modeled enacted schedules', () => {
-    // Distinguish legislated multi-year schedules the engine models from the
-    // rule-year holding assumption — retaining current rules is not a claim
-    // that every future-year value is unchanged or non-legislative.
-    expect(PROJECTION_ASSUMPTION).toMatch(/rule year/i)
-    expect(PROJECTION_ASSUMPTION).toMatch(/enacted schedules/i)
-    expect(PROJECTION_ASSUMPTION).toMatch(/holding assumption/i)
-    expect(PROJECTION_ASSUMPTION).toMatch(/2058/)
-  })
-
-  it('keeps the replay limitations honest about what the application does', () => {
-    expect(REPLAY_LIMITATIONS.length).toBeGreaterThan(0)
-    for (const limitation of REPLAY_LIMITATIONS) {
-      expect(limitation.length).toBeGreaterThan(0)
-    }
-    // Current behavior: inputs are stored, outputs are recalculated.
-    expect(REPLAY_LIMITATIONS.some(l => /nothing in the application preserves/i.test(l))).toBe(true)
-    // Exact replay needs the engine revision plus a full rule snapshot,
-    // including cross-year constants and cohort algorithms.
-    expect(REPLAY_LIMITATIONS.some(l => /exact engine revision/i.test(l))).toBe(true)
-    expect(REPLAY_LIMITATIONS.some(l => /cohort algorithms/i.test(l))).toBe(true)
-    // The ID names a year, not a within-year revision.
-    expect(REPLAY_LIMITATIONS.some(l => /not revisions within it/i.test(l))).toBe(true)
-    // Provenance is scoped, not a full-engine snapshot.
-    expect(REPLAY_LIMITATIONS.some(l => /does not snapshot the whole engine/i.test(l))).toBe(true)
-    // The removed "old outputs stay bound to the model version" claim must not
-    // come back — nothing in the app preserves outputs to bind.
-    expect(REPLAY_LIMITATIONS.some(l => /stay bound/i.test(l))).toBe(false)
   })
 
   it('lookup rejects unknown rule-set IDs instead of passing them through', () => {

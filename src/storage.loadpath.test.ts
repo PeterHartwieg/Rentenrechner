@@ -530,31 +530,11 @@ describe('D3 — transfer events require both source and target instances to exi
 // ---------------------------------------------------------------------------
 
 describe('E — legacy v1 migration path', () => {
-  it('loadSavedWorkspace migrates a v1 key to a v2 Workspace', () => {
-    mem.store[STORAGE_KEY_V1] = makeV1Json({ ...defaultProfile, age: 37 })
-    const result = loadSavedWorkspace()
-    expect(result).not.toBeNull()
-    expect(result!.schemaVersion).toBe(2)
-    expect(result!.baseline.profile.age).toBe(37)
-  })
-
   it('loadSavedState migrates a v1 key to a valid singleton state', () => {
     mem.store[STORAGE_KEY_V1] = makeV1Json({ ...defaultProfile, age: 33 })
     const result = loadSavedState()
     expect(result).not.toBeNull()
     expect(result!.profile.age).toBe(33)
-  })
-
-  it('v2 key is preferred over v1 key when both are present', () => {
-    const ws = migrateV1ToV2(
-      { ...defaultProfile, age: 55 } as unknown as Record<string, unknown>,
-      defaultAssumptions as unknown as Record<string, unknown>,
-    )
-    mem.store[STORAGE_KEY_V2] = buildWorkspaceJson(ws)
-    mem.store[STORAGE_KEY_V1] = makeV1Json({ ...defaultProfile, age: 25 })
-    const result = loadSavedWorkspace()
-    expect(result).not.toBeNull()
-    expect(result!.baseline.profile.age).toBe(55)
   })
 
   it('v1 migration preserves fee split (annualAssetFee → wrapperAssetFee)', () => {

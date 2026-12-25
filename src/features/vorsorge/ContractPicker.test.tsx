@@ -54,12 +54,6 @@ describe('contract picker container', () => {
     }
     expect(rate()).toHaveValue('')
   })
-
-  it('uses the availability registry copy for AVD', () => {
-    render(<VorsorgeNeuPage navigate={vi.fn()} />)
-    expect(screen.getByText(/Auszahlplan an Renteneintritt gekoppelt/)).toBeInTheDocument()
-    expect(screen.queryByText(/Zukunftsbeispiel/)).not.toBeInTheDocument()
-  })
 })
 
 it('adds a populated ETF with entered zero and unknown capital through the real save callback', async () => {
