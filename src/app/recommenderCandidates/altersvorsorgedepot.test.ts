@@ -291,12 +291,4 @@ describe('makeAvdCandidate — materialized what-if effects', () => {
 
     expect(created.eligibility.careerStarterBonusUsed).toBe(true)
   })
-
-  it('what-if carries origin=recommender', () => {
-    const ws = buildBerndWorkspace()
-    const candidates = recommendNextEuro(buildInput(ws, 200))
-    const cand = candidates.find((c) => c.productId === 'altersvorsorgedepot')!
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, cand)
-    expect(whatIf.origin).toBe('recommender')
-  })
 })

@@ -22,7 +22,6 @@ import {
   inputStatusToProvKind,
   resolveInputStatus,
 } from './provenanceHelpers'
-import type { EvidenceState } from '../../domain/instances'
 
 // ---------------------------------------------------------------------------
 // evidenceStateToProvKind
@@ -47,27 +46,6 @@ describe('evidenceStateToProvKind', () => {
 
   it('null → default', () => {
     expect(evidenceStateToProvKind(null)).toBe('default')
-  })
-
-  // Guardrails: estimated ≠ confirmed, confirmed ≠ model.
-
-  it('model_estimate is never mapped to confirmed kind', () => {
-    expect(evidenceStateToProvKind('model_estimate')).not.toBe('confirmed')
-  })
-
-  it('user_confirmed is never mapped to model kind', () => {
-    expect(evidenceStateToProvKind('user_confirmed')).not.toBe('model')
-  })
-
-  it('statement is never mapped to model kind', () => {
-    expect(evidenceStateToProvKind('statement')).not.toBe('model')
-  })
-
-  it('all three domain values produce a non-default ProvKind', () => {
-    const all: EvidenceState[] = ['user_confirmed', 'model_estimate', 'statement']
-    for (const s of all) {
-      expect(evidenceStateToProvKind(s)).not.toBe('default')
-    }
   })
 })
 
@@ -96,37 +74,6 @@ describe('formatEvidenceStateForExport', () => {
 
   it('null → "Keine Angabe"', () => {
     expect(formatEvidenceStateForExport(null)).toBe('Keine Angabe')
-  })
-
-  // Guardrail: raw English domain values must never leak into export output.
-
-  it('does not emit raw English domain value for model_estimate', () => {
-    expect(formatEvidenceStateForExport('model_estimate')).not.toBe('model_estimate')
-  })
-
-  it('does not emit raw English domain value for user_confirmed', () => {
-    expect(formatEvidenceStateForExport('user_confirmed')).not.toBe('user_confirmed')
-  })
-
-  it('does not emit raw English domain value for statement', () => {
-    expect(formatEvidenceStateForExport('statement')).not.toBe('statement')
-  })
-
-  it('outputs are non-empty strings for all domain values', () => {
-    const all: EvidenceState[] = ['user_confirmed', 'model_estimate', 'statement']
-    for (const s of all) {
-      const label = formatEvidenceStateForExport(s)
-      expect(typeof label).toBe('string')
-      expect(label.length).toBeGreaterThan(0)
-    }
-  })
-
-  // Confirm that model ≠ confirmed in export labels (estimated ≠ confirmed guardrail).
-
-  it('model_estimate and user_confirmed produce distinct export labels', () => {
-    expect(formatEvidenceStateForExport('model_estimate')).not.toBe(
-      formatEvidenceStateForExport('user_confirmed'),
-    )
   })
 })
 

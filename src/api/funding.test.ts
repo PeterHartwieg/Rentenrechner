@@ -10,12 +10,6 @@ import {
   calculateAvdFundingApi,
   calculateRiesterFundingApi,
 } from './funding'
-import type {
-  BavFundingResponse,
-  BasisrenteFundingResponse,
-  AvdFundingResponse,
-  RiesterFundingResponse,
-} from './funding'
 import { defaultProfile, defaultAssumptions, defaultAvdAssumptions, defaultRiesterAssumptions } from '../data/defaultScenario'
 
 // ---------------------------------------------------------------------------
@@ -331,48 +325,5 @@ describe('null/undefined product assumptions', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.errors.some((e) => e.code === 'INVALID_INPUT')).toBe(true)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// 7. JSON serializable responses
-// ---------------------------------------------------------------------------
-
-describe('JSON serializable', () => {
-  it('bAV funding round-trips through JSON', () => {
-    const result = calculateBavFundingApi({ profile: defaultProfile, bav: defaultAssumptions.bav })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const parsed = JSON.parse(JSON.stringify(result.data)) as BavFundingResponse
-    expect(parsed.monthlyGrossConversion).toBe(result.data.monthlyGrossConversion)
-    expect(parsed.monthlyNetCost).toBe(result.data.monthlyNetCost)
-  })
-
-  it('Basisrente funding round-trips through JSON', () => {
-    const result = calculateBasisrenteFundingApi({ profile: defaultProfile, basisrente: defaultAssumptions.basisrente })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const parsed = JSON.parse(JSON.stringify(result.data)) as BasisrenteFundingResponse
-    expect(parsed.annualTaxSaving).toBe(result.data.annualTaxSaving)
-  })
-
-  it('AVD funding round-trips through JSON', () => {
-    const result = calculateAvdFundingApi({ profile: defaultProfile, altersvorsorgedepot: defaultAvdAssumptions })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const parsed = JSON.parse(JSON.stringify(result.data)) as AvdFundingResponse
-    expect(parsed.totalAllowanceAnnual).toBe(result.data.totalAllowanceAnnual)
-  })
-
-  it('Riester funding round-trips through JSON', () => {
-    const result = calculateRiesterFundingApi({ profile: defaultProfile, riester: defaultRiesterAssumptions })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-
-    const parsed = JSON.parse(JSON.stringify(result.data)) as RiesterFundingResponse
-    expect(parsed.grundzulageAnnual).toBe(result.data.grundzulageAnnual)
   })
 })

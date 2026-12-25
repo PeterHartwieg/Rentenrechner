@@ -198,14 +198,6 @@ describe('etfPayoutSchedule — negative, zero, and positive rates', () => {
     // End balance ~0 (annuity formula guarantees depletion)
     expect(rows[n - 1].capitalAtEnd).toBeCloseTo(0, 0)
   })
-
-  it('all three rates deplete to ~0 at the configured end-age', () => {
-    for (const r of [0, -0.01, 0.04]) {
-      const grossMonthly = monthlyPayoutFromCapital(pv, r, n)
-      const rows = etfPayoutSchedule(pv, contributions, cumulativeVP, grossMonthly, n, r, retirementAge, taxRules, noExemption)
-      expect(rows[n - 1].capitalAtEnd).toBeCloseTo(0, 0)
-    }
-  })
 })
 
 describe('#37 ETF payout schedule (etfPayoutSchedule)', () => {

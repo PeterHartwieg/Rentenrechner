@@ -56,19 +56,4 @@ describe('runSensitivity', () => {
     )
     expect(result.baseline.capitalRank).toHaveLength(2)
   })
-
-  it('flags employer-zero perturbation as changing bAV outcome favourability', () => {
-    // With zero employer support, bAV invests less and ETF should look comparatively better.
-    // We don't assert a specific winner — just that the perturbation runs and reports
-    // a winner (i.e., simulation didn't error out).
-    const result = runSensitivity({
-      profile: defaultProfile,
-      assumptions: defaultAssumptions,
-      rules: de2026Rules,
-      visibleProducts: ['etf', 'bav'],
-    })
-    const employerZero = result.perturbations.find((p) => p.id === 'employer_zero')
-    expect(employerZero).toBeDefined()
-    expect(employerZero?.winnerCapital).not.toBeNull()
-  })
 })

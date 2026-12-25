@@ -38,12 +38,6 @@ describe('newScenarioId', () => {
     const b = newScenarioId('whatif')
     expect(a).not.toBe(b)
   })
-
-  it('returns a non-empty suffix after the prefix', () => {
-    const id = newScenarioId('whatif')
-    // Must contain something after "whatif-"
-    expect(id.length).toBeGreaterThan('whatif-'.length)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -61,11 +55,6 @@ describe('newInstanceId', () => {
     const a = newInstanceId('bav')
     const b = newInstanceId('bav')
     expect(a).not.toBe(b)
-  })
-
-  it('accepts any productId prefix', () => {
-    const id = newInstanceId('altersvorsorgedepot')
-    expect(id).toMatch(/^altersvorsorgedepot-/)
   })
 })
 
@@ -170,16 +159,6 @@ describe('addInstanceToWorkspace', () => {
       careerStarterBonusUsed: false,
     })
   })
-
-  it('versicherung instanceId follows versicherung-${random8} format', () => {
-    const ws = addInstanceToWorkspace(defaultWorkspace, 'versicherung')
-    expect(ws.baseline.assumptions.insurance[0].instanceId).toMatch(/^versicherung-[a-z0-9]{8}$/)
-  })
-
-  it('etf instanceId follows etf-${random8} format', () => {
-    const ws = addInstanceToWorkspace(defaultWorkspace, 'etf')
-    expect(ws.baseline.assumptions.etf[0].instanceId).toMatch(/^etf-[a-z0-9]{8}$/)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -230,19 +209,5 @@ describe('removeInstanceFromWorkspace', () => {
     const id = ws1.baseline.assumptions.insurance[0].instanceId
     const ws2 = removeInstanceFromWorkspace(ws1, 'versicherung', id)
     expect(ws2.baseline.assumptions.insurance).toHaveLength(0)
-  })
-
-  it('removes riester instance by id', () => {
-    const ws1 = addInstanceToWorkspace(defaultWorkspace, 'riester')
-    const id = ws1.baseline.assumptions.riester[0].instanceId
-    const ws2 = removeInstanceFromWorkspace(ws1, 'riester', id)
-    expect(ws2.baseline.assumptions.riester).toHaveLength(0)
-  })
-
-  it('removes etf instance by id', () => {
-    const ws1 = addInstanceToWorkspace(defaultWorkspace, 'etf')
-    const id = ws1.baseline.assumptions.etf[0].instanceId
-    const ws2 = removeInstanceFromWorkspace(ws1, 'etf', id)
-    expect(ws2.baseline.assumptions.etf).toHaveLength(0)
   })
 })

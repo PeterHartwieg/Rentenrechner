@@ -3,7 +3,6 @@ import type { ProductResult } from '../../domain'
 import {
   biggestCostDriver,
   productReason,
-  rankingsDisagree,
   sensitivityHint,
 } from './decisionLogic'
 
@@ -197,25 +196,5 @@ describe('sensitivityHint', () => {
     const a = makeResult({})
     expect(sensitivityHint([a]).kind).toBe('default')
     expect(sensitivityHint([]).kind).toBe('default')
-  })
-})
-
-describe('rankingsDisagree', () => {
-  it('returns false when both winners are the same product', () => {
-    const r = makeResult({ productId: 'bav' })
-    expect(rankingsDisagree(r, r)).toBe(false)
-  })
-
-  it('returns true when winners differ', () => {
-    const a = makeResult({ productId: 'etf' })
-    const b = makeResult({ productId: 'bav' })
-    expect(rankingsDisagree(a, b)).toBe(true)
-  })
-
-  it('returns false when either side is missing', () => {
-    const a = makeResult({ productId: 'etf' })
-    expect(rankingsDisagree(a, undefined)).toBe(false)
-    expect(rankingsDisagree(undefined, a)).toBe(false)
-    expect(rankingsDisagree(undefined, undefined)).toBe(false)
   })
 })

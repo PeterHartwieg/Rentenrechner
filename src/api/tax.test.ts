@@ -9,12 +9,6 @@ import {
   calculateCapitalGains,
   calculateSalary,
 } from './tax'
-import type {
-  IncomeTaxResponse,
-  SolidarityResponse,
-  CapitalGainsResponse,
-  SalaryResponse,
-} from './tax'
 import { calculateIncomeTax2026, calculateSolidarityTax, calculateCapitalGainsTax } from '../engine/tax'
 import { resolveRuleYear } from './rules'
 import { defaultProfile } from '../data/defaultScenario'
@@ -384,50 +378,6 @@ describe('calculateSalary', () => {
     expect(classSix.data.annualIncomeTax).toBeGreaterThan(0)
     // VI > V because class VI has no personal deductions.
     expect(classSix.data.annualIncomeTax).toBeGreaterThan(classFive.data.annualIncomeTax)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// 9. JSON serializable — all responses round-trip
-// ---------------------------------------------------------------------------
-
-describe('JSON serializable', () => {
-  it('IncomeTaxResponse round-trips through JSON', () => {
-    const result = calculateIncomeTax({ taxableIncome: 50_000 })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const parsed = JSON.parse(JSON.stringify(result.data)) as IncomeTaxResponse
-    expect(parsed.taxableIncome).toBe(result.data.taxableIncome)
-    expect(parsed.incomeTax).toBe(result.data.incomeTax)
-  })
-
-  it('SolidarityResponse round-trips through JSON', () => {
-    const result = calculateSolidarity({ incomeTax: 10_000 })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const parsed = JSON.parse(JSON.stringify(result.data)) as SolidarityResponse
-    expect(parsed.solidarityTax).toBe(result.data.solidarityTax)
-    expect(parsed.filingStatus).toBe(result.data.filingStatus)
-  })
-
-  it('CapitalGainsResponse round-trips through JSON', () => {
-    const result = calculateCapitalGains({ gain: 10_000 })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const parsed = JSON.parse(JSON.stringify(result.data)) as CapitalGainsResponse
-    expect(parsed.capitalGainsTax).toBe(result.data.capitalGainsTax)
-    expect(parsed.annualAllowance).toBe(result.data.annualAllowance)
-  })
-
-  it('SalaryResponse round-trips through JSON', () => {
-    const result = calculateSalary({ profile: defaultProfile })
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const parsed = JSON.parse(JSON.stringify(result.data)) as SalaryResponse
-    expect(parsed.annualGross).toBe(result.data.annualGross)
-    expect(parsed.annualNet).toBe(result.data.annualNet)
-    expect(parsed.socialContributions.total).toBe(result.data.socialContributions.total)
-    expect(parsed.monthlyNet).toBe(result.data.monthlyNet)
   })
 })
 

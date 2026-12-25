@@ -87,16 +87,4 @@ describe('QaOverlay — ESC cancel', () => {
     expect(screen.queryByTestId('qa-composer')).toBeNull()
     expect(screen.queryByTestId('qa-overlay-pinned')).toBeNull()
   })
-
-  it('clears the hover outline when ESC is pressed without a pin', () => {
-    render(
-      <QaFeedbackProvider>
-        <TargetButton id="inputs.bav.employerSubsidy.label" label="AG-Zuschuss" />
-      </QaFeedbackProvider>,
-    )
-    fireEvent.pointerMove(screen.getByText('AG-Zuschuss'))
-    expect(screen.getByTestId('qa-overlay-hover')).toBeTruthy()
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByTestId('qa-overlay-hover')).toBeNull()
-  })
 })

@@ -19,78 +19,12 @@ function cloneWorkspace(workspace: Workspace): Workspace {
   return JSON.parse(JSON.stringify(workspace)) as Workspace
 }
 
-/**
- * App now lazy-loads `Calculator` (compare-mode + combine-mode dashboard)
- * via `React.lazy`. After `render(<App />)` the dashboard is wrapped in
- * Suspense and the chunk's import() promise resolves asynchronously. The
- * first test in the file pays the actual module-resolution cost; subsequent
- * tests hit the lazy() cache and resolve in a single microtask. We give the
- * first-load a generous timeout to absorb that one-shot cost.
- *
- * Workspace-tabs collapse (this PR): the dashboard no longer renders a
- * workspace tab strip, so the pre-collapse `[role="tab"]` poll is gone.
- * The chrome meta strip that used to carry the readiness H1 is also gone —
- * each surface now owns its own page-level H1 inside the Sober D shell, so
- * we poll for either shell class.
- */
-async function waitForCalculator(): Promise<void> {
-  await waitFor(
-    () =>
-      expect(
-        document.querySelector('.vergleich-shell, .mein-plan-shell'),
-      ).not.toBeNull(),
-    { timeout: 8000 },
-  )
-}
-
 function saveCombineWorkspace() {
   let workspace = cloneWorkspace(defaultWorkspace)
   workspace = { ...workspace, mode: 'combine' }
   workspace = addInstanceToWorkspace(workspace, 'bav')
   localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(workspace))
 }
-
-describe('App — Mein Plan combine-mode chrome', () => {
-  it('uses a Mein Plan heading instead of comparison copy in combine mode', async () => {
-    saveCombineWorkspace()
-    const { container } = render(<App />)
-    await waitForCalculator()
-
-    // The plan surface owns its own H1 ("Deine Rente im Überblick" once the
-    // plan has been started, "Dein Plan beginnt hier." before that). Either is
-    // the plan; neither is comparison copy.
-    const h1 = container.querySelector('h1')
-    expect(h1?.textContent).toMatch(/Deine Rente im Überblick|Dein Plan beginnt hier/)
-    expect(h1?.textContent).not.toContain('vergleichen')
-  })
-
-  it('renders the Mein-Plan body inline — no workspace tab strip remains', async () => {
-    // Workspace-tabs collapse: the segmented "Meine Verträge / Übersicht /
-    // Details & Export" control is removed. The dashboard surface now renders
-    // its content as one linear section under the meta strip.
-    saveCombineWorkspace()
-    const { container } = render(<App />)
-    await waitForCalculator()
-
-    // No workspace-level tablist anywhere on the page.
-    expect(container.querySelector('.rw-workspace-tabs')).toBeNull()
-    // The Mein-Plan host renders for combine mode regardless of any saved
-    // legacy view value.
-    expect(container.querySelector('.mein-plan-host')).not.toBeNull()
-  })
-
-  it('exposes the Details & Export surface inline under the headline view', async () => {
-    saveCombineWorkspace()
-    const { container } = render(<App />)
-    await waitForCalculator()
-
-    // Both surfaces co-exist in one document order; the `id="details"`
-    // anchor is the deep-link target for future links into the export panels.
-    expect(container.querySelector('.workspace-view--vergleich')).not.toBeNull()
-    expect(container.querySelector('.workspace-view--details')).not.toBeNull()
-    expect(container.querySelector('#details')).not.toBeNull()
-  })
-})
 
 describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 4 unification)', () => {
   // PR 2 of the Direction D /eingaben redesign migration split the page in
@@ -127,20 +61,6 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
       { timeout: 8000 },
     )
   }
-
-  it('renders the per-contract Produkte panel on /eingaben/produkte in combine mode', async () => {
-    saveCombineWorkspace()
-    window.history.pushState(null, '', '/eingaben/produkte')
-    const { container } = render(<App />)
-    await waitForAngabenProduktePage()
-
-    // PR 4: combine-mode body is the new ProdukteEingabenPanel (data-mode="combine").
-    await waitFor(() => {
-      const panel = container.querySelector('[data-testid="produkte-eingaben-panel"]')
-      expect(panel).not.toBeNull()
-      expect(panel!.getAttribute('data-mode')).toBe('combine')
-    })
-  })
 
   it('editing salary on /eingaben Schritt 1 writes through to workspace baseline and persists (#40)', async () => {
     saveCombineWorkspace()

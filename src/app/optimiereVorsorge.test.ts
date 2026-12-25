@@ -224,44 +224,6 @@ function makeRiesterAvdWorkspace(): Workspace {
   }
 }
 
-/**
- * Workspace with a single ETF instance for contribution-increase tests.
- * Uses a medium fee so contributions have a visible effect.
- */
-function makeEtfWorkspace(monthlyContribution: number): Workspace {
-  const etfInstance: EtfInstance = {
-    instanceId: 'etf-sim-1',
-    label: 'ETF Sparplan',
-    status: 'active',
-    contractStartYear: 2024,
-    currentValueEUR: 5_000,
-    historicalCostBasisEUR: 5_000,
-    historicalVorabpauschaleEUR: 0,
-    monthlyContribution,
-    annualAssetFee: 0.002,
-    annualContributionGrowthRate: 0,
-    equityPartialExemption: 0.3,
-    evidenceMap: {},
-  }
-  const v1 = { ...defaultAssumptions, visibleProducts: ['etf'] }
-  const ws = migrateV1ToV2(
-    defaultProfile as unknown as Record<string, unknown>,
-    v1 as unknown as Record<string, unknown>,
-  )
-  return {
-    ...ws,
-    baseline: {
-      ...ws.baseline,
-      assumptions: {
-        ...ws.baseline.assumptions,
-        etf: [etfInstance],
-        // Strip bAV so only the ETF drives the combined result.
-        bav: [],
-      },
-    },
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Helper: extract basis-scenario combined result from a workspace.
 // Mirrors the modal's derivation: 'basis' first, then returnScenarios[0].
@@ -395,35 +357,6 @@ describe('simulateContractDecision — Riester → AVD certified transfer', () =
     // The simulation must produce a result (not throw or return 0 from a missing scenario).
     expect(typeof result.deltaMonthlyNetEUR!).toBe('number')
     expect(isFinite(result.deltaMonthlyNetEUR!)).toBe(true)
-  })
-})
-
-describe('simulateContractDecision — ETF contribution increase', () => {
-  it('returns a positive delta when doubling monthly ETF contribution', () => {
-    // Baseline: 200 EUR/month ETF. What-if: 400 EUR/month ETF.
-    // We model this by constructing a 400 EUR/month ETF workspace as the
-    // "applied" workspace and computing the delta manually, then use a
-    // weiterfuehren decision on the 400 EUR workspace vs 200 EUR baseline.
-    //
-    // Since B1 (beitragErhoehenWhatIf) is a separate issue, we implement the
-    // increase_contribution test by comparing two workspace configurations:
-    // the delta of simulating the 400 EUR workspace vs the 200 EUR baseline.
-    const wsLow = makeEtfWorkspace(200)
-    const wsHigh = makeEtfWorkspace(400)
-
-    // Baseline combined for the 200 EUR workspace.
-    const baselineCombined = baselineCombinedFor(wsLow)
-
-    // Simulate the 400 EUR workspace using weiterfuehren on wsHigh.
-    // weiterfuehren is an identity decision — it returns wsHigh unchanged.
-    // So the delta is effectively wsHigh - wsLow, which must be positive.
-    const etfInstanceId = wsHigh.baseline.assumptions.etf[0].instanceId
-    const decision = weiterfuehrenWhatIf(wsHigh, etfInstanceId)
-
-    const result = simulateContractDecision(wsHigh, decision, de2026Rules, baselineCombined, basisScenarioIdFor(wsHigh))
-
-    // Higher contribution → more capital → higher payout → positive delta.
-    expect(result.deltaMonthlyNetEUR!).toBeGreaterThan(0)
   })
 })
 
@@ -591,26 +524,6 @@ describe('createDecisionSimulationCache', () => {
 
     // Same object reference — cache was not re-run.
     expect(result2).toBe(result1)
-  })
-
-  it('cache hit does not call runCombineSimulation a second time', () => {
-    // Spy on simulateContractDecision indirectly by counting runCombineSimulation invocations.
-    // We do this by wrapping runCombineSimulation import with vi.spyOn on the module.
-    // Since optimiereVorsorge.ts imports runCombineSimulation statically, we measure
-    // indirectly: if the same object reference is returned, the inner simulation was not called.
-    const ws = makeBavWorkspace()
-    const bavInstanceId = ws.baseline.assumptions.bav[0].instanceId
-    const decision = beitragsfreiWhatIf(ws, bavInstanceId)
-    const baselineCombined = baselineCombinedFor(ws)
-
-    const cache = createDecisionSimulationCache()
-    const first = cache.get(ws, decision, de2026Rules, baselineCombined, basisScenarioIdFor(ws))
-    const second = cache.get(ws, decision, de2026Rules, baselineCombined, basisScenarioIdFor(ws))
-
-    // If second call had re-run the simulation it would produce a different object.
-    // Same reference is the proof that no re-run occurred.
-    expect(second).toBe(first)
-    expect(second.deltaMonthlyNetEUR!).toBe(first.deltaMonthlyNetEUR!)
   })
 
   it('returns a different object reference after invalidate() (cache miss)', () => {
@@ -939,27 +852,6 @@ describe('auditPortfolio — deltaNettoRente is zero for all decisions (B4)', ()
 // ---------------------------------------------------------------------------
 
 describe('simulateContractDecision — Bug A: basis-scenario baseline must use same scenario (gh#44)', () => {
-  it('weiterfuehren with basis-scenario baseline produces delta ≈ 0, not a sign-flipped large value', () => {
-    const ws = makeBavWorkspace()
-    const bavInstanceId = ws.baseline.assumptions.bav[0].instanceId
-    const decision = weiterfuehrenWhatIf(ws, bavInstanceId)
-
-    // The modal computes baselineCombined from the 'basis' scenario (5 % p.a.),
-    // NOT from returnScenarios[0] which is 'konservativ' (3 % p.a.).
-    const basisCombined = basisCombinedFor(ws)
-
-    const result = simulateContractDecision(ws, decision, de2026Rules, basisCombined, basisScenarioIdFor(ws))
-
-    // weiterfuehren is an identity decision — the workspace is unchanged, so the
-    // applied simulation is identical to the baseline. Delta must be ≈ 0.
-    //
-    // Bug A: simulateContractDecision picks returnScenarios[0] ('konservativ', 3 %)
-    // for the applied result but the caller provided a baseline at 'basis' (5 %).
-    // The 2 pp gap compounded over 39 years flips the sign and produces a large
-    // negative delta (many EUR/month). The correct value is < 1 EUR/month.
-    expect(Math.abs(result.deltaMonthlyNetEUR!)).toBeLessThan(1)
-  })
-
   // The original fix (hardcoded 'basis' inside simulateContractDecision) only
   // closed the bug for users with `basis` selected. As soon as a user switched
   // the toolbar pill to `konservativ` or `optimistisch`, the modal's

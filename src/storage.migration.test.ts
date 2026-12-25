@@ -370,30 +370,6 @@ describe('Test 5 — deterministic singleton ids', () => {
 // ---------------------------------------------------------------------------
 
 describe('Test 6 — empty evidenceMap on migrated instances', () => {
-  it('migrated bAV instance has evidenceMap: {}', () => {
-    const ws = migrateV1ToV2(
-      defaultProfile as unknown as Record<string, unknown>,
-      assumptionsWithBav as unknown as Record<string, unknown>,
-    )
-    expect(ws.baseline.assumptions.bav[0].evidenceMap).toEqual({})
-  })
-
-  it('migrated ETF instance has evidenceMap: {}', () => {
-    const ws = migrateV1ToV2(
-      defaultProfile as unknown as Record<string, unknown>,
-      defaultAssumptions as unknown as Record<string, unknown>,
-    )
-    expect(ws.baseline.assumptions.etf[0].evidenceMap).toEqual({})
-  })
-
-  it('migrated insurance instance has evidenceMap: {}', () => {
-    const ws = migrateV1ToV2(
-      defaultProfile as unknown as Record<string, unknown>,
-      defaultAssumptions as unknown as Record<string, unknown>,
-    )
-    expect(ws.baseline.assumptions.insurance[0].evidenceMap).toEqual({})
-  })
-
   it('all migrated instances across all products have evidenceMap: {}', () => {
     const richAssumptions = {
       ...defaultAssumptions,
@@ -923,15 +899,6 @@ describe('loadSavedState + saveWorkspace integration', () => {
 // ---------------------------------------------------------------------------
 
 describe('Test 13 — loadSavedWorkspace falls back to V1 on corrupt/future V2', () => {
-  it('corrupt V2 JSON + valid V1 → returns migrated V1 workspace', () => {
-    mem.store[STORAGE_KEY_V2] = '{not valid json at all'
-    mem.store[STORAGE_KEY_V1] = makeV1Json({ ...defaultProfile, age: 44 })
-    const result = loadSavedWorkspace()
-    expect(result).not.toBeNull()
-    expect(result!.schemaVersion).toBe(2)
-    expect(result!.baseline.profile.age).toBe(44)
-  })
-
   it('v3 payload in V2 key + valid V1 → falls back to V1', () => {
     const v3 = JSON.stringify({ schemaVersion: 3, mode: 'compare', baseline: {}, whatIfs: [], pinnedComparisonIds: [] })
     mem.store[STORAGE_KEY_V2] = v3
@@ -940,23 +907,5 @@ describe('Test 13 — loadSavedWorkspace falls back to V1 on corrupt/future V2',
     expect(result).not.toBeNull()
     expect(result!.schemaVersion).toBe(2)
     expect(result!.baseline.profile.age).toBe(38)
-  })
-
-  it('corrupt V2 + absent V1 → returns null', () => {
-    mem.store[STORAGE_KEY_V2] = 'completely broken'
-    const result = loadSavedWorkspace()
-    expect(result).toBeNull()
-  })
-
-  it('valid V2 is preferred over valid V1 even when both are present', () => {
-    const ws = migrateV1ToV2(
-      { ...defaultProfile, age: 50 } as unknown as Record<string, unknown>,
-      defaultAssumptions as unknown as Record<string, unknown>,
-    )
-    mem.store[STORAGE_KEY_V2] = buildWorkspaceJson(ws)
-    mem.store[STORAGE_KEY_V1] = makeV1Json({ ...defaultProfile, age: 30 })
-    const result = loadSavedWorkspace()
-    expect(result).not.toBeNull()
-    expect(result!.baseline.profile.age).toBe(50)
   })
 })

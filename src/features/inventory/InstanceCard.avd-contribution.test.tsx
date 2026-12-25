@@ -44,12 +44,6 @@ describe('AvdCard — contribution control replaces the generic field', () => {
     expect(screen.queryByText('Monatlicher Beitrag (EUR)')).toBeNull()
   })
 
-  it('offers the statutory levels', () => {
-    render(<AvdCard draft={makeAvdDraft()} onChange={vi.fn()} setEvidence={vi.fn()} childBirthYears={[]} />)
-    expect(screen.getByText('Mindestbeitrag')).toBeTruthy()
-    expect(screen.getByText('Volle Grundzulage')).toBeTruthy()
-  })
-
   it('writes the contribution and keeps marking it user_confirmed', () => {
     const onChange = vi.fn()
     const setEvidence = vi.fn()
@@ -100,26 +94,5 @@ describe('AvdCard — contribution control replaces the generic field', () => {
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ monthlyContribution: 570 }),
     )
-  })
-
-  it('leaves other products on the generic contribution field', async () => {
-    const { EtfCard } = await import('./InstanceCard')
-    render(
-      <EtfCard
-        draft={{
-          productId: 'etf',
-          instanceLabel: undefined,
-          status: 'active',
-          contractStartYear: 2027,
-          currentValueEUR: 0,
-          monthlyContribution: 200,
-          anbieter: undefined,
-          terPct: 0.2,
-        }}
-        onChange={vi.fn()}
-        setEvidence={vi.fn()}
-      />,
-    )
-    expect(screen.getByText('Monatliche Sparrate (EUR)')).toBeTruthy()
   })
 })

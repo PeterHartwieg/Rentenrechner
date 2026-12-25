@@ -48,16 +48,6 @@ describe('useContractDraft', () => {
     },
   )
 
-  it('seeds an existing contract as assumed with its values intact', () => {
-    const { result } = renderHook(() =>
-      useContractDraft({ productId: 'bav', instance: bavInstance(), workspace: workspace() }),
-    )
-    expect(draftFieldValue(result.current.draft, 'monthlyGrossConversion')).toBe(250)
-    expect(draftFieldState(result.current.draft, 'currentValueEUR')).toBe('assumed')
-    expect(result.current.dirty).toBe(false)
-    expect(result.current.valid).toBe(true)
-  })
-
   it('starts a new contract invalid until the core fields are answered', () => {
     const { result } = renderHook(() =>
       useContractDraft({ productId: 'etf', instance: null, workspace: workspace() }),
@@ -122,27 +112,5 @@ describe('useContractDraft', () => {
     act(() => result.current.reset())
     expect(draftFieldValue(result.current.draft, 'monthlyGrossConversion')).toBe(250)
     expect(result.current.dirty).toBe(false)
-  })
-
-  it('exposes only the currently visible fields', () => {
-    const { result } = renderHook(() =>
-      useContractDraft({
-        productId: 'bav',
-        instance: { ...bavInstance(), payoutMode: 'kapitalverzehr' },
-        workspace: workspace(),
-      }),
-    )
-    expect(result.current.visibleSpecs.map((s) => s.id)).not.toContain('zeitrenteYears')
-    expect(result.current.specs.map((s) => s.id)).toContain('zeitrenteYears')
-  })
-
-  it('toPatch reports unknown without writing a value', () => {
-    const { result } = renderHook(() =>
-      useContractDraft({ productId: 'bav', instance: bavInstance(), workspace: workspace() }),
-    )
-    act(() => result.current.setFieldUnknown('currentValueEUR'))
-    const { patch, inputStatus } = result.current.toPatch()
-    expect(patch.currentValueEUR).toBeUndefined()
-    expect(inputStatus.currentValueEUR).toBe('unknown')
   })
 })

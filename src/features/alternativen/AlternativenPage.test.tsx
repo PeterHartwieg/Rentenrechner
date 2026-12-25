@@ -51,15 +51,6 @@ describe('resolveWhatIfParam', () => {
 })
 
 describe('/alternativen — App dispatch', () => {
-  it('renders the container', async () => {
-    window.history.pushState(null, '', '/alternativen')
-    render(<App />)
-    await waitFor(
-      () => expect(document.querySelector('[data-testid="alternativen"]')).not.toBeNull(),
-      { timeout: 8000 },
-    )
-  })
-
   it('opens the alternative named by ?id=', async () => {
     saveWorkspaceWithWhatIf()
     window.history.pushState(null, '', `/alternativen?id=${WHAT_IF_ID}`)

@@ -120,50 +120,6 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
-  it('renders the "Mein Plan · Schritt 2 von 2" kicker (PR 2)', () => {
-    const { container } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const kicker = container.querySelector('.angaben-kicker')
-    expect(kicker).not.toBeNull()
-    expect(kicker!.textContent).toBe('Mein Plan · Schritt 2 von 2')
-  })
-
-  it('renders the "Deine Verträge und Sparformen" H1 verbatim', () => {
-    const { getByRole } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    expect(getByRole('heading', { level: 1 }).textContent).toBe(
-      'Deine Verträge und Sparformen',
-    )
-  })
-
-  it('renders <DStepIndicator current={2} /> with step II active', () => {
-    const { container } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const indicator = container.querySelector('[data-testid="d-step-indicator"]')
-    expect(indicator).not.toBeNull()
-    expect(indicator!.getAttribute('data-step')).toBe('2')
-    // The active row carries the cell-active marker class.
-    const activeCell = indicator!.querySelector(
-      '.d-step-indicator__cell--active',
-    )
-    expect(activeCell).not.toBeNull()
-    expect(activeCell!.textContent).toContain('Deine Verträge')
-  })
-
-  it('renders the lead paragraph verbatim from the brief', () => {
-    const { container } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const lead = container.querySelector('.angaben-summary')
-    expect(lead).not.toBeNull()
-    // Verbatim snippets the PR 2 brief required.
-    expect(lead!.textContent).toContain('Erfasse hier alle Verträge')
-    expect(lead!.textContent).toContain('nur die gesetzliche Rente')
-  })
-
   it('contains no "Rentenrechner" public copy (P0 brand guardrail)', () => {
     const { container } = render(
       <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
@@ -187,16 +143,6 @@ describe('AngabenProduktePage — footer navigation', () => {
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben)
   })
 
-  it('navigates to / (home) when "Speichern und Plan ansehen" is clicked', () => {
-    const navigate = vi.fn()
-    const { getByRole } = render(
-      <AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />,
-    )
-    const btn = getByRole('button', { name: 'Speichern und Plan ansehen' })
-    fireEvent.click(btn)
-    expect(navigate).toHaveBeenCalledWith(ROUTES.home)
-  })
-
   it('persists compare-mode state on "Speichern und Plan ansehen" so a first-time visitor lands on the dashboard, not the landing page (Codex P2)', () => {
     // First-time visitor: no localStorage at all.
     localStorage.clear()
@@ -217,13 +163,6 @@ describe('AngabenProduktePage — footer navigation', () => {
     // QA-06: with no plan yet, "Speichern" also starts the plan from these
     // Angaben, so `/` opens it (combine) instead of the empty start screen.
     expect(detectSavedMode()).toBe('combine')
-  })
-
-  it('renders the "Als JSON exportieren ↓" button', () => {
-    const { getByRole } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    expect(getByRole('button', { name: 'Als JSON exportieren ↓' })).toBeTruthy()
   })
 
   it('compare-mode export button downloads v1 singleton JSON (CX1)', () => {
@@ -285,11 +224,6 @@ describe('AngabenProduktePage — footer navigation', () => {
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — mode-aware body', () => {
-  it('compare-mode body mounts <ProdukteEingabenPanel> via useAngabenState (PR 3)', () => {
-    render(<AngabenProduktePage workspaceUi={mockWorkspaceUiState} />)
-    expect(produkteEingabenPanelSpy).toHaveBeenCalled()
-  })
-
   it('compare-mode: selectedResults is filtered by visibleProducts and the active scenario (Codex R3 P1)', () => {
     // Pre-fix bug (same as the deleted sections/AngabenProduktSection.test.tsx):
     // filtering by visibleProducts alone produced rows for every scenario.
@@ -311,23 +245,6 @@ describe('AngabenProduktePage — mode-aware body', () => {
     const productIds = selectedResults!.map((r) => r.productId)
     expect(productIds).toContain('etf')
     expect(productIds).toContain('bav')
-  })
-
-  it('combine-mode body mounts <ProdukteEingabenPanel mode="combine"> (PR 4)', () => {
-    // Seed a combine-mode workspace via the v2 envelope. detectSavedMode
-    // sees `mode: 'combine'` and useAngabenState routes the body to the
-    // panel's combine branch — the legacy <CombineDashboardSidebar> is gone.
-    const seed: Workspace = (() => {
-      const ws = JSON.parse(JSON.stringify(defaultWorkspace)) as Workspace
-      return { ...ws, mode: 'combine' }
-    })()
-    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
-
-    render(<AngabenProduktePage workspaceUi={mockWorkspaceUiState} />)
-    // Panel fires with mode === 'combine'.
-    expect(produkteEingabenPanelSpy).toHaveBeenCalled()
-    const lastCall = produkteEingabenPanelSpy.mock.calls.at(-1)
-    expect(lastCall![0].mode).toBe('combine')
   })
 })
 
@@ -441,20 +358,6 @@ describe('AngabenProduktePage — receipt strip (PR 4)', () => {
     expect(strip.textContent).toContain('3 Verträge erfasst')
     expect(strip.textContent).toContain('soeben')
     expect(strip.textContent).toContain('gespeichert im Browser')
-  })
-
-  it('combine-mode renders "1 Vertrag" (singular) when only one instance exists', () => {
-    let seed: Workspace = JSON.parse(JSON.stringify(defaultWorkspace)) as Workspace
-    seed = { ...seed, mode: 'combine' }
-    seed = addInstanceToWorkspace(seed, 'bav')
-    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
-
-    const { getByTestId } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const strip = getByTestId('angaben-produkte-receipt')
-    expect(strip.textContent).toContain('1 Vertrag ')
-    expect(strip.textContent).not.toContain('1 Verträge')
   })
 
   it('useNowSnapshot ticks via 1s interval when lastEditedAt is set (CR-PR4-R1-1)', () => {

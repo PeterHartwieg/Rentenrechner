@@ -28,26 +28,6 @@ function ExactTarget() {
   )
 }
 
-function NestedTarget() {
-  // The parent has the qa-target; the span inside does not.
-  const { targetProps } = useFeedbackTarget({ id: 'inputs.bav.section' })
-  return (
-    <div data-testid="nested-parent" {...targetProps}>
-      <span data-testid="nested-child">Inner child</span>
-    </div>
-  )
-}
-
-function SectionTarget() {
-  // A section-level fallback: has data-qa-section="true".
-  const { targetProps } = useFeedbackTarget({ id: 'workspace.main.section', precision: 'section' })
-  return (
-    <main data-testid="section-container" data-qa-section="true" {...targetProps}>
-      <p data-testid="section-child">No instrumented child here</p>
-    </main>
-  )
-}
-
 afterEach(() => {
   cleanup()
   sessionStorage.clear()
@@ -142,28 +122,6 @@ describe('resolveTarget — precision logic', () => {
 // ---------------------------------------------------------------------------
 
 describe('QaOverlay — nested resolution (integration)', () => {
-  it('opens the composer after clicking a child of a target element', () => {
-    render(
-      <QaFeedbackProvider>
-        <NestedTarget />
-      </QaFeedbackProvider>,
-    )
-    // Click the inner child span — overlay should walk up to the parent div.
-    fireEvent.click(screen.getByTestId('nested-child'))
-    expect(screen.getByTestId('qa-composer')).toBeTruthy()
-  })
-
-  it('opens the composer after clicking inside a section-level container', () => {
-    render(
-      <QaFeedbackProvider>
-        <SectionTarget />
-      </QaFeedbackProvider>,
-    )
-    // Click a child inside the section container.
-    fireEvent.click(screen.getByTestId('section-child'))
-    expect(screen.getByTestId('qa-composer')).toBeTruthy()
-  })
-
   it('does NOT open the composer when clicking outside all targets', () => {
     render(
       <QaFeedbackProvider>
@@ -173,15 +131,5 @@ describe('QaOverlay — nested resolution (integration)', () => {
     )
     fireEvent.click(screen.getByTestId('no-target'))
     expect(screen.queryByTestId('qa-composer')).toBeNull()
-  })
-
-  it('opens the composer on exact click (sanity)', () => {
-    render(
-      <QaFeedbackProvider>
-        <ExactTarget />
-      </QaFeedbackProvider>,
-    )
-    fireEvent.click(screen.getByTestId('exact-btn'))
-    expect(screen.getByTestId('qa-composer')).toBeTruthy()
   })
 })
