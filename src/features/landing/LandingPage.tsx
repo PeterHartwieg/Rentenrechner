@@ -252,7 +252,6 @@ export function LandingPage({ onChoice }: Props) {
         <h2 id="landing-about-heading" className="landing-heading">{t('landing.about.kicker')}</h2>
         <p>
           Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.
-          Freiwillige Unterstützung fließt nach Abzug der Zahlungsgebühren in die Weiterentwicklung.
           {' '}<a href="#unterstuetzen">Projekt unterstützen</a>
         </p>
         <p>
