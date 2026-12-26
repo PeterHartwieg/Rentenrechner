@@ -5,7 +5,7 @@ import type { UseContractDraftApi } from '../inventory/useContractDraft'
 import { capitalTaxReadinessForInstance } from '../../engine/capitalTaxReadiness'
 import { activeRules } from '../../rules'
 import type { PersonalProfile } from '../../domain'
-import type { InstanceCommon } from '../../domain/instances'
+import { householdTotalNeedsCapitalBasis, type AnyWorkspaceInstance } from '../../app/resultReadiness'
 import { useFocusOnArrival } from '../../ui/useFocusOnArrival'
 import { ContractEditorEvidence, ContractEditorField } from './ContractEditorField'
 import { assumedDetails, contractFieldLabel } from './contractFieldCopy'
@@ -19,6 +19,8 @@ export interface ContractEditorProps extends Pick<ContractEditorHostProps,
   retirementEndAge: number
   /** Decides which tax rule an insurance pays out under, and so what is missing. */
   profile?: Pick<PersonalProfile, 'age' | 'retirementAge'>
+  /** The plan surrenders this contract into another one, which needs its tax history. */
+  hasSurrenderTransfer?: boolean
   /** Name of the page `back` leads to while editing; the result by default. */
   backLabel?: string
   /** Answers "Hast du das schon?"; only asked while adding. */
@@ -56,12 +58,14 @@ export function ContractEditor(props: ContractEditorProps) {
   const costs = extra.filter((spec) => spec.section === 'fees' || spec.id === 'annualAssetFee')
   const taxHistory = extra.filter((spec) => TAX_HISTORY_FIELD_IDS.includes(spec.id))
   const sharedHorizon = draft.productId === 'etf' || draftFieldValue(draft, 'payoutMode') === 'kapitalverzehr'
-  // QA-10: say before saving that a contract with a current value needs its tax
-  // history for a net estimate, using the same rule as the plan readiness.
+  // QA-10: say before saving that a contract with a current value lacks its tax
+  // history, and what stays open without it, by the rules of the plan readiness.
+  const candidate = draftToCandidateInstance(draft) as unknown as AnyWorkspaceInstance
   const missingTaxFields = taxHistory.length > 0
-    ? capitalTaxReadinessForInstance(draft.productId, draftToCandidateInstance(draft) as unknown as InstanceCommon, props.profile, activeRules).missingFields
+    ? capitalTaxReadinessForInstance(draft.productId, candidate, props.profile, activeRules).missingFields
     : []
   const missingTaxSpecs = taxHistory.filter((spec) => missingTaxFields.includes(spec.id))
+  const totalNeedsTaxHistory = householdTotalNeedsCapitalBasis(draft.productId, candidate, props.hasSurrenderTransfer ?? false)
   // Someone who opens a saved contract with this gap came to close it.
   const [taxOpen, setTaxOpen] = useState(!isNew && missingTaxSpecs.length > 0)
   const assumed = assumedDetails(draft)
@@ -139,7 +143,9 @@ export function ContractEditor(props: ContractEditorProps) {
               <p>{missingTaxSpecs.length === 1 ? 'Für die Steuer fehlt noch eine Angabe' : 'Für die Steuer fehlen noch zwei Angaben'}. {draft.pending.some((key) => missingTaxFields.includes(key))
                 // An unticked "Weiß ich nicht" is unanswered and does block saving.
                 ? 'Trag einen Betrag ein oder wähle „Weiß ich nicht“.'
-                : 'Speichern geht auch ohne, deine Gesamtrente bleibt dann offen.'}</p>
+                : totalNeedsTaxHistory
+                  ? 'Speichern geht auch ohne, deine Gesamtrente bleibt dann offen.'
+                  : 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'}</p>
               {!taxOpen && <button type="button" className="contract-editor__link" onClick={() => focusField(missingTaxSpecs[0])}>Jetzt ergänzen</button>}
             </div>}
           </div>

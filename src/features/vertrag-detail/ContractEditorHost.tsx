@@ -1,3 +1,4 @@
+import { surrenderTransfersFrom } from '../../app/resultReadiness'
 import { ROUTES } from '../../app/useRoute'
 import type { ContractEditorHostProps } from './VertragBearbeitenPage'
 import { ContractEditor } from './ContractEditor'
@@ -18,6 +19,7 @@ export function ContractEditorHost(props: ContractEditorHostProps) {
         productHint={props.productLabel && editorTitle(props) !== props.productLabel ? props.productLabel : undefined}
         retirementEndAge={props.workspace.baseline.assumptions.retirementEndAge}
         profile={props.workspace.baseline.profile}
+        hasSurrenderTransfer={surrenderTransfersFrom(props.workspace.baseline.assumptions, props.instanceId).length > 0}
         back={props.cancel}
         onEditSharedHorizon={() => props.navigate(ROUTES.eingaben)}
         onOpenFurtherInputs={() => props.navigate(ROUTES.eingabenProdukte)} />

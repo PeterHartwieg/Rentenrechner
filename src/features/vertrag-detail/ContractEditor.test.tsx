@@ -4,8 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { defaultWorkspace, saveWorkspace, loadSavedWorkspace } from '../../storage'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
+import { selectResultReadiness } from '../../app/resultReadiness'
+import { runCombineSimulation } from '../../app/useCombineSimulation'
 import { ROUTES } from '../../app/useRoute'
 import { activeRules } from '../../rules'
+import type { InsuranceInstance, TransferEvent } from '../../domain/instances'
 import { undoNoticeText, useWorkspaceUndoNotice } from '../../app/portfolioState'
 import { useContractDraft } from '../inventory/useContractDraft'
 import { INVENTORY_PRODUCT_REGISTRY, type MultiInstanceProductId } from '../inventory/inventoryProductRegistry'
@@ -24,7 +27,7 @@ function Harness({ productId = 'etf', onSave = () => {}, onCancel = () => {}, on
   if (!open) return <button onClick={() => setOpen(true)}>Editor öffnen</button>
   return <ContractEditor {...api} fieldSpecs={api.visibleSpecs} mode="new"
     productLabel={PRODUCT_REGISTRY.find((entry) => entry.metadata.id === productId)!.metadata.label}
-    retirementEndAge={96} onEditSharedHorizon={vi.fn()} onOpenFurtherInputs={vi.fn()} back={vi.fn()}
+    retirementEndAge={96} profile={defaultWorkspace.baseline.profile} onEditSharedHorizon={vi.fn()} onOpenFurtherInputs={vi.fn()} back={vi.fn()}
     onOpenDetail={onOpenDetail}
     cancel={() => { api.reset(); setOpen(false); onCancel() }}
     save={() => { if (!api.valid) return false; onSave(api.toPatch()); return true }} />
@@ -421,6 +424,49 @@ describe('ETF tax history before saving (QA-10)', () => {
     render(<VertragBearbeitenPage instanceId="etf-gap" navigate={vi.fn()} />)
     expect(screen.getByTestId('contract-editor-tax-details')).toHaveAttribute('open')
     expect(screen.getByText('Mehr Details').closest('details')).not.toHaveAttribute('open')
+  })
+
+  const totalStaysOpen = 'Speichern geht auch ohne, deine Gesamtrente bleibt dann offen.'
+  const onlyCapitalStaysOpen = 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'
+
+  it('does not tie the total to the paid-in amount while a new insurance pays a lifelong pension', () => {
+    render(<Harness productId="versicherung" />)
+    type(capital(), '10000')
+    const note = screen.getByTestId('contract-editor-tax-basis-note')
+    expect(note).toHaveTextContent('Für die Steuer fehlt noch eine Angabe.')
+    expect(note).toHaveTextContent(onlyCapitalStaysOpen)
+    expect(note).not.toHaveTextContent('bleibt dann offen')
+    // The note follows the payout the user picks.
+    fireEvent.change(screen.getByLabelText('Auszahlungsform'), { target: { value: 'kapitalverzehr' } })
+    expect(note).toHaveTextContent(totalStaysOpen)
+    expect(note).not.toHaveTextContent('nicht nötig')
+    fireEvent.change(screen.getByLabelText('Auszahlungsform'), { target: { value: 'leibrente' } })
+    expect(note).toHaveTextContent(onlyCapitalStaysOpen)
+  })
+
+  it.each([
+    ['a lifelong pension', { payoutMode: 'leibrente' }, false, false],
+    ['a capital drawdown', { payoutMode: 'kapitalverzehr' }, false, true],
+    ['a fixed-term pension', { payoutMode: 'zeitrente' }, false, true],
+    ['a lifelong pension that is surrendered into an ETF', { payoutMode: 'leibrente' }, true, true],
+  ] as const)('says the same as the plan about a saved insurance with %s', (_name, terms, surrendered, blocksTotal) => {
+    const workspace = structuredClone(defaultWorkspace)
+    const { assumptions } = workspace.baseline
+    const insurance: InsuranceInstance = {
+      ...INVENTORY_PRODUCT_REGISTRY.versicherung.createDefault(2026, 1, () => 'versicherung-gap'), currentValueEUR: 10_000, ...terms }
+    delete insurance.historicalCostBasisEUR
+    // Stored on the receiving contract only, as the storage format allows.
+    const event: TransferEvent = { type: 'surrender_reinvest', year: activeRules.year,
+      sourceInstanceId: 'versicherung-gap', targetInstanceId: 'etf-target', amountEUR: 5_000, surrenderHaircutPct: 0 }
+    assumptions.insurance = [insurance]
+    assumptions.etf = [{ ...INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-target'),
+      ...(surrendered ? { transferEvents: [event] } : {}) }]
+    saveWorkspace(workspace)
+    const plan = selectResultReadiness(workspace, runCombineSimulation(workspace, activeRules))
+    expect(plan.blocking.some((reason) => reason.code === 'instance-tax-basis-unknown' && reason.instanceId === 'versicherung-gap')).toBe(blocksTotal)
+    render(<VertragBearbeitenPage instanceId="versicherung-gap" navigate={vi.fn()} />)
+    expect(screen.getByTestId('contract-editor-tax-basis-note'))
+      .toHaveTextContent(blocksTotal ? totalStaysOpen : onlyCapitalStaysOpen)
   })
 
   it('unticking "Weiß ich nicht" invents no zero: the field stays open until something is typed', () => {

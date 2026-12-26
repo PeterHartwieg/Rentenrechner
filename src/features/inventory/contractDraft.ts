@@ -268,9 +268,9 @@ function historicalTaxSpec(
     visibleWhen: (draft) => Number(draftFieldValue(draft, 'currentValueEUR')) > 0,
   }
 }
-// A contract with a balance has no net result without its tax history. The form
-// keeps these behind "Mehr Details" and says so next to the balance, so typing a
-// value does not unfold more questions (#553).
+// Capital from a contract with a balance has no net value without its tax
+// history. The form keeps these behind "Für die Steuer" and says so next to the
+// balance, so typing a value does not unfold more questions (#553).
 const insuranceBasisSpec = historicalTaxSpec('historicalCostBasisEUR',
   'Bisher eingezahlte Beiträge',
   'Alle Beiträge zusammen, nicht der heutige Wert.')
