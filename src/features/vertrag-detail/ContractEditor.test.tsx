@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@te
 import { defaultWorkspace, saveWorkspace, loadSavedWorkspace } from '../../storage'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
 import { ROUTES } from '../../app/useRoute'
+import { activeRules } from '../../rules'
 import { undoNoticeText, useWorkspaceUndoNotice } from '../../app/portfolioState'
 import { useContractDraft } from '../inventory/useContractDraft'
 import { INVENTORY_PRODUCT_REGISTRY, type MultiInstanceProductId } from '../inventory/inventoryProductRegistry'
@@ -433,7 +434,9 @@ describe('ETF tax history before saving (QA-10)', () => {
     fireEvent.click(unknown('Bisherige Vorabpauschalen (€)'))
     expect(basis).toHaveValue('')
     expect(vorab).toHaveValue('')
-    expect(screen.getByTestId('contract-editor-tax-basis-note')).toBeInTheDocument()
+    // An open answer blocks saving, so the note must not promise otherwise (#534).
+    expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent('Trag einen Betrag ein oder wähle „Weiß ich nicht“.')
+    expect(screen.getByTestId('contract-editor-tax-basis-note')).not.toHaveTextContent('Speichern geht auch ohne')
     submit()
     expect(onSave).not.toHaveBeenCalled()
 
@@ -493,6 +496,18 @@ describe('short form for a new contract', () => {
     expect(saved.inputStatus.currentValueEUR).toBe('entered')
     fireEvent.click(screen.getByRole('radio', { name: 'Ja' }))
     expect(capital()).toHaveValue('10000')
+  })
+
+  it('dates the first contribution to a product that is not sold yet by its start year (#534)', () => {
+    const { productStartYear } = activeRules.altersvorsorgedepot
+    expect(activeRules.year).toBeLessThan(productStartYear)
+    render(<Harness productId="altersvorsorgedepot" />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Nein, neu' }))
+    expect(screen.getByText(`Start mit 0 €, Beiträge ab ${productStartYear}.`)).toBeInTheDocument()
+    cleanup()
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Nein, neu' }))
+    expect(screen.getByText('Start mit 0 €, Beiträge ab jetzt.')).toBeInTheDocument()
   })
 
   it('reads German thousands and decimals', () => {

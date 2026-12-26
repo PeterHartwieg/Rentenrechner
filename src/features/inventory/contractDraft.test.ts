@@ -520,5 +520,11 @@ describe('unticking "Weiß ich nicht"', () => {
     expect(draftFieldState(restoreDraftField(untouched, 'currentValueEUR'), 'currentValueEUR')).toBe('empty')
     const remembered = draftFromInstance('etf', etfInstance({ currentValueEUR: 9_000, inputStatus }))
     expect(draftFieldValue(restoreDraftField(remembered, 'currentValueEUR'), 'currentValueEUR')).toBe(9_000)
+    // #534: outside the core fields the default was on screen, so it returns as the assumption it was.
+    const base = insuranceInstance()
+    const year = restoreDraftField(
+      draftFromInstance('versicherung', { ...base, inputStatus: { contractStartYear: 'unknown' } }), 'contractStartYear')
+    expect(draftFieldValue(year, 'contractStartYear')).toBe(base.contractStartYear)
+    expect(draftFieldState(year, 'contractStartYear')).toBe('assumed')
   })
 })
