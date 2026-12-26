@@ -103,6 +103,7 @@
   --rw-text-xl: 1.5rem; /* 24 — h2 */
   --rw-text-2xl: clamp(1.625rem, 1.4rem + 1vw, 1.875rem); /* 26–30 */
   --rw-text-3xl: clamp(1.75rem, 1.35rem + 1.9vw, 2.5rem); /* 28–40 — h1 */
+  --rw-text-display: clamp(2.375rem, 1.6rem + 3.2vw, 3.75rem); /* 38–60 — the homepage question */
   --rw-text-figure: clamp(2.25rem, 1.8rem + 2.2vw, 3.25rem); /* 36–52 — the answer */
   --rw-measure: 68ch; /* longest comfortable line of prose */
 

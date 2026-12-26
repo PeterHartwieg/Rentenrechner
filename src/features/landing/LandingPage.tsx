@@ -1,4 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { CSSProperties } from 'react'
+import { ArrowRight, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import './LandingPage.css'
 import type { ProductId } from '../../domain'
 import { detectSavedMode, hasSavedPlan } from '../../app/useRoute'
@@ -62,17 +64,31 @@ function subscribeSavedMode(onChange: () => void): () => void {
 
 const getServerSavedSnapshot = () => false
 
-/** Clusters in view; the rest folds, with every link still in the markup. */
-const VISIBLE_CLUSTERS = 2
+/** Clusters a phone shows before "Mehr Themen"; wider screens show them all. */
+const PHONE_CLUSTERS = 2
 
-function HubClusterLinks({ cluster }: { cluster: HubCluster }) {
+/** The made-up example, top layer first. Each layer is drawn to scale. */
+const EXAMPLE_LAYERS = [
+  { id: 'bav', amount: 200 },
+  { id: 'etf', amount: 350 },
+  { id: 'pension', amount: 1900 },
+] as const
+
+const STEPS = ['profile', 'contracts', 'result'] as const
+
+const TRUST_KEYS = ['landing.trust.free', 'landing.trust.signup', 'landing.trust.ads'] as const
+
+function HubClusterCard({ cluster, phoneExtra }: { cluster: HubCluster; phoneExtra: boolean }) {
   return (
-    <section className="landing-hub-cluster">
+    <section className={`landing-hub-cluster${phoneExtra ? ' landing-hub-cluster--extra' : ''}`}>
       <h3 className="landing-hub-cluster-heading">{cluster.heading}</h3>
       <ul className="landing-hub-links">
         {cluster.links.map((link) => (
           <li key={link.href}>
-            <a href={link.href} className="landing-hub-link">{link.label}</a>
+            <a href={link.href} className="landing-hub-link">
+              {link.label}
+              <ChevronRight size={16} aria-hidden="true" />
+            </a>
           </li>
         ))}
       </ul>
@@ -82,8 +98,9 @@ function HubClusterLinks({ cluster }: { cluster: HubCluster }) {
 
 /**
  * One question, one primary action, and a static example of the result it leads
- * to. Below: the topic hub and a folded note on who runs the site. The example
- * never consumes or modifies personal state.
+ * to, drawn as a stack of income sources. Below, on one three-column grid: the
+ * three steps, the topic hub and who runs the site. The example never consumes
+ * or modifies personal state.
  *
  * Topic preselection (issue #13): on mount the page reads `?topic=<slug>`
  * from `window.location.search`. If the slug matches a registered route's
@@ -104,6 +121,7 @@ export function LandingPage({ onChoice }: Props) {
   // fallback for untranslated keys.
   const lang = useSyncExternalStore(subscribeLang, getLangSnapshot, getServerLangSnapshot)
   const t = (key: string) => copy.text(key, lang)
+  const [allTopics, setAllTopics] = useState(false)
   const planSaved = useSyncExternalStore(subscribeSavedMode, hasSavedPlan, getServerSavedSnapshot)
   const exampleCurrency = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'de-DE', {
     style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
@@ -143,109 +161,122 @@ export function LandingPage({ onChoice }: Props) {
 
   return (
     <div className="landing-shell landing-shell--editorial">
-      <div className="landing-main">
-        {/* Hero and a clearly labelled, static result example. */}
-        <section className="landing-top">
-          <div className="landing-hero">
-            <h1 className="landing-headline">{t('landing.hero.heading')}</h1>
-            <p className="landing-subline">{t('landing.hero.lead')}</p>
+      {/* Hero and a clearly labelled, static result example. */}
+      <section className="landing-band landing-band--tint landing-top">
+        <div className="landing-hero">
+          <h1 className="landing-headline">{t('landing.hero.heading')}</h1>
+          <p className="landing-subline">{t('landing.hero.lead')}</p>
 
-            <div className="landing-cta-row">
-              <button
-                type="button"
-                className="landing-btn landing-btn--primary"
-                {...ONBOARDING_LAUNCHER_PROPS}
-                onClick={() => onChoice({ kind: 'combine' })}
-              >
-                <span>{t(planSaved ? 'landing.cta.resume' : 'landing.cta.combine')}</span>
-                <span aria-hidden="true">→</span>
-              </button>
-              <button
-                type="button"
-                className="landing-btn landing-btn--secondary"
-                onClick={() => onChoice({ kind: 'compare' })}
-              >
-                {t('landing.cta.compare')}
-              </button>
-            </div>
-
-            <p className="landing-microcopy">{t('landing.hero.microcopy')}</p>
+          <div className="landing-cta-row">
+            <button
+              type="button"
+              className="landing-btn landing-btn--primary"
+              {...ONBOARDING_LAUNCHER_PROPS}
+              onClick={() => onChoice({ kind: 'combine' })}
+            >
+              <span>{t(planSaved ? 'landing.cta.resume' : 'landing.cta.combine')}</span>
+              <ArrowRight size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="landing-btn landing-btn--secondary"
+              onClick={() => onChoice({ kind: 'compare' })}
+            >
+              {t('landing.cta.compare')}
+            </button>
           </div>
 
-          <aside className="landing-example" aria-label={t('landing.example.aria')}>
-            <h2 className="landing-example-heading">{t('landing.example.heading')}</h2>
-            <div className="landing-example-total">{t('landing.example.total')}</div>
-            <p className="landing-example-label">
-              {t('landing.example.label')}<br />
-              <span>{t('landing.example.basis')}</span>
-            </p>
-            <dl className="landing-example-rows">
-              <div><dt>{t('landing.example.pension')}</dt><dd>{exampleCurrency.format(1900)}</dd></div>
-              <div><dt>{t('landing.example.etf')}</dt><dd>{exampleCurrency.format(350)}</dd></div>
-              <div><dt>{t('landing.example.bav')}</dt><dd>{exampleCurrency.format(200)}</dd></div>
-            </dl>
-            <p className="landing-example-note">{t('landing.example.note')}</p>
-          </aside>
-        </section>
+          <ul className="landing-trust">
+            {TRUST_KEYS.map((key) => (
+              <li key={key}><Check size={16} aria-hidden="true" />{t(key)}</li>
+            ))}
+          </ul>
+        </div>
 
-        {/* Topic-page hub — issue #03. Five clusters, 12 anchors. */}
-        <nav className="landing-hub" aria-labelledby="landing-hub-heading">
-          <h2 id="landing-hub-heading" className="landing-hub-heading">
-            {t('landing.hub.heading')}
-          </h2>
-          <div className="landing-hub-clusters">
-            {HUB_CLUSTERS.slice(0, VISIBLE_CLUSTERS).map((cluster) => <HubClusterLinks key={cluster.heading} cluster={cluster} />)}
-          </div>
-          <details className="landing-hub-more">
-            <summary>{t('landing.hub.more')}</summary>
-            <div className="landing-hub-clusters">
-              {HUB_CLUSTERS.slice(VISIBLE_CLUSTERS).map((cluster) => <HubClusterLinks key={cluster.heading} cluster={cluster} />)}
-            </div>
-          </details>
+        <aside className="landing-example" aria-label={t('landing.example.aria')}>
+          <h2 className="landing-example-heading">{t('landing.example.heading')}</h2>
+          <p className="landing-example-total">{t('landing.example.total')}</p>
+          <p className="landing-example-label">
+            {t('landing.example.label')}<br />
+            <span>{t('landing.example.basis')}</span>
+          </p>
+          <dl className="landing-example-stack">
+            {EXAMPLE_LAYERS.map(({ id, amount }) => (
+              <div key={id} className={`landing-example-layer landing-example-layer--${id}`} style={{ '--share': amount } as CSSProperties}>
+                <dt>{t(`landing.example.${id}`)}</dt>
+                <dd>{exampleCurrency.format(amount)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="landing-example-note">{t('landing.example.note')}</p>
+        </aside>
+      </section>
+
+      <section className="landing-band" aria-labelledby="landing-steps-heading">
+        <h2 id="landing-steps-heading" className="landing-heading">{t('landing.steps.heading')}</h2>
+        <ol className="landing-steps">
+          {STEPS.map((step) => (
+            <li key={step}>
+              <h3>{t(`landing.steps.${step}.title`)}</h3>
+              <p>{t(`landing.steps.${step}.text`)}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Topic-page hub — issue #03. Five clusters, 12 anchors. */}
+      <section className="landing-band landing-band--tint">
+        <div className="landing-heading-row">
+          <h2 id="landing-hub-heading" className="landing-heading">{t('landing.hub.heading')}</h2>
+          <a href="/artikel/" className="landing-all-link">{t('landing.hub.all')}</a>
+        </div>
+        <nav
+          className={`landing-hub${allTopics ? ' landing-hub--all' : ''}`}
+          aria-labelledby="landing-hub-heading"
+        >
+          {HUB_CLUSTERS.slice(0, PHONE_CLUSTERS).map((cluster) => <HubClusterCard key={cluster.heading} cluster={cluster} phoneExtra={false} />)}
+          <button
+            type="button"
+            className="landing-hub-more"
+            aria-expanded={allTopics}
+            onClick={() => setAllTopics((open) => !open)}
+          >
+            {t('landing.hub.more')}
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
+          {HUB_CLUSTERS.slice(PHONE_CLUSTERS).map((cluster) => <HubClusterCard key={cluster.heading} cluster={cluster} phoneExtra />)}
         </nav>
+      </section>
 
-        <details className="landing-about">
-          <summary>{t('landing.about.kicker')}</summary>
-          <p>
-            Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.
-            Freiwillige Unterstützung fließt nach Abzug der Zahlungsgebühren in die Weiterentwicklung.
-            {' '}<a href="#unterstuetzen">Projekt unterstützen</a>
+      <section className="landing-band landing-about" aria-labelledby="landing-about-heading">
+        <h2 id="landing-about-heading" className="landing-heading">{t('landing.about.kicker')}</h2>
+        <p>
+          Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.
+          Freiwillige Unterstützung fließt nach Abzug der Zahlungsgebühren in die Weiterentwicklung.
+          {' '}<a href="#unterstuetzen">Projekt unterstützen</a>
+        </p>
+        <p>
+          Der Quellcode steht unter PolyForm Noncommercial 1.0.0 offen.
+          Versicherungs­makler, Anlageberater und Arbeitgeber
+          brauchen eine separate kommerzielle Lizenz.
+        </p>
+        <div className="landing-meta">
+          {/* Visible "Stand" line for JSON-LD `dateModified` (Google structured-data
+              guideline: every JSON-LD field must have a visible counterpart). */}
+          <p className="landing-stand">
+            Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
           </p>
-          <p>
-            Der Quellcode steht unter PolyForm Noncommercial 1.0.0 offen.
-            Versicherungs­makler, Anlageberater und Arbeitgeber
-            brauchen eine separate kommerzielle Lizenz.
-          </p>
-        </details>
-      </div>
-
-      {/* Visible "Stand" line for JSON-LD `dateModified` (Google structured-data
-          guideline: every JSON-LD field must have a visible counterpart). */}
-      {/* Runtime language pilot (Slice 6): display-only DE/EN switch. Exports
-          and legal text stay German; this only re-renders catalog strings. */}
-      <div className="landing-lang-switch" role="group" aria-label="Sprache / Language">
-        <button
-          type="button"
-          className={lang === 'de' ? 'is-active' : undefined}
-          aria-pressed={lang === 'de'}
-          onClick={() => switchLang('de')}
-        >
-          Deutsch
-        </button>
-        <button
-          type="button"
-          className={lang === 'en' ? 'is-active' : undefined}
-          aria-pressed={lang === 'en'}
-          onClick={() => switchLang('en')}
-        >
-          English
-        </button>
-      </div>
-
-      <p className="landing-stand">
-        Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
-      </p>
-
+          {/* Runtime language pilot (Slice 6): display-only DE/EN switch. Exports
+              and legal text stay German; this only re-renders catalog strings. */}
+          <div className="landing-lang-switch" role="group" aria-label="Sprache / Language">
+            {([['de', 'Deutsch'], ['en', 'English']] as const).map(([code, label]) => (
+              <button key={code} type="button" aria-pressed={lang === code} onClick={() => switchLang(code)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Inline JSON-LD (issue #03): WebSite + Organization + WebApplication. */}
       <JsonLd data={buildHomeWebSiteJsonLd(canonical)} />

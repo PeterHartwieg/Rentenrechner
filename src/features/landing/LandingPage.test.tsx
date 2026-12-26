@@ -397,18 +397,44 @@ describe('LandingPage — prerender resilience', () => {
 // ---------------------------------------------------------------------------
 
 describe('LandingPage — editorial layout (PR 2)', () => {
-  it('has one primary action and keeps the background text folded', () => {
-    const { container, getByText } = render(<LandingPage onChoice={NOOP} />)
+  it('has one primary action and says who runs the site and what the licence allows', () => {
+    const { container, getByRole } = render(<LandingPage onChoice={NOOP} />)
     expect(container.querySelectorAll('.landing-btn--primary')).toHaveLength(1)
-    expect(getByText('Über RentenWiki.de').closest('details')).not.toHaveAttribute('open')
+    const about = getByRole('region', { name: 'Über RentenWiki.de' })
+    expect(about).toHaveTextContent('Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.')
+    expect(about).toHaveTextContent('Der Quellcode steht unter PolyForm Noncommercial 1.0.0 offen.')
+    expect(about).toHaveTextContent('brauchen eine separate kommerzielle Lizenz.')
+  })
+
+  it('draws an example whose layers add up to the stated total', () => {
+    const { container, getByRole } = render(<LandingPage onChoice={NOOP} />)
+    expect(getByRole('complementary', { name: 'Ergebnisvorschau mit Beispielwerten' }))
+      .toHaveTextContent('Frei gewählt, nicht dein Ergebnis')
+    const euros = (text: string | null | undefined) => Number((text ?? '').replace(/\D/g, ''))
+    const layers = Array.from(container.querySelectorAll<HTMLElement>('.landing-example-layer'))
+    const amounts = layers.map((layer) => euros(layer.querySelector('dd')?.textContent))
+    expect(amounts.reduce((sum, amount) => sum + amount, 0))
+      .toBe(euros(container.querySelector('.landing-example-total')?.textContent))
+    // Each layer is as tall as its amount.
+    expect(layers.map((layer) => Number(layer.style.getPropertyValue('--share')))).toEqual(amounts)
   })
 })
 
-it('keeps every topic link in the markup, the later clusters folded', () => {
-  const { container, getByText } = render(<LandingPage onChoice={NOOP} />)
-  const hrefs = Array.from(container.querySelectorAll('.landing-hub a')).map((a) => a.getAttribute('href'))
-  expect(hrefs).toEqual(HUB_CLUSTERS.flatMap((cluster) => cluster.links.map((link) => link.href)))
-  expect(getByText('Mehr Themen').closest('details')).not.toHaveAttribute('open')
+it('keeps every topic link in the markup, with a phone button for the later clusters', () => {
+  const { container, getByRole } = render(<LandingPage onChoice={NOOP} />)
+  const hub = container.querySelector('.landing-hub')!
+  const hrefs = () => Array.from(hub.querySelectorAll('a')).map((a) => a.getAttribute('href'))
+  const all = HUB_CLUSTERS.flatMap((cluster) => cluster.links.map((link) => link.href))
+  expect(hrefs()).toEqual(all)
+  // Closed: the later clusters carry the class the phone styles hide.
+  expect(hub.querySelectorAll('.landing-hub-cluster--extra')).toHaveLength(HUB_CLUSTERS.length - 2)
+  expect(hub).not.toHaveClass('landing-hub--all')
+  const more = getByRole('button', { name: 'Mehr Themen' })
+  expect(more).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(more)
+  expect(more).toHaveAttribute('aria-expanded', 'true')
+  expect(hub).toHaveClass('landing-hub--all')
+  expect(hrefs()).toEqual(all)
 })
 
 describe('HUB_CLUSTERS — exported registry (single source of truth)', () => {

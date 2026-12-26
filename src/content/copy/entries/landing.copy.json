@@ -21,7 +21,7 @@
     "en": "About RentenWiki.de",
     "surface": "landing",
     "risk": "brand",
-    "description": "Kicker on the 'who runs this' panel. Brand-sensitive: names the public brand (RentenWiki) — must never regress to a 'Rentenrechner' reference."
+    "description": "Heading of the 'who runs this' section. Brand-sensitive: names the public brand (RentenWiki) — must never regress to a 'Rentenrechner' reference."
   },
   {
     "key": "landing.hub.heading",
@@ -37,7 +37,15 @@
     "en": "More topics",
     "surface": "landing",
     "risk": "normal",
-    "description": "Summary of the fold with the remaining topic clusters."
+    "description": "Phone only: button that reveals the remaining topic clusters."
+  },
+  {
+    "key": "landing.hub.all",
+    "de": "Alle Artikel",
+    "en": "All articles",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Link from the topic section to /artikel/."
   },
   {
     "key": "landing.hero.heading",
@@ -49,8 +57,8 @@
   },
   {
     "key": "landing.hero.lead",
-    "de": "Netto, pro Monat. Mit wenigen Angaben.",
-    "en": "Net, per month. From a few details.",
+    "de": "Schätze deine Netto-Rente pro Monat. Wenige Angaben reichen.",
+    "en": "Estimate your net pension per month. A few details are enough.",
     "surface": "landing",
     "risk": "normal",
     "description": "Introductory hero copy."
@@ -64,12 +72,28 @@
     "description": "Primary CTA for a saved plan; fires the combine choice, which opens the saved result."
   },
   {
-    "key": "landing.hero.microcopy",
-    "de": "Ohne Anmeldung.",
-    "en": "No sign-up required.",
+    "key": "landing.trust.free",
+    "de": "Kostenlos",
+    "en": "Free",
     "surface": "landing",
     "risk": "normal",
-    "description": "Reassurance below the hero actions."
+    "description": "First reassurance below the hero actions."
+  },
+  {
+    "key": "landing.trust.signup",
+    "de": "Ohne Anmeldung",
+    "en": "No sign-up",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Second reassurance below the hero actions."
+  },
+  {
+    "key": "landing.trust.ads",
+    "de": "Ohne Werbung",
+    "en": "No ads",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Third reassurance below the hero actions."
   },
   {
     "key": "landing.example.aria",
@@ -142,5 +166,61 @@
     "surface": "landing",
     "risk": "normal",
     "description": "Explicit example disclaimer; this aside never reads or writes saved state."
+  },
+  {
+    "key": "landing.steps.heading",
+    "de": "In drei Schritten zum Ergebnis",
+    "en": "Three steps to your result",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Heading of the how-it-works section."
+  },
+  {
+    "key": "landing.steps.profile.title",
+    "de": "Angaben machen",
+    "en": "Enter your details",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Step 1 title."
+  },
+  {
+    "key": "landing.steps.profile.text",
+    "de": "Alter, Einkommen und Rentenbeginn.",
+    "en": "Age, income and retirement age.",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Step 1: what the short form asks for."
+  },
+  {
+    "key": "landing.steps.contracts.title",
+    "de": "Vorsorge ergänzen",
+    "en": "Add your savings",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Step 2 title."
+  },
+  {
+    "key": "landing.steps.contracts.text",
+    "de": "ETF, Betriebsrente, Riester und mehr.",
+    "en": "ETFs, workplace pension, Riester and more.",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Step 2: contracts the visitor can add."
+  },
+  {
+    "key": "landing.steps.result.title",
+    "de": "Netto-Rente sehen",
+    "en": "See your net pension",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Step 3 title."
+  },
+  {
+    "key": "landing.steps.result.text",
+    "de": "Nach Steuern, Kranken- und Pflegeversicherung.",
+    "en": "After tax, health and care insurance.",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Step 3: what the result has already deducted."
   }
 ]

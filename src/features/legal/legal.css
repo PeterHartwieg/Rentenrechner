@@ -258,6 +258,27 @@
   outline-offset: 3px;
 }
 
+/* Desktop: the topics are the third column, so the row has no empty half. */
+@media (min-width: 1024px) {
+  .app-footer-directory {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--rw-space-5);
+  }
+
+  .app-footer-topics {
+    grid-column: auto;
+  }
+
+  .app-footer-topics > summary {
+    padding: 0;
+    font-weight: 600;
+  }
+
+  .app-footer-topics ul {
+    columns: 1;
+  }
+}
+
 @media (max-width: 1023px) {
   .app-footer-topics ul {
     columns: 2;
