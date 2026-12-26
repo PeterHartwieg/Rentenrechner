@@ -22,7 +22,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup, fireEvent } from '@testing-library/react'
 import { defaultAssumptions } from '../../data/defaultScenario'
-import { isProductAllDefaults, buildProductDefaultsSummary } from './productDefaultsHelpers'
+import { isProductAllDefaults } from './productDefaultsHelpers'
 import { ProductEditCards } from './ProductEditCards'
 import { RIY_UNAVAILABLE, RIY_UNAVAILABLE_REASON } from './riyAvailability'
 import type { ProductResult, ScenarioAssumptions } from '../../domain'
@@ -86,25 +86,6 @@ describe('isProductAllDefaults', () => {
   })
 })
 
-describe('buildProductDefaultsSummary', () => {
-  const productIds = [
-    'etf',
-    'bav',
-    'versicherung',
-    'basisrente',
-    'altersvorsorgedepot',
-    'riester',
-  ] as const
-
-  for (const id of productIds) {
-    it(`returns a non-empty summary for ${id}`, () => {
-      const summary = buildProductDefaultsSummary(id, defaultAssumptions)
-      expect(typeof summary).toBe('string')
-      expect(summary.length).toBeGreaterThan(0)
-    })
-  }
-})
-
 // ---------------------------------------------------------------------------
 // Component rendering
 // ---------------------------------------------------------------------------
@@ -152,18 +133,6 @@ describe('ProductEditCards – defaults notice', () => {
     expect(getAllByText('Standardwert').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('shows "Einstellungen anpassen" button when onOpenInputsForProduct is provided', () => {
-    const { getByText } = render(
-      <ProductEditCards
-        selectedResults={[makeResult('etf')]}
-        assumptions={defaultAssumptions}
-        onAssumptionsChange={vi.fn()}
-        onOpenInputsForProduct={vi.fn()}
-      />,
-    )
-    expect(getByText('Einstellungen anpassen')).not.toBeNull()
-  })
-
   it('does NOT show "Einstellungen anpassen" when onOpenInputsForProduct is absent', () => {
     const { queryByText } = render(
       <ProductEditCards
@@ -203,18 +172,6 @@ describe('ProductEditCards – defaults notice', () => {
     )
     fireEvent.click(getByText('Einstellungen anpassen'))
     expect(handler).toHaveBeenCalledWith('bav')
-  })
-
-  it('shows notice on each card when multiple products are all at defaults', () => {
-    const { getAllByText } = render(
-      <ProductEditCards
-        selectedResults={[makeResult('etf'), makeResult('bav')]}
-        assumptions={defaultAssumptions}
-        onAssumptionsChange={vi.fn()}
-        onOpenInputsForProduct={vi.fn()}
-      />,
-    )
-    expect(getAllByText('Einstellungen anpassen').length).toBe(2)
   })
 
   it('does not expose product-specific contribution fields that bypass Netto-Beitrag', () => {

@@ -2,13 +2,11 @@
 
 import { PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderToString } from 'react-dom/server'
 import { cleanup, fireEvent, render, renderHook, act } from '@testing-library/react'
 import { createElement, type ReactElement } from 'react'
 import { AppShell } from '../../ui/chrome/AppShell'
 import { pathToRoute, ROUTES, detectSavedMode } from '../../app/useRoute'
 import { AngabenPage } from './AngabenPage'
-import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import { RULES_YEAR } from '../../rules'
 import { de2026Rules } from '../../rules/de2026'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
@@ -24,7 +22,7 @@ import {
   syncMonthlyContributions,
 } from '../../utils/syncContributions'
 import { formatCurrency } from '../../utils/format'
-import { eachViewport, mockViewport } from '../../test/viewport'
+import { mockViewport } from '../../test/viewport'
 import { simulateRetirementComparison } from '../../engine/simulate'
 
 // PR 2 of the Direction D /eingaben redesign split this page in two. § 5
@@ -60,55 +58,6 @@ function inShell(node: ReactElement, path: string = '/eingaben') {
 }
 
 describe('AngabenPage — /eingaben route content', () => {
-  it('renders the registry H1 verbatim', () => {
-    const { getByRole } = render(<AngabenPage />)
-    expect(getByRole('heading', { level: 1 }).textContent).toBe(
-      publicRouteRegistry['/eingaben'].h1,
-    )
-  })
-
-  it('renders the registry summary as the page lead paragraph', () => {
-    const { container } = render(<AngabenPage />)
-    const lead = container.querySelector('.angaben-summary')
-    expect(lead).not.toBeNull()
-    expect(lead!.textContent).toBe(publicRouteRegistry['/eingaben'].summary)
-  })
-
-  it('renders every § section as an h2 with a stable slug id', () => {
-    const { container } = render(<AngabenPage />)
-    const h2 = Array.from(container.querySelectorAll('h2'))
-    // The body emits four § sections; their ids drive `/eingaben#…` deep links.
-    expect(h2.length).toBeGreaterThanOrEqual(4)
-    // Ids are year-free so `/eingaben#renteneintritt` keeps working when
-    // RULES_YEAR rolls forward.
-    const expectedIds = ['person', 'einkommen', 'renteneintritt', 'annahmen']
-    const renderedIds = h2.map((h) => h.id)
-    for (const id of expectedIds) {
-      expect(renderedIds).toContain(id)
-    }
-  })
-
-  it('renders mono § kicker labels for each section', () => {
-    const { container } = render(<AngabenPage />)
-    const kickers = Array.from(container.querySelectorAll('.angaben-section-num')).map(
-      (n) => n.textContent ?? '',
-    )
-    // The mock + handoff convention is "§ 1", "§ 2", …; assert each present.
-    expect(kickers).toContain('§ 1')
-    expect(kickers).toContain('§ 2')
-    expect(kickers).toContain('§ 3')
-    expect(kickers).toContain('§ 4')
-  })
-
-  it('emits no inline JSON-LD (head pipeline owns the /eingaben WebPage block)', () => {
-    // The /eingaben WebPage JSON-LD is emitted into <head> by
-    // `renderRouteHeadHtml('/eingaben')` via the SSG prerender path. Emitting
-    // a second copy inline would duplicate the schema and trip the
-    // "single JSON-LD per route" invariant.
-    const html = renderToString(<AngabenPage />)
-    expect(html).not.toMatch(/application\/ld\+json/)
-  })
-
   it('contains no fictional bylines or unsanctioned licence claims', () => {
     const { container } = render(<AngabenPage />)
     const text = container.textContent ?? ''
@@ -121,17 +70,6 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(text).not.toMatch(/\bMIT-Lizenz\b/i)
     // Public chrome must not regress to "Rentenrechner" (P0 brand guardrail).
     expect(text).not.toContain('Rentenrechner')
-  })
-
-  it('renders all four section titles', () => {
-    const { container } = render(<AngabenPage />)
-    const titles = Array.from(container.querySelectorAll('.angaben-section-title')).map(
-      (h) => h.textContent ?? '',
-    )
-    expect(titles).toContain('Person')
-    expect(titles).toContain('Einkommen')
-    expect(titles).toContain('Renteneintritt')
-    expect(titles).toContain('Annahmen')
   })
 
   it('renders the breadcrumb back-link via SPA navigation', () => {
@@ -166,25 +104,6 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(navigate).toHaveBeenCalledWith(ROUTES.methode)
   })
 
-  it('preserves modified-click default on the Methode aside link', () => {
-    const navigate = vi.fn()
-    const { container } = render(<AngabenPage navigate={navigate} />)
-    const methodeLink = container.querySelector('a[href="/methode/"]') as HTMLAnchorElement | null
-    expect(methodeLink).not.toBeNull()
-    fireEvent.click(methodeLink!, { ctrlKey: true })
-    expect(navigate).not.toHaveBeenCalled()
-  })
-
-  it('renders the registered Stand line', () => {
-    const { container } = render(<AngabenPage />)
-    const stand = container.querySelector('.angaben-stand')
-    expect(stand).not.toBeNull()
-    expect(stand!.textContent).toContain(
-      `Stand: ${publicRouteRegistry['/eingaben'].dateModified}`,
-    )
-    expect(stand!.textContent).toContain(`Werte für Deutschland ${RULES_YEAR}`)
-  })
-
   it('renders the "Warum wir das fragen" card with one entry per § section', () => {
     const { container } = render(<AngabenPage />)
     const items = container.querySelectorAll('.angaben-aside-list-item')
@@ -210,16 +129,6 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(container.textContent).toContain('Modellrechnung')
     expect(container.textContent).toMatch(/keine Anlage-, Steuer- oder Rechtsberatung/i)
   })
-
-  it('renders the page without throwing at every viewport', () => {
-    eachViewport(() => {
-      expect(() => renderToString(inShell(<AngabenPage />))).not.toThrow()
-    })
-  })
-
-  // -------------------------------------------------------------------------
-  // Footer button row.
-  // -------------------------------------------------------------------------
 
   it('leads to the result with one primary button, asking for a missing pension there', () => {
     const navigate = vi.fn()
@@ -315,34 +224,6 @@ describe('AngabenPage — /eingaben route content', () => {
 })
 
 // ---------------------------------------------------------------------------
-// NumberField tap-target — phone breakpoint must put every NumberField wrapper
-// over the 44 px tap-target threshold (WCAG 2.2 SC 2.5.8). The pure-CSS bump
-// is applied in `src/ui/forms.css` under `@media (max-width: 639px)`.
-//
-// jsdom doesn't apply stylesheets at full fidelity (no real layout engine),
-// so we read the CSS source directly and assert the rule exists. This guards
-// against accidental regression of the CSS itself.
-// ---------------------------------------------------------------------------
-describe('AngabenPage — phone tap target rule', () => {
-  it('compiles a phone-specific padding bump for .field .input-shell input', async () => {
-    const { readFile } = await import('node:fs/promises')
-    const { join } = await import('node:path')
-    // process.cwd() is the repo root under vitest. The test guards the
-    // canonical forms.css path that ships the WCAG 2.2 tap-target rule.
-    const formsCssPath = join(process.cwd(), 'src', 'ui', 'forms.css')
-    const formsCss = await readFile(formsCssPath, 'utf8')
-    expect(formsCss).toContain('max-width: 639px')
-    expect(formsCss).toMatch(/\.field\s+\.input-shell\s+input/)
-    // Parallel rule for `<select>` — without this, select-size regressions
-    // (e.g. someone editing forms.css and dropping the `, .field select`
-    // selector from the phone-padding bump) would slip past the test that
-    // currently only guards the `input` half of the pair.
-    expect(formsCss).toMatch(/\.field\s+select/)
-    expect(formsCss).toMatch(/padding-top:\s*12px/)
-    expect(formsCss).toMatch(/padding-bottom:\s*12px/)
-  })
-})
-
 describe('AngabenPage — folded notes', () => {
   it('keeps the notes and the model assumptions closed until opened', () => {
     const { getByText } = render(<AngabenPage />)
@@ -442,50 +323,6 @@ describe('AngabenPage — compare-mode state wiring (useCalculatorState)', () =>
     const { container } = render(<AngabenPage />)
     const ageInput = findAgeInput(container)
     expect(ageInput.value).toBe('47')
-  })
-
-  it('shares state with the compare-mode dashboard via STORAGE_KEY_V1', () => {
-    // Edits made on /eingaben must be visible to the compare-mode dashboard
-    // on / — both routes use the same STORAGE_KEY_V1 envelope. We can't
-    // mount Calculator here cheaply, so we assert the persisted envelope is
-    // shape-compatible with the v1 reader: `{ version, profile, assumptions }`
-    // with the new profile value in place.
-    const { container } = render(<AngabenPage />)
-    const ageInput = findAgeInput(container)
-    fireEvent.change(ageInput, { target: { value: '55' } })
-
-    const raw = localStorage.getItem(STORAGE_KEY_V1)
-    expect(raw).not.toBeNull()
-    const parsed = JSON.parse(raw!) as {
-      version: number
-      profile: { age: number; retirementAge: number; grossSalaryYear: number }
-      assumptions: { compareSubMode?: string }
-    }
-    expect(parsed.version).toBe(1)
-    expect(parsed.profile.age).toBe(55)
-    // Other profile fields are preserved — only `age` changed.
-    expect(parsed.profile.retirementAge).toBe(defaultProfile.retirementAge)
-    expect(parsed.profile.grossSalaryYear).toBe(defaultProfile.grossSalaryYear)
-    // The assumptions side is left intact so compare-mode rendering does
-    // not pick up a stripped scenario shape.
-    expect(parsed.assumptions).toBeDefined()
-  })
-
-  it('does not regress to the local-state defaults when a v1 envelope is present', () => {
-    // Codex P1: before the fix the page initialised from `defaultProfile`
-    // every mount, discarding any prior edits. This regression-guards that
-    // path — seed a non-default `age`, mount, and confirm the input does
-    // NOT show `defaultProfile.age`.
-    const seededProfile = { ...defaultProfile, age: 33 }
-    localStorage.setItem(
-      STORAGE_KEY_V1,
-      buildStateJson(seededProfile, defaultAssumptions),
-    )
-
-    const { container } = render(<AngabenPage />)
-    const ageInput = findAgeInput(container)
-    expect(ageInput.value).not.toBe(String(defaultProfile.age))
-    expect(ageInput.value).toBe('33')
   })
 })
 

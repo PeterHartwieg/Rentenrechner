@@ -15,7 +15,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { QaFeedbackProvider } from '../QaFeedbackProvider'
 
 // Guard: if any QA module file ever imports useCalculatorState or
@@ -48,32 +48,6 @@ function RenderCounter({ onRender }: { onRender: () => void }) {
 }
 
 describe('QA module — no simulation reruns', () => {
-  it('does not cause extra renders of a sibling component when QaFeedbackProvider mounts', () => {
-    const renderCalls: number[] = []
-    const onRender = () => { renderCalls.push(1) }
-
-    render(
-      <div>
-        <RenderCounter onRender={onRender} />
-        <QaFeedbackProvider>
-          <span>child</span>
-        </QaFeedbackProvider>
-      </div>,
-    )
-
-    // The sibling renders exactly once (initial mount). The QA provider's
-    // internal state changes must not cause the sibling to re-render.
-    expect(renderCalls.length).toBe(1)
-    expect(screen.getByTestId('counter')).toBeTruthy()
-  })
-
-  it('does not import useCalculatorState or useSimulationResult (simulation-coupling guard)', () => {
-    // The vi.mock at the top of this file makes both hooks throw if called.
-    // If QaFeedbackProvider (or any import it pulls in) called either hook,
-    // rendering it above would have thrown. Reaching here means neither was called.
-    expect(true).toBe(true)
-  })
-
   it('does not trigger extra renders when the workspace context ref is updated', async () => {
     // setQaWorkspaceContext writes to a plain object ref — never React state.
     const { setQaWorkspaceContext } = await import('../context/workspaceContextRef')

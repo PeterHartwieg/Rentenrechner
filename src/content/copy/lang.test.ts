@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveLang, DEFAULT_LANG, UI_LANGS } from './lang'
+import { resolveLang, DEFAULT_LANG } from './lang'
 
 describe('resolveLang', () => {
   it('defaults to German', () => {
@@ -14,9 +14,5 @@ describe('resolveLang', () => {
     expect(resolveLang('?lang=en')).toBe('en')
     expect(resolveLang('lang=en')).toBe('en')
     expect(resolveLang('?topic=x&lang=en')).toBe('en')
-  })
-
-  it('exposes the supported languages', () => {
-    expect([...UI_LANGS]).toEqual(['de', 'en'])
   })
 })

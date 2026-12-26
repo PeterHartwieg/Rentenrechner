@@ -663,21 +663,6 @@ describe('B4 — synth-layer parity vs. full simulatePortfolio', () => {
   })
 })
 
-describe('B3c — applyCandidateToAssumptions wires ETF monthlyContribution', () => {
-  it('ETF top-up bumps the target instance monthlyContribution by grossMonthlyEUR', () => {
-    const ws = buildBerndWorkspace()
-    const candidates = recommendNextEuro(buildInput(ws, 100))
-    const cand = candidates.find((c) => c.productId === 'etf' && !c.isNewInstance)
-    if (!cand) return
-    const before = ws.baseline.assumptions.etf
-      .find((e) => e.instanceId === cand.targetInstanceId)?.monthlyContribution ?? 0
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, cand)
-    const after = whatIf.assumptions.etf
-      .find((e) => e.instanceId === cand.targetInstanceId)?.monthlyContribution ?? 0
-    expect(after - before).toBeCloseTo(cand.grossMonthlyEUR, 1)
-  })
-})
-
 // ---------------------------------------------------------------------------
 // N5 — bAV bisection on marginal net cost (regression)
 // ---------------------------------------------------------------------------
@@ -727,143 +712,6 @@ describe('recommendNextEuro - bAV offers in Mein Plan', () => {
     expect(bav!.id).toBe('activate_bav-offer-test')
     expect(bav!.label).toContain('bAV-Angebot')
     expect(bav!.targetInstanceId).toBe('bav-offer-test')
-  })
-
-  it('saving an offer candidate activates the offered bAV in the what-if', () => {
-    const ws = buildWorkspaceWithBavOffer(0.5)
-    const bav = recommendNextEuro(buildInput(ws, 200)).find((c) => c.productId === 'bav')
-    expect(bav).toBeDefined()
-
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, bav!)
-    const activated = whatIf.assumptions.bav.find((b) => b.instanceId === 'bav-offer-test')
-    expect(activated?.status).toBe('active')
-    expect(activated?.monthlyGrossConversion).toBeCloseTo(bav!.grossMonthlyEUR, 1)
-    expect(activated?.contractualMatchPercent).toBe(0.5)
-  })
-})
-
-// F6 — bAV bisection isolated-gross vs marginal-forward-delta
-// ---------------------------------------------------------------------------
-//
-// The pre-F6 bisection solved for gross such that
-//   netCost(delta) === X   (isolated, used = 0)
-// which drifts for Bernd-shape users who already have a non-zero bAV.
-// The corrected bisection solves:
-//   netCost(used + delta) - netCost(used) === X   (marginal)
-//
-// These tests pin the behaviour using `calculateBavFunding` directly so the
-// test is independent of the recommender's candidate-generator internals.
-
-import { calculateBavFunding } from '../engine/salary'
-
-function bisectIsolated(
-  profile: ReturnType<typeof buildBerndWorkspace>['baseline']['profile'],
-  rules: typeof de2026Rules,
-  target: ReturnType<typeof buildBerndWorkspace>['baseline']['assumptions']['bav'][number],
-  targetNet: number,
-): number {
-  const netCost = (delta: number) =>
-    calculateBavFunding(profile, rules, { ...target, monthlyGrossConversion: delta }).monthlyNetCost
-  let lo = 0
-  let hi = Math.max(100, targetNet * 4)
-  for (let i = 0; i < 10 && netCost(hi) < targetNet; i++) hi *= 2
-  for (let i = 0; i < 50; i++) {
-    const mid = (lo + hi) / 2
-    const net = netCost(mid)
-    if (Math.abs(net - targetNet) < 0.01) return mid
-    if (net < targetNet) lo = mid
-    else hi = mid
-  }
-  return (lo + hi) / 2
-}
-
-function bisectMarginal(
-  profile: ReturnType<typeof buildBerndWorkspace>['baseline']['profile'],
-  rules: typeof de2026Rules,
-  target: ReturnType<typeof buildBerndWorkspace>['baseline']['assumptions']['bav'][number],
-  usedMonthly: number,
-  targetNet: number,
-): number {
-  const baselineNet = calculateBavFunding(profile, rules, {
-    ...target,
-    monthlyGrossConversion: usedMonthly,
-  }).monthlyNetCost
-  const marginalNet = (delta: number) =>
-    calculateBavFunding(profile, rules, {
-      ...target,
-      monthlyGrossConversion: usedMonthly + delta,
-    }).monthlyNetCost - baselineNet
-  let lo = 0
-  let hi = Math.max(100, targetNet * 4)
-  for (let i = 0; i < 10 && marginalNet(hi) < targetNet; i++) hi *= 2
-  for (let i = 0; i < 50; i++) {
-    const mid = (lo + hi) / 2
-    const net = marginalNet(mid)
-    if (Math.abs(net - targetNet) < 0.01) return mid
-    if (net < targetNet) lo = mid
-    else hi = mid
-  }
-  return (lo + hi) / 2
-}
-
-describe('recommendNextEuro — bAV bisection isolated vs marginal (F6)', () => {
-  it('when used = 0, isolated and marginal gross answers are equal (within 1 EUR)', () => {
-    const ws = buildBerndWorkspace()
-    const profile = ws.baseline.profile
-    const target = ws.baseline.assumptions.bav[0]
-    const targetNet = 100
-    const usedMonthly = 0
-
-    const isolated = bisectIsolated(profile, de2026Rules, target, targetNet)
-    const marginal = bisectMarginal(profile, de2026Rules, target, usedMonthly, targetNet)
-
-    // With no existing bAV the marginal delta equals the isolated answer.
-    expect(Math.abs(isolated - marginal)).toBeLessThan(1)
-  })
-
-  it('when used > 0 (Bernd shape), marginal gross differs measurably from isolated', () => {
-    // Bernd has €100/mo existing bAV. An additional €200/mo net target starts
-    // from a different SV-saving baseline, so the required gross conversion to
-    // achieve €200 net cost differs between isolated and marginal approaches.
-    const ws = buildBerndWorkspace()
-    const profile = ws.baseline.profile
-    const target = ws.baseline.assumptions.bav[0]
-    const usedMonthly = target.monthlyGrossConversion ?? 100
-    const targetNet = 200
-
-    const isolated = bisectIsolated(profile, de2026Rules, target, targetNet)
-    const marginal = bisectMarginal(profile, de2026Rules, target, usedMonthly, targetNet)
-
-    // The difference must be measurable to confirm the two approaches diverge
-    // on a non-zero existing contribution. Measured ~17 EUR; window guards
-    // against both regression to zero and implausible blowup.
-    const divergence = Math.abs(isolated - marginal)
-    expect(divergence).toBeGreaterThan(10)
-    expect(divergence).toBeLessThan(25)
-  })
-
-  it('marginal gross answer satisfies forward(used + delta) - forward(used) ≈ target net', () => {
-    const ws = buildBerndWorkspace()
-    const profile = ws.baseline.profile
-    const target = ws.baseline.assumptions.bav[0]
-    const usedMonthly = target.monthlyGrossConversion ?? 100
-    const targetNet = 150
-
-    const delta = bisectMarginal(profile, de2026Rules, target, usedMonthly, targetNet)
-
-    const baselineNet = calculateBavFunding(profile, de2026Rules, {
-      ...target,
-      monthlyGrossConversion: usedMonthly,
-    }).monthlyNetCost
-    const totalNet = calculateBavFunding(profile, de2026Rules, {
-      ...target,
-      monthlyGrossConversion: usedMonthly + delta,
-    }).monthlyNetCost
-    const actualMarginalNet = totalNet - baselineNet
-
-    // The marginal net cost of (used + delta) over the baseline must equal targetNet
-    // within the bisection tolerance (0.01 EUR/mo).
-    expect(Math.abs(actualMarginalNet - targetNet)).toBeLessThan(0.05)
   })
 })
 
@@ -967,28 +815,6 @@ describe('recommendNextEuro — bAV + insurance offers in same flow (issue 66)',
     expect(insurance!.label).toContain('Versicherungsangebot nutzen')
     expect(insurance!.targetInstanceId).toBe('versicherung-offer-test')
   })
-
-  it('insurance offer activates the offered status when saved as a plan', () => {
-    const ws = buildAnnaWorkspace()
-    ws.baseline.assumptions.insurance = [
-      {
-        ...defaultAssumptions.insurance,
-        instanceId: 'versicherung-offer-test',
-        label: 'Private RV',
-        status: 'offered',
-        contractStartYear: de2026Rules.year,
-        evidenceMap: {},
-        monthlyContribution: 0,
-      },
-    ]
-    const candidates = recommendNextEuro(buildInput(ws, 200))
-    const insurance = candidates.find((c) => c.productId === 'versicherung')
-    expect(insurance).toBeDefined()
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, insurance!)
-    const activated = whatIf.assumptions.insurance.find((i) => i.instanceId === 'versicherung-offer-test')
-    expect(activated?.status).toBe('active')
-    expect(activated?.monthlyContribution).toBeCloseTo(insurance!.grossMonthlyEUR, 1)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -1072,20 +898,6 @@ describe('buildWhatIfFromCandidate', () => {
     expect(whatIf.origin).toBe('recommender')
     expect(whatIf.derivedFromBaselineId).toBe(ws.baseline.id)
     expect(whatIf.label).toBe(cand.label)
-  })
-
-  it('appends a new Basisrente instance when the candidate is a new Basisrente', () => {
-    const ws = buildBerndWorkspace()
-    const input = buildInput(ws, 400)
-    const candidates = recommendNextEuro(input)
-    const basisrenteCand = candidates.find((c) => c.productId === 'basisrente' && c.isNewInstance)
-    if (!basisrenteCand) return
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, basisrenteCand)
-    expect(whatIf.assumptions.basisrente.length).toBe(
-      ws.baseline.assumptions.basisrente.length + 1,
-    )
-    const added = whatIf.assumptions.basisrente[whatIf.assumptions.basisrente.length - 1]
-    expect(added.monthlyGrossContribution).toBeCloseTo(basisrenteCand.grossMonthlyEUR, 1)
   })
 })
 

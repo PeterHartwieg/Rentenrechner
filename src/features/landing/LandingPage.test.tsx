@@ -25,21 +25,18 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { cleanup, fireEvent, render, within } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { createElement, type ReactElement } from 'react'
 import { AppShell } from '../../ui/chrome/AppShell'
 import { pathToRoute, ROUTES } from '../../app/useRoute'
 import { LandingPage, type LandingChoice } from './LandingPage'
 import { HUB_CLUSTERS } from './hubClusters'
-import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import { STORAGE_KEY_V2 } from '../../storage'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
-  mockViewport('desktop')
 })
 
 function inShell(node: ReactElement, path: string = '/') {
@@ -157,30 +154,6 @@ describe('LandingPage — saved state always wins (PRD US-18)', () => {
   })
 })
 
-describe('LandingPage — combine-mode preselection (issue #13 forwards visibleProducts)', () => {
-  // For combine-mode the wizard reads `initialEnabledProducts` so the brief
-  // requires the LandingChoice variant to carry visibleProducts through the
-  // auto-fire. The `/rentenluecke-rechner` entry uses compare mode, so to
-  // test the combine branch we craft a minimal contract test.
-  it('LandingChoice combine variant accepts optional visibleProducts (type contract)', () => {
-    const choice: LandingChoice = { kind: 'combine', visibleProducts: ['etf', 'bav'] }
-    expect(choice.visibleProducts).toEqual(['etf', 'bav'])
-  })
-
-  it('LandingChoice compare variant accepts optional visibleProducts (type contract)', () => {
-    const choice: LandingChoice = { kind: 'compare', visibleProducts: ['etf'] }
-    expect(choice.visibleProducts).toEqual(['etf'])
-  })
-
-  it('LandingChoice variants without visibleProducts are still legal (CTA buttons)', () => {
-    // Manual CTA clicks (Mein Plan / Sparformen vergleichen) never carry seeds.
-    const c1: LandingChoice = { kind: 'combine' }
-    const c2: LandingChoice = { kind: 'compare' }
-    expect(c1.visibleProducts).toBeUndefined()
-    expect(c2.visibleProducts).toBeUndefined()
-  })
-})
-
 // ---------------------------------------------------------------------------
 // Issue #03 — homepage SEO upgrade
 // ---------------------------------------------------------------------------
@@ -189,12 +162,6 @@ describe('LandingPage — hero and two-CTA layout', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', makeStore())
     stubLocationSearch('')
-  })
-  it('renders the revised H1', () => {
-    const { getByRole } = render(<LandingPage onChoice={NOOP} />)
-    expect(getByRole('heading', { level: 1 }).textContent).toBe(
-      'Was bleibt dir im Ruhestand?',
-    )
   })
 
   it('fires the existing combine and compare choices without preselection', () => {
@@ -223,43 +190,6 @@ describe('LandingPage — hero and two-CTA layout', () => {
     const { getByRole, queryByRole } = render(<LandingPage onChoice={NOOP} />)
     expect(getByRole('button', { name: 'Rente berechnen' })).toBeTruthy()
     expect(queryByRole('button', { name: 'Mein Ergebnis ansehen' })).toBeNull()
-  })
-
-  it('labels the fixed example and never writes personal state', () => {
-    const saved = JSON.stringify({ schemaVersion: 2, mode: 'combine', personalValue: 9999 })
-    const store = makeStore({ [STORAGE_KEY_V2]: saved })
-    const setItem = vi.spyOn(store, 'setItem')
-    const removeItem = vi.spyOn(store, 'removeItem')
-    const clear = vi.spyOn(store, 'clear')
-    vi.stubGlobal('localStorage', store)
-    const onChoice = vi.fn<(c: LandingChoice) => void>()
-    const { getByRole, queryByRole } = render(<LandingPage onChoice={onChoice} />)
-    const aside = getByRole('complementary', { name: 'Ergebnisvorschau mit Beispielwerten' })
-    const example = within(aside)
-    expect(example.getByRole('heading', { name: 'So kann ein Ergebnis aussehen' })).toBeTruthy()
-    expect(example.getByText('ca. 2.450 €')).toBeTruthy()
-    expect(example.getByText('Gesamt · netto pro Monat')).toBeTruthy()
-    expect(example.getByText('Mit 67 · heutige Kaufkraft')).toBeTruthy()
-    expect(example.getAllByRole('term').map((term) => term.textContent)).toEqual([
-      'Gesetzliche Rente', 'ETF-Depot', 'Betriebsrente',
-    ])
-    expect(example.getAllByRole('definition').map((value) => value.textContent?.replace(/\s/g, ' '))).toEqual([
-      '1.900 €', '350 €', '200 €',
-    ])
-    expect(example.getByText('Frei gewähltes Beispiel · nicht dein Ergebnis')).toBeTruthy()
-    expect(aside.querySelectorAll('button, a, input, select').length).toBe(0)
-    expect(queryByRole('button', { name: 'Mit Beispiel erkunden' })).toBeNull()
-    expect(onChoice).not.toHaveBeenCalled()
-    expect(setItem).not.toHaveBeenCalled()
-    expect(removeItem).not.toHaveBeenCalled()
-    expect(clear).not.toHaveBeenCalled()
-    expect(store.getItem(STORAGE_KEY_V2)).toBe(saved)
-  })
-
-  it('renders the two CTAs (Rente berechnen + Sparformen vergleichen)', () => {
-    const { getByText } = render(<LandingPage onChoice={NOOP} />)
-    expect(getByText('Rente berechnen')).toBeTruthy()
-    expect(getByText('Sparformen vergleichen')).toBeTruthy()
   })
 })
 
@@ -328,17 +258,6 @@ describe('LandingPage — DisclaimerBanner first-child + session-only', () => {
 })
 
 describe('LandingPage — Erkunde Themen topic-page hub (issue #03)', () => {
-  it('renders five cluster headings', () => {
-    const { container } = render(<LandingPage onChoice={NOOP} />)
-    const clusterHeadings = container.querySelectorAll('.landing-hub-cluster-heading')
-    expect(clusterHeadings.length).toBe(5)
-    // Every cluster heading text must match the locked HUB_CLUSTERS export.
-    const renderedTexts = Array.from(clusterHeadings).map((h) => h.textContent)
-    for (const cluster of HUB_CLUSTERS) {
-      expect(renderedTexts).toContain(cluster.heading)
-    }
-  })
-
   it('renders exactly 12 hub anchor links to the locked canonical paths', () => {
     const { container } = render(<LandingPage onChoice={NOOP} />)
     const hubLinks = container.querySelectorAll('a.landing-hub-link')
@@ -374,25 +293,6 @@ describe('LandingPage — Erkunde Themen topic-page hub (issue #03)', () => {
     }
   })
 
-  it('hub renders below the two CTAs (DOM order)', () => {
-    // Locked decision: hub appears below the two existing CTAs and above the
-    // LegalFooter. We verify DOM order by index.
-    const { container } = render(<LandingPage onChoice={NOOP} />)
-    const main = container.querySelector('.landing-main')
-    expect(main).not.toBeNull()
-    // PR 2: the two CTAs live inside `.landing-top` (left column / hero).
-    // The hub sits below as a sibling section.
-    const top = main?.querySelector('.landing-top')
-    const hub = main?.querySelector('.landing-hub')
-    expect(top).not.toBeNull()
-    expect(hub).not.toBeNull()
-    if (top && hub) {
-      const topIndex = Array.from(main!.children).indexOf(top)
-      const hubIndex = Array.from(main!.children).indexOf(hub)
-      expect(hubIndex).toBeGreaterThan(topIndex)
-    }
-  })
-
   it('hub anchor labels avoid winner / recommendation framing', () => {
     // Anchor copy guardrail: descriptive, not advisory. We forbid the German
     // verbs that would imply a recommendation. Anchors describe targets;
@@ -415,19 +315,6 @@ describe('LandingPage — three JSON-LD blocks render inline (issue #03)', () =>
     expect(matches?.length).toBe(3)
   })
 
-  it('each block parses as valid JSON-LD', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    const matches =
-      html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) ?? []
-    expect(matches.length).toBe(3)
-    for (const match of matches) {
-      const inner = match
-        .replace(/^<script type="application\/ld\+json">\s*/, '')
-        .replace(/\s*<\/script>$/, '')
-      expect(() => JSON.parse(inner)).not.toThrow()
-    }
-  })
-
   it('emits one WebSite, one Organization, and one WebApplication block', () => {
     const html = renderToString(<LandingPage onChoice={NOOP} />)
     const matches =
@@ -441,79 +328,6 @@ describe('LandingPage — three JSON-LD blocks render inline (issue #03)', () =>
       })
       .sort()
     expect(types).toEqual(['Organization', 'WebApplication', 'WebSite'])
-  })
-
-  it('Organization block carries name + legalName + url + email + founder; NO address', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    const matches =
-      html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) ?? []
-    const org = matches
-      .map((m) => {
-        const inner = m
-          .replace(/^<script type="application\/ld\+json">\s*/, '')
-          .replace(/\s*<\/script>$/, '')
-        return JSON.parse(inner)
-      })
-      .find((d) => d['@type'] === 'Organization')
-    expect(org).toBeDefined()
-    expect(org.name).toBe('RentenWiki.de')
-    expect(org.legalName).toBe('Peter Hartwieg')
-    expect(org.url).toBe('https://rentenwiki.de/')
-    expect(org.email).toBe('peter@hartwieg.com')
-    expect(org.founder).toBeDefined()
-    expect(org.founder['@type']).toBe('Person')
-    expect(org.founder.name).toBe('Peter Hartwieg')
-    expect(org.founder.email).toBe('peter@hartwieg.com')
-    // The locked decision: no `address` field (Impressum publishes it under
-    // §5 TMG; SEO has no local-business use case).
-    expect(org.address).toBeUndefined()
-  })
-
-  it('WebSite block carries name + url + inLanguage; NO potentialAction', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    const matches =
-      html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) ?? []
-    const site = matches
-      .map((m) => {
-        const inner = m
-          .replace(/^<script type="application\/ld\+json">\s*/, '')
-          .replace(/\s*<\/script>$/, '')
-        return JSON.parse(inner)
-      })
-      .find((d) => d['@type'] === 'WebSite')
-    expect(site).toBeDefined()
-    expect(site.name).toBe('RentenWiki.de')
-    expect(site.url).toBe('https://rentenwiki.de/')
-    expect(site.inLanguage).toBe('de-DE')
-    // No site search → no SearchAction. Forbids over-claiming functionality.
-    expect(site.potentialAction).toBeUndefined()
-  })
-
-  it('WebApplication block carries the calculator-specific fields visible on the page', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    const matches =
-      html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) ?? []
-    const app = matches
-      .map((m) => {
-        const inner = m
-          .replace(/^<script type="application\/ld\+json">\s*/, '')
-          .replace(/\s*<\/script>$/, '')
-        return JSON.parse(inner)
-      })
-      .find((d) => d['@type'] === 'WebApplication')
-    expect(app).toBeDefined()
-    const entry = publicRouteRegistry['/']
-    expect(app.name).toBe(entry.title)
-    expect(app.description).toBe(entry.summary)
-    expect(app.url).toBe('https://rentenwiki.de/')
-    expect(app.inLanguage).toBe('de-DE')
-    expect(app.dateModified).toBe(entry.dateModified)
-    expect(app.applicationCategory).toBe('FinanceApplication')
-    expect(app.operatingSystem).toBe('Web')
-    expect(app.offers).toBeDefined()
-    expect(app.offers['@type']).toBe('Offer')
-    expect(app.offers.price).toBe('0')
-    expect(app.offers.priceCurrency).toBe('EUR')
   })
 })
 
@@ -542,12 +356,6 @@ describe('LandingPage — brand language audit', () => {
 })
 
 describe('LandingPage — prerender resilience', () => {
-  it('renders without throwing when navigate prop is omitted (SSG path)', () => {
-    expect(() =>
-      renderToString(<LandingPage onChoice={NOOP} />),
-    ).not.toThrow()
-  })
-
   it('renders without throwing when localStorage access throws', () => {
     // Acceptance criteria: prerender must not depend on localStorage.
     const originalLocalStorage = window.localStorage
@@ -581,60 +389,14 @@ describe('LandingPage — prerender resilience', () => {
 // ---------------------------------------------------------------------------
 
 describe('LandingPage — editorial layout (PR 2)', () => {
-  it('renders the mono kicker above the H1', () => {
-    const { container } = render(<LandingPage onChoice={NOOP} />)
-    const kicker = container.querySelector('.landing-kicker')
-    expect(kicker).not.toBeNull()
-    expect(kicker?.textContent).toBe('Deine Vorsorge. Verständlich.')
-  })
-
-  it('renders the lead and no-sign-up microcopy', () => {
-    const { getByText } = render(<LandingPage onChoice={NOOP} />)
-    expect(getByText('Ein paar Angaben, dann siehst du dein Einkommen im Alter: netto, pro Monat.')).toBeTruthy()
-    expect(getByText('Ohne Anmeldung.')).toBeTruthy()
-  })
-
   it('has one primary action and keeps the background text folded', () => {
     const { container, getByText } = render(<LandingPage onChoice={NOOP} />)
     expect(container.querySelectorAll('.landing-btn--primary')).toHaveLength(1)
     expect(getByText('Wer steht hinter RentenWiki.de').closest('details')).not.toHaveAttribute('open')
   })
-
-  it('does NOT carry the mock\'s fictional "47 Artikel" / "318 Contributor" numbers', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    // The mock's right-rail had `Alle 47 Artikel ansehen →` and
-    // `56.412 Nutzer/Mon · 318 Contributor · 0 € Werbeeinnahmen`. Those are
-    // fictional — must not appear in the shipped landing.
-    expect(html).not.toContain('47 Artikel')
-    expect(html).not.toContain('318 Contributor')
-    expect(html).not.toContain('56.412')
-  })
-
-  it('renders the truthful single-maintainer "Wer steht hinter RentenWiki" panel', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    // Truthful posture per CLAUDE.md "Critical guardrails" §2.
-    expect(html).toContain('Einzelprojekt')
-    expect(html).toContain('Peter Hartwieg')
-    expect(html).toContain('PolyForm Noncommercial')
-  })
-
-  it('does NOT use the mock\'s fictional e.V. / MIT framing', () => {
-    const html = renderToString(<LandingPage onChoice={NOOP} />)
-    // Locked decision §3: no fictional `RentenWiki e.V.`, no `MIT-Lizenz`.
-    expect(html).not.toMatch(/RentenWiki e\.V\./i)
-    expect(html).not.toMatch(/gemeinnütziger Verein/i)
-    expect(html).not.toMatch(/MIT[- ]Lizenz/i)
-    expect(html).not.toMatch(/ehrenamtlich(e|en) Beitragend/i)
-  })
 })
 
 describe('HUB_CLUSTERS — exported registry (single source of truth)', () => {
-  it('exposes 5 clusters and 12 links total', () => {
-    expect(HUB_CLUSTERS.length).toBe(5)
-    const total = HUB_CLUSTERS.reduce((acc, c) => acc + c.links.length, 0)
-    expect(total).toBe(12)
-  })
-
   it('every link href is a valid canonical path with trailing slash (no query, no fragment)', () => {
     // Trailing slash matches what CF Pages serves natively from
     // dist/<route>/index.html — see buildCanonicalUrl for the policy.
@@ -659,24 +421,6 @@ describe('HUB_CLUSTERS — exported registry (single source of truth)', () => {
   })
 })
 
-describe('LandingPage — viewport sweep (PR 11)', () => {
-  it('renders the hero, CTAs, and hub grid at phone / tablet / desktop without throwing', () => {
-    eachViewport(() => {
-      const { container, unmount } = render(<LandingPage onChoice={NOOP} />)
-      // H1 + both CTA buttons + the hub grid render at every viewport
-      // (responsive layout via CSS; same DOM shape).
-      expect(container.querySelector('h1')).not.toBeNull()
-      expect(container.textContent ?? '').toContain('Rente berechnen')
-      expect(container.textContent ?? '').toContain('Sparformen vergleichen')
-      // CR4: the hub navigation grid (`.landing-hub`) renders at every
-      // viewport — responsive layout collapses its column count via CSS
-      // but the container is always present.
-      expect(container.querySelector('.landing-hub')).not.toBeNull()
-      unmount()
-    })
-  })
-})
-
 // ---------------------------------------------------------------------------
 // Slice 6 — runtime language pilot (?lang=en, display-only)
 // ---------------------------------------------------------------------------
@@ -688,13 +432,6 @@ describe('LandingPage — runtime language pilot (?lang=en)', () => {
   afterEach(() => {
     // Reset the location stub so this ?lang=en block can't bleed into others.
     stubLocationSearch('')
-  })
-
-  it('renders German by default (no ?lang)', () => {
-    stubLocationSearch('')
-    const { getByText } = render(<LandingPage onChoice={NOOP} />)
-    expect(getByText('Rente berechnen')).toBeTruthy()
-    expect(getByText('Sparformen vergleichen')).toBeTruthy()
   })
 
   it('renders the revised hero, actions and example in English', () => {

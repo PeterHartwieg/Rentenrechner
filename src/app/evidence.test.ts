@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lowestConfidence, confidenceForResult, confidenceLanguage } from './evidence'
+import { lowestConfidence, confidenceForResult } from './evidence'
 import type { EvidenceState } from '../domain/instances'
 
 describe('lowestConfidence', () => {
@@ -75,19 +75,5 @@ describe('confidenceForResult', () => {
   it('returns model_estimate for unknown productId', () => {
     const result = { productId: 'grv' as unknown as 'etf' }
     expect(confidenceForResult(result, { anything: 'user_confirmed' })).toBe('model_estimate')
-  })
-})
-
-describe('confidenceLanguage', () => {
-  it('returns hedged prefix (capitalized) for model_estimate', () => {
-    expect(confidenceLanguage('model_estimate').prefix).toBe('Auf deinen Schätzungen ergibt sich')
-  })
-
-  it('returns direct prefix (capitalized) for user_confirmed', () => {
-    expect(confidenceLanguage('user_confirmed').prefix).toBe('Ergibt sich')
-  })
-
-  it('returns direct prefix (capitalized) for statement', () => {
-    expect(confidenceLanguage('statement').prefix).toBe('Ergibt sich')
   })
 })

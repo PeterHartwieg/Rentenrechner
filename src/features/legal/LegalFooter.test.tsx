@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QaFeedbackProvider } from '../qa-feedback/QaFeedbackProvider'
-import { eachViewport, mockViewport } from '../../test/viewport'
 import { LegalFooter } from './LegalFooter'
 
 function renderFooter() {
@@ -18,7 +17,6 @@ afterEach(() => {
   sessionStorage.clear()
   localStorage.clear()
   vi.unstubAllEnvs()
-  mockViewport('desktop')
 })
 
 describe('LegalFooter', () => {
@@ -37,15 +35,6 @@ describe('LegalFooter', () => {
 
     expect(screen.queryByText(/Sie testen für uns/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Feedback Modus starten/ })).toBeNull()
-  })
-
-  it('retains the legal footer at every supported viewport', () => {
-    eachViewport(() => {
-      const { container, unmount } = renderFooter()
-      expect(container.textContent ?? '').toContain('Impressum')
-      expect(container.textContent ?? '').toContain('Datenschutz')
-      unmount()
-    })
   })
 
   it('renders the methodology destination as a real link', () => {

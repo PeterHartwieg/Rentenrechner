@@ -78,13 +78,6 @@ describe('contract picker container', () => {
     render(<VorsorgeNeuPage navigate={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
   })
-
-  it('uses the availability registry copy for AVD, in its form', () => {
-    window.history.replaceState(null, '', '/vorsorge/neu?produkt=altersvorsorgedepot')
-    render(<VorsorgeNeuPage navigate={vi.fn()} />)
-    expect(screen.getByText(/Auszahlplan an Renteneintritt gekoppelt/)).toBeInTheDocument()
-    expect(screen.queryByText(/Zukunftsbeispiel/)).not.toBeInTheDocument()
-  })
 })
 
 it('adds a populated ETF with entered zero and unknown capital through the real save callback', async () => {

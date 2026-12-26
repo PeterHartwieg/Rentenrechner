@@ -5,29 +5,31 @@ import {
   SORT_KEYS,
   alphaKey,
   defaultOrder,
+  filterAnchor,
   filterRows,
+  groupRows,
   parseAnbieterTable,
   sortRows,
   type AnbieterRow,
 } from './anbieterTable'
 
 const table = parseAnbieterTable(rawTable)
-const base = defaultOrder(table, ['status', 'anbieter'])
+const base = defaultOrder(table)
 
 function clone(): Record<string, unknown> & { rows: Record<string, unknown>[] } {
   return JSON.parse(JSON.stringify(rawTable))
 }
 
-describe('anbieter table data (refresh 2026-12-23, BZSt list 23.12.2026)', () => {
-  it('is an object with 106 rows and the handoff metadata', () => {
+describe('anbieter table data (refresh 2026-12-24, BZSt list 23.12.2026)', () => {
+  it('is an object with 104 rows and the handoff metadata', () => {
     expect(Array.isArray(rawTable)).toBe(false)
-    expect(table.rows).toHaveLength(106)
-    expect(table.stand).toBe('2026-12-23')
+    expect(table.rows).toHaveLength(104)
+    expect(table.stand).toBe('2026-12-24')
     const counts = Object.fromEntries(table.statusOrder.map((s) => [s, table.rows.filter((r) => r.status === s).length]))
-    expect(counts).toEqual({ live: 0, waitlist: 32, announced: 63, rumoured: 11 })
+    expect(counts).toEqual({ live: 0, waitlist: 35, announced: 64, rumoured: 5 })
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
-    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(13)
+    expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(15)
     expect(table.rows.find((r) => r.slug === 'growney')).toMatchObject({ status: 'waitlist', link_href: '/go/growney' })
     expect(table.typGruppen).toHaveLength(6)
     expect(table.statusOrder).toEqual(['live', 'waitlist', 'announced', 'rumoured'])
@@ -68,7 +70,7 @@ describe('anbieter table data (refresh 2026-12-23, BZSt list 23.12.2026)', () =>
   it('accepts the six BZSt certificate fields and validates them', () => {
     const counts = Object.fromEntries(['zertifiziert', 'nicht_in_liste', 'unklar']
       .map((z) => [z, table.rows.filter((r) => r.zertifizierung === z).length]))
-    expect(counts).toEqual({ zertifiziert: 86, nicht_in_liste: 16, unklar: 4 })
+    expect(counts).toEqual({ zertifiziert: 86, nicht_in_liste: 14, unklar: 4 })
     expect(table.rows.find((r) => r.slug === 'trade-republic')).toMatchObject({
       zertifizierung: 'zertifiziert',
       zertifizierung_status: 'zertifiziert (BZSt, Stand 23.12.2026)',
@@ -134,7 +136,7 @@ describe('default order', () => {
 })
 
 describe('sortRows', () => {
-  const numericKeys = ['kosten_pct_jahr', 'depotgebuehr_eur_jahr', 'mindestbeitrag_eur_jahr'] as const
+  const numericKeys = ['depotgebuehr_eur_jahr', 'mindestbeitrag_eur_jahr'] as const
 
   it.each(numericKeys)('%s puts nulls last in both directions', (key) => {
     for (const dir of ['asc', 'desc'] as const) {
@@ -149,6 +151,41 @@ describe('sortRows', () => {
     }
   })
 
+  it('orders costs only within the same cost type, never across types', () => {
+    for (const dir of ['asc', 'desc'] as const) {
+      const sorted = sortRows(table, base, 'kosten_pct_jahr', dir)
+      const priced = sorted.filter((r) => r.kosten_pct_jahr !== null)
+      // Nulls last: the priced rows are exactly the first ones.
+      expect(sorted.slice(0, priced.length)).toEqual(priced)
+      const all = groupRows(table, priced, 'kosten_pct_jahr')
+      expect(all.flatMap((g) => g.rows)).toEqual(priced)
+      // The unknown cost type comes last and has its own test below.
+      const groups = all.slice(0, -1)
+      expect(all.at(-1)?.titel).toMatch(/^Kostenart nicht bekannt/)
+      expect(groups.length).toBeGreaterThan(1)
+      expect(new Set(groups.map((g) => g.titel)).size).toBe(groups.length)
+      // Each type is one contiguous block, in the same A–Z order for both directions.
+      const types = groups.map((g) => alphaKey(g.rows[0].kosten_pct_art ?? ''))
+      expect(types).toEqual([...types].sort())
+      for (const { titel, rows } of groups) {
+        expect(new Set(rows.map((r) => r.kosten_pct_art)).size, titel).toBe(1)
+        const values = rows.map((r) => r.kosten_pct_jahr as number)
+        expect(values, titel).toEqual([...values].sort((a, b) => (dir === 'asc' ? a - b : b - a)))
+      }
+    }
+  })
+
+  it('does not rank providers with an unknown cost type by cost, in either direction', () => {
+    const unknown = base.filter((r) => r.kosten_pct_art?.includes('k. A.'))
+    // Guards the test itself: with equal figures any order would pass.
+    expect(new Set(unknown.map((r) => r.kosten_pct_jahr)).size).toBeGreaterThan(1)
+    for (const dir of ['asc', 'desc'] as const) {
+      const groups = groupRows(table, sortRows(table, base, 'kosten_pct_jahr', dir), 'kosten_pct_jahr')
+      const group = groups.find((g) => g.titel === 'Kostenart nicht bekannt (nicht nach Höhe sortiert)')
+      expect(group?.rows.map((r) => r.slug), dir).toEqual(unknown.map((r) => r.slug))
+    }
+  })
+
   it('breaks ties by the default order', () => {
     const sorted = sortRows(table, base, 'depotgebuehr_eur_jahr', 'asc')
     const zeroFee = sorted.filter((r) => r.depotgebuehr_eur_jahr === 0).map((r) => r.slug)
@@ -160,7 +197,7 @@ describe('sortRows', () => {
       ...table,
       rows: table.rows.map((r): AnbieterRow => ({ ...r, affiliate: !r.affiliate, link_href: null, url: null })),
     }
-    const flippedBase = defaultOrder(flipped, ['status', 'anbieter'])
+    const flippedBase = defaultOrder(flipped)
     expect(flippedBase.map((r) => r.slug)).toEqual(base.map((r) => r.slug))
     for (const key of SORT_KEYS) {
       for (const dir of ['asc', 'desc'] as const) {
@@ -171,9 +208,37 @@ describe('sortRows', () => {
   })
 })
 
+describe('groupRows', () => {
+  it('heads the default order with the status and keeps every row and its position', () => {
+    const groups = groupRows(table, base, null)
+    expect(groups.map((g) => g.titel)).toEqual([
+      'Warteliste / Vormerkung', 'Angekündigt', 'Unbestätigt (nur allgemeine Info oder Medienbericht)',
+    ])
+    expect(groups.flatMap((g) => g.rows)).toEqual(base)
+  })
+
+  it.each(SORT_KEYS)('sorted by %s, groups stay contiguous', (key) => {
+    const sorted = sortRows(table, base, key, 'asc')
+    expect(groupRows(table, sorted, key).flatMap((g) => g.rows)).toEqual(sorted)
+  })
+})
+
+describe('filter anchors', () => {
+  it('are short, unique and never collide with a provider anchor', () => {
+    expect(filterAnchor(table, 'typ_gruppe', 'Bank / Direktbank')).toBe('typ-bank-direktbank')
+    expect(filterAnchor(table, 'status', 'rumoured')).toBe('status-unbestaetigt')
+    const anchors = [
+      ...table.typGruppen.map((g) => filterAnchor(table, 'typ_gruppe', g)),
+      ...table.statusOrder.map((status) => filterAnchor(table, 'status', status)),
+      ...table.rows.map((r) => r.slug),
+    ]
+    expect(new Set(anchors).size).toBe(anchors.length)
+  })
+})
+
 describe('filterRows', () => {
   it('shows all rows without a selection', () => {
-    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(106)
+    expect(filterRows(base, EMPTY_FILTERS)).toHaveLength(104)
   })
 
   it('combines Typ and Status filters and keeps the current order', () => {
@@ -206,16 +271,19 @@ describe('filterRows', () => {
     }
   })
 
-  it('keeps single prices and ceilings the provider states itself', () => {
-    const stated = { apobank: 0.35, dkb: 0.19, 'finanzen-net-zero': 0.09, 'scalable-capital': 0.15, tomorrow: 0.85 }
-    for (const [slug, pct] of Object.entries(stated)) {
-      expect(base.find((r) => r.slug === slug)?.kosten_pct_jahr, slug).toBe(pct)
-    }
+  it('derives no single cost from "ab" values', () => {
+    const row = base.find((r) => r.slug === 'ruv')
+    expect(row?.kosten_pct_jahr).toBeNull()
+    expect(row?.kosten_laut_anbieter).toContain('ab 0,73 %')
+  })
+
+  it('never claims that a provider has published nothing', () => {
+    for (const row of base) expect(row.kosten_laut_anbieter, row.slug).not.toMatch(/nicht veröffentlicht|Keine Angaben/)
   })
 
   it('searches provider, product, holder and certificate number, ignoring case, umlauts and punctuation', () => {
     const search = (suche: string) => filterRows(base, { ...EMPTY_FILTERS, suche }).map((r) => r.slug).sort()
-    expect(search('   ')).toHaveLength(106)
+    expect(search('   ')).toHaveLength(104)
     expect(search('ampega')).toEqual(['fnz-bank'])
     expect(search('Oeffentliche Oldenburg')).toEqual(['oeffentliche-oldenburg'])
     expect(search('öffentliche oldenburg')).toEqual(['oeffentliche-oldenburg'])

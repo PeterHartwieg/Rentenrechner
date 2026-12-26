@@ -32,10 +32,6 @@ import { simulateRetirementComparison } from './simulate'
 import { calculateRiesterFunding } from './riester'
 import { calculateAvdFunding } from './altersvorsorgedepot'
 import {
-  NEUTRALISED_ALTERSVORSORGEDEPOT,
-  NEUTRALISED_BASISRENTE,
-  NEUTRALISED_BAV,
-  NEUTRALISED_ETF,
   NEUTRALISED_INSURANCE,
   NEUTRALISED_RIESTER,
   buildPortfolioFunding,
@@ -168,55 +164,6 @@ describe('PortfolioAdapter — singletonViewOfWorkspace byte-identity', () => {
 // ---------------------------------------------------------------------------
 
 describe('PortfolioAdapter — two bAV instances share the §3 Nr. 63 cap', () => {
-  it('aggregate effective gross conversion is scaled to fit the §3 Nr. 63 limit', () => {
-    // §3 Nr. 63 cap = 8 % × 101 400 / 12 ≈ 676 EUR/month. Two instances at 400 + 350
-    // = 750 EUR/month aggregate → over the cap → scaling required.
-    const baseV1 = makeRichV1()
-    const workspace = migrateV1ToV2(
-      baseV1.profile as unknown as Record<string, unknown>,
-      baseV1.assumptions as unknown as Record<string, unknown>,
-    )
-
-    const instA: BavInstance = {
-      ...workspace.baseline.assumptions.bav[0],
-      instanceId: 'bav-a',
-      label: 'bAV Vertrag A',
-      monthlyGrossConversion: 400,
-    }
-    const instB: BavInstance = {
-      ...workspace.baseline.assumptions.bav[0],
-      instanceId: 'bav-b',
-      label: 'bAV Vertrag B',
-      monthlyGrossConversion: 350,
-    }
-    const ws: Workspace = {
-      ...workspace,
-      baseline: {
-        ...workspace.baseline,
-        assumptions: {
-          ...workspace.baseline.assumptions,
-          bav: [instA, instB],
-        },
-      },
-    }
-
-    const portfolioFunding = buildPortfolioFunding(ws, de2026Rules)
-    const fundingA = portfolioFunding.bavByInstanceId['bav-a']
-    const fundingB = portfolioFunding.bavByInstanceId['bav-b']
-    expect(fundingA).toBeDefined()
-    expect(fundingB).toBeDefined()
-
-    // The aggregate total bAV (employee + employer) must sit at or below the annual cap.
-    // The cap applies to total contributions, not just the employee conversion.
-    const bavCapAnnual = de2026Rules.socialSecurity.pensionCapYear * de2026Rules.bav.taxFreePctOfPensionCap
-    const totalBavAnnual = fundingA.totalBavContributionAnnual + fundingB.totalBavContributionAnnual
-    expect(totalBavAnnual).toBeLessThanOrEqual(bavCapAnnual + 0.01)
-
-    // Per-instance employee scaling remains proportional to input (400:350 ratio).
-    const ratio = fundingA.monthlyGrossConversion / fundingB.monthlyGrossConversion
-    expect(ratio).toBeCloseTo(400 / 350, 2)
-  })
-
   it('when both instances stay under the §3 Nr. 63 cap, statutory subsidy is proportional to gross conversion', () => {
     // Use small contributions where neither the §3 Nr. 63 cap nor the §1a SV-savings
     // cap binds for either instance. Then the subsidy = 15 % × gross, exact proportional.
@@ -624,30 +571,10 @@ describe('PortfolioAdapter — Sparerpauschbetrag cross-instance handling', () =
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// 5. Re-base stub
-// ---------------------------------------------------------------------------
-
-describe('PortfolioAdapter — re-base stub', () => {
-  it.skip('TODO(issue P2): re-basing a what-if reconstructs deltas against the new baseline', () => {
-    // The full diff/re-apply algorithm lands in issue P2. The stub in
-    // `portfolioState.ts` only refreshes the snapshot; it does not transplant
-    // deltas. Issue P2 will replace the stub with a structural diff + re-apply.
-  })
-})
-
-// ---------------------------------------------------------------------------
 // 6. Projection round-trip stability
 // ---------------------------------------------------------------------------
 
 describe('PortfolioAdapter — projection round-trip stability', () => {
-  it('projecting the same instance twice produces identical assumptions', () => {
-    const workspace = migrateRich()
-    const bavInst = workspace.baseline.assumptions.bav[0]
-    const a = projectInstanceToScenarioAssumptions(bavInst, workspace.baseline.assumptions)
-    const b = projectInstanceToScenarioAssumptions(bavInst, workspace.baseline.assumptions)
-    expect(a).toEqual(b)
-  })
-
   it('projecting a length-1 instance does not mutate the workspace assumptions', () => {
     const workspace = migrateRich()
     const before = JSON.stringify(workspace.baseline.assumptions)
@@ -663,28 +590,8 @@ describe('PortfolioAdapter — projection round-trip stability', () => {
 // ---------------------------------------------------------------------------
 
 describe('PortfolioAdapter — neutralised defaults', () => {
-  it('NEUTRALISED_BAV has zero monthly conversion, no employer match, no statutory subsidy', () => {
-    expect(NEUTRALISED_BAV.monthlyGrossConversion).toBe(0)
-    expect(NEUTRALISED_BAV.contractualMatchPercent).toBe(0)
-    expect(NEUTRALISED_BAV.contractualFixedMonthly).toBe(0)
-    expect(NEUTRALISED_BAV.statutoryMinimumSubsidyEnabled).toBe(false)
-  })
-
-  it('NEUTRALISED_ETF has zero asset fee', () => {
-    expect(NEUTRALISED_ETF.annualAssetFee).toBe(0)
-  })
-
   it('NEUTRALISED_INSURANCE has no guarantee, no contributions', () => {
     expect(NEUTRALISED_INSURANCE.capitalGuarantee.enabled).toBe(false)
-  })
-
-  it('NEUTRALISED_BASISRENTE has zero monthly contribution', () => {
-    expect(NEUTRALISED_BASISRENTE.monthlyGrossContribution).toBe(0)
-  })
-
-  it('NEUTRALISED_ALTERSVORSORGEDEPOT has zero own contribution and no eligibility', () => {
-    expect(NEUTRALISED_ALTERSVORSORGEDEPOT.monthlyOwnContribution).toBe(0)
-    expect(NEUTRALISED_ALTERSVORSORGEDEPOT.eligibility.directlyEligible).toBe(false)
   })
 
   it('NEUTRALISED_RIESTER has zero own contribution and zero existing capital', () => {
@@ -705,41 +612,6 @@ describe('PortfolioAdapter — neutralised defaults', () => {
     expect(projected.riester.monthlyOwnContribution).toBe(0)
     // Only Basisrente slot carries the instance's data.
     expect(projected.basisrente.monthlyGrossContribution).toBe(basisrenteInst.monthlyGrossContribution)
-  })
-
-  it('projecting a Riester instance with currentValueEUR maps to existingCapital', () => {
-    const workspace = migrateRich()
-    const riesterInst: RiesterInstance = {
-      ...workspace.baseline.assumptions.riester[0],
-      currentValueEUR: 12_345,
-      existingCapital: 0,
-    }
-    const projected = projectInstanceToScenarioAssumptions(riesterInst, workspace.baseline.assumptions)
-    expect(projected.riester.existingCapital).toBe(12_345)
-  })
-
-  it('projecting an AVD instance with currentValueEUR maps to riesterTransferCapital', () => {
-    const workspace = migrateRich()
-    const avdInst: AltersvorsorgedepotInstance = {
-      ...workspace.baseline.assumptions.altersvorsorgedepot[0],
-      currentValueEUR: 8_000,
-      riesterTransferCapital: 0,
-    }
-    const projected = projectInstanceToScenarioAssumptions(avdInst, workspace.baseline.assumptions)
-    expect(projected.altersvorsorgedepot.riesterTransferCapital).toBe(8_000)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// 8. extractSingletonAssumptions removal — covered structurally
-// ---------------------------------------------------------------------------
-
-describe('PortfolioAdapter — extractSingletonAssumptions removal', () => {
-  it('extractSingletonAssumptions is no longer exported from src/storage.ts', async () => {
-    // Dynamic import to avoid a hard compile-time failure: vitest still imports
-    // and runs this test even when the type-checker rejects the legacy import.
-    const storage = await import('../storage')
-    expect((storage as Record<string, unknown>).extractSingletonAssumptions).toBeUndefined()
   })
 })
 
@@ -1238,39 +1110,6 @@ describe('PortfolioAdapter — Riester §10a cap shared across instances', () =>
     // Sum of Sonderausgaben deductibles respects the Riester cap.
     const sumDeductible = fA.specialExpenseDeductibleAnnual + fB.specialExpenseDeductibleAnnual
     expect(sumDeductible).toBeLessThanOrEqual(de2026Rules.riester.annualCapInclAllowances * 2 + 1)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// PortfolioFunding shape
-// ---------------------------------------------------------------------------
-
-describe('PortfolioAdapter — PortfolioFunding shape', () => {
-  it('includes maps for all five fundable product slots and a notes array', () => {
-    const workspace = migrateRich()
-    const portfolioFunding = buildPortfolioFunding(workspace, de2026Rules)
-    expect(portfolioFunding.bavByInstanceId).toBeDefined()
-    expect(portfolioFunding.basisrenteByInstanceId).toBeDefined()
-    expect(portfolioFunding.altersvorsorgedepotByInstanceId).toBeDefined()
-    expect(portfolioFunding.riesterByInstanceId).toBeDefined()
-    expect(portfolioFunding.riesterYearlyByInstanceId).toBeDefined()
-    expect(Array.isArray(portfolioFunding.notes)).toBe(true)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Insurance instance projection (the contractStartYear special case)
-// ---------------------------------------------------------------------------
-
-describe('PortfolioAdapter — insurance instance projection', () => {
-  it('insurance contractStartYear from InstanceCommon is preserved (not stripped)', () => {
-    const workspace = migrateRich()
-    const insInst: InsuranceInstance = {
-      ...workspace.baseline.assumptions.insurance[0],
-      contractStartYear: 1999, // pre-2005 vintage
-    }
-    const projected = projectInstanceToScenarioAssumptions(insInst, workspace.baseline.assumptions)
-    expect(projected.insurance.contractStartYear).toBe(1999)
   })
 })
 

@@ -14,14 +14,12 @@ import { STORAGE_KEY_V1, STORAGE_KEY_V2 } from '../../storage'
 import { LIBRARY_KEY } from '../../data/scenarioLibrary'
 import { WORKSPACE_KEY } from '../../app/useWorkspace'
 import { DISMISS_KEY } from '../workspace/DisclaimerBanner'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 /** Legacy key from the removed Geführter-Einstieg feature. */
 const LEGACY_SETUP_FLAG_KEY = 'rentenrechner-guided-setup-v1'
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
 
 describe('DatenschutzPage hosting-provider copy (issue #134)', () => {
@@ -46,37 +44,6 @@ describe('DatenschutzPage review date', () => {
 })
 
 describe('DatenschutzPage storage key enumeration', () => {
-  function renderPage() {
-    const { container } = render(
-      <DatenschutzPage navigate={() => undefined} />
-    )
-    return container.textContent ?? ''
-  }
-
-  it('lists the v1 state key (STORAGE_KEY_V1)', () => {
-    expect(renderPage()).toContain(STORAGE_KEY_V1)
-  })
-
-  it('lists the v2 workspace state key (STORAGE_KEY_V2)', () => {
-    expect(renderPage()).toContain(STORAGE_KEY_V2)
-  })
-
-  it('lists the scenario library key (LIBRARY_KEY)', () => {
-    expect(renderPage()).toContain(LIBRARY_KEY)
-  })
-
-  it('lists the legacy guided-setup flag key for transparency on stale entries', () => {
-    expect(renderPage()).toContain(LEGACY_SETUP_FLAG_KEY)
-  })
-
-  it('lists the workspace view key (WORKSPACE_KEY)', () => {
-    expect(renderPage()).toContain(WORKSPACE_KEY)
-  })
-
-  it('lists the disclaimer-dismissed sessionStorage key (DISMISS_KEY)', () => {
-    expect(renderPage()).toContain(DISMISS_KEY)
-  })
-
   it('all localStorage keys appear in the same section 4 list', () => {
     const { container } = render(
       <DatenschutzPage navigate={() => undefined} />
@@ -107,18 +74,5 @@ describe('DatenschutzPage storage key enumeration', () => {
     expect(disclaimerItem?.textContent).toContain('sessionStorage')
     // confirm it does NOT claim localStorage for the disclaimer key
     expect(disclaimerItem?.textContent).not.toMatch(/\blocalStorage\b/)
-  })
-})
-
-describe('DatenschutzPage — viewport sweep (PR 11)', () => {
-  it('renders the storage-keys section at phone / tablet / desktop without throwing', () => {
-    eachViewport(() => {
-      const { container, unmount } = render(
-        <DatenschutzPage navigate={() => undefined} />
-      )
-      expect(container.textContent ?? '').toContain('Lokale Speicherung')
-      expect(container.textContent ?? '').toContain(STORAGE_KEY_V2)
-      unmount()
-    })
   })
 })

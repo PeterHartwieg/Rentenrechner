@@ -424,8 +424,8 @@ export const publicRouteRegistry = {
       .map(({ q, a }) => ({ question: q, answer: a })),
     canonical: '/altersvorsorgedepot-anbieter',
     ...AVD_ANBIETER_PAGE_COPY,
-    // #512: BZSt certificate list (Liste vom 03.12.2026).
-    dateModified: '2026-12-23',
+    // BZSt certificate list of 23.12.2026; provider pages and Frühstart-Rente of 24.12.2026.
+    dateModified: '2026-12-24',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,
@@ -445,8 +445,8 @@ export const publicRouteRegistry = {
       .map(({ q, a }) => ({ question: q, answer: a })),
     canonical: '/altersvorsorgedepot-gesetz',
     ...AVD_GESETZ_PAGE_COPY,
-    // #512: BZSt certificate list (Liste vom 03.12.2026).
-    dateModified: '2026-12-23',
+    // BZSt certificate list of 23.12.2026; provider pages and Frühstart-Rente of 24.12.2026.
+    dateModified: '2026-12-24',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,
@@ -769,7 +769,7 @@ export const publicRouteRegistry = {
     summary:
       'Anbieterangaben gemäß § 5 TMG, Kontakt, Hinweis zur beruflichen Stellung ' +
       'sowie Haftungs- und Lizenzhinweise für RentenWiki.de.',
-    dateModified: '2026-05-05',
+    dateModified: '2026-12-25',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: false,

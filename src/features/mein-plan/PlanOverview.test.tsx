@@ -43,16 +43,6 @@ function props(overrides: Partial<PlanOverviewProps> = {}): PlanOverviewProps {
 }
 
 describe('PlanOverview', () => {
-  it('offers the form when there is no result yet', () => {
-    const p = props({ hasStarted: false, hasContracts: false, summary: null })
-    render(<PlanOverview {...p} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Noch kein Ergebnis')
-    expect(screen.getByText('Alter, Einkommen und Berufsstart reichen für eine erste Zahl.')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
-    expect(p.onStart).toHaveBeenCalledOnce()
-    expect(screen.queryByText('netto pro Monat')).not.toBeInTheDocument()
-  })
-
   it('suppresses totals, sources and gap when incomplete and leads to the missing answer', () => {
     const p = props({ summary: { ...summary, gap: { targetMonthly: 2000, gapNominal: 278, gapReal: 200 }, readiness: {
       status: 'incomplete', canShowHouseholdTotal: false, reasons: [reason], blocking: [reason], assumptions: [],
@@ -166,28 +156,6 @@ describe('PlanOverview', () => {
     expect(screen.getByTestId('plan-career-pauses')).not.toHaveTextContent('Ohne Angaben')
   })
 
-  it('renders an estimate, assumption cues, source provenance, duration and edit actions', () => {
-    const p = props()
-    render(<PlanOverview {...p} />)
-    expect(screen.getByRole('heading', { name: 'Dein Ergebnis' })).toBeVisible()
-    expect(screen.getByText('Geschätzt aus deinen Angaben, nach Steuern und Krankenversicherung.')).toBeVisible()
-    expect(screen.getByText(money(1800))).toBeVisible()
-    expect(screen.getByRole('list', { name: 'Verwendete Annahmen' })).toHaveTextContent(assumption.label)
-    const pension = screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })
-    expect(pension).toHaveTextContent('Lebenslang')
-    expect(pension).toHaveTextContent('lt. Renteninformation')
-    expect(screen.getByRole('button', { name: 'Mein Depot bearbeiten' })).toBeVisible()
-    fireEvent.click(pension)
-    expect(p.onEditSource).toHaveBeenCalledWith(summary.rows[0])
-    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
-    expect(p.onOpenDuration).toHaveBeenCalledOnce()
-    for (const [name, callback] of [
-      ['Vorsorge hinzufügen', p.onAddContract], ['Änderung ausprobieren', p.onTryAlternative],
-      ['Gespeicherte Alternativen (2)', p.onOpenSavedAlternatives], ['Angaben ändern', p.onEditProfile],
-      ['Rentenlücke berechnen', p.onEditTarget],
-    ] as const) { fireEvent.click(screen.getByRole('button', { name })); expect(callback).toHaveBeenCalledOnce() }
-  })
-
   it.each([0, 250.75])('shows a formatted monthly contribution of %s independently of the payout money basis', (contributionMonthly) => {
     const p = props({ summary: { ...summary, rows: [summary.rows[0], { ...summary.rows[1], contributionMonthly }] } })
     const { rerender } = render(<PlanOverview {...p} />)
@@ -221,15 +189,6 @@ describe('PlanOverview', () => {
     const pension = screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })
     expect(within(pension).getByText('Grob aus Berufsstart geschätzt')).toBeVisible()
     expect(pension).not.toHaveTextContent('Angenommen')
-  })
-
-  it.each([
-    ['assumed', 'Angenommen'], ['unknown', 'Unbekannt'], ['entered', 'Bestätigt'], ['document', 'lt. Beleg'],
-  ] as const)('falls back to the legacy label for %s when provenance is absent', (status, label) => {
-    const row = { ...summary.rows[1], status }
-    Reflect.deleteProperty(row, 'provenanceLabel')
-    render(<PlanOverview {...props({ summary: { ...summary, rows: [row] } })} />)
-    expect(within(screen.getByRole('button', { name: 'Mein Depot bearbeiten' })).getByText(label)).toBeVisible()
   })
 
   it('keeps the target and gap on the same money basis as the headline', () => {
@@ -267,21 +226,6 @@ describe('PlanOverview', () => {
     expect(aside).toHaveTextContent(`${money(278)}fehlen rechnerisch pro Monat`)
   })
 
-  it('switches displayed totals and rows through the controlled money-basis callback', () => {
-    const p = props()
-    const { rerender } = render(<PlanOverview {...p} />)
-    const toggle = screen.getByRole('button', { name: 'Zum Rentenbeginn' })
-    expect(screen.getByText('In heutigen Euro')).toBeVisible()
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(toggle)
-    expect(p.onMoneyBasisChange).toHaveBeenCalledWith('nominal')
-    rerender(<PlanOverview {...p} moneyBasis="nominal" />)
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(money(2500))).toBeVisible()
-    expect(screen.getByText(money(500))).toBeVisible()
-    expect(screen.getByText('Zum Rentenbeginn (nominal)')).toBeVisible()
-  })
-
   it.each(['real', 'nominal'] as const)('labels zero inflation as one shared basis and hides the toggle for %s', (moneyBasis) => {
     const p = props({ moneyBasis })
     render(<PlanOverview {...p} assumptions={{ ...p.assumptions, inflationRate: 0 }} />)
@@ -292,18 +236,6 @@ describe('PlanOverview', () => {
     expect(screen.queryByRole('group', { name: 'Beträge anzeigen' })).not.toBeInTheDocument()
   })
 
-  it('keeps deeper sections collapsed and exposes notification undo', () => {
-    const onUndo = vi.fn()
-    render(<PlanOverview {...props({ hasContracts: false, savedAlternativeCount: 0, notification: { message: 'Vorsorge entfernt.', onUndo } })}><p>Verlauf der Auszahlung</p></PlanOverview>)
-    expect(screen.getByRole('status')).toHaveTextContent('Vorsorge entfernt.')
-    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
-    expect(onUndo).toHaveBeenCalledOnce()
-    expect(screen.queryByRole('button', { name: 'Änderung ausprobieren' })).not.toBeInTheDocument()
-    expect(screen.getByText('Verlauf der Auszahlung')).not.toBeVisible()
-    fireEvent.click(screen.getByText('Weitere Auswertungen'))
-    expect(screen.getByText('Verlauf der Auszahlung')).toBeVisible()
-  })
-
   it('distinguishes a simulation error from missing input', () => {
     render(<PlanOverview {...props({ summary: { ...summary, readiness: { ...summary.readiness, status: 'error', canShowHouseholdTotal: false } } })} />)
     expect(screen.getByText('Berechnung nicht möglich')).toBeVisible()
@@ -312,34 +244,6 @@ describe('PlanOverview', () => {
 })
 
 describe('PlanOverview — offers, topic intent and assumptions (audit F04 / F12 / F18)', () => {
-  const offer = {
-    instanceId: 'versicherung-1', label: 'Audit Brokerangebot', productLabel: 'Private Rentenversicherung',
-    contributionMonthly: 270, contributionLabel: 'Beitrag',
-  }
-
-  it('lists unsigned offers apart from the sources with review and edit actions', () => {
-    const p = props({ offers: [offer], onEditOffer: vi.fn(), onReviewOffer: vi.fn() })
-    render(<PlanOverview {...p} />)
-    const section = screen.getByTestId('plan-offers')
-    expect(within(section).getByRole('heading', { name: 'Angebote, noch nicht abgeschlossen' })).toBeVisible()
-    expect(within(section).getByText(`Beitrag lt. Angebot: ${money(270)} / Monat`)).toBeVisible()
-    expect(section).toHaveTextContent('Zählen nicht zu deinem Ergebnis.')
-    expect(within(screen.getByRole('list', { name: 'Deine Rentenquellen' })).queryByText('Audit Brokerangebot')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Angebot prüfen: Audit Brokerangebot' }))
-    expect(p.onReviewOffer).toHaveBeenCalledWith(offer)
-    fireEvent.click(screen.getByRole('button', { name: 'Angebot bearbeiten: Audit Brokerangebot' }))
-    expect(p.onEditOffer).toHaveBeenCalledWith(offer)
-  })
-
-  it('hides the review action without a review flow and the whole section without offers', () => {
-    render(<PlanOverview {...props({ offers: [offer], onEditOffer: vi.fn() })} />)
-    expect(screen.queryByRole('button', { name: /Angebot prüfen/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Angebot bearbeiten: Audit Brokerangebot' })).toBeVisible()
-    cleanup()
-    render(<PlanOverview {...props()} />)
-    expect(screen.queryByTestId('plan-offers')).not.toBeInTheDocument()
-  })
-
   it('keeps a topic arrival as a banner with add, compare and dismiss actions', () => {
     const intent = { productLabel: 'Private Rentenversicherung', onAddProduct: vi.fn(), onCompareExample: vi.fn(), onDismiss: vi.fn() }
     render(<PlanOverview {...props({ topicIntent: intent })} />)

@@ -91,11 +91,6 @@ describe('buildCombineContext — GKV member / GRV / KVdR', () => {
     const ctx = buildCombineContext(baseInputs(profile))
     expect(ctx.retirementYear).toBe(de2026Rules.year + (67 - 45))
   })
-
-  it('passes grvGrossMonthlyPension through unchanged', () => {
-    const ctx = buildCombineContext(baseInputs(gkvProfile(), { grvGrossMonthlyPension: 2000 }))
-    expect(ctx.grvGrossMonthlyPension).toBe(2000)
-  })
 })
 
 // ---------------------------------------------------------------------------

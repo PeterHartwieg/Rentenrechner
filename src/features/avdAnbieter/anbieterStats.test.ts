@@ -3,6 +3,7 @@ import rawTable from '../publicPages/altersvorsorgedepot-anbieter.table.json'
 import anbieterFaq from '../publicPages/altersvorsorgedepot-anbieter.faq.json'
 import { AVD_ANBIETER_PAGE_COPY, AVD_GESETZ_PAGE_COPY } from '../../content/avdDraftPageCopy'
 import bzst from './bzstZertifikate.json'
+import kennzahlen from './bzstKennzahlen.json'
 import { parseAnbieterTable } from './anbieterTable'
 import * as stats from './anbieterStats'
 
@@ -44,6 +45,16 @@ describe('provider table and BZSt snapshot agree', () => {
 })
 
 describe('effective dates', () => {
+  it('keeps the small figures file in step with the snapshot', () => {
+    expect(kennzahlen).toEqual({
+      listeVom: bzst.listeVom,
+      regelstart: '2027-01-01',
+      zertifikate: bzst.zertifikate.length,
+      vorRegelstart: bzst.zertifikate.filter((z) => z.wirksamAb < '2027-01-01')
+        .map(({ nr, wirksamAb }) => ({ nr, wirksamAb })),
+    })
+  })
+
   it('has one certificate effective before 2027, as the page text says', () => {
     const early = bzst.zertifikate.filter((z) => z.wirksamAb < '2027-01-01')
     expect(early).toEqual([
@@ -58,6 +69,25 @@ describe('effective dates', () => {
     expect(source.davonAltersvorsorgevertraegeOhneVerzicht).toBe(stats.BZST_CERTIFICATES)
     expect(source.zertifikateWirksam2027)
       .toBe(stats.BZST_EFFECTIVE_2027 + stats.BZST_BASISRENTEN + stats.BZST_WITHDRAWN)
+  })
+})
+
+describe('overview counts', () => {
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+  it('status and type groups each add up to all providers', () => {
+    expect(sum(stats.STATUS_GROUPS.map((g) => g.count))).toBe(table.rows.length)
+    expect(sum(stats.TYPE_GROUPS.map((g) => g.count))).toBe(table.rows.length)
+    expect(sum(stats.TYPE_GROUPS.map((g) => g.waitlist))).toBe(stats.ANBIETER_WAITLIST)
+    expect(sum(stats.TYPE_GROUPS.map((g) => g.guarantee))).toBe(stats.GUARANTEE_PROVIDERS)
+  })
+
+  it('known values are counted from the rows', () => {
+    const minimums = table.rows.flatMap((r) => r.mindestbeitrag_eur_jahr ?? [])
+    expect(stats.MINIMUM_KNOWN).toBe(minimums.length)
+    expect([stats.MINIMUM_LOWEST, stats.MINIMUM_HIGHEST]).toEqual([Math.min(...minimums), Math.max(...minimums)])
+    expect(stats.COST_PCT_KNOWN).toBe(table.rows.filter((r) => r.kosten_pct_jahr !== null).length)
+    expect(stats.PRODUCT_TYPE_UNKNOWN).toBe(table.rows.filter((r) => r.produktarten.length === 0).length)
   })
 })
 

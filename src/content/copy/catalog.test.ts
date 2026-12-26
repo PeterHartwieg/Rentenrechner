@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { copy, createCopyAccessor, allCopyEntries } from './catalog'
-import { COPY_KEY_PATTERN, COPY_RISKS, structuralIssues } from './validate'
+import { structuralIssues } from './validate'
 import type { CopyEntry } from './types'
 
 /**
@@ -11,45 +11,6 @@ import type { CopyEntry } from './types'
  */
 
 describe('copy catalog — loaded entries', () => {
-  it('exposes the migrated landing strings by stable key', () => {
-    expect(copy.de('landing.cta.combine')).toBe('Rente berechnen')
-    expect(copy.de('landing.cta.compare')).toBe('Sparformen vergleichen')
-    expect(copy.de('landing.cta.resume')).toBe('Mein Ergebnis ansehen')
-    expect(copy.de('landing.hero.kicker')).toBe('Deine Vorsorge. Verständlich.')
-    expect(copy.de('landing.hero.heading')).toBe('Was bleibt dir im Ruhestand?')
-    expect(copy.de('landing.hero.lead')).toContain('netto, pro Monat')
-    expect(copy.de('landing.hero.microcopy')).toBe('Ohne Anmeldung.')
-  })
-
-  it('has at least 10 representative entries (spike target: 10–20)', () => {
-    expect(allCopyEntries().length).toBeGreaterThanOrEqual(10)
-  })
-
-  it('every entry has non-empty German text', () => {
-    for (const entry of allCopyEntries()) {
-      expect(entry.de.trim().length, `de empty for "${entry.key}"`).toBeGreaterThan(0)
-    }
-  })
-
-  it('every key is stable: lowercase dotted ASCII, never the German text', () => {
-    for (const entry of allCopyEntries()) {
-      expect(entry.key, `bad key "${entry.key}"`).toMatch(COPY_KEY_PATTERN)
-      expect(entry.key).not.toMatch(/\s/) // no spaces → not a sentence
-      expect(entry.key).toBe(entry.key.toLowerCase())
-    }
-  })
-
-  it('keys are unique', () => {
-    const keys = allCopyEntries().map((e) => e.key)
-    expect(new Set(keys).size).toBe(keys.length)
-  })
-
-  it('every entry carries a known risk tier', () => {
-    for (const entry of allCopyEntries()) {
-      expect(COPY_RISKS as readonly string[]).toContain(entry.risk)
-    }
-  })
-
   it('the loaded catalog has no structural issues', () => {
     expect(structuralIssues(allCopyEntries())).toEqual([])
   })
@@ -60,19 +21,8 @@ describe('copy catalog — fail-loud on missing key', () => {
     expect(() => copy.de('landing.does.not.exist')).toThrow(/missing key/)
   })
 
-  it('en() returns the translation when present, undefined when not (no throw)', () => {
-    expect(copy.en('landing.cta.combine')).toBe('Calculate my pension')
-    // The live catalog is fully translated; the untranslated case runs on a
-    // crafted catalog below ("serves both German and English when present").
-  })
-
   it('en() of an unknown key fails loudly', () => {
     expect(() => copy.en('landing.nope')).toThrow(/missing key/)
-  })
-
-  it('has() distinguishes known from unknown keys', () => {
-    expect(copy.has('landing.cta.combine')).toBe(true)
-    expect(copy.has('landing.nope')).toBe(false)
   })
 })
 

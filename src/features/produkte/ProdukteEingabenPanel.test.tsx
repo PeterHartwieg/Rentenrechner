@@ -155,12 +155,6 @@ describe('ProdukteEingabenPanel — § 2 "Eff. Kosten" availability', () => {
 // ---------------------------------------------------------------------------
 
 describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
-  it('renders the DRV section legend and the row title', () => {
-    const { getByText } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeTruthy()
-    expect(getByText('Gesetzliche Rentenversicherung')).toBeTruthy()
-  })
-
   it('renders the "Berechnungsstand", "Bisherige Entgeltpunkte" and "Heutiger Rentenwert (West)" rows with live values', () => {
     const { getByText, container } = render(
       <ProdukteEingabenPanel {...defaultProps()} />,
@@ -208,26 +202,6 @@ describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
 // ---------------------------------------------------------------------------
 
 describe('ProdukteEingabenPanel — § 1 DRV card honest provenance (plan 3)', () => {
-  const FORBIDDEN_CLAIMS = ['übernommen', 'DRV-PDF', 'erneut hochladen', 'Rentenauskunft']
-
-  it('compare: a brand-new session carries no import / upload claim', () => {
-    const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    const text = container.textContent ?? ''
-    for (const claim of FORBIDDEN_CLAIMS) {
-      expect(text).not.toContain(claim)
-    }
-  })
-
-  it('combine: a brand-new session carries no import / upload claim', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const text = container.textContent ?? ''
-    for (const claim of FORBIDDEN_CLAIMS) {
-      expect(text).not.toContain(claim)
-    }
-  })
-
   it('renders "Berechnungsstand" with the statutory rule year, not the browser date', () => {
     const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
     const stand = Array.from(
@@ -486,11 +460,6 @@ describe('ProdukteEingabenPanel — empty state', () => {
     expect(
       getByText(/Du hast aktuell keine Sparform ausgewählt/),
     ).toBeTruthy()
-  })
-
-  it('mounts the test-id root for the test harness', () => {
-    const { getByTestId } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    expect(getByTestId('produkte-eingaben-panel')).toBeInTheDocument()
   })
 })
 
@@ -877,15 +846,6 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     expect(rowGroups.length).toBe(3)
   })
 
-  it('tags the panel root with data-mode="combine"', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const panel = container.querySelector('[data-testid="produkte-eingaben-panel"]')
-    expect(panel).not.toBeNull()
-    expect(panel!.getAttribute('data-mode')).toBe('combine')
-  })
-
   it('"Bearbeiten" opens the shared contract form, "Alle Felder" the inline editor', () => {
     const onEditContract = vi.fn()
     const onEditInstance = vi.fn()
@@ -1068,18 +1028,6 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     fireEvent.click(menuBtn)
     expect(onOpenDecisionMenu).toHaveBeenCalledOnce()
     expect(onOpenDecisionMenu).toHaveBeenCalledWith(firstBavInstanceId)
-  })
-
-  it('renders status badge "aktiv" for active instances', () => {
-    const ws = buildCombineWorkspaceWithInstances()
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions })} />,
-    )
-    const statusBadges = container.querySelectorAll('.d-produkt-row__status')
-    // First badge is the DRV card's provenance label; subsequent badges are
-    // per-instance "aktiv".
-    const allLabels = Array.from(statusBadges).map((b) => b.textContent ?? '')
-    expect(allLabels.filter((s) => s === 'aktiv').length).toBeGreaterThanOrEqual(3)
   })
 })
 

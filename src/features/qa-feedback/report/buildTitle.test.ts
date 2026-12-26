@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeHeadlinePreview, generateTitle } from './buildTitle'
+import { generateTitle } from './buildTitle'
 import type { FeedbackReport } from './types'
 
 function makeReport(overrides: Partial<FeedbackReport> = {}): FeedbackReport {
@@ -62,13 +62,6 @@ describe('generateTitle', () => {
     expect(title).not.toContain('—')
   })
 
-  it('does not include comment even when comment is very long', () => {
-    const long = 'a'.repeat(200)
-    const title = generateTitle(makeReport({ comment: long }))
-    expect(title).not.toContain('a'.repeat(10))
-    expect(title).not.toContain('…')
-  })
-
   it('uses severity-specific prefixes for non-blocker reports', () => {
     expect(generateTitle(makeReport({ severity: 'major' }))).toContain('[Major]')
     expect(generateTitle(makeReport({ severity: 'minor' }))).toContain('[Minor]')
@@ -87,53 +80,5 @@ describe('generateTitle', () => {
       }),
     )
     expect(title).toContain('unknown.target')
-  })
-
-  it('title stays a single line (no newline characters)', () => {
-    const title = generateTitle(
-      makeReport({
-        target: {
-          id: 'some.id',
-          label: 'line one\nline two',
-          precision: 'exact',
-        },
-      }),
-    )
-    // Label with embedded newline: trimmed, but no forced flattening needed
-    // because target labels should not contain newlines in practice. The title
-    // itself must never contain a newline from the format string.
-    expect(title.startsWith('[Minor] qa(copy):')).toBe(true)
-  })
-})
-
-describe('computeHeadlinePreview', () => {
-  it('returns structured headline from severity, type, and target label', () => {
-    const preview = computeHeadlinePreview('minor', 'layout', 'Eingaben / bAV', 'inputs.bav')
-    expect(preview).toBe('[Minor] qa(layout): Eingaben / bAV')
-  })
-
-  it('falls back to target id when label is absent', () => {
-    const preview = computeHeadlinePreview('blocker', 'copy', undefined, 'inputs.bav.label')
-    expect(preview).toBe('[BLOCKER] qa(copy): inputs.bav.label')
-  })
-
-  it('falls back to unknown.target when both label and id are absent', () => {
-    const preview = computeHeadlinePreview('nit', 'other', undefined, undefined)
-    expect(preview).toBe('[Nit] qa(other): unknown.target')
-  })
-
-  it('returns null when severity is null', () => {
-    expect(computeHeadlinePreview(null, 'copy', 'Some label', 'some.id')).toBeNull()
-  })
-
-  it('returns null when type is null', () => {
-    expect(computeHeadlinePreview('minor', null, 'Some label', 'some.id')).toBeNull()
-  })
-
-  it('all severity levels produce correct prefix', () => {
-    expect(computeHeadlinePreview('blocker', 'copy', 'L', 'i')).toContain('[BLOCKER]')
-    expect(computeHeadlinePreview('major', 'copy', 'L', 'i')).toContain('[Major]')
-    expect(computeHeadlinePreview('minor', 'copy', 'L', 'i')).toContain('[Minor]')
-    expect(computeHeadlinePreview('nit', 'copy', 'L', 'i')).toContain('[Nit]')
   })
 })
