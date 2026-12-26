@@ -4,11 +4,7 @@ Open work and ideas. Shipped work lives in `git log`; closed PRDs/issues are mov
 
 ## Where work lives
 
-Each non-trivial initiative gets a directory under `.scratch/<slug>/` with a `PRD.md` and numbered issue files (`issues/NN-...md`). Conventions:
-
-- Issue tracker: `docs/agents/issue-tracker.md`
-- Triage labels: `docs/agents/triage-labels.md`
-- Domain doc updates: `docs/agents/domain.md`
+Each non-trivial initiative gets a directory under `.scratch/<slug>/` with a `PRD.md` and numbered issue files (`issues/NN-...md`). Issues live in GitHub Issues (`PeterHartwieg/Rentenrechner`); domain docs live in `CONTEXT.md` and `docs/adr/`.
 
 This file is the **index** — when you're about to dispatch work, start from a PRD, not from a bullet here. Bullets without a PRD are theme-level ideas, not actionable issues.
 
