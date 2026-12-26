@@ -30,7 +30,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
   // PR 2 of the Direction D /eingaben redesign migration split the page in
   // two. PR 4 (this PR) retires `<CombineDashboardSidebar>` from Schritt 2 —
   // the page now hosts only the per-contract Produkte panel. Personal-profile
-  // editing (Bruttogehalt / Renteneintrittsalter) lives on Schritt 1
+  // editing (Bruttogehalt / Rente ab) lives on Schritt 1
   // (`/eingaben`) via the `<AngabenEinkommenSection>` /
   // `<AngabenRenteneintrittSection>` Sober D sections. The behaviour-level
   // guarantee — edits to those fields persist to STORAGE_KEY_V2 — still
@@ -108,7 +108,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
         document.querySelectorAll<HTMLSpanElement>('label.field > span'),
       )
       const hit = labelSpans.find((span) =>
-        (span.textContent ?? '').includes('Renteneintrittsalter'),
+        (span.textContent ?? '').includes('Rente ab'),
       )
       expect(hit).not.toBeUndefined()
     })
@@ -116,7 +116,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
       document.querySelectorAll<HTMLSpanElement>('label.field > span'),
     )
     const renteneintrittSpan = labelSpans.find((span) =>
-      (span.textContent ?? '').includes('Renteneintrittsalter'),
+      (span.textContent ?? '').includes('Rente ab'),
     )!
     const renteneintrittLabel = renteneintrittSpan.closest('label.field') as HTMLLabelElement
     const renteneintrittInput = renteneintrittLabel.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')!

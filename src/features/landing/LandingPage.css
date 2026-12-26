@@ -38,15 +38,6 @@
   flex-direction: column;
 }
 
-.landing-kicker {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  margin-bottom: 18px;
-  line-height: 1.5;
-}
-
 .landing-headline {
   margin: 0;
   font-family: var(--rw-font-sans);
@@ -210,8 +201,7 @@
 
 .landing-about > summary {
   width: fit-content;
-  min-height: 24px;
-  padding: 5px 0;
+  padding: 12px 0;
   color: var(--rw-ink);
   font-weight: 500;
   cursor: pointer;
@@ -276,13 +266,24 @@
   color: var(--rw-accent);
   text-decoration: none;
   display: inline-block;
-  padding: 4px 0;
+  padding: 12px 0;
   line-height: 1.4;
 }
 
 .landing-hub-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.landing-hub-more > summary {
+  display: list-item;
+  width: fit-content;
+  padding: 12px 0;
+  margin-bottom: var(--rw-space-3);
+  font-size: var(--rw-text-sm);
+  font-weight: 500;
+  color: var(--rw-ink);
+  cursor: pointer;
 }
 
 /* --- Stand line ------------------------------------------------------ */
@@ -356,7 +357,7 @@
   font: inherit;
   font-size: var(--rw-text-xs);
   padding: 4px 14px;
-  min-height: 32px;
+  min-height: 44px;
   border: 1px solid var(--rw-rule);
   border-radius: 999px;
   background: transparent;

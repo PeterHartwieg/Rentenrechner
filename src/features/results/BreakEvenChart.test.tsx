@@ -106,7 +106,7 @@ describe('BreakEvenChart – GRV contribution series', () => {
         grvContributionTimeline={[]}
       />,
     )
-    expect(queryByText('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')).toBeNull()
+    expect(queryByText('Zum Vergleich: gesetzliche Rente, eingezahlt')).toBeNull()
   })
 })
 
@@ -127,9 +127,9 @@ describe('BreakEvenChart – statutory pension reference (QA-14)', () => {
     )
     const legend = container.querySelector('.lifecycle-legend--overlay')!
     expect(legend.textContent).not.toMatch(/\bGRV\b/)
-    expect(legend.textContent).toContain('Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert')
-    expect(legend.textContent).toContain('Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert')
-    expect(getByTestId('lifecycle-baseline-note').textContent).toBe(
+    expect(legend.textContent).toContain('Zum Vergleich: gesetzliche Rente, ausgezahlt')
+    expect(legend.textContent).toContain('Zum Vergleich: gesetzliche Rente, eingezahlt')
+    expect(getByTestId('lifecycle-baseline-note').querySelector('p')!.textContent).toBe(
       'Die grauen Linien zeigen nur zum Vergleich deine eigenen Beiträge zur gesetzlichen Rentenversicherung bis zum Rentenbeginn '
       + 'und die Netto-Auszahlungen deiner gesetzlichen Rente ab Rentenbeginn. '
       + 'Sie gehören nicht zum ausgewählten Produkt und sind in dessen Beträgen nicht enthalten.',

@@ -8,8 +8,8 @@ import './PlanOverview.css'
 export function PlanDurationText({ duration }: { duration: DurationDescriptor }) {
   switch (duration.kind) {
     case 'lifelong': return <>Lebenslang</>
-    case 'fixed-term': return <>Für {duration.years} Jahre · bis Alter {duration.endAge}</>
-    case 'drawdown-shared-horizon': return <>Entnahme geplant bis Alter {duration.endAge} · gemeinsame Annahme</>
+    case 'fixed-term': return <>Bis Alter {duration.endAge} ({duration.years} Jahre)</>
+    case 'drawdown-shared-horizon': return <>Entnahme bis Alter {duration.endAge}</>
     case 'avd-plan': return <>Auszahlplan bis Alter {duration.endAge}</>
   }
 }
@@ -58,28 +58,22 @@ export function PlanDurationSummary({ rows, onEditSharedHorizon, onOpenKapital, 
   return (
     <section className="plan-overview plan-duration-summary">
       <h1>Wie lange kommt welches Geld?</h1>
-      <p>Der Gesamtbetrag gilt nicht automatisch ein Leben lang.</p>
       <ul className="plan-overview__sources">
         {rows.map((row) => <li key={row.key} className="plan-duration-summary__row">
           <strong>{row.label}</strong>
           <span>{row.notPayableAtRetirement ? statutoryNotPayableRowText(row.notPayableAtRetirement) : <PlanDurationText duration={row.duration} />}</span>
-          <small>{row.notPayableAtRetirement
-            ? 'Bei diesem Rentenbeginn rechnen wir ohne gesetzliche Rente.'
-            : row.duration.kind === 'lifelong'
-            ? 'Eine lebenslange Auszahlung ist hier angenommen.'
-            : 'Danach endet diese Auszahlung.'}</small>
         </li>)}
       </ul>
       {firstEnding && <div className="plan-overview__notice" role="note" data-testid="plan-duration-cutoff">
         <p><strong>Ab Alter {firstEnding.endAge} fällt {firstEnding.row.label} weg</strong>
           {firstEndingAmount !== null
-            ? <> ({formatCurrency(firstEndingAmount)} pro Monat in heutigen Euro, Stand Rentenbeginn)</>
+            ? <> ({formatCurrency(firstEndingAmount)} pro Monat in heutigen Euro)</>
             : null}.
-          {' '}Was danach netto bleibt, hängt von Steuer und Krankenversicherung auf die übrigen Einkünfte ab. Diese Summe rechnen wir hier nicht aus; die Tabelle zeigt, welche Quellen dann noch zahlen.</p>
+          {' '}Was danach netto bleibt, rechnen wir hier nicht aus: Steuer und Krankenversicherung ändern sich dann.</p>
       </div>}
       {rows.length > 0 && <div className="plan-duration-summary__scroll" role="region" aria-label="Quellen je Alter" tabIndex={0}>
         <table className="plan-duration-summary__table" data-testid="plan-duration-checkpoints">
-          <caption>Welche Quelle zahlt noch? Beträge pro Monat in heutigen Euro, Stand Rentenbeginn.</caption>
+          <caption>Pro Monat in heutigen Euro, Stand Rentenbeginn.</caption>
           <thead>
             <tr>
               <th scope="col">Quelle</th>
@@ -114,10 +108,10 @@ export function PlanDurationSummary({ rows, onEditSharedHorizon, onOpenKapital, 
         </table>
       </div>}
       {sharedRows.length > 0 && <div className="plan-overview__notice">
-        <p>Die gemeinsame Entnahmedauer gilt für {sharedRows.map((row) => row.label).join(', ')}.</p>
-        <button type="button" className="plan-overview__link" onClick={onEditSharedHorizon}>Gemeinsame Entnahmedauer ändern</button>
+        <p>Eine gemeinsame Entnahmedauer für {sharedRows.map((row) => row.label).join(', ')}.</p>
+        <button type="button" className="plan-overview__link" onClick={onEditSharedHorizon}>Entnahmedauer ändern</button>
       </div>}
-      <button type="button" className="plan-overview__link" onClick={onOpenKapital}>Kapital im Verlauf ansehen →</button>
+      <button type="button" className="plan-overview__link" onClick={onOpenKapital}>Kapital im Verlauf →</button>
     </section>
   )
 }

@@ -89,7 +89,9 @@ describe('PlanOverview', () => {
     render(<PlanOverview {...props({ summary: blocked, partial: { summary: partialSummary, excluded: [{ instanceId: 'etf-1', label: 'Mein Depot', reasons: [etfReason.label] }] } })} />)
     expect(screen.getAllByText('Noch offen')).toHaveLength(2)
     expect(screen.getByTestId('plan-partial')).toHaveTextContent(`Teilergebnis ohne „Mein Depot“: ${money(1513)}`)
-    expect(screen.getByTestId('plan-partial')).toHaveTextContent('Die Gesamtrente bleibt offen')
+    // The partial result has the same choice of money basis as a full one (#531).
+    expect(screen.getByRole('button', { name: 'Zum Rentenbeginn' })).toBeVisible()
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent('Alle Beträge unten sind ohne diesen Vertrag gerechnet.')
     expect(within(screen.getByRole('button', { name: 'Gesetzliche Rente bearbeiten' })).getByText(money(1513))).toBeVisible()
     expect(within(screen.getByRole('button', { name: 'Mein Depot bearbeiten' })).getByText('Noch offen')).toBeVisible()
     expect(screen.getByText(etfReason.label)).toBeVisible()

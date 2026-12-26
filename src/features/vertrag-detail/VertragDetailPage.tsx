@@ -149,8 +149,8 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
   if (savedMode === 'compare') {
     return (
       <EmptyState
-        title="Vertrag-Detail nur im Plan-Modus"
-        body="Die Detailansicht eines einzelnen Vertrags steht nur im Plan-Modus zur Verfügung. Im Vergleichs-Modus rechnen wir Produkte gegeneinander, nicht einzelne Verträge."
+        title="Kein Vertrag im Vergleich"
+        body="Einzelne Verträge gibt es nur in deinem Ergebnis, nicht im Vergleich."
         ctaLabel="Zu Mein Ergebnis"
         ctaTarget={ROUTES.home}
         navigate={navigate}
@@ -162,7 +162,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
     return (
       <EmptyState
         title="Dieser Vertrag wurde nicht gefunden"
-        body={`Wir konnten keinen Vertrag mit der Kennung „${instanceId}“ in deinem Plan finden. Vielleicht wurde er entfernt, oder der Link ist veraltet.`}
+        body={`Einen Vertrag „${instanceId}“ gibt es in deinem Plan nicht. Vielleicht wurde er entfernt.`}
         ctaLabel="Zurück zum Ergebnis"
         ctaTarget={ROUTES.home}
         navigate={navigate}
@@ -185,6 +185,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
     subtitleParts.push(instance.anbieter.trim())
   }
   const h1 = instance.label?.trim().length ? instance.label : productLabel
+  const subtitle = subtitleParts.join(' · ')
 
   // Core fields the user declined. The page still renders numbers — they are
   // the model's, not the user's — so it has to say so above the KPI strip
@@ -196,11 +197,6 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
       <div className="vertrag-main">
         <div className="vertrag-grid">
           <article className="vertrag-body">
-            <div className="vertrag-kicker">
-              Mein Ergebnis › Vertrag {headerContext.indexLabel}
-            </div>
-            <h1 className="vertrag-headline">{h1}</h1>
-            <div className="vertrag-subtitle">{subtitleParts.join(' · ')}</div>
             <div className="vertrag-backline">
               <a
                 href={routeToHref(ROUTES.home)}
@@ -211,23 +207,18 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
                   navigate(ROUTES.home)
                 }}
               >
-                ← Zurück zum Ergebnis
+                ← Ergebnis
               </a>
-              <span aria-hidden="true">·</span>
-              <span className="vertrag-meta-id">
-                Vertrags-ID: <span className="vertrag-meta-id-mono">{instance.instanceId}</span>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="vertrag-meta-start">
-                angelegt: {formatStartYear(instance.contractStartYear)}
-              </span>
             </div>
+            <div className="vertrag-kicker">
+              Vertrag {headerContext.indexLabel}
+            </div>
+            <h1 className="vertrag-headline">{h1}</h1>
+            {subtitle && subtitle !== h1 && <div className="vertrag-subtitle">{subtitle}</div>}
 
             {missing.length > 0 && (
               <p className="vertrag-missing-note" role="note">
-                Für diesen Vertrag fehlen Angaben (
-                {missing.map((f) => `${f.label}: unbekannt`).join(', ')}). Die Zahlen unten
-                sind vorläufig und rechnen mit dem Modellwert.{' '}
+                Vorläufig mit Modellwerten: {missing.map((f) => `${f.label}: unbekannt`).join(', ')}.{' '}
                 <a
                   className="vertrag-missing-note-link"
                   href={routeToHref(ROUTES.vertragBearbeiten(instance.instanceId))}
@@ -239,6 +230,25 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
                 >
                   Angaben ergänzen
                 </a>
+              </p>
+            )}
+
+            {missing.length === 0 && !householdNetAvailable && (
+              <p className="vertrag-missing-note" role="note">
+                {readiness.blocking.map((reason) => reason.label).join(' ')}{' '}
+                {readiness.blocking.some((reason) => reason.instanceId === instance.instanceId) && (
+                  <a
+                    className="vertrag-missing-note-link"
+                    href={routeToHref(ROUTES.vertragBearbeiten(instance.instanceId))}
+                    onClick={(event) => {
+                      if (!shouldUseSpaNavigation(event)) return
+                      event.preventDefault()
+                      navigate(ROUTES.vertragBearbeiten(instance.instanceId))
+                    }}
+                  >
+                    Angaben ergänzen
+                  </a>
+                )}
               </p>
             )}
 
@@ -272,7 +282,6 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
             {/* Single-contract Gebühren-Vergleich (relocated from the legacy
                 Vergleich pane dispatcher in PR 9). Shows this contract's
                 Nettoaufwand / Netto-Rendite / Gebühren stack. */}
-            {!householdNetAvailable && <p>{readiness.blocking.map((reason) => reason.label).join(' ')}</p>}
             <VertragFeeImpact
               instanceResult={netAvailable ? instanceResult : undefined}
               productId={slotInfo.slot}
@@ -402,14 +411,4 @@ function buildHeaderContext(
     return { indexLabel: '–' }
   }
   return { indexLabel: `${position} von ${total}` }
-}
-
-/**
- * Render the contract start year in the `MM/YYYY` style used by the mock.
- * Falls back to the bare year when no month signal is available (combine-
- * mode contracts only carry year-level granularity today).
- */
-function formatStartYear(year: number | undefined): string {
-  if (year === undefined || !isFinite(year) || year <= 0) return '—'
-  return String(year)
 }

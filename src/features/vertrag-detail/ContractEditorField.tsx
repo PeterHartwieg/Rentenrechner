@@ -43,7 +43,7 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
     : state === 'assumed' ? 'Angenommen' : state === 'document' ? 'lt. Beleg'
       // An empty optional override is not an unknown answer: the scenario applies.
       : state === 'unknown' ? spec.clearOnUnknown ? 'Szenariowert'
-        : unknownKeepsResultOpen(draft, spec) ? 'Unbekannt. Deine Gesamtrente bleibt offen, bis du den Wert ergänzt.' : 'Unbekannt'
+        : unknownKeepsResultOpen(draft, spec) ? 'Unbekannt. Deine Gesamtrente bleibt offen.' : 'Unbekannt'
         : 'von dir'
   // A blank or typed field speaks for itself; only the origins someone could
   // miss are printed. Screen readers get the line in every state.
@@ -103,7 +103,7 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
       )}
       {error && <p id={`${id}-error`} className="contract-editor__error">{error}</p>}
       {hint && <small id={`${id}-hint`}>{hint}</small>}
-      <small id={`${id}-status`} className={quietStatus ? 'contract-editor__sr' : undefined}>{statusText}</small>
+      <small id={`${id}-status`} className={quietStatus ? 'contract-editor__sr' : state === 'assumed' ? 'contract-editor__assumed-tag' : undefined}>{statusText}</small>
     </div>
   )
 }
@@ -130,7 +130,7 @@ export function ContractEditorEvidence({ draft, spec, patchField }: Pick<Props, 
         <input id={id} type="checkbox" checked={state === 'document'} aria-describedby={`${id}-field`}
           aria-label={evidenceCheckboxName(label)}
           onChange={(event) => patchField(spec.id, value, event.target.checked ? 'document' : 'entered')} />
-        <span>Ich habe diesen Wert aus einem Beleg (z. B. Kontoauszug, Vertragsunterlagen) übernommen</span>
+        <span>Aus einem Beleg übernommen</span>
       </label>
     </div>
   )

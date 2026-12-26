@@ -14,7 +14,7 @@ import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import type { Workspace } from './domain/workspace'
 import { formatCurrency } from './utils/format'
 
-const SALARY_REASON = 'Dein Bruttoeinkommen ist als „weiß ich nicht" markiert.'
+const SALARY_REASON = 'Dein Einkommen ist noch offen.'
 
 afterEach(() => {
   cleanup()

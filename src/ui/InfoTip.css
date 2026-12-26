@@ -8,6 +8,7 @@
 }
 
 .info-tip-trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20,6 +21,13 @@
   color: var(--rw-ink-faint);
   cursor: help;
   transition: color 0.15s ease, background 0.15s ease;
+}
+
+/* A finger-sized target around the small icon, without moving the text. */
+.info-tip-trigger::after {
+  content: '';
+  position: absolute;
+  inset: -13px;
 }
 
 .info-tip-trigger:hover,

@@ -18,7 +18,7 @@ interface ProfileSectionProps {
 
 function ProfileNumberField({ name, label, draft, mode, errors, showErrors }: ProfileSectionProps & { name: ProfileNumberKey; label: string }) {
   const isAge = name === 'age' || name === 'retirementAge'
-  return <OnboardingNumberField label={label} field={draft.profile[name]} error={errors[name]} showErrors={showErrors}
+  return <OnboardingNumberField name={name} label={label} field={draft.profile[name]} error={errors[name]} showErrors={showErrors}
     hideAssumed={mode === 'onboarding'} placeholder={name === 'age' ? 'z. B. 35' : name === 'grossSalaryYear' ? 'z. B. 60000' : undefined}
     step={name === 'pkvMonthlyPremium' || name === 'pPVMonthlyPremium' ? 0.01 : 1}
     groupingDot={!isAge}
@@ -41,10 +41,10 @@ export function OnboardingProfileStep({ draft, errors, mode, showErrors }: Profi
           ? 'Gewinn vor Steuern pro Jahr (€)' : 'Jahreseinkommen brutto (€)')}
       </div>
       {profile.age.status === 'unknown' && <p className="onboarding-hint" data-testid="onboarding-age-unknown-hint">
-        Ohne dein Alter bleibt dein Ergebnis „Noch offen“, bis du es ergänzt.
+        Ohne Alter bleibt dein Ergebnis offen.
       </p>}
       {profile.grossSalaryYear.status === 'unknown' && <p className="onboarding-hint">
-        Ohne Einkommen bleibt dein Ergebnis „Noch offen“, bis du es ergänzt.
+        Ohne Einkommen bleibt dein Ergebnis offen.
       </p>}
       <div className="onboarding-grid onboarding-grid--pair">
         <label className="onboarding-select" htmlFor={`${id}-employment`}>Deine Tätigkeit
@@ -107,9 +107,9 @@ export function OnboardingExtras({ draft, errors, mode, showErrors }: ProfileSec
           default. Say so outside the closed disclosure. */}
       {assumedRetirementAge !== null &&
         <p className="onboarding-hint" data-testid="onboarding-retirement-age-assumed">
-          Wir rechnen mit Rentenbeginn mit {assumedRetirementAge} Jahren, wenn du unten nichts anderes angibst.
+          Annahme: Rente ab {assumedRetirementAge}.
         </p>}
-      <OnboardingDisclosure title="Rentenalter & weitere Angaben">
+      <OnboardingDisclosure title="Weitere Angaben" fields="retirementAge">
         {numberField('retirementAge', 'Rentenbeginn mit')}
         {beforeEarliestGrv && <p className="onboarding-hint" data-testid="onboarding-retirement-before-grv">
           {/* Review Sol-r4-1: each condition is tied to its named route. */}

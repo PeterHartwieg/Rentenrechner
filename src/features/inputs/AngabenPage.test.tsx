@@ -72,27 +72,6 @@ describe('AngabenPage — /eingaben route content', () => {
     expect(text).not.toContain('Rentenrechner')
   })
 
-  it('renders the breadcrumb back-link via SPA navigation', () => {
-    const navigate = vi.fn()
-    const { container } = render(<AngabenPage navigate={navigate} />)
-    const back = container.querySelector('.angaben-breadcrumb-back') as HTMLAnchorElement | null
-    expect(back).not.toBeNull()
-    fireEvent.click(back!)
-    expect(navigate).toHaveBeenCalledWith(ROUTES.home)
-  })
-
-  it('preserves modified-click default on the breadcrumb back-link', () => {
-    // Modifier-click (Cmd/Ctrl/middle/Shift) must NOT preventDefault, so users
-    // can open the breadcrumb target in a new tab. `shouldUseSpaNavigation`
-    // guards every SPA-intercept anchor — verify the guard fires here too.
-    const navigate = vi.fn()
-    const { container } = render(<AngabenPage navigate={navigate} />)
-    const back = container.querySelector('.angaben-breadcrumb-back') as HTMLAnchorElement | null
-    expect(back).not.toBeNull()
-    fireEvent.click(back!, { metaKey: true })
-    expect(navigate).not.toHaveBeenCalled()
-  })
-
   it('routes the Methode link through the SPA navigator', () => {
     const navigate = vi.fn()
     const { container } = render(<AngabenPage navigate={navigate} />)
@@ -366,7 +345,7 @@ describe('AngabenPage — section setters clamp before persisting (round-4 P2)',
       buildStateJson(seededProfile, defaultAssumptions),
     )
     const { container } = render(<AngabenPage />)
-    const retirementInput = findNumberInput(container, 'Renteneintrittsalter')
+    const retirementInput = findNumberInput(container, 'Rente ab')
 
     fireEvent.change(retirementInput, { target: { value: '25' } })
 
@@ -394,7 +373,7 @@ describe('AngabenPage — section setters clamp before persisting (round-4 P2)',
     )
     const first = render(<AngabenPage />)
     fireEvent.change(
-      findNumberInput(first.container, 'Renteneintrittsalter'),
+      findNumberInput(first.container, 'Rente ab'),
       { target: { value: '25' } },
     )
     first.unmount()
@@ -413,7 +392,7 @@ describe('AngabenPage — section setters clamp before persisting (round-4 P2)',
     // to 75 so the persisted snapshot is still validator-clean (and
     // matches the user's visible NumberField max).
     const { container } = render(<AngabenPage />)
-    const retirementInput = findNumberInput(container, 'Renteneintrittsalter')
+    const retirementInput = findNumberInput(container, 'Rente ab')
 
     fireEvent.change(retirementInput, { target: { value: '99' } })
 
@@ -445,9 +424,9 @@ describe('AngabenPage — section setters clamp before persisting (round-4 P2)',
   it('clamps retirementEndAge so it stays > retirementAge (cross-object invariant)', () => {
     // validateState rejects when retirementEndAge <= retirementAge
     // (scenarioSchema.ts:125). Default retirementAge is 67 here, so typing
-    // 60 into "Kapital aufgebraucht bis" must clamp to 68.
+    // 60 into "Geld reicht bis" must clamp to 68.
     const { container } = render(<AngabenPage />)
-    const endInput = findNumberInput(container, 'Kapital aufgebraucht bis')
+    const endInput = findNumberInput(container, 'Geld reicht bis')
 
     fireEvent.change(endInput, { target: { value: '60' } })
 
@@ -673,7 +652,7 @@ describe('AngabenPage — combine-mode state wiring (useAngabenState)', () => {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
 
     const { container } = render(<AngabenPage />)
-    const endInput = findNumberInput(container, 'Kapital aufgebraucht bis')
+    const endInput = findNumberInput(container, 'Geld reicht bis')
     fireEvent.change(endInput, { target: { value: '92' } })
 
     const rawV2 = localStorage.getItem(STORAGE_KEY_V2)
@@ -836,7 +815,7 @@ describe('AngabenPage — § 1 / § 4 shared-state contract (Codex R2 P1)', () =
   it('compare-mode: § 1 profile edit survives a subsequent § 4 setting change', () => {
     // Reproduction of the parallel-store bug shape, scoped to Schritt 1
     // sections only after PR 2's two-page split. Edit § 1 (age), then edit
-    // § 4 ("Kapital aufgebraucht bis"). Before the fix, parallel stores in
+    // § 4 ("Geld reicht bis"). Before the fix, parallel stores in
     // a sibling subtree wrote stale snapshots to the shared envelope; after
     // the fix, both edits land independently against the single
     // `useAngabenState`-owned store.
@@ -844,7 +823,7 @@ describe('AngabenPage — § 1 / § 4 shared-state contract (Codex R2 P1)', () =
     fireEvent.change(findNumberInput(container, 'Alter'), {
       target: { value: '52' },
     })
-    fireEvent.change(findNumberInput(container, 'Kapital aufgebraucht bis'), {
+    fireEvent.change(findNumberInput(container, 'Geld reicht bis'), {
       target: { value: '95' },
     })
 
@@ -880,7 +859,7 @@ describe('AngabenPage — § 1 / § 4 shared-state contract (Codex R2 P1)', () =
     fireEvent.change(findNumberInput(container, 'Alter'), {
       target: { value: '44' },
     })
-    fireEvent.change(findNumberInput(container, 'Kapital aufgebraucht bis'), {
+    fireEvent.change(findNumberInput(container, 'Geld reicht bis'), {
       target: { value: '92' },
     })
 
@@ -1264,7 +1243,7 @@ describe('AngabenPage — bAV-Brutto ownership (input-followups plan 2)', () => 
     expect(queryByRole('spinbutton', { name: /bAV-Brutto/ })).toBeNull()
 
     // A genuine Schritt-1 edit + save must not touch per-contract fields.
-    fireEvent.change(findNumberInput(container, 'Kapital aufgebraucht bis'), {
+    fireEvent.change(findNumberInput(container, 'Geld reicht bis'), {
       target: { value: '93' },
     })
 
@@ -1385,8 +1364,7 @@ describe('AngabenPage — § 1 Steuerklasse + unsupported controls removed (inpu
     // retirement assessment (that switch lives in combine mode's household
     // controls). The caps themselves do not move with the class, so the old
     // "Förderhöchstbeträge" claim is gone too.
-    expect(personText).toContain('wählt keine gemeinsame Veranlagung')
-    expect(personText).toContain('Förderwirkung')
+    expect(personText).toContain('Nur für deinen Lohn, nicht für die Steuer in der Rente.')
     expect(personText).not.toContain('Förderhöchstbeträge')
 
     // No unconditional exclusion of Ehegattensplitting anywhere in § 1 —
@@ -1399,8 +1377,8 @@ describe('AngabenPage — § 1 Steuerklasse + unsupported controls removed (inpu
     const limitation =
       container.querySelector('[data-testid="angaben-person-limitation"]')
         ?.textContent ?? ''
-    expect(limitation).toContain('Kirchensteuer wird nicht berechnet')
-    expect(limitation).toContain('keine vollständige Steuererklärung')
+    expect(limitation).toContain('Ohne Kirchensteuer.')
+    expect(limitation).toContain('Keine vollständige Steuererklärung')
   }
 
   it('compare-mode: § 1 offers only supported controls and truthful scope copy', () => {

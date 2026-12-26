@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 
 interface Props {
   legend: string
-  note: string
+  note?: string
   children: ReactNode
 }
 
@@ -32,7 +32,7 @@ export function DProduktSection({ legend, note, children }: Props) {
     <fieldset className="d-produkt-section" aria-labelledby={legendId}>
       <div className="d-produkt-section__head">
         <span id={legendId} className="d-produkt-section__legend">{legend}</span>
-        <span className="d-produkt-section__note">{note}</span>
+        {note && <span className="d-produkt-section__note">{note}</span>}
       </div>
       <div className="d-produkt-section__body">{children}</div>
     </fieldset>

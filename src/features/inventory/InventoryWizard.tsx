@@ -5,6 +5,7 @@ import { useFeedbackTarget } from '../qa-feedback'
 import { useOnboardingDraft } from './useOnboardingDraft'
 import { OnboardingExtras, OnboardingProfileStep } from './OnboardingProfileStep'
 import { OnboardingPensionStep } from './OnboardingPensionStep'
+import { onboardingErrorEntries } from './onboardingFieldLabels'
 import { ONBOARDING_LAUNCHER_SELECTOR } from './onboardingLauncher'
 import './InventoryWizard.css'
 
@@ -35,6 +36,7 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
   const { errors, commit, patchPension, resetDeferredPension } = draft
   const [attempt, setAttempt] = useState(0)
   const summaryRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const profileRef = useRef<HTMLElement>(null)
   const pensionRef = useRef<HTMLElement>(null)
   // ModalSlot's FocusTrap must not re-mount its effect when a caller rerenders.
@@ -42,10 +44,7 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
   useEffect(() => { dismissRef.current = onDismiss }, [onDismiss])
   const dismiss = useCallback(() => dismissRef.current(), [])
   const primaryLabel = mode === 'edit' ? 'Angaben übernehmen' : 'Ergebnis anzeigen'
-  // Every empty field says the same sentence; once is enough in the summary.
-  const shownErrors = attempt > 0
-    ? [...new Set([...Object.values(errors.profile), ...Object.values(errors.pension)])]
-    : []
+  const shownErrors = attempt > 0 ? onboardingErrorEntries(errors) : []
   const showErrors = mode === 'edit' || attempt > 0
   const { targetProps: dialogTargetProps } = useFeedbackTarget({ id: 'inventory.wizard.dialog', label: 'Deine Angaben', precision: 'section' })
   const { targetProps: profileTargetProps } = useFeedbackTarget({ id: 'inventory.wizard.step0', label: 'Über dich', precision: 'section' })
@@ -85,6 +84,21 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
     if (attempt > 0) summaryRef.current?.focus()
   }, [attempt])
 
+  function focusField(field: string) {
+    const form = formRef.current
+    const focus = () => {
+      const control = form?.querySelector<HTMLElement>(`[data-onboarding-field="${field}"] :is(input, select)`)
+      control?.focus()
+      return control != null
+    }
+    if (focus()) return
+    // The field sits in a closed disclosure, which renders its content on open.
+    const fold = form?.querySelector<HTMLDetailsElement>(`details[data-onboarding-fields~="${field}"]`)
+    if (!fold) return
+    fold.addEventListener('toggle', () => window.setTimeout(focus), { once: true })
+    fold.open = true
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const result = commit()
@@ -95,16 +109,18 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
 
   return (
     <ModalSlot open onClose={dismiss} panelClassName="inventory-modal onboarding-modal"
-      title={mode === 'edit' ? 'Deine Angaben' : 'Deine Rente berechnen'}
+      title={mode === 'edit' ? 'Deine Angaben' : 'Rente berechnen'}
       closeLabel="Angaben schließen"
       // The landing launch button unmounts when the plan view takes over.
       returnFocusFallback={ONBOARDING_LAUNCHER_SELECTOR}>
       <div className="inventory-step-content" {...dialogTargetProps}>
-        <form noValidate onSubmit={submit}>
+        <form ref={formRef} noValidate onSubmit={submit}>
           <div className="inventory-body onboarding-sections">
             {shownErrors.length > 0 && <div ref={summaryRef} tabIndex={-1} role="alert" className="inventory-validation-errors">
-              <p>Bitte prüfe deine Angaben.</p>
-              <ul>{shownErrors.map((error) => <li key={error}>{error}</li>)}</ul>
+              <p>Hier fehlt noch etwas:</p>
+              <ul>{shownErrors.map(({ field, text }) => <li key={field}>
+                <button type="button" className="onboarding-text-button" onClick={() => focusField(field)}>{text}</button>
+              </li>)}</ul>
             </div>}
             <section ref={profileRef} aria-label="Über dich" {...profileTargetProps}>
               <OnboardingProfileStep draft={draft} mode={mode} errors={errors.profile} showErrors={showErrors} />

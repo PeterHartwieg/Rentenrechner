@@ -73,7 +73,6 @@ interface Props {
   assumedChildBirthYearIndices?: readonly number[]
   /** Section heading + § kicker — provided by the parent so the SECTIONS
    *  array stays the single source of truth for ordering and slug ids. */
-  num: string
   id: string
   title: string
 }
@@ -85,7 +84,6 @@ export function AngabenPersonSection({
   ageUnknown = false,
   setChildBirthYears,
   assumedChildBirthYearIndices = [],
-  num,
   id,
   title,
 }: Props) {
@@ -97,7 +95,6 @@ export function AngabenPersonSection({
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
-        <span className="angaben-section-num">{num}</span>
         <h2 id={id} className="angaben-section-title">
           {title}
         </h2>
@@ -125,13 +122,13 @@ export function AngabenPersonSection({
           />
           {ageUnknown && <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Unbekannt: Du hast „Weiß ich nicht“ angegeben. Trag dein Alter ein, damit wir rechnen können.
+              Unbekannt. Ohne Alter können wir nicht rechnen.
             </span>
           </span>}
         </div>
 
         <label className="angaben-field">
-          <span className="angaben-field-label">Steuerklasse (Lohnsteuer)</span>
+          <span className="angaben-field-label">Steuerklasse</span>
           <span className="angaben-field-shell">
             <select
               value={profile.taxClass}
@@ -152,8 +149,7 @@ export function AngabenPersonSection({
           </span>
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Beeinflusst deinen Nettolohn und die Förderwirkung. Sie wählt keine gemeinsame
-              Veranlagung für die Besteuerung im Ruhestand.
+              Nur für deinen Lohn, nicht für die Steuer in der Rente.
             </span>
           </span>
         </label>
@@ -208,7 +204,7 @@ export function AngabenPersonSection({
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Kann Pflegebeiträge und Riester-Zulagen verändern.
+              Für Pflegebeitrag und Zulagen.
             </span>
           </span>
         </div>
@@ -217,9 +213,8 @@ export function AngabenPersonSection({
       {profile.childBirthYears.length > 0 && <div className="angaben-field-group" data-testid="angaben-child-birth-years">
         {assumedChildren.size > 0 && <p className="angaben-field-hint" data-testid="angaben-child-birth-years-assumed">
           <strong>Angenommen:</strong> Für {[...assumedChildren].map((index) => `Kind ${index + 1}`).join(', ')} rechnen wir
-          {' '}ohne Angabe mit dem Geburtsjahr {ASSUMED_CHILD_BIRTH_YEAR}.
-          {' '}Bitte trag die echten Geburtsjahre ein. Sie bestimmen, wie lange Kinderzulagen (Riester, AV-Depot) laufen
-          und welcher Pflegeversicherungsbeitrag gilt. Nur die Anzahl reicht dafür nicht.
+          {' '}mit dem Geburtsjahr {ASSUMED_CHILD_BIRTH_YEAR}.
+          {' '}Trag das echte Jahr ein: Es bestimmt Kinderzulagen und Pflegebeitrag.
         </p>}
         <div className="angaben-grid">
           {profile.childBirthYears.map((year, index) => (
@@ -240,7 +235,7 @@ export function AngabenPersonSection({
                 }}
               />
               {assumedChildren.has(index) && <span className="angaben-field-meta">
-                <span className="angaben-field-hint" data-testid={`angaben-child-birth-year-assumed-${index}`}>Angenommen, nicht von dir angegeben.</span>
+                <span className="angaben-field-hint" data-testid={`angaben-child-birth-year-assumed-${index}`}>Angenommen</span>
               </span>}
             </div>
           ))}
@@ -255,8 +250,7 @@ export function AngabenPersonSection({
           the shared retirement-tax pipeline, so an unconditional "kein
           Ehegattensplitting" would contradict that surface. */}
       <p className="angaben-field-hint" data-testid="angaben-person-limitation">
-        Die Kirchensteuer wird nicht berechnet, und diese Rechnung ist keine
-        vollständige Steuererklärung des Haushalts.
+        Ohne Kirchensteuer. Keine vollständige Steuererklärung des Haushalts.
       </p>
     </section>
   )

@@ -182,10 +182,10 @@ describe('Alle Eingaben vs Persönliche Angaben: salary 0 (Sol-r1-2)', () => {
   })
 })
 
-describe('Alle Eingaben: GKV-Zusatzbeitrag with a dot decimal (Sol-r1-3)', () => {
+describe('Alle Eingaben: Zusatzbeitrag deiner Krankenkasse with a dot decimal (Sol-r1-3)', () => {
   it('saves 2.950 as 2.95 %, not as 2 950 clamped to 5 %', () => {
     const navigate = mount(roughPlan())
-    typeKeys(field(/^GKV-Zusatzbeitrag/), '2.950')
+    typeKeys(field(/^Zusatzbeitrag deiner Krankenkasse/), '2.950')
     save()
     expect(navigate).toHaveBeenCalledOnce()
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace

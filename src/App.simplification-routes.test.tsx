@@ -143,7 +143,7 @@ it('keeps the capital-page scenario on return to comparison and print (#420)', a
   })
   const optimistic = screen.getByRole('button', { name: /Rendite-Annahme: Optimistisch/ })
   fireEvent.click(optimistic)
-  fireEvent.click(screen.getByRole('link', { name: /Zurück zum Vergleich/ }))
+  fireEvent.click(screen.getByRole('link', { name: '← Vergleich' }))
   await waitFor(() => expect(document.querySelector('.vergleich-journey')).not.toBeNull(), { timeout: 6000 })
   expect(screen.getByRole('button', { name: /Rendite-Annahme: Optimistisch/ })).toHaveAttribute('aria-pressed', 'true')
   expect(document.querySelector('#print-report')?.textContent).toContain('Optimistisch-Szenario')

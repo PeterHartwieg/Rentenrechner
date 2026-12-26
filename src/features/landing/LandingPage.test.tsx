@@ -145,7 +145,7 @@ describe('LandingPage — saved state always wins (PRD US-18)', () => {
 
   it('does not auto-fire when v2 saved state has mode combine, even with a slug', () => {
     vi.stubGlobal('localStorage', makeStore({
-      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine' }),
+      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine', baseline: { lastEditedAt: 1 } }),
     }))
     stubLocationSearch('?topic=rentenluecke-rechner')
     const onChoice = vi.fn<(c: LandingChoice) => void>()
@@ -174,13 +174,21 @@ describe('LandingPage — hero and two-CTA layout', () => {
 
   it('leads a returning visitor to their result', () => {
     vi.stubGlobal('localStorage', makeStore({
-      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine' }),
+      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine', baseline: { lastEditedAt: 1 } }),
     }))
     const onChoice = vi.fn<(c: LandingChoice) => void>()
     const { getByRole, queryByRole } = render(<LandingPage onChoice={onChoice} />)
     expect(queryByRole('button', { name: 'Rente berechnen' })).toBeNull()
     fireEvent.click(getByRole('button', { name: 'Mein Ergebnis ansehen' }))
     expect(onChoice.mock.calls).toEqual([[{ kind: 'combine' }]])
+  })
+
+  it('does not promise a result for a stored plan nobody has filled in (#531)', () => {
+    vi.stubGlobal('localStorage', makeStore({
+      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine', baseline: { assumptions: { etf: [] } } }),
+    }))
+    const { getByRole } = render(<LandingPage onChoice={NOOP} />)
+    expect(getByRole('button', { name: 'Rente berechnen' })).toBeTruthy()
   })
 
   it('does not promise a result to someone who only compared products', () => {
@@ -392,8 +400,15 @@ describe('LandingPage — editorial layout (PR 2)', () => {
   it('has one primary action and keeps the background text folded', () => {
     const { container, getByText } = render(<LandingPage onChoice={NOOP} />)
     expect(container.querySelectorAll('.landing-btn--primary')).toHaveLength(1)
-    expect(getByText('Wer steht hinter RentenWiki.de').closest('details')).not.toHaveAttribute('open')
+    expect(getByText('Über RentenWiki.de').closest('details')).not.toHaveAttribute('open')
   })
+})
+
+it('keeps every topic link in the markup, the later clusters folded', () => {
+  const { container, getByText } = render(<LandingPage onChoice={NOOP} />)
+  const hrefs = Array.from(container.querySelectorAll('.landing-hub a')).map((a) => a.getAttribute('href'))
+  expect(hrefs).toEqual(HUB_CLUSTERS.flatMap((cluster) => cluster.links.map((link) => link.href)))
+  expect(getByText('Mehr Themen').closest('details')).not.toHaveAttribute('open')
 })
 
 describe('HUB_CLUSTERS — exported registry (single source of truth)', () => {
@@ -443,13 +458,13 @@ describe('LandingPage — runtime language pilot (?lang=en)', () => {
     // …the German CTA label is replaced…
     expect(queryByText('Rente berechnen')).toBeNull()
     expect(getByText('What will you have in retirement?')).toBeTruthy()
-    expect(getByText('Arbitrary example · not your result')).toBeTruthy()
+    expect(getByText('Made up, not your result')).toBeTruthy()
   })
 
   it('translates the resume action for returning users', () => {
     stubLocationSearch('?lang=en')
     vi.stubGlobal('localStorage', makeStore({
-      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine' }),
+      [STORAGE_KEY_V2]: JSON.stringify({ schemaVersion: 2, mode: 'combine', baseline: { lastEditedAt: 1 } }),
     }))
     const { getByRole } = render(<LandingPage onChoice={NOOP} />)
     expect(getByRole('button', { name: 'View my result' })).toBeTruthy()

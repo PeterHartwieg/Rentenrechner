@@ -152,14 +152,6 @@
   gap: 14px;
 }
 
-.mein-plan-section-num {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  white-space: nowrap;
-}
-
 .mein-plan-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);

@@ -23,18 +23,20 @@ describe('Plan duration copy', () => {
     const onEditSharedHorizon = vi.fn(), onOpenKapital = vi.fn()
     render(<PlanDurationSummary rows={rows} canShowAmounts onEditSharedHorizon={onEditSharedHorizon} onOpenKapital={onOpenKapital} />)
     expect(screen.getByRole('heading', { name: 'Wie lange kommt welches Geld?' })).toBeVisible()
-    expect(screen.getByText('Die gemeinsame Entnahmedauer gilt für Depot A, Depot B.')).toBeVisible()
-    expect(screen.getAllByText('Danach endet diese Auszahlung.')).toHaveLength(4)
-    expect(screen.getByText('Eine lebenslange Auszahlung ist hier angenommen.')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Gemeinsame Entnahmedauer ändern' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Kapital im Verlauf ansehen →' }))
+    expect(screen.getByText('Eine gemeinsame Entnahmedauer für Depot A, Depot B.')).toBeVisible()
+    // Each row states its own end, or that it has none.
+    expect(Array.from(document.querySelectorAll('.plan-duration-summary__row > span')).map((span) => span.textContent)).toEqual([
+      'Lebenslang', 'Entnahme bis Alter 95', 'Entnahme bis Alter 95', 'Bis Alter 87 (20 Jahre)', 'Auszahlplan bis Alter 85',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Entnahmedauer ändern' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Kapital im Verlauf →' }))
     expect(onEditSharedHorizon).toHaveBeenCalledOnce()
     expect(onOpenKapital).toHaveBeenCalledOnce()
   })
 
   it('omits the shared-horizon editor when no source uses it', () => {
     render(<PlanDurationSummary rows={[]} canShowAmounts onEditSharedHorizon={vi.fn()} onOpenKapital={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Gemeinsame Entnahmedauer ändern' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Entnahmedauer ändern' })).not.toBeInTheDocument()
   })
 })
 
@@ -63,7 +65,7 @@ describe('later-life checkpoints (audit F13)', () => {
     const cutoff = screen.getByTestId('plan-duration-cutoff')
     expect(cutoff).toHaveTextContent('Ab Alter 90 fällt Depot weg')
     expect(cutoff).toHaveTextContent('972')
-    expect(cutoff).toHaveTextContent('Diese Summe rechnen wir hier nicht aus')
+    expect(cutoff).toHaveTextContent('Was danach netto bleibt, rechnen wir hier nicht aus')
     expect(table).not.toHaveTextContent('1.653')
   })
 
@@ -90,7 +92,7 @@ describe('later-life checkpoints (audit F13)', () => {
     expect(amountCells).toEqual(['—', '—'])
     const depot = within(table).getByRole('row', { name: /^Depot/ })
     expect(Array.from(depot.querySelectorAll('td[data-paying]')).map((td) => td.getAttribute('data-paying'))).toEqual(['true', 'true', 'false', 'false', 'false'])
-    expect(screen.getByText('Entnahme geplant bis Alter 90 · gemeinsame Annahme')).toBeVisible()
+    expect(screen.getByText('Entnahme bis Alter 90')).toBeVisible()
     const cutoff = screen.getByTestId('plan-duration-cutoff')
     expect(cutoff).toHaveTextContent('Ab Alter 90 fällt Depot weg.')
     expect(cutoff).not.toHaveTextContent('972')

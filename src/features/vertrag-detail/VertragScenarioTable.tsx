@@ -103,9 +103,8 @@ export function VertragScenarioTable({
   return (
     <section className="vertrag-section" aria-labelledby="vertrag-section-was-waere">
       <div className="vertrag-section-head">
-        <span className="vertrag-section-num">§ 1</span>
         <h2 id="vertrag-section-was-waere" className="vertrag-section-title">
-          Was wäre, wenn du diesen Vertrag anders führst?
+          Was wäre, wenn …?
         </h2>
       </div>
 
@@ -117,7 +116,7 @@ export function VertragScenarioTable({
       {rows.length > 0 ? (
         <div className="vertrag-table-scroll" role="region" aria-label="Vertragsszenarien" tabIndex={0}>
           <p className="vertrag-scenario-scope" data-testid="vertrag-scenario-scope">
-            Netto-Rente hier: dein ganzer Plan, alle Quellen zusammen, pro Monat in Euro des Rentenbeginns (nominal). Die Kennzahlen oben gelten nur für diesen Vertrag.
+            Netto-Rente aus allen Quellen, pro Monat, zum Rentenbeginn (nominal).
           </p>
           <table className="vertrag-scenario-table">
             <thead>
@@ -137,7 +136,9 @@ export function VertragScenarioTable({
         </div>
       ) : (
         <p className="vertrag-scenario-empty">
-          Für diesen Vertrag stehen derzeit keine Szenarien zur Verfügung — vermutlich ist er bereits gekündigt oder das Angebot ist noch nicht aktiviert.
+          {instance.status === 'surrendered' || instance.status === 'offered'
+            ? 'Für gekündigte Verträge und Angebote gibt es hier keine Varianten.'
+            : 'Varianten siehst du, sobald dein Ergebnis vollständig ist.'}
         </p>
       )}
     </section>
@@ -286,7 +287,7 @@ function extractCurrentMonthly(
 function scenarioDetailFor(decision: ContractDecision): string {
   switch (decision.kind) {
     case 'weiterfuehren':
-      return 'keine Änderung — diese Zeile dient als Referenz'
+      return 'keine Änderung'
     case 'beitrag-erhoehen': {
       const eur = decision.workspaceDelta.kind === 'increase_contribution'
         ? decision.workspaceDelta.newMonthlyEUR
@@ -300,7 +301,7 @@ function scenarioDetailFor(decision: ContractDecision): string {
       return `Beitrag auf ${formatCurrency(eur, 0)} / Mon. senken`
     }
     case 'beitragsfrei':
-      return 'keine weiteren Einzahlungen, Bestand bleibt investiert'
+      return 'keine Beiträge mehr, Guthaben bleibt investiert'
     case 'kuendigen':
       return 'Vertrag wird aufgelöst (Stornoabzug & Steuer beachten)'
     case 'uebertragen':

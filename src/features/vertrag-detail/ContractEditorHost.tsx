@@ -7,8 +7,8 @@ export function ContractEditorHost(props: ContractEditorHostProps) {
     return (
       <section className="contract-editor" data-testid="vertrag-bearbeiten-empty">
         <h1>Vertrag nicht gefunden</h1>
-        <p>Zu <code>{props.instanceId}</code> gibt es keinen Eintrag. Möglicherweise hast du ihn entfernt.</p>
-        <button type="button" className="contract-editor__link" onClick={props.onCancel}>Zurück zum Ergebnis</button>
+        <p>Zu <code>{props.instanceId}</code> gibt es keinen Eintrag. Vielleicht hast du ihn entfernt.</p>
+        <button type="button" className="contract-editor__link" onClick={props.onCancel}>← {props.backLabel ?? 'Ergebnis'}</button>
       </section>
     )
   }
@@ -17,6 +17,7 @@ export function ContractEditorHost(props: ContractEditorHostProps) {
       <ContractEditor {...props} mode="edit" productLabel={editorTitle(props)}
         productHint={props.productLabel && editorTitle(props) !== props.productLabel ? props.productLabel : undefined}
         retirementEndAge={props.workspace.baseline.assumptions.retirementEndAge}
+        profile={props.workspace.baseline.profile}
         back={props.cancel}
         onEditSharedHorizon={() => props.navigate(ROUTES.eingaben)}
         onOpenFurtherInputs={() => props.navigate(ROUTES.eingabenProdukte)} />

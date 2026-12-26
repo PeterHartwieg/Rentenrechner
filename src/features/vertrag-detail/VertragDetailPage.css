@@ -87,25 +87,20 @@
   align-items: baseline;
   font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-xs);
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
 }
 
 .vertrag-backlink {
-  display: inline-block;
-  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--rw-accent);
   text-underline-offset: 3px;
 }
 
 .vertrag-backlink:hover {
   color: var(--rw-accent);
-}
-
-.vertrag-meta-id-mono {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  color: var(--rw-ink-soft);
 }
 
 /* --- KPI strip --------------------------------------------------------- */
@@ -166,14 +161,6 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-}
-
-.vertrag-section-num {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  white-space: nowrap;
 }
 
 .vertrag-section-title {

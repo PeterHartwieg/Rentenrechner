@@ -179,12 +179,12 @@ describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
     expect(container.textContent ?? '').toContain('42,52')
   })
 
-  it('toggles the GRV override disclosure when "Manuell überschreiben" is clicked', () => {
+  it('toggles the GRV override disclosure when "Rente anpassen" is clicked', () => {
     const { getByRole, queryByTestId } = render(
       <ProdukteEingabenPanel {...defaultProps()} />,
     )
     expect(queryByTestId('produkte-grv-disclosure')).toBeNull()
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     expect(queryByTestId('produkte-grv-disclosure')).not.toBeNull()
   })
 })
@@ -307,7 +307,7 @@ describe('ProdukteEingabenPanel — § 1 DRV card honest provenance (plan 3)', (
         {...makeCombineProps({ onPatchBaseline, statutoryPensionResult })}
       />,
     )
-    fireEvent.click(getAllByRole('button', { name: 'Manuell überschreiben' })[0]!)
+    fireEvent.click(getAllByRole('button', { name: 'Rente anpassen' })[0]!)
     expect(queryByTestId('produkte-grv-disclosure')).not.toBeNull()
     // The disclosure labels manual input honestly (shared GRVInputs selector).
     expect(queryByTestId('produkte-grv-disclosure')!.textContent).toContain(
@@ -458,7 +458,7 @@ describe('ProdukteEingabenPanel — empty state', () => {
       <ProdukteEingabenPanel {...defaultProps({ visibleProducts: [] })} />,
     )
     expect(
-      getByText(/Du hast aktuell keine Sparform ausgewählt/),
+      getByText(/Noch keine Sparform ausgewählt/),
     ).toBeTruthy()
   })
 })
@@ -756,7 +756,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
     const { getByRole, getByLabelText } = render(
       <ProdukteEingabenPanel {...comparePropsFor(assumptions, { onAssumptionsChange })} />,
     )
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     // The NumberField suffix ("EP") is part of the label text, hence the regex.
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), {
       target: { value: '25.5' },
@@ -787,7 +787,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
         {...makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions, onPatchBaseline, statutoryPensionResult })}
       />,
     )
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), {
       target: { value: '25.5' },
     })
@@ -820,7 +820,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
       : makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions, onPatchBaseline, statutoryPensionResult: makeSimulation(assumptions).statutoryPension })
     const { container, getByRole, getByLabelText, rerender } = render(<ProdukteEingabenPanel {...props()} />)
     expect(drvCard(container).textContent).toContain('Grob aus Berufsstart geschätzt')
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), { target: { value: '25.5' } })
     if (mode === 'compare') {
       Object.assign(assumptions, onAssumptionsChange.mock.calls[0]![0](assumptions))
@@ -1054,8 +1054,8 @@ describe('ProdukteEingabenPanel — one way to add an own contract', () => {
     const { container, getByRole, getByText } = render(
       <ProdukteEingabenPanel {...base} onAddContract={onAddContract} />,
     )
-    expect(getByText('§ 2 · Sparformen im Vergleich')).toBeTruthy()
-    expect(container.textContent).toContain('Sie zählen nicht zu deinem Ergebnis.')
+    expect(getByText('Sparformen im Vergleich')).toBeTruthy()
+    expect(container.textContent).toContain('Zählen nicht zu deinem Ergebnis.')
     expect(container.textContent).not.toContain('Eigene Verträge')
     fireEvent.click(getByRole('button', { name: 'Vorsorge hinzufügen' }))
     expect(onAddContract).toHaveBeenCalledOnce()
@@ -1068,8 +1068,7 @@ describe('ProdukteEingabenPanel — § 1 combine-mode DRV card', () => {
     const { getByText, container } = render(
       <ProdukteEingabenPanel {...makeCombineProps()} />,
     )
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeTruthy()
-    expect(getByText('Gesetzliche Rentenversicherung')).toBeTruthy()
+    expect(getByText('Gesetzliche Rente')).toBeTruthy()
     // Without a simulation result the projected EP / gross monthly cells show
     // an em-dash placeholder.
     const fieldValues = Array.from(
@@ -1114,7 +1113,7 @@ describe('ProdukteEingabenPanel — combine-mode empty state', () => {
       />,
     )
     const text = container.textContent ?? ''
-    expect(text).toContain('Du hast noch keine eigene Vorsorge eingetragen.')
+    expect(text).toContain('Noch nichts eingetragen.')
   })
 })
 

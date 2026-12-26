@@ -76,25 +76,25 @@ export function VertragKpiStrip({
     {
       label: 'Beitrag pro Monat',
       value: monthlyContribution === 0 ? 'beitragsfrei' : `${formatCurrency(monthlyContribution, 0)}`,
-      sublabel: monthlyContribution === 0 ? 'derzeit keine Einzahlungen' : 'heute',
+      sublabel: monthlyContribution === 0 ? 'keine Einzahlungen' : 'heute',
       accent: 'ink',
     },
     {
       label: 'Einzahlungen',
       value: `${formatCurrency(totalContributions, 0)}`,
-      sublabel: `über ${yearsContributing} ${yearsContributing === 1 ? 'Jahr' : 'Jahre'} · Summe der Beiträge`,
+      sublabel: `in ${yearsContributing} ${yearsContributing === 1 ? 'Jahr' : 'Jahren'}`,
       accent: 'ink',
     },
     {
       label: 'Voraussichtl. Kapital',
       value: `${formatCurrency(capitalAtRetirement, 0)}`,
-      sublabel: `mit ${retirementAge} · nominal`,
+      sublabel: `mit ${retirementAge}`,
       accent: 'capital',
     },
     {
       label: 'Netto-Rente',
       value: netAvailable ? `${formatCurrency(netMonthlyPayout, 0)}` : '—',
-      sublabel: netAvailable ? 'pro Monat · nominal · nur dieser Vertrag' : 'Historische Steuerdaten fehlen',
+      sublabel: netAvailable ? 'pro Monat, nur dieser Vertrag' : 'Angaben fehlen',
       accent: 'rente',
     },
   ]
@@ -111,17 +111,17 @@ export function VertragKpiStrip({
         ))}
       </section>
       <p className="vertrag-kpi-scope" data-testid="vertrag-kpi-scope">
-        Beträge in Euro des Rentenbeginns (nominal), dieser Vertrag für sich allein versteuert.
+        Zum Rentenbeginn (nominal), dieser Vertrag einzeln versteuert.
         {hasInPlan && (
           <>
-            {' '}In deinem Plan, gemeinsam mit allen Einkünften versteuert, trägt er{' '}
-            <strong>{formatCurrency(inPlanMonthlyNet, 0)}</strong> pro Monat bei
+            {' '}In deinem Ergebnis, mit allen Einkünften versteuert:{' '}
+            <strong>{formatCurrency(inPlanMonthlyNet, 0)}</strong> pro Monat
             {hasDeflator && (
               <>
-                , das sind etwa <strong>{formatCurrency(inPlanMonthlyNet * deflator, 0)}</strong> in heutigen Euro
+                , etwa <strong>{formatCurrency(inPlanMonthlyNet * deflator, 0)}</strong> in heutigen Euro
               </>
             )}
-            . Die Planübersicht zeigt diesen Wert.
+            .
           </>
         )}
       </p>

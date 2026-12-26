@@ -228,7 +228,7 @@ export function selectResultReadiness(
     reasons.push({
       code: 'age-unknown',
       severity: 'blocking',
-      label: 'Dein Alter ist als „weiß ich nicht" markiert.',
+      label: 'Dein Alter ist noch offen.',
       target: { route: ROUTES.eingaben, anchor: 'profile-age' },
     })
   }
@@ -249,7 +249,7 @@ export function selectResultReadiness(
     reasons.push({
       code: 'salary-unknown',
       severity: 'blocking',
-      label: 'Dein Bruttoeinkommen ist als „weiß ich nicht" markiert.',
+      label: 'Dein Einkommen ist noch offen.',
       target: { route: ROUTES.eingaben, anchor: 'profile-grossSalaryYear' },
     })
   }
@@ -270,7 +270,7 @@ export function selectResultReadiness(
       reasons.push({
         code: 'pkv-premium-unknown',
         severity: 'blocking',
-        label: 'Dein PKV-Beitrag fehlt — ohne ihn lässt sich dein Netto nicht berechnen.',
+        label: 'Dein Beitrag zur privaten Krankenversicherung fehlt.',
         target: { route: ROUTES.eingaben, anchor: 'profile-pkvMonthlyPremium' },
       })
     }
@@ -284,7 +284,7 @@ export function selectResultReadiness(
       reasons.push({
         code: 'pension-entry-skipped',
         severity: 'blocking',
-        label: 'Die Angaben zu deiner gesetzlichen Rente stehen noch aus.',
+        label: 'Deine gesetzliche Rente ist noch offen.',
         target: { route: ROUTES.eingaben, anchor: 'statutory-pension' },
       })
     } else {
@@ -294,7 +294,7 @@ export function selectResultReadiness(
         reasons.push({
           code: 'statutory-pension-unknown',
           severity: 'blocking',
-          label: 'Deine gesetzliche Rente ist als „weiß ich nicht" markiert.',
+          label: 'Deine gesetzliche Rente ist noch offen.',
           target: { route: ROUTES.eingaben, anchor: 'statutory-pension' },
         })
       }
@@ -347,7 +347,9 @@ export function selectResultReadiness(
     if (needsCapitalBasisForMonthly && capitalReadiness.missingFields.some((key) => key !== 'currentValueEUR')) {
       reasons.push({
         code: 'instance-tax-basis-unknown', severity: 'blocking',
-        label: `Historische Steuerdaten von „${label}“ fehlen (Anschaffungskosten / Beiträge${productId === 'etf' ? ' und Vorabpauschalen' : ''}).`,
+        label: productId === 'etf'
+          ? `Für „${label}“ fehlen Einstandswert und Vorabpauschalen.`
+          : `Für „${label}“ fehlen die bisher eingezahlten Beiträge.`,
         target, instanceId: instance.instanceId,
       })
     }

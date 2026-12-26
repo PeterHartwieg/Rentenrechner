@@ -138,7 +138,7 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
     act(() => panel.onAddContract!())
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
     act(() => panel.onEditContract!('etf-1'))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'))
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'), '?von=vertraege')
   })
 
   it('contains no "Rentenrechner" public copy (P0 brand guardrail)', () => {

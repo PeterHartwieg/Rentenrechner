@@ -155,6 +155,15 @@
   color: var(--rw-ink-soft);
 }
 
+.lifecycle-baseline-note > summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.lifecycle-baseline-note > p {
+  margin: 0 0 0.5rem;
+}
+
 .lifecycle-crossovers {
   list-style: none;
   margin: 12px 0 0;

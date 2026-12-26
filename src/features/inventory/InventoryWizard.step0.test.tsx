@@ -20,7 +20,7 @@ describe('one-screen onboarding', () => {
     const props = setup()
     change('Dein Alter', '40')
     change('Jahreseinkommen brutto (€)', '65000')
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     change('Berufsstart mit Alter', '21')
     complete()
     const result = props.onComplete.mock.calls[0][0]
@@ -41,8 +41,8 @@ describe('one-screen onboarding', () => {
     // Age, income and career start are one screen: one attempt names them all.
     expect(screen.getByPlaceholderText('z. B. 22')).toHaveValue('')
     complete()
-    expect(screen.getByRole('alert')).toHaveTextContent('Bitte eintragen.')
-    expect(within(screen.getByRole('alert')).getAllByText('Bitte eintragen.')).toHaveLength(1)
+    expect(within(screen.getByRole('alert')).getAllByRole('button').map((button) => button.textContent))
+      .toEqual(['Alter', 'Jahreseinkommen', 'Berufsstart'])
     expect(screen.getByRole('alert')).toHaveFocus()
     for (const label of ['Dein Alter', 'Jahreseinkommen brutto (€)', 'Berufsstart mit Alter']) {
       expect(within(screen.getByRole('group', { name: `Angabe: ${label}` })).getByText('Bitte eintragen.')).toBeVisible()
@@ -51,7 +51,7 @@ describe('one-screen onboarding', () => {
     change('Dein Alter', '35')
     change('Jahreseinkommen brutto (€)', '60000')
     complete()
-    expect(screen.getByRole('alert')).toHaveTextContent('Bitte eintragen.')
+    expect(within(screen.getByRole('alert')).getAllByRole('button').map((button) => button.textContent)).toEqual(['Berufsstart'])
     expect(screen.getByRole('alert')).toHaveFocus()
     expect(props.onComplete).not.toHaveBeenCalled()
     change('Berufsstart mit Alter', '22')
@@ -90,7 +90,7 @@ describe('one-screen onboarding', () => {
     fireEvent.blur(career)
     expect(careerGroup).toHaveAttribute('aria-invalid', 'true')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
+    fireEvent.click(screen.getByLabelText('Aus der Renteninformation'))
     expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
     expect(screen.queryByText('Bitte eintragen.')).not.toBeInTheDocument()
     complete()
@@ -109,7 +109,7 @@ describe('one-screen onboarding', () => {
     change('Dein Alter', '35')
     change('Jahreseinkommen brutto (€)', '60000')
     fireEvent.click(screen.getByLabelText('Später ergänzen'))
-    expect(screen.getByText(/Die Gesamtrente bleibt „Noch offen“/)).toBeDefined()
+    expect(screen.getByText(/Deine Gesamtrente bleibt offen/)).toBeDefined()
     complete()
     const result = props.onComplete.mock.calls[0][0]
     expect(result.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
@@ -137,9 +137,9 @@ describe('one-screen onboarding', () => {
     const props = setup()
     change('Dein Alter', '40')
     fireEvent.click(screen.getByLabelText('Jahreseinkommen brutto (€): Weiß ich nicht'))
-    expect(screen.getByText(/Ohne Einkommen bleibt dein Ergebnis „Noch offen“/)).toBeDefined()
+    expect(screen.getByText(/Ohne Einkommen bleibt dein Ergebnis offen/)).toBeDefined()
     // The default career estimate cannot run without a salary and says so.
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     change('Berufsstart mit Alter', '22')
     expect(screen.getByText('Für die Schätzung brauchen wir dein Jahreseinkommen brutto.')).toBeDefined()
     expect(screen.queryByRole('region', { name: 'Deine Rentenangabe' })).not.toBeInTheDocument()
@@ -190,7 +190,7 @@ describe('one-screen onboarding', () => {
     scenario.profile.taxClass = 3
     scenario.partner = { ...scenario.profile, grossSalaryYear: 20000 }
     const props = setup({ scenario, mode: 'edit' })
-    fireEvent.click(screen.getByText('Rentenalter & weitere Angaben'))
+    fireEvent.click(screen.getByText('Weitere Angaben'))
     await waitFor(() => expect(screen.getByLabelText('Kirchensteuer')).toBeDefined())
     fireEvent.click(screen.getByLabelText('Kirchensteuer'))
     fireEvent.click(screen.getByRole('button', { name: 'Angaben übernehmen' }))

@@ -36,7 +36,7 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
   const numberField = (
     key: 'monthlyGrossEUR' | 'careerStartAge' | 'pauseYears' | 'contributionYears' | 'entgeltpunkte' | 'versorgungswerkMonthlyContribution' | 'versorgungswerkEmployerMonthly',
     label: string, hint?: string, step = EURO_FIELDS.has(key) ? 0.01 : 1,
-  ) => <OnboardingNumberField key={key} label={label} field={pension[key]} error={errors[key]} showErrors={showErrors}
+  ) => <OnboardingNumberField key={key} name={key} label={label} field={pension[key]} error={errors[key]} showErrors={showErrors}
       hideAssumed={mode === 'onboarding'} placeholder={key === 'careerStartAge' ? 'z. B. 22' : undefined} hint={hint} step={step}
     groupingDot={EURO_FIELDS.has(key)}
     onValue={(value, status) => setPensionValue(key, value, status)} onUnknown={() => setFieldUnknown('pension', key)} />
@@ -66,9 +66,9 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
         <fieldset className="onboarding-methods" aria-describedby={showErrors && errors.method ? `${id}-method-error` : undefined}>
           <legend>Gesetzliche Rente</legend>
           <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={estimating}
-            onClick={() => patchPension('method', 'career')} onChange={() => patchPension('method', 'career')} />Ohne Unterlagen grob schätzen</label>
+            onClick={() => patchPension('method', 'career')} onChange={() => patchPension('method', 'career')} />Grob schätzen</label>
           <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={method === 'document' || method === 'projected-gross'}
-            onChange={() => patchPension('method', 'document')} />Renteninformation liegt vor</label>
+            onChange={() => patchPension('method', 'document')} />Aus der Renteninformation</label>
           <label className="onboarding-choice"><input type="radio" name={`${id}-method`} checked={method === 'skipped'}
             onChange={() => patchPension('method', 'skipped')} />Später ergänzen</label>
         </fieldset>
@@ -84,8 +84,8 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
         </>}
         {estimating && <>
           {method === 'career' && <>
-            {numberField('careerStartAge', 'Berufsstart mit Alter', 'Ungefähr reicht. Auch der Start einer bezahlten Ausbildung geht.')}
-            <OnboardingDisclosure title="Pausen oder genaue Werte">
+            {numberField('careerStartAge', 'Berufsstart mit Alter', 'Bezahlte Ausbildung zählt mit.')}
+            <OnboardingDisclosure title="Pausen oder genaue Werte" fields="pauseYears">
               {numberField('pauseYears', 'Jahre ohne Arbeit (grob)', pausesUnknown
                 // QA-13: say which number the estimate uses instead of "ohne Pausen".
                 ? 'Ohne Angaben rechnen wir mit 0 Jahren Pause.'
@@ -116,12 +116,11 @@ export function OnboardingPensionStep({ draft, errors, mode, showErrors }: {
         </div>}
       </>}
       {showErrors && errors.method && <p id={`${id}-method-error`} className="inventory-field-error">{errors.method}</p>}
-      {system !== 'none' && method === 'skipped' && <p className="onboarding-hint">Die Gesamtrente bleibt „Noch offen“, bis du den Wert ergänzt.</p>}
+      {system !== 'none' && method === 'skipped' && <p className="onboarding-hint">Deine Gesamtrente bleibt offen, bis du den Wert ergänzt.</p>}
       {deferred && <p className="onboarding-hint" data-testid="onboarding-pension-deferred">
-        Wir setzen keine geschätzte Zahl ein. {system === 'grv' ? 'Deine gesetzliche Rente' : 'Deine Versorgung'} bleibt
-        „Noch offen“, bis du den Wert ergänzt.
+        {system === 'grv' ? 'Deine gesetzliche Rente' : 'Deine Versorgung'} bleibt offen, bis du den Wert ergänzt.
       </p>}
-      {system === 'none' && <p className="onboarding-hint">Keine Pflichtversorgung. Andere Vorsorge ergänzt du nach dem Ergebnis.</p>}
+      {system === 'none' && <p className="onboarding-hint">Andere Vorsorge ergänzt du nach dem Ergebnis.</p>}
       {system !== 'none' && method !== 'skipped' && !deferred && Object.keys(errors).length === 0 && (
         // The first run goes straight to the result; the interim figure (earned
         // so far, not projected) only helps when checking an existing entry.

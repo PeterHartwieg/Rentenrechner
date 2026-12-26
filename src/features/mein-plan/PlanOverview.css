@@ -105,6 +105,9 @@
 .plan-overview__offer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 14px 0; }
 .plan-overview__offer small { display: block; margin-top: 3px; }
 .plan-overview__offer > .plan-overview__actions { flex-direction: row; align-items: center; gap: 8px 16px; }
+.plan-overview__limited { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding-block: 4px; }
+.plan-overview__why > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+.plan-overview__why > p + p { margin-top: 8px; }
 .plan-overview__topic { border-left-color: var(--rw-accent); }
 .plan-overview__reasons, .plan-overview__assumptions { margin: 0; padding-left: 20px; }
 .plan-overview__assumptions { color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }
@@ -112,6 +115,9 @@
 .plan-overview__details > summary { cursor: pointer; min-height: 44px; padding: 14px 0; line-height: 1.4; font-weight: 600; }
 .plan-overview__details > p { margin: 8px 0; }
 .plan-overview__details > .plan-overview__actions { margin-top: 12px; }
+.plan-overview__details .mein-plan-cta-row { padding: 0; }
+/* In the phone column a width basis would become the button's height. */
+.plan-overview__details .mein-plan-cta { flex: 0 1 auto; min-height: 44px; }
 .plan-duration-summary__row { display: flex; flex-direction: column; gap: 5px; padding: 16px 0; }
 .plan-duration-summary__scroll { overflow-x: auto; max-width: 100%; }
 .plan-duration-summary__table { width: 100%; min-width: 0; border-collapse: collapse; font-size: var(--rw-text-sm); }

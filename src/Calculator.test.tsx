@@ -179,7 +179,7 @@ describe('plan navigation and topic arrival (audit F08 / F18)', () => {
   it('opens the form for a first-time visitor from a pension article', async () => {
     window.history.pushState(null, '', '/?topic=rentenluecke-rechner')
     render(<App />)
-    expect(await screen.findByRole('dialog', { name: 'Deine Rente berechnen' }, { timeout: 8000 })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Rente berechnen' }, { timeout: 8000 })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/')
   })
 

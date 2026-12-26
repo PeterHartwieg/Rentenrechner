@@ -65,6 +65,6 @@ export function grvClaimHint(claim: GrvClaimInfo, retirementAge: number): GrvCla
   }
   return {
     warning: false,
-    text: `Rentenbeginn zur Regelaltersgrenze (${rag}): kein Abschlag, Zugangsfaktor ${factor}.`,
+    text: `Regelaltersgrenze (${rag}), kein Abschlag.`,
   }
 }

@@ -47,6 +47,13 @@ const TRACKED_PROFILE_FIELDS = [
  */
 export const PENSION_PROMPT_SEARCH = '?rentenangabe=offen'
 
+/**
+ * `?von=vertraege` on the contract form: it was opened from the contracts page,
+ * so leaving without a change goes back there. Saving still leads to the
+ * result, where the effect shows (#534).
+ */
+export const FROM_CONTRACTS_SEARCH = '?von=vertraege'
+
 export interface PlanHandoffOptions {
   /** Mark a never-given statutory pension as "Später ergänzen". */
   deferMissingPension: boolean

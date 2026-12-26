@@ -130,7 +130,6 @@ describe('KapitalPage — source selection', () => {
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     expect(container.querySelector('.kapital-empty')).toBeNull()
     expect(container.querySelector('.kapital-chart-wrap')).not.toBeNull()
-    expect(container.querySelector('.kapital-kicker')?.textContent ?? '').toContain('Vergleich')
   })
 
   it('back-link returns to /vergleich when the comparison is the source', () => {
@@ -139,7 +138,7 @@ describe('KapitalPage — source selection', () => {
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
     expect(backlink!.getAttribute('href')).toBe('/vergleich/')
-    expect(backlink!.textContent ?? '').toContain('Zurück zum Vergleich')
+    expect(backlink!.textContent ?? '').toContain('← Vergleich')
   })
 
   it('keeps the plan as the source (and the plan back-link) without the param', () => {
@@ -150,7 +149,7 @@ describe('KapitalPage — source selection', () => {
     expect(container.querySelector('.kapital-empty')).not.toBeNull()
     const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
     expect(backlink!.getAttribute('href')).toBe('/')
-    expect(container.querySelector('.kapital-kicker')?.textContent ?? '').toContain('Mein Ergebnis')
+    expect(backlink!.textContent).toContain('← Ergebnis')
   })
 
   it('ignores an unknown ?quelle value', () => {

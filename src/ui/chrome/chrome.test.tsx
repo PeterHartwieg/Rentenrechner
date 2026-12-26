@@ -547,3 +547,34 @@ describe('AppShell composition', () => {
     expect(active?.textContent).toBe('Mein Ergebnis')
   })
 })
+
+describe('phone tab bar and form fields', () => {
+  it('hides the tab bar on the contract forms and reserves room for it elsewhere', () => {
+    mockViewport('phone')
+    for (const [path, shown] of [
+      ['/', true], ['/eingaben/', true], ['/kapital', true],
+      ['/vorsorge/neu', false], ['/vertrag/etf-1/bearbeiten', false],
+    ] as const) {
+      const { container, unmount } = render(<AppShell route={R(path)} navigate={vi.fn()}><p>Inhalt</p></AppShell>)
+      expect(container.querySelector('.rw-mobile-nav') !== null, path).toBe(shown)
+      expect(container.querySelector('.rw-app-shell--tab-bar') !== null, path).toBe(shown)
+      unmount()
+    }
+  })
+
+  it('scrolls a focused field out from under the tab bar, and leaves a visible one alone', () => {
+    mockViewport('phone')
+    render(<AppShell route={R('/eingaben/')} navigate={vi.fn()}><input aria-label="Aktueller Wert" /></AppShell>)
+    const field = screen.getByLabelText('Aktueller Wert')
+    const scrollIntoView = vi.fn()
+    field.scrollIntoView = scrollIntoView
+    const at = (top: number) => { field.getBoundingClientRect = () => ({ top, bottom: top + 44 }) as DOMRect }
+    at(300)
+    field.focus()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    field.blur()
+    at(window.innerHeight - 60)
+    field.focus()
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' })
+  })
+})

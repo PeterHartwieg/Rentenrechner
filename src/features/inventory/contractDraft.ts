@@ -171,10 +171,10 @@ export interface ContractFieldSpec {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'active', label: 'Aktiv (Beiträge laufen)' },
-  { value: 'paid_up', label: 'Beitragsfrei gestellt' },
+  { value: 'active', label: 'Läuft, ich zahle ein' },
+  { value: 'paid_up', label: 'Beitragsfrei' },
   { value: 'surrendered', label: 'Gekündigt / übertragen' },
-  { value: 'offered', label: 'Angebot (noch nicht abgeschlossen)' },
+  { value: 'offered', label: 'Angebot, noch nicht abgeschlossen' },
 ] as const
 
 const AVD_SUBTYPE_OPTIONS = [
@@ -224,7 +224,7 @@ const labelSpec: ContractFieldSpec = {
   id: 'label',
   path: 'label',
   labelKey: 'contract.label',
-  label: 'Eigener Name (optional)',
+  label: 'Eigener Name',
   kind: 'text',
   unit: 'none',
   section: 'details',
@@ -236,7 +236,7 @@ const anbieterSpec: ContractFieldSpec = {
   id: 'anbieter',
   path: 'anbieter',
   labelKey: 'contract.anbieter',
-  label: 'Anbieter / Tarif',
+  label: 'Anbieter',
   kind: 'text',
   unit: 'none',
   section: 'details',
@@ -248,7 +248,7 @@ const statusSpec: ContractFieldSpec = {
   id: 'status',
   path: 'status',
   labelKey: 'contract.status',
-  label: 'Vertragsstatus',
+  label: 'Status',
   kind: 'select',
   unit: 'none',
   section: 'details',
@@ -258,30 +258,28 @@ const statusSpec: ContractFieldSpec = {
 }
 
 function historicalTaxSpec(
-  id: string, label: string, hint: string, section: ContractFieldSection,
+  id: string, label: string, hint: string,
 ): ContractFieldSpec {
   return {
     id, path: id, labelKey: `contract.${id}`, label, hint,
-    kind: 'number', unit: 'EUR', section, min: 0,
+    kind: 'number', unit: 'EUR', section: 'details', min: 0,
     step: 100, supportsUnknown: true, unknownMode: 'explicit-unknown',
     unknownWhenAbsent: true,
     visibleWhen: (draft) => Number(draftFieldValue(draft, 'currentValueEUR')) > 0,
   }
 }
+// A contract with a balance has no net result without its tax history. The form
+// keeps these behind "Mehr Details" and says so next to the balance, so typing a
+// value does not unfold more questions (#553).
 const insuranceBasisSpec = historicalTaxSpec('historicalCostBasisEUR',
-  'Bisherige Anschaffungskosten / Beiträge',
-  'Was du bisher insgesamt eingezahlt hast, nicht der heutige Wert. Ohne diese Angabe bleibt das Nettoergebnis unvollständig.',
-  'details')
-// An ETF with a balance has no net result without these two, so they belong on
-// the first screen as soon as a balance is entered.
+  'Bisher eingezahlte Beiträge',
+  'Alle Beiträge zusammen, nicht der heutige Wert.')
 const etfBasisSpec = historicalTaxSpec('historicalCostBasisEUR',
-  'Bisherige Anschaffungskosten / Beiträge',
-  'Was du für deine heutigen Anteile bezahlt hast, nicht ihr heutiger Wert. Deine Bank zeigt das oft als Einstandswert.',
-  'minimum')
+  'Einstandswert deiner Anteile',
+  'Was du dafür bezahlt hast. Steht meist im Depot.')
 const etfVorabSpec = historicalTaxSpec('historicalVorabpauschaleEUR',
-  'Bisher angesetzte Vorabpauschalen',
-  'Summe vor Teilfreistellung, nicht die gezahlte Steuer. 0, wenn keine angesetzt wurden.',
-  'minimum')
+  'Bisherige Vorabpauschalen',
+  'Summe vor Teilfreistellung, nicht die gezahlte Steuer. 0, wenn keine angesetzt wurden.')
 
 function currentValueSpec(mirrorPaths?: readonly string[]): ContractFieldSpec {
   return {
@@ -352,7 +350,7 @@ const FEE_SPECS: readonly ContractFieldSpec[] = [
     id: 'fees.wrapperAssetFee',
     path: 'fees.wrapperAssetFee',
     labelKey: 'contract.fees.wrapper',
-    label: 'Mantelkosten p.a.',
+    label: 'Vertragskosten pro Jahr',
     kind: 'number',
     unit: 'ratio',
     section: 'fees',
@@ -366,7 +364,7 @@ const FEE_SPECS: readonly ContractFieldSpec[] = [
     id: 'fees.fundAssetFee',
     path: 'fees.fundAssetFee',
     labelKey: 'contract.fees.fund',
-    label: 'Fondskosten p.a. (TER)',
+    label: 'Fondskosten pro Jahr (TER)',
     kind: 'number',
     unit: 'ratio',
     section: 'fees',
@@ -394,7 +392,7 @@ const FEE_SPECS: readonly ContractFieldSpec[] = [
     id: 'fees.fixedMonthlyFee',
     path: 'fees.fixedMonthlyFee',
     labelKey: 'contract.fees.fixedMonthly',
-    label: 'Fixkosten pro Monat',
+    label: 'Feste Kosten',
     kind: 'number',
     unit: 'EUR/Monat',
     section: 'fees',
@@ -408,7 +406,7 @@ const FEE_SPECS: readonly ContractFieldSpec[] = [
     id: 'fees.acquisitionCostPct',
     path: 'fees.acquisitionCostPct',
     labelKey: 'contract.fees.acquisition',
-    label: 'Abschlusskostenquote',
+    label: 'Abschlusskosten',
     kind: 'number',
     unit: 'ratio',
     section: 'fees',
@@ -422,7 +420,7 @@ const FEE_SPECS: readonly ContractFieldSpec[] = [
     id: 'fees.acquisitionCostSpreadYears',
     path: 'fees.acquisitionCostSpreadYears',
     labelKey: 'contract.fees.acquisitionSpread',
-    label: 'Verteilung der Abschlusskosten',
+    label: 'Abschlusskosten verteilt auf',
     kind: 'number',
     unit: 'years',
     section: 'fees',
@@ -437,7 +435,7 @@ const FEE_SPECS: readonly ContractFieldSpec[] = [
     id: 'fees.pensionPayoutFeePct',
     path: 'fees.pensionPayoutFeePct',
     labelKey: 'contract.fees.payout',
-    label: 'Kosten in der Auszahlphase',
+    label: 'Kosten der Auszahlung',
     kind: 'number',
     unit: 'ratio',
     section: 'fees',
@@ -454,7 +452,7 @@ function rentenfaktorSpec(visibleWhen?: (draft: ContractDraft) => boolean): Cont
     id: 'rentenfaktor',
     path: 'rentenfaktor',
     labelKey: 'contract.rentenfaktor',
-    label: 'Garantierter Rentenfaktor (€/Monat je 10 000 € Kapital)',
+    label: 'Garantierter Rentenfaktor',
     kind: 'number',
     unit: 'none',
     section: 'details',
@@ -472,7 +470,7 @@ function zeitrenteYearsSpec(visibleWhen: (draft: ContractDraft) => boolean): Con
     id: 'zeitrenteYears',
     path: 'zeitrenteYears',
     labelKey: 'contract.zeitrenteYears',
-    label: 'Laufzeit der Zeitrente',
+    label: 'Rente läuft',
     kind: 'number',
     unit: 'years',
     section: 'details',
@@ -490,8 +488,8 @@ const expectedReturnSpec: ContractFieldSpec = {
   id: 'expectedReturn',
   path: 'expectedReturn',
   labelKey: 'contract.expectedReturn',
-  label: 'Erwartete Marktrendite vor Kosten (optional)',
-  hint: 'vor Vertrags- und Fondskosten, die der Rechner selbst abzieht; leer = Szenariowert',
+  label: 'Eigene Marktrendite vor Kosten',
+  hint: 'Leer lassen für die Rendite aus dem Szenario. Kosten ziehen wir selbst ab.',
   kind: 'number',
   unit: 'ratio',
   section: 'details',
@@ -507,7 +505,7 @@ const contributionGrowthSpec: ContractFieldSpec = {
   id: 'annualContributionGrowthRate',
   path: 'annualContributionGrowthRate',
   labelKey: 'contract.contributionGrowth',
-  label: 'Beitragsdynamik pro Jahr',
+  label: 'Beitrag steigt pro Jahr',
   kind: 'number',
   unit: 'ratio',
   section: 'details',
@@ -524,7 +522,7 @@ function eligibilitySpecs(withChildren: boolean): readonly ContractFieldSpec[] {
       id: 'eligibility.directlyEligible',
       path: 'eligibility.directlyEligible',
       labelKey: 'contract.eligibility.direct',
-      label: 'Unmittelbar förderberechtigt',
+      label: 'Ich bin selbst förderberechtigt',
       kind: 'boolean',
       unit: 'none',
       section: 'minimum',
@@ -535,7 +533,7 @@ function eligibilitySpecs(withChildren: boolean): readonly ContractFieldSpec[] {
       id: 'eligibility.indirectSpouseEligible',
       path: 'eligibility.indirectSpouseEligible',
       labelKey: 'contract.eligibility.indirect',
-      label: 'Mittelbar über Ehepartner förderberechtigt',
+      label: 'Förderung nur über meinen Ehepartner',
       kind: 'boolean',
       unit: 'none',
       section: 'details',
@@ -573,7 +571,7 @@ function eligibilitySpecs(withChildren: boolean): readonly ContractFieldSpec[] {
     id: 'eligibility.claimsChildAllowance',
     path: 'eligibility.claimsChildAllowance',
     labelKey: 'contract.eligibility.claimsChildAllowance',
-    label: 'Kinderzulage in diesem Vertrag berücksichtigen',
+    label: 'Kinderzulage in diesem Vertrag',
     hint: CHILD_ALLOWANCE_CLAIM_HINT,
     kind: 'boolean',
     unit: 'none',
@@ -655,7 +653,7 @@ const BAV_SPECS: readonly ContractFieldSpec[] = [
     id: 'statutoryMinimumSubsidyEnabled',
     path: 'statutoryMinimumSubsidyEnabled',
     labelKey: 'contract.bav.statutorySubsidy',
-    label: 'Gesetzlicher Arbeitgeberzuschuss (15 %) wird gezahlt',
+    label: 'Arbeitgeber zahlt 15 % gesetzlichen Zuschuss',
     kind: 'boolean',
     unit: 'none',
     section: 'minimum',
@@ -666,7 +664,8 @@ const BAV_SPECS: readonly ContractFieldSpec[] = [
     id: 'contractualFixedMonthly',
     path: 'contractualFixedMonthly',
     labelKey: 'contract.bav.employerFixed',
-    label: 'Zusätzlicher fester Arbeitgeberbeitrag',
+    label: 'Fester Arbeitgeberbeitrag',
+    hint: 'Zusätzlich zum Zuschuss. 0, wenn es keinen gibt.',
     kind: 'number',
     unit: 'EUR/Monat',
     section: 'details',
@@ -680,7 +679,7 @@ const BAV_SPECS: readonly ContractFieldSpec[] = [
     id: 'contractualMatchPercent',
     path: 'contractualMatchPercent',
     labelKey: 'contract.bav.employerMatch',
-    label: 'Arbeitgeberzuschuss in Prozent der Umwandlung',
+    label: 'Arbeitgeberzuschuss auf deinen Beitrag',
     kind: 'number',
     unit: 'ratio',
     section: 'details',
@@ -908,7 +907,7 @@ const ETF_SPECS: readonly ContractFieldSpec[] = [
     id: 'annualAssetFee',
     path: 'annualAssetFee',
     labelKey: 'contract.etf.ter',
-    label: 'Laufende Fondskosten p.a. (TER)',
+    label: 'Fondskosten pro Jahr (TER)',
     kind: 'number',
     unit: 'ratio',
     section: 'details',
@@ -1110,7 +1109,11 @@ export function draftFromInstance(
     // number was never an answer, so it must not come back as one.
     const neverAnswered = isAbsentUnknown(spec, raw)
       || (spec.core && status === 'unknown' && (raw === undefined || raw === getAtPath(defaults, spec.path)))
-    fields[spec.id] = neverAnswered ? unknownField() : fieldFromStatus(value, status)
+    if (neverAnswered) fields[spec.id] = unknownField()
+    // #534: outside the core fields the registry default was on screen, so it
+    // may come back, but only as the assumption it was.
+    else if (status === 'unknown' && raw === getAtPath(defaults, spec.path)) fields[spec.id] = setUnknown(assumed(value))
+    else fields[spec.id] = fieldFromStatus(value, status)
   }
 
   return {

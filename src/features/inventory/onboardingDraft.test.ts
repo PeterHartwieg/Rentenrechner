@@ -482,6 +482,20 @@ describe('adapters — a fully entered scenario', () => {
 })
 
 describe('adapters — unknown never becomes zero', () => {
+  it('keeps the stored premium when the hidden field holds an implausible amount (#531)', () => {
+    const scenario = baseScenario()
+    scenario.profile = { ...scenario.profile, publicHealthInsurance: true, pkvMonthlyPremium: 520, pPVMonthlyPremium: 60 }
+    const { profile, pension } = draftsOf(scenario)
+    const next = applyOnboardingToScenario(scenario, {
+      ...profile,
+      pkvMonthlyPremium: entered(12_000),
+      pPVMonthlyPremium: entered(-5),
+    }, pension)
+    expect(next.profile.pkvMonthlyPremium).toBe(520)
+    expect(next.profile.pPVMonthlyPremium).toBe(60)
+    expect(validateWorkspace({ ...defaultWorkspace, mode: 'combine', baseline: next })).not.toBeNull()
+  })
+
   it('leaves the PKV engine value alone and records the status', () => {
     const scenario = baseScenario()
     scenario.profile = {
