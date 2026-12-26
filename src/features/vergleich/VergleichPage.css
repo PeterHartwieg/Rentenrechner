@@ -67,14 +67,6 @@
   gap: 12px;
 }
 
-.vergleich-section-num {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  white-space: nowrap;
-}
-
 .vergleich-section-title {
   font-family: var(--rw-font-sans);
   font-weight: 600;

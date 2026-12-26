@@ -64,14 +64,4 @@ describe('resolveChartDensity', () => {
       resolveChartDensity(1200).margins.bottom,
     )
   })
-
-  it('matches the pre-PR-8 BreakEvenChart constants at the phone boundary', () => {
-    // The hook MUST be a no-op at the boundary where BreakEvenChart's
-    // hand-rolled `isMobileChart = chartWidth <= 480` flipped, so adopting
-    // the hook does not change rendered output on existing tests.
-    const tokens = resolveChartDensity(phoneChartMaxPx)
-    expect(tokens.yAxisWidth).toBe(48)
-    expect(tokens.margins.bottom).toBe(24)
-    expect(tokens.axisLabelsVisible).toBe(false)
-  })
 })

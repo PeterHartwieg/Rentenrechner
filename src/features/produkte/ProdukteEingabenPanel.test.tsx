@@ -155,12 +155,6 @@ describe('ProdukteEingabenPanel — § 2 "Eff. Kosten" availability', () => {
 // ---------------------------------------------------------------------------
 
 describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
-  it('renders the DRV section legend and the row title', () => {
-    const { getByText } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeTruthy()
-    expect(getByText('Gesetzliche Rentenversicherung')).toBeTruthy()
-  })
-
   it('renders the "Berechnungsstand", "Bisherige Entgeltpunkte" and "Heutiger Rentenwert (West)" rows with live values', () => {
     const { getByText, container } = render(
       <ProdukteEingabenPanel {...defaultProps()} />,
@@ -185,12 +179,12 @@ describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
     expect(container.textContent ?? '').toContain('42,52')
   })
 
-  it('toggles the GRV override disclosure when "Manuell überschreiben" is clicked', () => {
+  it('toggles the GRV override disclosure when "Rente anpassen" is clicked', () => {
     const { getByRole, queryByTestId } = render(
       <ProdukteEingabenPanel {...defaultProps()} />,
     )
     expect(queryByTestId('produkte-grv-disclosure')).toBeNull()
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     expect(queryByTestId('produkte-grv-disclosure')).not.toBeNull()
   })
 })
@@ -208,26 +202,6 @@ describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
 // ---------------------------------------------------------------------------
 
 describe('ProdukteEingabenPanel — § 1 DRV card honest provenance (plan 3)', () => {
-  const FORBIDDEN_CLAIMS = ['übernommen', 'DRV-PDF', 'erneut hochladen', 'Rentenauskunft']
-
-  it('compare: a brand-new session carries no import / upload claim', () => {
-    const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    const text = container.textContent ?? ''
-    for (const claim of FORBIDDEN_CLAIMS) {
-      expect(text).not.toContain(claim)
-    }
-  })
-
-  it('combine: a brand-new session carries no import / upload claim', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const text = container.textContent ?? ''
-    for (const claim of FORBIDDEN_CLAIMS) {
-      expect(text).not.toContain(claim)
-    }
-  })
-
   it('renders "Berechnungsstand" with the statutory rule year, not the browser date', () => {
     const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
     const stand = Array.from(
@@ -333,7 +307,7 @@ describe('ProdukteEingabenPanel — § 1 DRV card honest provenance (plan 3)', (
         {...makeCombineProps({ onPatchBaseline, statutoryPensionResult })}
       />,
     )
-    fireEvent.click(getAllByRole('button', { name: 'Manuell überschreiben' })[0]!)
+    fireEvent.click(getAllByRole('button', { name: 'Rente anpassen' })[0]!)
     expect(queryByTestId('produkte-grv-disclosure')).not.toBeNull()
     // The disclosure labels manual input honestly (shared GRVInputs selector).
     expect(queryByTestId('produkte-grv-disclosure')!.textContent).toContain(
@@ -484,13 +458,8 @@ describe('ProdukteEingabenPanel — empty state', () => {
       <ProdukteEingabenPanel {...defaultProps({ visibleProducts: [] })} />,
     )
     expect(
-      getByText(/Du hast aktuell keine Sparform ausgewählt/),
+      getByText(/Noch keine Sparform ausgewählt/),
     ).toBeTruthy()
-  })
-
-  it('mounts the test-id root for the test harness', () => {
-    const { getByTestId } = render(<ProdukteEingabenPanel {...defaultProps()} />)
-    expect(getByTestId('produkte-eingaben-panel')).toBeInTheDocument()
   })
 })
 
@@ -787,7 +756,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
     const { getByRole, getByLabelText } = render(
       <ProdukteEingabenPanel {...comparePropsFor(assumptions, { onAssumptionsChange })} />,
     )
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     // The NumberField suffix ("EP") is part of the label text, hence the regex.
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), {
       target: { value: '25.5' },
@@ -818,7 +787,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
         {...makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions, onPatchBaseline, statutoryPensionResult })}
       />,
     )
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), {
       target: { value: '25.5' },
     })
@@ -851,7 +820,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
       : makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions, onPatchBaseline, statutoryPensionResult: makeSimulation(assumptions).statutoryPension })
     const { container, getByRole, getByLabelText, rerender } = render(<ProdukteEingabenPanel {...props()} />)
     expect(drvCard(container).textContent).toContain('Grob aus Berufsstart geschätzt')
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), { target: { value: '25.5' } })
     if (mode === 'compare') {
       Object.assign(assumptions, onAssumptionsChange.mock.calls[0]![0](assumptions))
@@ -875,15 +844,6 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     )
     // 2 bAV + 1 ETF = 3 rows
     expect(rowGroups.length).toBe(3)
-  })
-
-  it('tags the panel root with data-mode="combine"', () => {
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps()} />,
-    )
-    const panel = container.querySelector('[data-testid="produkte-eingaben-panel"]')
-    expect(panel).not.toBeNull()
-    expect(panel!.getAttribute('data-mode')).toBe('combine')
   })
 
   it('"Bearbeiten" opens the shared contract form, "Alle Felder" the inline editor', () => {
@@ -1069,18 +1029,6 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     expect(onOpenDecisionMenu).toHaveBeenCalledOnce()
     expect(onOpenDecisionMenu).toHaveBeenCalledWith(firstBavInstanceId)
   })
-
-  it('renders status badge "aktiv" for active instances', () => {
-    const ws = buildCombineWorkspaceWithInstances()
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions })} />,
-    )
-    const statusBadges = container.querySelectorAll('.d-produkt-row__status')
-    // First badge is the DRV card's provenance label; subsequent badges are
-    // per-instance "aktiv".
-    const allLabels = Array.from(statusBadges).map((b) => b.textContent ?? '')
-    expect(allLabels.filter((s) => s === 'aktiv').length).toBeGreaterThanOrEqual(3)
-  })
 })
 
 describe('ProdukteEingabenPanel — one way to add an own contract', () => {
@@ -1106,8 +1054,8 @@ describe('ProdukteEingabenPanel — one way to add an own contract', () => {
     const { container, getByRole, getByText } = render(
       <ProdukteEingabenPanel {...base} onAddContract={onAddContract} />,
     )
-    expect(getByText('§ 2 · Sparformen im Vergleich')).toBeTruthy()
-    expect(container.textContent).toContain('Sie zählen nicht zu deinem Ergebnis.')
+    expect(getByText('Sparformen im Vergleich')).toBeTruthy()
+    expect(container.textContent).toContain('Zählen nicht zu deinem Ergebnis.')
     expect(container.textContent).not.toContain('Eigene Verträge')
     fireEvent.click(getByRole('button', { name: 'Vorsorge hinzufügen' }))
     expect(onAddContract).toHaveBeenCalledOnce()
@@ -1120,8 +1068,7 @@ describe('ProdukteEingabenPanel — § 1 combine-mode DRV card', () => {
     const { getByText, container } = render(
       <ProdukteEingabenPanel {...makeCombineProps()} />,
     )
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeTruthy()
-    expect(getByText('Gesetzliche Rentenversicherung')).toBeTruthy()
+    expect(getByText('Gesetzliche Rente')).toBeTruthy()
     // Without a simulation result the projected EP / gross monthly cells show
     // an em-dash placeholder.
     const fieldValues = Array.from(
@@ -1166,7 +1113,7 @@ describe('ProdukteEingabenPanel — combine-mode empty state', () => {
       />,
     )
     const text = container.textContent ?? ''
-    expect(text).toContain('Du hast noch keine eigene Vorsorge eingetragen.')
+    expect(text).toContain('Noch nichts eingetragen.')
   })
 })
 

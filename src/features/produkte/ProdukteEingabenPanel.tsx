@@ -37,9 +37,8 @@ import { de2026Rules } from '../../rules/de2026'
 import { computeBavMinimumEntitlement } from '../../engine/bavWarnings'
 import {
   GRV_CARD_ACCENT,
-  GRV_CARD_KIND,
-  GRV_CARD_TITLE,
-  GRV_SECTION_NOTE,
+  GRV_CARD_VISIBLE_FIELDS,
+  GRV_SECTION_TITLE,
   buildGrvCardFields,
   grvProvenanceLabel,
 } from './grvCard'
@@ -58,7 +57,8 @@ import { DProduktSection } from './DProduktSection'
 import { DProduktRow, type ProduktRowField } from './DProduktRow'
 import { produktRowAsideCopy } from './produktRowCopy'
 import { DSparformOption } from './DSparformOption'
-import { pensionEntryLabels, sparformDescriptions } from './sparformDescriptions'
+import { pensionEntryLabels } from './sparformDescriptions'
+import { vorsorgeTypeCopy } from '../../content/vorsorgeTypes'
 import type { PensionEntryMethod } from '../../domain/inputStatus'
 
 /**
@@ -110,6 +110,9 @@ function grvStatusLabel(statutoryPension: {
   if (method) return pensionEntryLabels[method]
   return grvProvenanceLabel(statutoryPension.manualMonthlyGross)
 }
+
+/** Contribution and start (or cost) stay in view on a contract card; the rest is folded. */
+const CONTRACT_VISIBLE_FIELDS = 2
 
 /** All registered comparable product ids in canonical sort order. */
 const ALL_COMPARABLE_PRODUCT_IDS: readonly ProductId[] = [
@@ -269,10 +272,9 @@ function ComparePanel({
       {/* § 1 — Gesetzliche Rente. Single DRV card with live values. Copy +
           provenance come from the shared `grvCard` module so both modes stay
           in lockstep (input-followups plan 3: no import / upload claims). */}
-      <DProduktSection legend="§ 1 · Gesetzliche Rente" note={GRV_SECTION_NOTE}>
+      <DProduktSection legend={GRV_SECTION_TITLE}>
         <DProduktRow
-          kind={GRV_CARD_KIND}
-          title={GRV_CARD_TITLE}
+          visibleFields={GRV_CARD_VISIBLE_FIELDS}
           status={grvStatusLabel(assumptions.statutoryPension)}
           fields={buildGrvCardFields({
             currentEntgeltpunkte: assumptions.statutoryPension.currentEntgeltpunkte,
@@ -284,7 +286,7 @@ function ComparePanel({
             retirementAge: profile.retirementAge,
             age: profile.age,
           })}
-          primary={grvOverrideOpen ? 'Schließen' : 'Manuell überschreiben'}
+          primary={grvOverrideOpen ? 'Schließen' : 'Rente anpassen'}
           onPrimary={() => setGrvOverrideOpen((v) => !v)}
           accent={GRV_CARD_ACCENT}
         />
@@ -307,7 +309,6 @@ function ComparePanel({
       {onAddContract && (
         <DProduktSection
           legend="Deine eigene Vorsorge"
-          note="Zählt zu deinem Ergebnis."
         >
           <AddContractButton onClick={onAddContract} />
         </DProduktSection>
@@ -316,13 +317,12 @@ function ComparePanel({
       {/* § 2 — products of the comparison. Iterates `visibleProducts`. These
           never reach the result, so they are not called "Verträge". */}
       <DProduktSection
-        legend="§ 2 · Sparformen im Vergleich"
-        note="Beispielwerte für den Vergleich. Sie zählen nicht zu deinem Ergebnis."
+        legend="Sparformen im Vergleich"
+        note="Beispielwerte. Zählen nicht zu deinem Ergebnis."
       >
         {enabledOrdered.length === 0 ? (
           <p className="produkte-eingaben-panel__empty">
-            Du hast aktuell keine Sparform ausgewählt. Wähle unten in § 3 eine
-            aus, um sie zu vergleichen.
+            Noch keine Sparform ausgewählt.
           </p>
         ) : (
           enabledOrdered.map((productId) => {
@@ -332,10 +332,8 @@ function ComparePanel({
             return (
               <div key={productId} className="produkte-eingaben-panel__row-group">
                 <DProduktRow
-                  kind={kindFor(productId)}
                   title={label}
-                  status="im Vergleich"
-                  asideCopy="Nur im Vergleich."
+                  visibleFields={CONTRACT_VISIBLE_FIELDS}
                   fields={buildContractFieldsCompare(
                     productId,
                     profile,
@@ -404,8 +402,7 @@ function ComparePanel({
       {/* § 3 — products the comparison does not show yet. */}
       {disabledOrdered.length > 0 && (
         <DProduktSection
-          legend="§ 3 · Weitere Sparformen vergleichen"
-          note="Ein Klick nimmt sie in den Vergleich auf."
+          legend="Weitere Sparformen vergleichen"
         >
           <div className="produkte-eingaben-panel__sparform-grid">
             {disabledOrdered.map((productId) => {
@@ -415,7 +412,7 @@ function ComparePanel({
                 <DSparformOption
                   key={productId}
                   name={label}
-                  sub={sparformDescriptions[productId]}
+                  sub={vorsorgeTypeCopy[productId]}
                   onClick={() => {
                     onAssumptionsChange((prev) => ({
                       ...prev,
@@ -565,7 +562,7 @@ function CombinePanel({
           inputs-only view (combine-mode has its own simulation pipeline via
           `useCombineSimulation`, but the page-level caller decides whether to
           run it before mounting this panel). */}
-      <DProduktSection legend="§ 1 · Gesetzliche Rente" note={GRV_SECTION_NOTE}>
+      <DProduktSection legend={GRV_SECTION_TITLE}>
         {/* CR-PR4-R1-5: gate the edit affordance on the same condition as the
             disclosure body — without `onPatchBaseline` /
             `statutoryPensionResult` the disclosure cannot mount, so a visible
@@ -576,8 +573,7 @@ function CombinePanel({
             onPatchBaseline !== undefined && statutoryPensionResult !== undefined
           return (
             <DProduktRow
-              kind={GRV_CARD_KIND}
-              title={GRV_CARD_TITLE}
+              visibleFields={GRV_CARD_VISIBLE_FIELDS}
               status={grvStatusLabel(assumptions.statutoryPension)}
               fields={buildGrvCardFields({
                 currentEntgeltpunkte: assumptions.statutoryPension.currentEntgeltpunkte,
@@ -594,7 +590,7 @@ function CombinePanel({
                 canOverrideGrv
                   ? grvOverrideOpen
                     ? 'Schließen'
-                    : 'Manuell überschreiben'
+                    : 'Rente anpassen'
                   : undefined
               }
               onPrimary={
@@ -675,8 +671,7 @@ function CombinePanel({
 
       {/* § 2 — Eigene Verträge. One row per instance across all products. */}
       <DProduktSection
-        legend="§ 2 · Eigene Verträge"
-        note="Sparpläne, Versicherungen, betriebliche Vorsorge."
+        legend="Eigene Verträge"
       >
         <AddContractButton onClick={onAddContract} />
         {/* "Entfernen" below commits through the shared workspace store, which
@@ -685,7 +680,7 @@ function CombinePanel({
         <UndoNotice />
         {rows.length === 0 ? (
           <p className="produkte-eingaben-panel__empty">
-            Du hast noch keine eigene Vorsorge eingetragen.
+            Noch nichts eingetragen.
           </p>
         ) : (
           rows.map(({ productId, instance }) => {
@@ -728,8 +723,9 @@ function CombinePanel({
                 data-product-id={productId}
               >
                 <DProduktRow
-                  kind={kindFor(productId)}
+                  kind={titleLabel === fallbackLabel ? undefined : fallbackLabel}
                   title={titleLabel}
+                  visibleFields={CONTRACT_VISIBLE_FIELDS}
                   status={statusLabel(status)}
                   asideCopy={produktRowAsideCopy(status)}
                   fields={buildInstanceFieldsCombine(productId, instance)}
@@ -752,7 +748,7 @@ function CombinePanel({
                         aria-label={`Details ansehen für ${titleLabel}`}
                         data-testid={`produkte-details-btn-${instance.instanceId}`}
                       >
-                        Details ansehen ›
+                        Details ›
                       </button>
                       <button
                         type="button"
@@ -774,7 +770,7 @@ function CombinePanel({
                           aria-label={`Weitere Optionen für ${titleLabel}`}
                           data-testid={`produkte-menu-btn-${instance.instanceId}`}
                         >
-                          Weitere Optionen ⋯
+                          Optionen ⋯
                         </button>
                       )}
                     </div>
@@ -1298,27 +1294,6 @@ function retirementHealthLabel(
 ): string {
   if (!profile.publicHealthInsurance) return 'PKV'
   return kvdrMember ? 'KVdR' : 'freiwillig GKV'
-}
-
-function kindFor(productId: ProductId): string {
-  const meta = getProductMeta(productId)
-  const base = meta?.label ?? productId
-  switch (productId) {
-    case 'etf':
-      return `${base} · Schicht 3`
-    case 'bav':
-      return `${base} · Schicht 2`
-    case 'versicherung':
-      return `${base} · Schicht 3`
-    case 'basisrente':
-      return `${base} · Schicht 1`
-    case 'altersvorsorgedepot':
-      return `${base} · Schicht 2`
-    case 'riester':
-      return `${base} · Schicht 2`
-    default:
-      return base
-  }
 }
 
 function payoutModeLabel(mode: string): string {

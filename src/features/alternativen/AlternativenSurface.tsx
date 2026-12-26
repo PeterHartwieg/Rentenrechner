@@ -105,10 +105,10 @@ export function AlternativenSurface(props: AlternativenHostProps) {
 
   return <section className="alternativen-page" data-testid="alternativen">
     <header>
-      <p className="alternativen__kicker">{open ? 'Gespeicherte Alternative' : 'Änderung ausprobieren'}</p>
+      {open && <p className="alternativen__kicker">Gespeicherte Alternative</p>}
       <h1 data-testid={open ? 'alternativen-open' : undefined}>{open ? open.label : contracts.length ? 'Was wäre, wenn …?' : 'Welche Vorsorge möchtest du verändern?'}</h1>
       {open ? <p className="alternativen__muted">Stand beim Speichern: {alternativeDate(open.savedAt)}</p>
-        : <p className="alternativen__lead">{contracts.length ? 'Du kannst Änderungen erst ansehen und dann übernehmen.' : 'Füge zuerst deine Vorsorge hinzu.'}</p>}
+        : <p className="alternativen__lead">{contracts.length ? 'Erst ansehen, dann übernehmen.' : 'Füge zuerst eine hinzu.'}</p>}
     </header>
 
     {props.notification && <div role="status" className="alternativen__notice">
@@ -117,9 +117,8 @@ export function AlternativenSurface(props: AlternativenHostProps) {
 
     {open ? <>
       {open.status === 'stale' && <div role="alert" className="alternativen__notice">
-        <p>Dein Plan hat sich seit dem Speichern geändert. Die Beträge unten gelten für den gespeicherten Stand.</p>
+        <p>Dein Plan hat sich seit dem Speichern geändert. Die Beträge gelten für den alten Stand.</p>
         <DriftList lines={driftFor(open.id)} />
-        <p className="alternativen__muted">Neu berechnen rechnet die Alternative mit deinen heutigen Angaben. Der gespeicherte Stand bleibt sonst so, wie er war.</p>
         <div className="alternativen__actions">
           <button type="button" className="alternativen__secondary" onClick={() => rebase(open.id)}>Mit aktuellem Plan neu berechnen</button>
           <button type="button" className="alternativen__link" onClick={() => resultHeading.current?.focus()}>Gespeicherten Stand ansehen</button>
@@ -176,9 +175,9 @@ export function AlternativenSurface(props: AlternativenHostProps) {
           <p className="alternativen__muted">{STORAGE_NOTE}</p>
         </>}
       </div>
-      <section className="alternativen__saved" aria-label="Deine gespeicherten Alternativen">
-        <h2>Deine gespeicherten Alternativen</h2>
-        {!saved.length ? <p data-testid="alternativen-empty">Noch keine Alternative gespeichert.</p> : <ul>
+      {saved.length > 0 && <section className="alternativen__saved" aria-label="Gespeicherte Alternativen">
+        <h2>Gespeicherte Alternativen</h2>
+        <ul>
           {saved.map((item) => <li key={item.id} data-status={item.status}>
             <h3>{item.label}</h3>
             {item.status === 'stale' && <span className="alternativen__badge">Plan seit dem Speichern geändert</span>}
@@ -187,7 +186,7 @@ export function AlternativenSurface(props: AlternativenHostProps) {
               {' '}<small>in heutigen Euro · Stand beim Speichern</small></p>
             <p className="alternativen__muted">Stand beim Speichern: {alternativeDate(item.savedAt)}</p>
             {item.status === 'stale' && <>
-              <p className="alternativen__muted">Diese Beträge beruhen auf älteren Angaben und sind mit neueren Alternativen nicht direkt vergleichbar.</p>
+              <p className="alternativen__muted">Ältere Angaben: mit neueren Alternativen nicht direkt vergleichbar.</p>
               <DriftList lines={driftFor(item.id)} />
             </>}
             <div className="alternativen__actions">
@@ -196,8 +195,8 @@ export function AlternativenSurface(props: AlternativenHostProps) {
               <button type="button" className="alternativen__link" onClick={() => props.remove(item.id)}>Entfernen</button>
             </div>
           </li>)}
-        </ul>}
-      </section>
+        </ul>
+      </section>}
     </>}
     {failure && <div role="alert" tabIndex={-1} ref={errorHeading} className="alternativen__notice">
       <p>{failure}</p>

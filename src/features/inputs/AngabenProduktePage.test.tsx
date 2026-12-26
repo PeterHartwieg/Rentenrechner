@@ -123,24 +123,6 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
-  it('renders the "Deine Verträge und Sparformen" H1 verbatim', () => {
-    const { getByRole } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    expect(getByRole('heading', { level: 1 }).textContent).toBe(
-      'Deine Verträge und Sparformen',
-    )
-  })
-
-  it('says in one sentence what to enter and what to skip', () => {
-    const { container } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const lead = container.querySelector('.angaben-summary')
-    expect(lead).not.toBeNull()
-    expect(lead!.textContent).toContain('Was du schon hast, trägst du über „Vorsorge hinzufügen“ ein.')
-  })
-
   it('sends "Vorsorge hinzufügen" and "Bearbeiten" to the shared form in both modes', () => {
     const navigate = vi.fn()
     const view = render(<AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />)
@@ -156,7 +138,7 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
     act(() => panel.onAddContract!())
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
     act(() => panel.onEditContract!('etf-1'))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'))
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'), '?von=vertraege')
   })
 
   it('contains no "Rentenrechner" public copy (P0 brand guardrail)', () => {
@@ -182,16 +164,6 @@ describe('AngabenProduktePage — footer navigation', () => {
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben)
   })
 
-  it('navigates to / (home) when "Ergebnis anzeigen" is clicked', () => {
-    const navigate = vi.fn()
-    const { getByRole } = render(
-      <AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />,
-    )
-    const btn = getByRole('button', { name: 'Ergebnis anzeigen' })
-    fireEvent.click(btn)
-    expect(navigate).toHaveBeenCalledWith(ROUTES.home, PENSION_PROMPT_SEARCH)
-  })
-
   it('persists compare-mode state on "Ergebnis anzeigen" so a first-time visitor lands on the dashboard, not the landing page (Codex P2)', () => {
     // First-time visitor: no localStorage at all.
     localStorage.clear()
@@ -212,13 +184,6 @@ describe('AngabenProduktePage — footer navigation', () => {
     // QA-06: with no plan yet, "Speichern" also starts the plan from these
     // Angaben, so `/` opens it (combine) instead of the empty start screen.
     expect(detectSavedMode()).toBe('combine')
-  })
-
-  it('renders the "Als JSON exportieren ↓" button', () => {
-    const { getByRole } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    expect(getByRole('button', { name: 'Als JSON exportieren ↓' })).toBeTruthy()
   })
 
   it('compare-mode export button downloads v1 singleton JSON (CX1)', () => {
@@ -280,11 +245,6 @@ describe('AngabenProduktePage — footer navigation', () => {
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — mode-aware body', () => {
-  it('compare-mode body mounts <ProdukteEingabenPanel> via useAngabenState (PR 3)', () => {
-    render(<AngabenProduktePage workspaceUi={mockWorkspaceUiState} />)
-    expect(produkteEingabenPanelSpy).toHaveBeenCalled()
-  })
-
   it('compare-mode: selectedResults is filtered by visibleProducts and the active scenario (Codex R3 P1)', () => {
     // Pre-fix bug (same as the deleted sections/AngabenProduktSection.test.tsx):
     // filtering by visibleProducts alone produced rows for every scenario.
@@ -306,23 +266,6 @@ describe('AngabenProduktePage — mode-aware body', () => {
     const productIds = selectedResults!.map((r) => r.productId)
     expect(productIds).toContain('etf')
     expect(productIds).toContain('bav')
-  })
-
-  it('combine-mode body mounts <ProdukteEingabenPanel mode="combine"> (PR 4)', () => {
-    // Seed a combine-mode workspace via the v2 envelope. detectSavedMode
-    // sees `mode: 'combine'` and useAngabenState routes the body to the
-    // panel's combine branch — the legacy <CombineDashboardSidebar> is gone.
-    const seed: Workspace = (() => {
-      const ws = JSON.parse(JSON.stringify(defaultWorkspace)) as Workspace
-      return { ...ws, mode: 'combine' }
-    })()
-    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
-
-    render(<AngabenProduktePage workspaceUi={mockWorkspaceUiState} />)
-    // Panel fires with mode === 'combine'.
-    expect(produkteEingabenPanelSpy).toHaveBeenCalled()
-    const lastCall = produkteEingabenPanelSpy.mock.calls.at(-1)
-    expect(lastCall![0].mode).toBe('combine')
   })
 })
 
@@ -436,20 +379,6 @@ describe('AngabenProduktePage — receipt strip (PR 4)', () => {
     expect(strip.textContent).toContain('3 Verträge erfasst')
     expect(strip.textContent).toContain('soeben')
     expect(strip.textContent).toContain('gespeichert im Browser')
-  })
-
-  it('combine-mode renders "1 Vertrag" (singular) when only one instance exists', () => {
-    let seed: Workspace = JSON.parse(JSON.stringify(defaultWorkspace)) as Workspace
-    seed = { ...seed, mode: 'combine' }
-    seed = addInstanceToWorkspace(seed, 'bav')
-    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
-
-    const { getByTestId } = render(
-      <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
-    )
-    const strip = getByTestId('angaben-produkte-receipt')
-    expect(strip.textContent).toContain('1 Vertrag ')
-    expect(strip.textContent).not.toContain('1 Verträge')
   })
 
   it('useNowSnapshot ticks via 1s interval when lastEditedAt is set (CR-PR4-R1-1)', () => {

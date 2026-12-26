@@ -61,10 +61,10 @@ describe('pension prompt after "Deine Angaben"', () => {
     render(<App />)
     await screen.findByRole('button', { name: 'Verträge bearbeiten' }, { timeout: 8000 })
     type(screen.getByRole('spinbutton', { name: 'Alter Jahre' }), '40')
-    type(screen.getByRole('spinbutton', { name: 'Bruttoeinkommen pro Jahr EUR p.a.' }), '50000')
+    type(screen.getByRole('spinbutton', { name: 'Bruttoeinkommen pro Jahr €' }), '50000')
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Deine Rente berechnen' }, { timeout: 8000 })
-    fireEvent.click(within(dialog).getByLabelText('Renteninformation liegt vor'))
+    const dialog = await screen.findByRole('dialog', { name: 'Rente berechnen' }, { timeout: 8000 })
+    fireEvent.click(within(dialog).getByLabelText('Aus der Renteninformation'))
     return {
       dialog,
       amount: within(dialog).getByLabelText(DOCUMENT_AMOUNT),
@@ -78,14 +78,15 @@ describe('pension prompt after "Deine Angaben"', () => {
     expect(unknown).not.toBeChecked()
     expect(amount).toHaveValue('')
     submit()
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte eintragen.')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Hier fehlt noch etwas:')
+    expect(within(dialog).getByText('Bitte eintragen.')).toBeVisible()
 
     // Ticking and unticking "Weiß ich nicht" brings back an empty field, not 0.
     fireEvent.click(unknown)
     fireEvent.click(unknown)
     expect(amount).toHaveValue('')
     submit()
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Bitte eintragen.')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Hier fehlt noch etwas:')
     expect(saved().baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'skipped' })
 
     type(amount, '1.500')
@@ -246,7 +247,7 @@ describe('Wunschrente in German notation', () => {
     savePlan()
     window.history.pushState(null, '', '/eingaben/')
     render(<App />)
-    type(await screen.findByRole('spinbutton', { name: /Wunsch-Nettorente pro Monat/ }, { timeout: 8000 }), raw)
+    type(await screen.findByRole('spinbutton', { name: /Wunschrente pro Monat, netto/ }, { timeout: 8000 }), raw)
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
     await expectGap()
   })

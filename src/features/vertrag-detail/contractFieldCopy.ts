@@ -11,14 +11,14 @@ import {
   type ContractDraft,
   type ContractFieldSpec,
 } from '../inventory/contractDraft'
-import { formatPercent } from '../../utils/format'
+import { formatCurrency, formatPercent } from '../../utils/format'
 
 export function contractFieldLabel(productId: MultiInstanceProductId, spec: ContractFieldSpec): string {
   if (spec.id === 'currentValueEUR') return 'Aktueller Wert (€)'
   if (spec.id === contributionFieldId(productId)) {
-    return productId === 'bav' ? 'Dein monatlicher Bruttobeitrag (€)' : `${spec.label} (€)`
+    return productId === 'bav' ? 'Dein Monatsbeitrag, brutto (€)' : `${spec.label} (€)`
   }
-  if (spec.id === 'contractStartYear') return 'Jahr des Vertragsbeginns'
+  if (spec.id === 'contractStartYear') return 'Vertragsbeginn (Jahr)'
   switch (spec.unit) {
     case 'ratio': return `${spec.label} (%)`
     case 'EUR': return `${spec.label} (€)`
@@ -28,13 +28,12 @@ export function contractFieldLabel(productId: MultiInstanceProductId, spec: Cont
   }
 }
 
-const CURRENT_VALUE_HINT: Record<MultiInstanceProductId, string> = {
-  etf: 'Was dein Depot heute wert ist.',
+/** Where to look the balance up. A depot shows its own value, so it needs no hint. */
+const CURRENT_VALUE_HINT: Partial<Record<MultiInstanceProductId, string>> = {
   bav: 'Steht in der letzten Standmitteilung.',
   versicherung: 'Steht in der letzten Standmitteilung.',
   basisrente: 'Steht in der letzten Standmitteilung.',
-  riester: 'Steht in der letzten Standmitteilung, inklusive Zulagen.',
-  altersvorsorgedepot: 'Was dein Depot heute wert ist.',
+  riester: 'Steht in der letzten Standmitteilung, mit Zulagen.',
 }
 
 export function contractFieldHint(productId: MultiInstanceProductId, spec: ContractFieldSpec): string | undefined {
@@ -43,18 +42,24 @@ export function contractFieldHint(productId: MultiInstanceProductId, spec: Contr
     case 'currentValueEUR':
       return CURRENT_VALUE_HINT[productId]
     case 'monthlyGrossConversion':
-      return 'Steht als Entgeltumwandlung auf deiner Gehaltsabrechnung. Vor Steuern, ohne Arbeitgeberzuschuss.'
+      return '„Entgeltumwandlung“ auf der Gehaltsabrechnung, ohne Arbeitgeberzuschuss.'
     case 'monthlyOwnContribution':
-      return 'Was du selbst zahlst, ohne die Zulagen.'
+      return 'Ohne die Zulagen.'
     case 'contractStartYear':
-      return productId === 'versicherung' ? 'Vom Jahr hängt ab, wie die Auszahlung besteuert wird.' : undefined
-    case 'contractualFixedMonthly':
-      return '0 bedeutet: kein zusätzlicher fester Arbeitgeberbeitrag.'
+      return productId === 'versicherung' ? 'Davon hängt die Steuer ab.' : undefined
+    case 'rentenfaktor':
+      return 'Monatsrente je 10.000 € Guthaben. Steht im Vertrag.'
+    case 'fees.wrapperAssetFee':
+      return 'Vom Guthaben, ohne Fondskosten.'
+    case 'fees.acquisitionCostPct':
+      return 'Anteil an der Summe aller Beiträge.'
+    case 'fees.pensionPayoutFeePct':
+      return 'Abzug von jeder Rentenzahlung.'
     case 'eligibility.directlyEligible':
-      return 'Trifft meist zu, wenn du angestellt bist und in die gesetzliche Rentenversicherung einzahlst.'
+      return 'Meist ja, wenn du gesetzlich rentenversichert angestellt bist.'
     default:
       return spec.unknownMode === 'assumed-default'
-        ? 'Wenn du es nicht weißt, bleibt die hinterlegte Art als angenommen markiert.' : undefined
+        ? 'Weißt du es nicht, rechnen wir mit dem Üblichen.' : undefined
   }
 }
 
@@ -84,18 +89,35 @@ function assumedRate(draft: ContractDraft, ids: readonly string[]): number | nul
   return sum
 }
 
+/** A single assumed fee, or `null` once it is answered or costs nothing. */
+function assumedFee(draft: ContractDraft, id: string): number | null {
+  const value = assumedRate(draft, [id])
+  return value ? value : null
+}
+
 /**
  * What the calculation uses for the fields behind "Mehr Details" as long as
  * nobody filled them in. Empty once every listed value has been answered.
+ *
+ * Every recurring charge is named with what it is taken from: the percentage
+ * of the balance alone reads as the full price of the contract (#534).
  */
 export function assumedDetails(draft: ContractDraft): readonly string[] {
-  const cost = draft.productId === 'etf'
+  const isEtf = draft.productId === 'etf'
+  const assetFee = isEtf
     ? assumedRate(draft, ['annualAssetFee'])
     : assumedRate(draft, ['fees.wrapperAssetFee', 'fees.fundAssetFee'])
+  const contributionFee = isEtf ? null : assumedFee(draft, 'fees.contributionFee')
+  const fixedFee = isEtf ? null : assumedFee(draft, 'fees.fixedMonthlyFee')
+  const costs = [
+    assetFee === null ? null : `${formatPercent(assetFee, 2)} vom Guthaben pro Jahr`,
+    contributionFee === null ? null : `${formatPercent(contributionFee, 2)} je Beitrag`,
+    fixedFee === null ? null : `${formatCurrency(fixedFee)} pro Monat`,
+  ].filter((entry) => entry !== null)
   return [
     assumedOption(draft, 'durchfuehrungsweg'),
     assumedOption(draft, 'subtype'),
     assumedOption(draft, 'payoutMode'),
-    cost === null ? null : `laufende Kosten ${formatPercent(cost, 2)} pro Jahr`,
+    costs.length === 0 ? null : `Kosten ${costs.join(' + ')}`,
   ].filter((entry): entry is string => entry !== null)
 }

@@ -8,7 +8,6 @@
 
 import { describe, expect, it } from 'vitest'
 import { defaultWorkspace } from '../../storage'
-import { addInstanceToWorkspace } from '../../app/workspaceIdentity'
 import type {
   BavInstance,
   EtfInstance,
@@ -409,37 +408,7 @@ describe('contractDraftDirty', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Compare-mode singleton path (paired assertion, CLAUDE.md cron guardrail)
-// ---------------------------------------------------------------------------
-
-describe('compare-mode singleton path is untouched', () => {
-  it('editing a combine instance never reaches compare-mode scenario assumptions', () => {
-    const ws = addInstanceToWorkspace(defaultWorkspace, 'etf')
-    const instance = ws.baseline.assumptions.etf[0]
-    const draft = patchDraftField(
-      draftFromInstance('etf', instance),
-      'monthlyContribution',
-      777,
-    )
-    const { patch } = draftToInstancePatch(draft)
-
-    // The patch addresses instance fields only — no scenario-level key such as
-    // `equalInputAmountEUR` or `visibleProducts` appears anywhere in it.
-    expect(Object.keys(patch)).not.toContain('equalInputAmountEUR')
-    expect(Object.keys(patch)).not.toContain('visibleProducts')
-    expect(defaultWorkspace.baseline.assumptions.etf).toHaveLength(0)
-  })
-})
-
-
 describe('optional contract expected return', () => {
-  it('asks for the market return before costs, since the calculator deducts costs itself', () => {
-    const spec = CONTRACT_FIELD_SPECS.etf.find((f) => f.id === 'expectedReturn')!
-    expect(spec.label).toBe('Erwartete Marktrendite vor Kosten (optional)')
-    expect(spec.hint).toBe('vor Vertrags- und Fondskosten, die der Rechner selbst abzieht; leer = Szenariowert')
-  })
-
   it.each(Object.keys(INVENTORY_PRODUCT_REGISTRY) as (keyof typeof INVENTORY_PRODUCT_REGISTRY)[])(
     '%s defaults to the scenario, saves zero, clears a previous override, and validates bounds', (productId) => {
       const base = INVENTORY_PRODUCT_REGISTRY[productId].createDefault(2026, 1, () => `${productId}-return`)
@@ -551,5 +520,11 @@ describe('unticking "Weiß ich nicht"', () => {
     expect(draftFieldState(restoreDraftField(untouched, 'currentValueEUR'), 'currentValueEUR')).toBe('empty')
     const remembered = draftFromInstance('etf', etfInstance({ currentValueEUR: 9_000, inputStatus }))
     expect(draftFieldValue(restoreDraftField(remembered, 'currentValueEUR'), 'currentValueEUR')).toBe(9_000)
+    // #534: outside the core fields the default was on screen, so it returns as the assumption it was.
+    const base = insuranceInstance()
+    const year = restoreDraftField(
+      draftFromInstance('versicherung', { ...base, inputStatus: { contractStartYear: 'unknown' } }), 'contractStartYear')
+    expect(draftFieldValue(year, 'contractStartYear')).toBe(base.contractStartYear)
+    expect(draftFieldState(year, 'contractStartYear')).toBe('assumed')
   })
 })

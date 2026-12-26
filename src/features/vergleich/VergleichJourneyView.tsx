@@ -22,17 +22,15 @@ function healthLabel(publicHealthInsurance: boolean): string {
   return publicHealthInsurance ? 'gesetzlich versichert' : 'privat versichert'
 }
 
-/**
- * One sentence naming every field the comparison is diffed against the plan
- * on (`profileDiffersFrom`). Used verbatim for the comparison's own figures
- * and for the plan's, so when the two differ the differing field is visible
- * rather than hidden behind identical-looking copy.
- */
-function describeProfile(summary: PlanProfileSummary): string {
-  return `${summary.age} Jahre · ${formatCurrency(summary.grossSalaryYear)} brutto im Jahr`
-    + ` · ${healthLabel(summary.publicHealthInsurance)}`
-    + ` · Rente mit ${summary.retirementAge}`
-    + ` · Inflation ${formatPercent(summary.inflationRate)}`
+/** Every figure the comparison is diffed against the plan on (`profileDiffersFrom`). */
+function profileFacts(summary: PlanProfileSummary): string[] {
+  return [
+    `${summary.age} Jahre`,
+    `${formatCurrency(summary.grossSalaryYear)} brutto im Jahr`,
+    healthLabel(summary.publicHealthInsurance),
+    `Rente mit ${summary.retirementAge}`,
+    `Inflation ${formatPercent(summary.inflationRate)}`,
+  ]
 }
 
 /** View navigation stays local; all edits use the container's compare-state handlers. */
@@ -59,24 +57,25 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
   // comparison silently kept an older salary after the plan had been refined
   // (audit F11): the figures looked personal but were not the plan's.
   const plan = controls.planProfile
-  const current = describeProfile({
+  const currentFacts = profileFacts({
     age: profile.age,
     retirementAge: profile.retirementAge,
     grossSalaryYear: profile.grossSalaryYear,
     publicHealthInsurance: profile.publicHealthInsurance,
     inflationRate: controls.inflationRate,
   })
+  const current = currentFacts.join(' · ')
   const profileNote = (
     <div className="vergleich-profile-strip" role="note" data-testid="vergleich-profile-strip">
       <p>
-        <strong>Beispielrechnung mit Muster-Sparformen</strong>, nicht mit deinen Verträgen oder Angeboten.
-        {' '}{current}.
+        <strong>Beispielrechnung</strong>, nicht mit deinen Verträgen. {current}.
         {controls.hasSavedPlan && !controls.profileDiffersFromPlan && ' Wie in deinem Plan.'}
       </p>
       {controls.hasSavedPlan && plan && controls.profileDiffersFromPlan && (
         <p className="vergleich-profile-strip__diff">
-          Dein Plan rechnet mit anderen Angaben: {describeProfile(plan)}.
-          {' '}<button type="button" className="vergleich-actions__button" onClick={controls.seedFromPlan}>Angaben aus meinem Plan übernehmen</button>
+          {/* Only what differs, so the reader does not have to compare two lines. */}
+          In deinem Plan: {profileFacts(plan).filter((fact) => !currentFacts.includes(fact)).join(' · ')}.
+          {' '}<button type="button" className="vergleich-actions__button" onClick={controls.seedFromPlan}>Aus dem Plan übernehmen</button>
         </p>
       )}
     </div>
@@ -106,24 +105,24 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
                 </div>
               </fieldset>
               <div className="vergleich-budget">
-                <NumberField label="Was möchtest du monatlich selbst zahlen (€)?"
+                <NumberField label="Eigenes Geld pro Monat (€)"
                   value={controls.ownMoneyMonthly} min={0} step={1} decimals={2}
                   onCommit={(value) => controls.setOwnMoneyMonthly(Math.max(0, Number(value)))} />
-                <p className="vergleich-muted">Derselbe Betrag für jede Sparform.</p>
+                <p className="vergleich-muted">Gleich für jede Sparform.</p>
               </div>
               {controls.hasSavedPlan ? (
                 <div className="vergleich-profile-seed">
                   <button type="button" className="vergleich-actions__button" onClick={controls.seedFromPlan}>
-                    Angaben aus meinem Plan verwenden
+                    Aus dem Plan übernehmen
                   </button>
-                  <p className="vergleich-muted" data-qa-sensitive="true">
-                    Aktuell verwendet: {current}.
+                  <p data-testid="vergleich-profile-current" className="vergleich-muted" data-qa-sensitive="true">
+                    {current}
                   </p>
                 </div>
               ) : (
                 <fieldset className="vergleich-choice-fieldset">
-                  <legend>Deine Angaben für den Vergleich</legend>
-                  <p className="vergleich-muted">Vorbelegt mit Beispielwerten. Bitte anpassen.</p>
+                  <legend>Deine Angaben</legend>
+                  <p className="vergleich-muted">Beispielwerte, bitte anpassen.</p>
                   <div className="vergleich-profile-grid">
                     <NumberField label="Alter" feedbackTargetId="inputs.profile.age"
                       value={profile.age} min={18} max={profile.retirementAge - 1}

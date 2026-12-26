@@ -1009,13 +1009,15 @@ details[open] .inv-layer3-summary::before {
 .onboarding-modal .inventory-validation-errors { display: block; padding: 16px; }
 .onboarding-modal .inventory-validation-errors p { margin: 0; font-weight: 600; }
 .onboarding-modal .inventory-validation-errors ul { margin: 8px 0 0; padding-left: 20px; }
+.onboarding-modal .inventory-validation-errors .onboarding-text-button { padding: 0; }
 .onboarding-modal .inventory-validation-errors:focus { outline: 2px solid var(--rw-accent); outline-offset: 3px; }
 @media (max-width: 639px) {
   .rw-modal-slot:has(.onboarding-modal) { align-items: stretch; }
   .onboarding-modal { width: 100%; height: 100%; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
   .onboarding-modal .rw-modal-slot__header { padding: 16px; }
-  /* Leave scroll room for the sticky actions, including wrapped labels and
-     the disclaimer, so the final expanded disclosure clears the footer. */
+  /* The sticky actions sit inside this scroll area: keep a focused field, and
+     the last expanded disclosure, clear of them. */
+  .onboarding-modal .rw-modal-slot__body { scroll-padding-bottom: 160px; }
   .onboarding-modal .inventory-body { padding: 20px 16px calc(160px + env(safe-area-inset-bottom, 0px)); }
   .onboarding-grid:not(.onboarding-grid--pair) { grid-template-columns: minmax(0, 1fr); }
   .onboarding-grid--pair { gap: 12px; }

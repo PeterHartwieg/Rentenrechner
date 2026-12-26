@@ -197,7 +197,9 @@ export function VorsorgeNeuPage({ navigate, onStartPlan }: Props) {
 
   return (
     <div data-testid="vorsorge-neu">
-      <ContractPicker {...props} retirementEndAge={portfolioState.workspace.baseline.assumptions.retirementEndAge} />
+      <ContractPicker {...props}
+        profile={portfolioState.workspace.baseline.profile}
+        retirementEndAge={portfolioState.workspace.baseline.assumptions.retirementEndAge} />
     </div>
   )
 }

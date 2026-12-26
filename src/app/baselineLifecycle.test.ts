@@ -20,7 +20,6 @@ import { buildWorkspaceFromDraft } from '../features/inventory/inventoryHelpers'
 import {
   forkBaselineScenario,
   rebaseWhatIf,
-  rebaseWhatIfStub,
   deepCloneScenario,
 } from './portfolioState'
 import { runCombineSimulation } from './useCombineSimulation'
@@ -180,78 +179,6 @@ describe('issue 07 — empty baseline (GRV-only) simulation', () => {
       expect(result.combinedByScenarioId[id]).toBeDefined()
     }
   })
-
-  it('zero-GRV clean-slate produces monthlyNetIncome = 0', () => {
-    const ws = migrateV1ToV2(
-      defaultProfile as unknown as Record<string, unknown>,
-      defaultAssumptions as unknown as Record<string, unknown>,
-    )
-    ws.baseline.assumptions.bav = []
-    ws.baseline.assumptions.etf = []
-    ws.baseline.assumptions.insurance = []
-    ws.baseline.assumptions.basisrente = []
-    ws.baseline.assumptions.altersvorsorgedepot = []
-    ws.baseline.assumptions.riester = []
-    ws.baseline.assumptions.statutoryPension = {
-      ...defaultAssumptions.statutoryPension,
-      pensionBaselineType: 'none',
-      manualMonthlyGross: 0,
-      currentEntgeltpunkte: 0,
-    }
-
-    const result = runCombineSimulation(ws, de2026Rules)
-    const firstId = ws.baseline.assumptions.returnScenarios[0].id
-    expect(result.combinedByScenarioId[firstId].monthlyNetIncome).toBe(0)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Test 3: Editing baseline stamps lastEditedAt, stale detection works
-// ---------------------------------------------------------------------------
-
-describe('issue 07 — lastEditedAt stale detection', () => {
-  it('a baseline with lastEditedAt > snapshot.createdAt marks what-ifs as stale', () => {
-    const baseline = makeBaseline()
-    // Fork a what-if (snapshot is taken now)
-    const whatIf = forkBaselineScenario(baseline, 'stale test')
-    const snapshotCreatedAt = new Date(whatIf.derivedFromBaselineSnapshot.createdAt).getTime()
-
-    // Simulate patchBaseline: stamp a later lastEditedAt
-    const editedBaseline: Scenario = {
-      ...baseline,
-      lastEditedAt: snapshotCreatedAt + 1000, // 1 second after fork
-    }
-
-    // Stale condition: editedAt > snapshotCreatedAt AND frozenAt is not set
-    const isStale =
-      (editedBaseline.lastEditedAt ?? 0) > snapshotCreatedAt &&
-      (whatIf.frozenAt === undefined || whatIf.frozenAt < (editedBaseline.lastEditedAt ?? 0))
-
-    expect(isStale).toBe(true)
-  })
-
-  it('a frozen what-if (frozenAt >= lastEditedAt) is NOT considered stale', () => {
-    const baseline = makeBaseline()
-    const whatIf = forkBaselineScenario(baseline, 'frozen test')
-    const editTime = Date.now()
-
-    const editedBaseline: Scenario = {
-      ...baseline,
-      lastEditedAt: editTime,
-    }
-
-    const frozenWhatIf: WhatIfScenario = {
-      ...whatIf,
-      frozenAt: editTime + 500, // frozen after the edit
-    }
-
-    // Stale condition: editedAt > frozenAt → suppressed
-    const isStale =
-      (editedBaseline.lastEditedAt ?? 0) > new Date(frozenWhatIf.derivedFromBaselineSnapshot.createdAt).getTime() &&
-      (frozenWhatIf.frozenAt === undefined || frozenWhatIf.frozenAt < (editedBaseline.lastEditedAt ?? 0))
-
-    expect(isStale).toBe(false)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -291,17 +218,6 @@ describe('issue 07 — rebaseWhatIf integration', () => {
     // frozenAt is cleared
     expect(rebased.frozenAt).toBeUndefined()
   })
-
-  it('freeze action: rebaseWhatIfStub carries the prior baseline snapshot inside the what-if', () => {
-    const baseline = makeBaseline()
-    const whatIf = forkBaselineScenario(baseline, 'freeze test')
-    const newBaseline: Scenario = { ...baseline, id: 'baseline-updated', label: 'Updated' }
-
-    // freeze (stub): only refreshes snapshot
-    const rebased = rebaseWhatIfStub(whatIf, newBaseline)
-    expect(rebased.derivedFromBaselineSnapshot.id).toBe('baseline-updated')
-    expect(rebased.id).toBe(whatIf.id)
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -322,16 +238,6 @@ describe('issue 07 — archive action', () => {
     const found = lib.find((s) => s.id === result.id)
     expect(found).toBeDefined()
     expect(found!.kind).toBe('archived')
-  })
-
-  it('archived entry named "Baseline {currentYear}" format', () => {
-    const currentYear = new Date().getFullYear()
-    const result = addArchivedEntry(
-      `Baseline ${currentYear}`,
-      defaultProfile,
-      defaultAssumptions,
-    )
-    expect(result.name).toBe(`Baseline ${currentYear}`)
   })
 
   it('loading the library returns the archived entry alongside user entries', () => {

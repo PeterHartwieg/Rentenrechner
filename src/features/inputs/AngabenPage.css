@@ -19,37 +19,6 @@
 }
 
 /* --- Breadcrumb ------------------------------------------------------ */
-.angaben-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--rw-font-sans);
-  font-size: var(--rw-text-xs);
-  color: var(--rw-ink-soft);
-}
-
-.angaben-breadcrumb-back {
-  display: inline-block;
-  padding: 4px 0;
-  color: var(--rw-accent);
-  text-underline-offset: 3px;
-}
-
-.angaben-breadcrumb-back:hover {
-  color: var(--rw-accent);
-}
-
-.angaben-breadcrumb-sep {
-  color: var(--rw-ink-faint);
-}
-
-.angaben-breadcrumb-cluster {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-xs);
-  color: var(--rw-ink-faint);
-}
-
 /* Birth years, two per row. */
 .angaben-grid {
   display: grid;
@@ -119,14 +88,6 @@
   margin-bottom: 14px;
 }
 
-.angaben-section-num {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  white-space: nowrap;
-}
-
 .angaben-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);
@@ -161,7 +122,7 @@
   font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
-  padding: 4px 0;
+  padding: 12px 0;
 }
 
 .angaben-section-disclosure__body {
@@ -332,8 +293,7 @@
 
 .angaben-aside > summary {
   width: fit-content;
-  min-height: 24px;
-  padding: 8px 0;
+  padding: 12px 0;
   font-size: var(--rw-text-sm);
   font-weight: 600;
   cursor: pointer;

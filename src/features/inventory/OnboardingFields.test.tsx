@@ -48,7 +48,7 @@ describe('onboarding select placeholders', () => {
     const system = await screen.findByRole('combobox', { name: 'Deine Altersversorgung' })
     expect(system).toHaveValue('grv')
     expect(within(system).queryByRole('option', { name: 'Bitte auswählen' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Rentenalter & weitere Angaben'))
+    fireEvent.click(screen.getByText('Weitere Angaben'))
     const retirementHealth = await screen.findByRole('combobox', { name: 'Krankenversicherung im Ruhestand' })
     expect(retirementHealth).toHaveValue('kvdr')
     expect(within(retirementHealth).queryByRole('option', { name: 'Bitte auswählen' })).not.toBeInTheDocument()
@@ -56,7 +56,7 @@ describe('onboarding select placeholders', () => {
 
   it('keeps a disabled placeholder only until an empty draft field gets a value', async () => {
     render(<ControlledSteps />)
-    fireEvent.click(screen.getByText('Rentenalter & weitere Angaben'))
+    fireEvent.click(screen.getByText('Weitere Angaben'))
     await screen.findByRole('combobox', { name: 'Krankenversicherung im Ruhestand' })
     fireEvent.click(screen.getByRole('button', { name: 'Auswahl leeren' }))
     for (const [name, value] of [

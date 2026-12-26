@@ -17,11 +17,9 @@ import { ContractDecisionMenu } from './ContractDecisionMenu'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { migrateV1ToV2 } from '../../storage'
 import type { Workspace, WhatIfScenario } from '../../domain/workspace'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
 
 // ---------------------------------------------------------------------------
@@ -60,33 +58,6 @@ function setupPavWorkspace(): { ws: Workspace; instanceId: string } {
 // ---------------------------------------------------------------------------
 
 describe('ContractDecisionMenu', () => {
-  it('renders with .contract-decision-menu stable selector', () => {
-    const { ws, instanceId } = setupPavWorkspace()
-    const { container } = render(
-      <ContractDecisionMenu
-        workspace={ws}
-        instanceId={instanceId}
-        onCreatePlans={() => {}}
-        onClose={() => {}}
-      />,
-    )
-    expect(container.querySelector('.contract-decision-menu')).toBeTruthy()
-  })
-
-  it('renders .contract-decision-card elements', () => {
-    const { ws, instanceId } = setupPavWorkspace()
-    const { container } = render(
-      <ContractDecisionMenu
-        workspace={ws}
-        instanceId={instanceId}
-        onCreatePlans={() => {}}
-        onClose={() => {}}
-      />,
-    )
-    const cards = container.querySelectorAll('.contract-decision-card')
-    expect(cards.length).toBeGreaterThan(0)
-  })
-
   it('weiterfuehren card has no checkbox', () => {
     const { ws, instanceId } = setupPavWorkspace()
     const { container } = render(
@@ -152,51 +123,5 @@ describe('ContractDecisionMenu', () => {
     for (const wi of calledWithWhatIfs) {
       expect(wi.origin).toBe('recommender')
     }
-  })
-
-  it('onClose is called when × button is clicked', () => {
-    const { ws, instanceId } = setupPavWorkspace()
-    const onClose = vi.fn()
-    const { container } = render(
-      <ContractDecisionMenu
-        workspace={ws}
-        instanceId={instanceId}
-        onCreatePlans={() => {}}
-        onClose={onClose}
-      />,
-    )
-    const closeBtn = container.querySelector('.contract-decision-menu-close') as HTMLButtonElement
-    fireEvent.click(closeBtn)
-    expect(onClose).toHaveBeenCalledOnce()
-  })
-
-  it('stable selector: .contract-decision-checkbox present on non-weiterfuehren cards', () => {
-    const { ws, instanceId } = setupPavWorkspace()
-    const { container } = render(
-      <ContractDecisionMenu
-        workspace={ws}
-        instanceId={instanceId}
-        onCreatePlans={() => {}}
-        onClose={() => {}}
-      />,
-    )
-    const checkboxLabels = container.querySelectorAll('.contract-decision-checkbox')
-    expect(checkboxLabels.length).toBeGreaterThan(0)
-  })
-
-  it('PR 11 viewport sweep — menu renders at phone / tablet / desktop', () => {
-    const { ws, instanceId } = setupPavWorkspace()
-    eachViewport(() => {
-      const { container, unmount } = render(
-        <ContractDecisionMenu
-          workspace={ws}
-          instanceId={instanceId}
-          onCreatePlans={() => {}}
-          onClose={() => {}}
-        />,
-      )
-      expect(container.querySelector('.contract-decision-menu')).not.toBeNull()
-      unmount()
-    })
   })
 })

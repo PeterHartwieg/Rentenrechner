@@ -38,7 +38,6 @@ interface AngabenAnnahmenSectionBase {
   assumptions: ScenarioAssumptions
   setAssumptions: Dispatch<SetStateAction<ScenarioAssumptions>>
   resolvedRenditen: ResolvedRenditen
-  num: string
   id: string
   title: string
 }
@@ -75,7 +74,6 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
     assumptions,
     setAssumptions,
     resolvedRenditen,
-    num,
     id,
     title,
     mode,
@@ -87,7 +85,6 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
-        <span className="angaben-section-num">{num}</span>
         <h2 id={id} className="angaben-section-title">
           {title}
         </h2>
@@ -97,31 +94,30 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
         Rendite, Schwankung und Inflation
       </summary>
       <p className="angaben-section-lead">
-        Die Renditen sind nominale Modellannahmen. Die heutige Kaufkraft wird
-        separat mit der Inflationsrate berechnet.
+        Modellannahmen vor Inflation. Die heutige Kaufkraft rechnen wir getrennt.
       </p>
       <div className="angaben-fields">
         <label className="angaben-field">
-          <span className="angaben-field-label">Konservatives Szenario</span>
+          <span className="angaben-field-label">Konservativ</span>
           <span className="angaben-field-shell">
             <span>{formatPercent(resolvedRenditen.konservativ, 1)}</span>
-            <span className="angaben-field-suffix">nominal p.a.</span>
+            <span className="angaben-field-suffix">pro Jahr</span>
           </span>
         </label>
 
         <label className="angaben-field">
-          <span className="angaben-field-label">Basis-Szenario</span>
+          <span className="angaben-field-label">Basis</span>
           <span className="angaben-field-shell">
             <span>{formatPercent(resolvedRenditen.basis, 1)}</span>
-            <span className="angaben-field-suffix">nominal p.a.</span>
+            <span className="angaben-field-suffix">pro Jahr</span>
           </span>
         </label>
 
         <label className="angaben-field">
-          <span className="angaben-field-label">Optimistisches Szenario</span>
+          <span className="angaben-field-label">Optimistisch</span>
           <span className="angaben-field-shell">
             <span>{formatPercent(resolvedRenditen.optimistisch, 1)}</span>
-            <span className="angaben-field-suffix">nominal p.a.</span>
+            <span className="angaben-field-suffix">pro Jahr</span>
           </span>
         </label>
 
@@ -132,7 +128,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
               onChange divides by 100 on the way back. `decimals={0}` matches the
               integer step. */}
           <NumberField
-            label="Monte-Carlo-Volatilität"
+            label="Jährliche Schwankung"
             value={Math.round(assumptions.monteCarlo.annualVolatility * 100)}
             min={0}
             max={50}
@@ -154,7 +150,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Jährliche Schwankung für die Bandbreite der Ergebnisse
+              Für die Bandbreite der Ergebnisse
             </span>
           </span>
         </div>
@@ -176,11 +172,11 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
                 }))
               }
             />
-            <span>Inflation modellieren</span>
+            <span>Inflation einrechnen</span>
           </span>
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              EZB-Mittelfrist-Ziel {formatPercent(DEFAULT_EXPERT_INFLATION_RATE, 0)} als Vorbelegung, anpassbar
+              Vorbelegt mit dem EZB-Ziel von {formatPercent(DEFAULT_EXPERT_INFLATION_RATE, 0)}
             </span>
           </span>
         </label>
@@ -191,7 +187,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
                 decimal place via NumberField's `decimals={1}`. On change we
                 divide back by 100 so the engine value stays a ratio. */}
             <NumberField
-              label="Inflationsrate p.a."
+              label="Inflationsrate"
               value={Number((assumptions.inflationRate * 100).toFixed(1))}
               min={inflationMinPct}
               max={8}
@@ -210,7 +206,7 @@ export function AngabenAnnahmenSection(props: AngabenAnnahmenSectionProps) {
             />
             <span className="angaben-field-meta">
               <span className="angaben-field-hint">
-                Rechnet zukünftige Beträge in heutige Kaufkraft um
+                Rechnet Beträge in heutige Kaufkraft um
               </span>
             </span>
           </div>

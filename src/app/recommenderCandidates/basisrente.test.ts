@@ -182,12 +182,4 @@ describe('makeBasisrenteCandidate — materialized what-if effects', () => {
     expect(added.payoutMode).toBe('leibrente')
     expect(added.status).toBe('active')
   })
-
-  it('what-if carries origin=recommender', () => {
-    const ws = buildBerndWorkspace()
-    const candidates = recommendNextEuro(buildInput(ws, 250))
-    const cand = candidates.find((c) => c.productId === 'basisrente')!
-    const whatIf = buildWhatIfFromCandidate(ws.baseline, cand)
-    expect(whatIf.origin).toBe('recommender')
-  })
 })

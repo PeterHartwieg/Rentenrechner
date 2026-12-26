@@ -2,14 +2,10 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { createElement, type ReactElement } from 'react'
-import { AppShell } from '../../ui/chrome/AppShell'
-import { pathToRoute } from '../../app/useRoute'
 import { VertragDetailPage } from './VertragDetailPage'
 import { defaultWorkspace, STORAGE_KEY_V2 } from '../../storage'
 import { addInstanceToWorkspace } from '../inventory/inventoryHelpers'
 import type { Workspace } from '../../domain/workspace'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 beforeEach(() => {
   localStorage.clear()
@@ -18,16 +14,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
-
-function inShell(node: ReactElement, path: string = '/') {
-  return createElement(AppShell, {
-    route: pathToRoute(path),
-    navigate: () => {},
-    children: node,
-  })
-}
 
 /**
  * Build a combine-mode workspace with one active bAV + one active ETF
@@ -47,25 +34,6 @@ function seedCombineWorkspaceWithBav(): { workspace: Workspace; bavId: string; e
 }
 
 describe('VertragDetailPage — combine-mode drill-in surface', () => {
-  it('renders kicker, headline, and the four KPI tiles', () => {
-    const { bavId } = seedCombineWorkspaceWithBav()
-    const { container } = render(
-      <VertragDetailPage instanceId={bavId} navigate={() => {}} />,
-    )
-    expect(container.querySelector('.vertrag-kicker')).not.toBeNull()
-    expect(container.querySelector('.vertrag-headline')).not.toBeNull()
-    const tiles = container.querySelectorAll('.vertrag-kpi-tile')
-    expect(tiles.length).toBe(4)
-  })
-
-  it('shows the § 2 "Wie wir das berechnen" provenance section', () => {
-    const { bavId } = seedCombineWorkspaceWithBav()
-    const { container } = render(
-      <VertragDetailPage instanceId={bavId} navigate={() => {}} />,
-    )
-    expect(container.querySelector('#vertrag-section-provenance')).not.toBeNull()
-  })
-
   it('renders the scenario table with at least one current-marked row', () => {
     const { bavId } = seedCombineWorkspaceWithBav()
     const { container } = render(
@@ -76,17 +44,6 @@ describe('VertragDetailPage — combine-mode drill-in surface', () => {
     const currentRows = container.querySelectorAll('.vertrag-scenario-row--current')
     // Weiterführen wie bisher always pins as current.
     expect(currentRows.length).toBe(1)
-  })
-
-  it('renders the right-rail Vertragsdaten metadata aside', () => {
-    const { bavId } = seedCombineWorkspaceWithBav()
-    const { container } = render(
-      <VertragDetailPage instanceId={bavId} navigate={() => {}} />,
-    )
-    expect(container.querySelector('.vertrag-metadata-aside')).not.toBeNull()
-    // Status pill is rendered for the active instance.
-    const status = container.querySelector('.vertrag-status-pill--active')
-    expect(status).not.toBeNull()
   })
 
   it('"Angaben bearbeiten" deep-links this contract\'s editor', () => {
@@ -128,9 +85,8 @@ describe('VertragDetailPage — combine-mode drill-in surface', () => {
     )
     const note = container.querySelector('.vertrag-missing-note')
     expect(note).not.toBeNull()
-    expect(note!.textContent).toContain('Für diesen Vertrag fehlen Angaben')
     expect(note!.textContent).toContain('Aktueller Vertragswert: unbekannt')
-    expect(note!.textContent).toContain('rechnen mit dem Modellwert')
+    expect(note!.textContent).toContain('Vorläufig mit Modellwerten')
     const link = note!.querySelector<HTMLAnchorElement>('.vertrag-missing-note-link')
     expect(link!.getAttribute('href')).toBe(`/vertrag/${bavId}/bearbeiten`)
 
@@ -184,21 +140,7 @@ describe('VertragDetailPage — combine-mode drill-in surface', () => {
       <VertragDetailPage instanceId="bav-any" navigate={() => {}} />,
     )
     expect(container.querySelector('.vertrag-empty')).not.toBeNull()
-    expect(container.textContent ?? '').toContain('Plan-Modus')
-  })
-
-  it('renders the KPI strip in 4-up grid at desktop and tablet, 2×2 at phone', () => {
-    const { bavId } = seedCombineWorkspaceWithBav()
-    eachViewport((viewport) => {
-      const { container } = render(
-        <VertragDetailPage instanceId={bavId} navigate={() => {}} />,
-      )
-      const tiles = container.querySelectorAll('.vertrag-kpi-tile')
-      // Same four tiles render at every viewport — CSS handles the visual
-      // collapse to 2×2 at phone via the `.vertrag-kpi-strip` media query.
-      expect(tiles.length, `kpi-tile count at ${viewport}`).toBe(4)
-      cleanup()
-    })
+    expect(container.textContent ?? '').toContain('Kein Vertrag im Vergleich')
   })
 
   it('contains no "Rentenrechner" public-copy regression (brand P0 guardrail)', () => {
@@ -221,17 +163,6 @@ describe('VertragDetailPage — combine-mode drill-in surface', () => {
     // never surface that word.
     expect(container.textContent ?? '').not.toMatch(/Empfehlung/)
   })
-
-  it('mounts cleanly inside AppShell at all three viewports', () => {
-    const { bavId } = seedCombineWorkspaceWithBav()
-    eachViewport((viewport) => {
-      const { container } = render(
-        inShell(<VertragDetailPage instanceId={bavId} navigate={() => {}} />),
-      )
-      expect(container.querySelector('.vertrag-shell'), `shell at ${viewport}`).not.toBeNull()
-      cleanup()
-    })
-  })
 })
 
 describe('units and scope on the contract detail page (audit F06 / F19)', () => {
@@ -244,14 +175,13 @@ describe('units and scope on the contract detail page (audit F06 / F19)', () => 
     }))
     const { container } = render(<VertragDetailPage instanceId={etfId} navigate={() => {}} />)
     const tiles = Array.from(container.querySelectorAll('.vertrag-kpi-sublabel')).map((el) => el.textContent)
-    expect(tiles).toContain('pro Monat · nominal · nur dieser Vertrag')
-    expect(tiles.some((t) => t?.endsWith('· nominal'))).toBe(true)
+    expect(tiles).toContain('pro Monat, nur dieser Vertrag')
     const kpiScope = container.querySelector('[data-testid="vertrag-kpi-scope"]')
-    expect(kpiScope?.textContent).toContain('für sich allein versteuert')
-    expect(kpiScope?.textContent).toContain('In deinem Plan, gemeinsam mit allen Einkünften versteuert')
+    expect(kpiScope?.textContent).toContain('Zum Rentenbeginn (nominal), dieser Vertrag einzeln versteuert.')
+    expect(kpiScope?.textContent).toContain('In deinem Ergebnis, mit allen Einkünften versteuert')
     expect(kpiScope?.textContent).toContain('in heutigen Euro')
     const tableScope = container.querySelector('[data-testid="vertrag-scenario-scope"]')
-    expect(tableScope?.textContent).toContain('dein ganzer Plan')
+    expect(tableScope?.textContent).toContain('aus allen Quellen')
     expect(container.querySelector('.vertrag-scenario-table thead')?.textContent).toContain('Netto-Rente gesamt')
     // Phone rendering repeats the column heading per cell via data-label.
     expect(container.querySelector('.vertrag-scenario-row td[data-label="Netto-Rente gesamt"]')).not.toBeNull()

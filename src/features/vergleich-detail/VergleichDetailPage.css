@@ -31,14 +31,6 @@
   gap: 18px;
 }
 
-.vd-kicker {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  line-height: 1.5;
-}
-
 .vd-headline {
   font-family: var(--rw-font-sans);
   font-weight: 600;

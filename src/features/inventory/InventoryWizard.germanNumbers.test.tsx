@@ -29,7 +29,7 @@ function type(label: string, value: string) {
   fireEvent.blur(input)
 }
 function finish() {
-  fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+  fireEvent.click(screen.getByLabelText('Grob schätzen'))
   type('Berufsstart mit Alter', '22')
   fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
 }
@@ -84,7 +84,7 @@ describe('QA-03: German salary notation in the quick estimate', () => {
       const onComplete = setup()
       type('Dein Alter', '45')
       type(SALARY, '50000')
-      const details = screen.getByText('Rentenalter & weitere Angaben').closest('details')!
+      const details = screen.getByText('Weitere Angaben').closest('details')!
       details.open = true
       fireEvent(details, new Event('toggle'))
       type('Rentenbeginn mit', typed)

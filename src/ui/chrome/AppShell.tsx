@@ -6,6 +6,7 @@ import { AppHeader } from './AppHeader'
 import { SectionNav } from './SectionNav'
 import { MobileNav } from './MobileNav'
 import type { Navigate } from './RouteLink'
+import { useKeepFieldVisible } from './useKeepFieldVisible'
 import { useViewport } from './useViewport'
 import type { AppView, Route } from '../../app/useRoute'
 
@@ -32,7 +33,8 @@ interface AppShellProps {
  *   - `<main>`: the route's page.
  *   - LegalFooter: the only footer on the site. The shell owns it, so no route
  *     can ship without legal links and the not-advice line.
- *   - MobileNav (phone only).
+ *   - MobileNav (phone only; not on the contract forms, where it would sit on
+ *     top of the fields and lead away from unsaved input).
  */
 export function AppShell({
   route,
@@ -45,10 +47,12 @@ export function AppShell({
 }: AppShellProps) {
   const viewport = useViewport()
   const isPhone = viewport === 'phone'
+  const hasTabBar = isPhone && route.kind !== 'vorsorge-neu' && route.kind !== 'vertrag-bearbeiten'
+  useKeepFieldVisible(isPhone)
 
   return (
     <div
-      className={`rw-app-shell${editorial ? ' rw-app-shell--editorial' : ''}${isPhone ? ' rw-app-shell--phone' : ''}`}
+      className={`rw-app-shell${editorial ? ' rw-app-shell--editorial' : ''}${isPhone ? ' rw-app-shell--phone' : ''}${hasTabBar ? ' rw-app-shell--tab-bar' : ''}`}
     >
       <DisclaimerBanner />
       <AppHeader
@@ -62,7 +66,7 @@ export function AppShell({
       <SectionNav route={route} appView={appView} navigate={navigate} />
       <main className="rw-app-shell__body">{children}</main>
       <LegalFooter navigate={navigate} />
-      {isPhone && <MobileNav route={route} navigate={navigate} appView={appView} />}
+      {hasTabBar && <MobileNav route={route} navigate={navigate} appView={appView} />}
     </div>
   )
 }

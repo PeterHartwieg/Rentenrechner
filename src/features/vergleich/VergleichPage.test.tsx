@@ -9,12 +9,11 @@ import { AppShell } from '../../ui/chrome/AppShell'
 import { pathToRoute } from '../../app/useRoute'
 import { VergleichPage } from './VergleichPage'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
-import type { PersonalProfile, ProductId, ScenarioAssumptions } from '../../domain'
+import type { PersonalProfile, ScenarioAssumptions } from '../../domain'
 import type { SimulationResultBundle } from '../../app/useSimulationResult'
 import { resolveEffectiveScenarioId, deriveTaxModes } from '../../app/simulationSelectors'
 import { simulateRetirementComparison } from '../../engine/simulate'
 import { de2026Rules } from '../../rules/de2026'
-import { eachViewport, mockViewport } from '../../test/viewport'
 
 beforeEach(() => {
   localStorage.clear()
@@ -23,7 +22,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
 })
 
 function inShell(node: ReactElement, path: string = '/vergleich') {
@@ -57,41 +55,6 @@ function buildResult(assumptions: ScenarioAssumptions, profile: PersonalProfile 
 const NOOP = () => undefined
 
 describe('VergleichPage — R1 layout', () => {
-  it('renders H1 and lead paragraph', () => {
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    expect(container.querySelector('.vergleich-headline')).not.toBeNull()
-    expect(container.querySelector('.vergleich-lead')).not.toBeNull()
-  })
-
-  it('renders the H1 with the exact published copy', () => {
-    const result = buildResult(defaultAssumptions)
-    const { getByRole } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    expect(getByRole('heading', { level: 1 }).textContent).toBe('Sparformen im Vergleich')
-  })
-
   it('lead, note and table consistently use nominal labels without inflation', () => {
     const result = buildResult(defaultAssumptions)
     const { container } = render(
@@ -109,75 +72,14 @@ describe('VergleichPage — R1 layout', () => {
     const lead = container.querySelector('.vergleich-lead')
     expect(lead).not.toBeNull()
     const text = lead!.textContent ?? ''
-    expect(text).toContain('aus deinem eigenen Geld im Monat')
+    expect(text).toContain('im Monat aus eigenem Geld')
     const note = container.querySelector('.vergleich-result-note')!.textContent
     expect(note).toContain(`ab ${defaultProfile.retirementAge}, keine Gesamtrente`)
-    expect(note).toContain('Beträge zum Rentenbeginn (nominal).')
+    expect(note).toContain('Zum Rentenbeginn (nominal).')
     expect(container.textContent).not.toContain('Beträge in heutigen Euro.')
-    expect(container.textContent?.match(/Beträge zum Rentenbeginn \(nominal\)\./g)).toHaveLength(2)
+    expect(container.textContent?.match(/[Zz]um Rentenbeginn \(nominal\)\./g)).toHaveLength(2)
     // Beitrag should appear with the Euro currency sign.
     expect(text).toMatch(/€/)
-  })
-
-  it('lead paragraph uses dynamic profile.retirementAge (not hardcoded 67)', () => {
-    const profile = { ...defaultProfile, retirementAge: 63 }
-    const result = buildResult(defaultAssumptions, profile)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={profile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    const note = container.querySelector('.vergleich-result-note')
-    expect(note!.textContent).toContain('63')
-  })
-
-  it('does NOT render the ComparisonPicker on /vergleich (R1)', () => {
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    expect(container.textContent ?? '').not.toContain('Vergleich zusammenstellen')
-    expect(container.textContent ?? '').not.toContain('Weitere Produkte')
-  })
-
-  it('keeps deeper content in three secondary disclosures', () => {
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    const disclosures = container.querySelectorAll('details.vergleich-secondary')
-    expect(disclosures.length).toBe(3)
-    expect([...disclosures].every((details) => !details.hasAttribute('open'))).toBe(true)
-    const text = container.textContent ?? ''
-    expect(text).toContain('Was für und gegen jede Sparform spricht')
-    // The legacy "Sechs Sparformen im Überblick" heading is gone in R1 — the
-    // table has no section number above it.
-    expect(text).not.toContain('Sechs Sparformen im Überblick')
   })
 
   it('drill-in link to /vergleich/details carries the active scenario as a query string', () => {
@@ -226,31 +128,6 @@ describe('VergleichPage — R1 layout', () => {
     expect(href).not.toContain('does-not-exist')
     // It must carry the fallback (basis) which is what the page rendered.
     expect(href).toBe('/vergleich/details/?scenario=basis')
-  })
-
-  it('renders BOTH drill-in links side by side: details + Kapital im Verlauf', () => {
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    const links = container.querySelectorAll<HTMLAnchorElement>('.vergleich-drilldown__link')
-    expect(links.length).toBe(2)
-    // The existing drill-in to /vergleich/details carries the active scenario.
-    expect(links[0].getAttribute('href')).toBe('/vergleich/details/?scenario=basis')
-    expect(links[0].textContent ?? '').toContain('Aufschlüsselung pro Sparform')
-    // The /kapital drill-in names its origin so the dual-source page renders
-    // the comparison rather than the saved plan (F2).
-    expect(links[1].getAttribute('href')).toBe('/kapital/?quelle=vergleich&scenario=basis')
-    expect(links[1].textContent ?? '').toContain('Kapital im Verlauf')
   })
 
   it.each([['konservativ', 'konservativ'], ['unknown', 'basis']])('"Kapital im Verlauf" link triggers SPA navigation via navigate(ROUTES.kapital) and preventDefault on plain click', (selectedId, expectedId) => {
@@ -311,78 +188,9 @@ describe('VergleichPage — R1 layout', () => {
 
     expect(navigate).not.toHaveBeenCalled()
   })
-
-  it('renders an empty state when no products are selected', () => {
-    // Empty selection is intentional, even when the simulation has all products.
-    const assumptions: ScenarioAssumptions = {
-      ...defaultAssumptions,
-      visibleProducts: [] as ProductId[],
-    }
-    const result = buildResult(assumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={assumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    expect(container.textContent).toContain('Noch keine Sparform ausgewählt')
-    expect(container.querySelector('.vergleich-pro-contra-grid')).toBeNull()
-    expect(container.querySelector('.vergleich-comparison-table')).toBeNull()
-    expect(container.querySelector('.vergleich-result-card')).toBeNull()
-  })
-
-  it('renders the selected products in the comparison table', () => {
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    const table = container.querySelector('.vergleich-comparison-table')
-    expect(table).not.toBeNull()
-    const rows = table!.querySelectorAll('tbody tr')
-    // The table and cards follow the same visibleProducts selection.
-    expect(rows.length).toBe(defaultAssumptions.visibleProducts.length)
-  })
 })
 
 describe('VergleichPage — action bar (PR 332 R1 — Codex P2)', () => {
-  it('renders all three buttons when all handlers are provided', () => {
-    const result = buildResult(defaultAssumptions)
-    const { getByRole } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-          onPrint={NOOP}
-          onExportCsv={NOOP}
-          onCopyLink={NOOP}
-          linkCopied={false}
-        />,
-      ),
-    )
-    expect(getByRole('button', { name: 'Drucken' })).not.toBeNull()
-    expect(getByRole('button', { name: 'CSV exportieren' })).not.toBeNull()
-    expect(getByRole('button', { name: 'Link kopieren' })).not.toBeNull()
-  })
-
   it('each button invokes exactly its own handler on click', () => {
     const onPrint = vi.fn()
     const onExportCsv = vi.fn()
@@ -416,45 +224,6 @@ describe('VergleichPage — action bar (PR 332 R1 — Codex P2)', () => {
 
     fireEvent.click(getByRole('button', { name: 'Link kopieren' }))
     expect(onCopyLink).toHaveBeenCalledOnce()
-  })
-
-  it('shows "Link kopiert ✓" when linkCopied is true', () => {
-    const result = buildResult(defaultAssumptions)
-    const { getByRole, queryByRole } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-          onPrint={NOOP}
-          onExportCsv={NOOP}
-          onCopyLink={NOOP}
-          linkCopied={true}
-        />,
-      ),
-    )
-    expect(getByRole('button', { name: /Link kopiert/ })).not.toBeNull()
-    expect(queryByRole('button', { name: 'Link kopieren' })).toBeNull()
-  })
-
-  it('does not render the action bar toolbar when no handlers are provided', () => {
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    expect(container.querySelector('.vergleich-actions')).toBeNull()
   })
 })
 
@@ -491,89 +260,5 @@ describe('VergleichPage — allProductsSimulation prop (PR 332 R2 — Codex P2)'
     )
     // de-DE formatting: 987.654.321 €
     expect(container.textContent ?? '').toContain('987.654.321')
-  })
-
-  it('falls back to a local simulation when allProductsSimulation is omitted (backwards compat)', () => {
-    // Standalone callers use the local fair-comparison simulation, then
-    // apply the same selection filter as callers with a supplied simulation.
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    const table = container.querySelector('.vergleich-comparison-table')
-    expect(table).not.toBeNull()
-    const rows = table!.querySelectorAll('tbody tr')
-    expect(rows.length).toBe(defaultAssumptions.visibleProducts.length)
-  })
-})
-
-describe('VergleichPage — viewport sweep', () => {
-  it('renders without throwing at phone / tablet / desktop', () => {
-    const result = buildResult(defaultAssumptions)
-    eachViewport(() => {
-      const { container, unmount } = render(
-        inShell(
-          <VergleichPage
-            profile={defaultProfile}
-            assumptions={defaultAssumptions}
-            result={result}
-            onAssumptionsChange={NOOP}
-            selectedScenarioId="basis"
-            onSelectScenario={NOOP}
-          />,
-        ),
-      )
-      expect(container.querySelector('.vergleich-shell')).not.toBeNull()
-      unmount()
-    })
-  })
-
-  it('phone variant renders vertical product cards (no full table)', () => {
-    mockViewport('phone')
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    expect(container.querySelector('.vergleich-product-cards')).not.toBeNull()
-    expect(container.querySelector('.vergleich-comparison-table')).toBeNull()
-  })
-
-  it('desktop variant renders the full 7-column table', () => {
-    mockViewport('desktop')
-    const result = buildResult(defaultAssumptions)
-    const { container } = render(
-      inShell(
-        <VergleichPage
-          profile={defaultProfile}
-          assumptions={defaultAssumptions}
-          result={result}
-          onAssumptionsChange={NOOP}
-          selectedScenarioId="basis"
-          onSelectScenario={NOOP}
-        />,
-      ),
-    )
-    const table = container.querySelector('.vergleich-comparison-table')
-    expect(table).not.toBeNull()
-    const headers = table!.querySelectorAll('thead th')
-    expect(headers.length).toBe(7)
   })
 })

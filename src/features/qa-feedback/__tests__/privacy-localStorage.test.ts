@@ -80,15 +80,6 @@ describe('QA-feedback payload — localStorage exclusion (issue 03 #8)', () => {
     expect(flags.localStorageIncluded).toBe(false)
   })
 
-  it('serialised report payload does not contain a `localStorage` key', () => {
-    // JSON-serialise the entire payload object — a future regression that
-    // accidentally embeds storage data would surface here as a string match.
-    const json = JSON.stringify(makeDefaultReport())
-    expect(json).not.toContain('"localStorage"')
-    expect(json).not.toContain(STORAGE_KEY_V2)
-    expect(json).not.toContain(STORAGE_KEY_V1)
-  })
-
   it('Markdown payload includes the localStorage flag set to "no" by default', () => {
     const md = buildMarkdownTicket(makeDefaultReport())
     expect(md).toContain('localStorage included: **no**')

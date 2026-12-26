@@ -55,7 +55,6 @@ function ToggleHarness({
       assumptions={assumptions}
       setAssumptions={setAssumptions as Dispatch<SetStateAction<ScenarioAssumptions>>}
       resolvedRenditen={{ konservativ: 0.03, basis: 0.05, optimistisch: 0.07 }}
-      num="§ 4"
       id="annahmen"
       title="Annahmen"
       mode="combine"
@@ -139,5 +138,5 @@ describe('AngabenAnnahmenSection — inflation toggle prefill (#408)', () => {
 
 it('renders the inflation prefill from the same constant as the toggle (#420)', () => {
   const { container } = renderSection({ ...defaultAssumptions, inflationRate: DEFAULT_EXPERT_INFLATION_RATE })
-  expect(container.textContent).toContain(`EZB-Mittelfrist-Ziel ${formatPercent(DEFAULT_EXPERT_INFLATION_RATE, 0)} als Vorbelegung`)
+  expect(container.textContent).toContain(`EZB-Ziel von ${formatPercent(DEFAULT_EXPERT_INFLATION_RATE, 0)}`)
 })

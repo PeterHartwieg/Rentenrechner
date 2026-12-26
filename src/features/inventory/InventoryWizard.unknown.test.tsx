@@ -6,7 +6,7 @@
 // "Später ergänzen" deferral. Nothing is invented and every assumption is
 // shown before the visitor continues.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { InventoryWizard, type InventoryWizardProps } from './InventoryWizard'
 import { ASSUMED_RETIREMENT_AGE, createFreshOnboardingScenario } from './onboardingDraft'
 import type { Scenario } from '../../domain/workspace'
@@ -42,7 +42,7 @@ describe('QA-02: "Weiß ich nicht" in the profile fields', () => {
     const props = setup()
     change('Jahreseinkommen brutto (€)', '50000')
     unknown('Dein Alter')
-    expect(screen.getByTestId('onboarding-age-unknown-hint').textContent).toContain('Noch offen')
+    expect(screen.getByTestId('onboarding-age-unknown-hint').textContent).toContain('offen')
     fireEvent.click(screen.getByLabelText('Später ergänzen'))
     complete()
     const result = props.onComplete.mock.calls[0][0] as Scenario
@@ -54,7 +54,7 @@ describe('QA-02: "Weiß ich nicht" in the profile fields', () => {
     const props = setup()
     change('Jahreseinkommen brutto (€)', '50000')
     unknown('Dein Alter')
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     change('Berufsstart mit Alter', '22')
     expect(screen.getByText('Für die Schätzung brauchen wir dein Alter.')).toBeDefined()
     expect(screen.queryByRole('region', { name: 'Deine Rentenangabe' })).not.toBeInTheDocument()
@@ -68,10 +68,10 @@ describe('QA-02: "Weiß ich nicht" in the profile fields', () => {
     change('Dein Alter', '45')
     change('Jahreseinkommen brutto (€)', '50000')
     const hint = screen.getByTestId('onboarding-retirement-age-assumed')
-    expect(hint.textContent).toContain(`${ASSUMED_RETIREMENT_AGE} Jahren`)
-    openDisclosure('Rentenalter & weitere Angaben')
+    expect(hint.textContent).toContain(`Rente ab ${ASSUMED_RETIREMENT_AGE}`)
+    openDisclosure('Weitere Angaben')
     unknown('Rentenbeginn mit')
-    expect(screen.getByTestId('onboarding-retirement-age-assumed').textContent).toContain(`${ASSUMED_RETIREMENT_AGE} Jahren`)
+    expect(screen.getByTestId('onboarding-retirement-age-assumed').textContent).toContain(`Rente ab ${ASSUMED_RETIREMENT_AGE}`)
     fireEvent.click(screen.getByLabelText('Später ergänzen'))
     complete()
     const result = props.onComplete.mock.calls[0][0] as Scenario
@@ -82,7 +82,7 @@ describe('QA-02: "Weiß ich nicht" in the profile fields', () => {
 
   it('an entered Rentenbeginn hides the assumption line', () => {
     setup()
-    openDisclosure('Rentenalter & weitere Angaben')
+    openDisclosure('Weitere Angaben')
     change('Rentenbeginn mit', '63')
     expect(screen.queryByTestId('onboarding-retirement-age-assumed')).not.toBeInTheDocument()
   })
@@ -90,7 +90,7 @@ describe('QA-02: "Weiß ich nicht" in the profile fields', () => {
 
 describe('QA-04: "Weiß ich nicht" on the pension number defers the pension', () => {
   function expectDeferred(props: ReturnType<typeof setup>) {
-    expect(screen.getByTestId('onboarding-pension-deferred').textContent).toContain('Noch offen')
+    expect(screen.getByTestId('onboarding-pension-deferred').textContent).toContain('offen')
     complete()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(props.onComplete).toHaveBeenCalledOnce()
@@ -102,7 +102,7 @@ describe('QA-04: "Weiß ich nicht" on the pension number defers the pension', ()
   it('unknown work start', () => {
     const props = setup()
     fillProfile()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     unknown('Berufsstart mit Alter')
     expectDeferred(props)
   })
@@ -110,7 +110,7 @@ describe('QA-04: "Weiß ich nicht" on the pension number defers the pension', ()
   it('unknown statement amount', () => {
     const props = setup()
     fillProfile()
-    fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
+    fireEvent.click(screen.getByLabelText('Aus der Renteninformation'))
     unknown('Monatsrente aus deiner Renteninformation (€ brutto)')
     expectDeferred(props)
   })
@@ -118,7 +118,7 @@ describe('QA-04: "Weiß ich nicht" on the pension number defers the pension', ()
   it('unknown contribution years', () => {
     const props = setup()
     fillProfile()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     openDisclosure('Pausen oder genaue Werte')
     fireEvent.click(screen.getByRole('button', { name: 'Beitragsjahre direkt eingeben' }))
     unknown('Bisherige Beitragsjahre')
@@ -128,7 +128,7 @@ describe('QA-04: "Weiß ich nicht" on the pension number defers the pension', ()
   it('unknown pension points', () => {
     const props = setup()
     fillProfile()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     openDisclosure('Pausen oder genaue Werte')
     fireEvent.click(screen.getByRole('button', { name: 'Entgeltpunkte direkt eingeben' }))
     unknown('Bisherige Entgeltpunkte')
@@ -147,7 +147,7 @@ describe('QA-04: "Weiß ich nicht" on the pension number defers the pension', ()
   it('an empty, un-declined field still asks for the number', () => {
     const props = setup()
     fillProfile()
-    fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
+    fireEvent.click(screen.getByLabelText('Aus der Renteninformation'))
     complete()
     expect(screen.getByRole('alert')).toBeDefined()
     expect(props.onComplete).not.toHaveBeenCalled()
@@ -158,7 +158,7 @@ describe('QA-08: Rentenbeginn before the earliest statutory pension', () => {
   it('says next to the field that work stops but the statutory pension starts at 63 at the earliest', () => {
     setup()
     change('Dein Alter', '45')
-    openDisclosure('Rentenalter & weitere Angaben')
+    openDisclosure('Weitere Angaben')
     change('Rentenbeginn mit', '61')
     const hint = screen.getByTestId('onboarding-retirement-before-grv').textContent?.replace(/\s+/g, ' ')
     // Review Sol-r3-1: both routes, each with its own condition, and the start left open.
@@ -171,5 +171,21 @@ describe('QA-08: Rentenbeginn before the earliest statutory pension', () => {
     expect(hint).toContain('mit 61 auf zu arbeiten')
     change('Rentenbeginn mit', '63')
     expect(screen.queryByTestId('onboarding-retirement-before-grv')).toBeNull()
+  })
+})
+
+describe('error summary leads to the field (#531)', () => {
+  it('opens a closed disclosure for the field it names', async () => {
+    setup()
+    fillProfile()
+    openDisclosure('Weitere Angaben')
+    change('Rentenbeginn mit', '20')
+    const fold = screen.getByText('Weitere Angaben').closest('details')!
+    fold.open = false
+    fireEvent(fold, new Event('toggle'))
+    complete()
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: /^Rentenbeginn/ }))
+    fireEvent(fold, new Event('toggle'))
+    await waitFor(() => expect(screen.getByLabelText('Rentenbeginn mit')).toHaveFocus())
   })
 })

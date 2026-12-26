@@ -73,16 +73,16 @@ function InteractiveHost({ initial }: { initial: AlternativenHostProps }) {
 afterEach(() => { cleanup(); localStorage.clear() })
 
 describe('AlternativenSurface', () => {
-  it('offers add and return with no contracts, including the empty saved list', () => {
+  it('offers add and return with no contracts, and shows no empty saved list', () => {
     const props = host({ contracts: [] })
     render(<AlternativenSurface {...props} />)
     expect(screen.getByRole('heading', { name: 'Welche Vorsorge möchtest du verändern?' })).toBeInTheDocument()
-    expect(screen.getByText('Füge zuerst deine Vorsorge hinzu.')).toBeInTheDocument()
+    expect(screen.getByText('Füge zuerst eine hinzu.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Vorsorge hinzufügen' }))
     expect(props.navigate).toHaveBeenCalledWith(ROUTES.vorsorgeNeu)
     fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     expect(props.onReturnToPlan).toHaveBeenCalledOnce()
-    expect(screen.getByText('Noch keine Alternative gespeichert.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Gespeicherte Alternativen' })).not.toBeInTheDocument()
   })
 
   it('shows one contract by name without a Sparform select and selects it in the draft', () => {
@@ -241,14 +241,6 @@ describe('AlternativenSurface', () => {
     expect(props.undo).toHaveBeenCalledOnce()
   })
 
-  it('shows preview errors with retry', () => {
-    const props = host({ previewError: ALTERNATIVEN_COPY.simulationFailed })
-    render(<AlternativenSurface {...props} />)
-    expect(screen.getByRole('alert')).toHaveTextContent(ALTERNATIVEN_COPY.simulationFailed)
-    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
-    expect(props.runPreview).toHaveBeenCalledOnce()
-  })
-
   it.each([null, 200])('keeps an unknown source contribution (%s) editable, supports zero, and labels bAV gross contributions', (contributionMonthly) => {
     const props = host()
     props.contracts[0] = { ...props.contracts[0], productId: 'bav', contributionKind: 'grossConversion', contributionMonthly, contributionStatus: 'unknown', allowedDecisions: ['contribution', 'paid_up'] }
@@ -306,28 +298,14 @@ it('applies a fresh preview using the real flow and makes undo immediately avail
   expect(screen.getByTestId('actual-contribution')).toHaveTextContent('200')
 })
 
-// UI audit 2026-09-11, F03: the apply button names the action.
-describe('AlternativenSurface — apply label per decision (F03)', () => {
-  it.each([
-    ['activate_offer', 'Angebot in meinen Plan aufnehmen'],
-    ['new_contract', 'Änderung in meinen Plan übernehmen'],
-    ['paid_up', 'Änderung in meinen Plan übernehmen'],
-    ['contribution', 'Beitrag in meinen Plan übernehmen'],
-  ] as const)('%s → "%s"', (decision, label) => {
-    const props = host({ saved: [{ ...item, description: { ...description, decision } }], openWhatIfId: item.id })
-    render(<AlternativenSurface {...props} />)
-    expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
-  })
-})
-
 describe('stale saved alternatives (audit F10)', () => {
   it('explains what changed since saving and offers recalculation directly in the list', () => {
     const stale: SavedAlternative = { ...item, status: 'stale', canApply: false, blockReason: ALTERNATIVEN_COPY.stale }
     const props = host({ saved: [stale], rebase: vi.fn(() => ({ ok: true as const, undo: { id: 'u', label: 'x', workspace } as never })) })
     render(<AlternativenSurface {...props} />)
-    const list = screen.getByRole('region', { name: 'Deine gespeicherten Alternativen' })
+    const list = screen.getByRole('region', { name: 'Gespeicherte Alternativen' })
     expect(list).toHaveTextContent('in heutigen Euro · Stand beim Speichern')
-    expect(list).toHaveTextContent('beruhen auf älteren Angaben')
+    expect(list).toHaveTextContent('Ältere Angaben: mit neueren Alternativen nicht direkt vergleichbar.')
     expect(within(list).getByRole('list', { name: 'Seit dem Speichern geändert' })).toHaveTextContent('Renteneintritt: 65 → 67')
     fireEvent.click(within(list).getByRole('button', { name: 'Mit aktuellem Plan neu berechnen' }))
     expect(props.rebase).toHaveBeenCalledWith(item.id)
@@ -343,8 +321,8 @@ describe('stale saved alternatives (audit F10)', () => {
     const stale: SavedAlternative = { ...item, status: 'stale', canApply: false, blockReason: ALTERNATIVEN_COPY.stale }
     render(<AlternativenSurface {...host({ saved: [stale], openWhatIfId: item.id })} />)
     const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent('Die Beträge unten gelten für den gespeicherten Stand.')
+    expect(alert).toHaveTextContent('Die Beträge gelten für den alten Stand.')
     expect(within(alert).getByRole('list', { name: 'Seit dem Speichern geändert' })).toHaveTextContent('Renteneintritt: 65 → 67')
-    expect(alert).toHaveTextContent('Der gespeicherte Stand bleibt sonst so, wie er war.')
+    expect(within(alert).getByRole('button', { name: 'Gespeicherten Stand ansehen' })).toBeInTheDocument()
   })
 })

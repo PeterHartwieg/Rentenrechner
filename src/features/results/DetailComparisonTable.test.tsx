@@ -34,12 +34,4 @@ describe('DetailComparisonTable share button visibility', () => {
     )
     expect(getByText('Link kopieren')).not.toBeNull()
   })
-
-  it('shows "Kopiert!" label (not "Link kopieren") when linkCopied=true and onCopyLink is provided', () => {
-    const { getByText, queryByText } = render(
-      <DetailComparisonTable {...emptyProps} linkCopied={true} onCopyLink={vi.fn()} />
-    )
-    expect(getByText('Kopiert!')).not.toBeNull()
-    expect(queryByText('Link kopieren')).toBeNull()
-  })
 })

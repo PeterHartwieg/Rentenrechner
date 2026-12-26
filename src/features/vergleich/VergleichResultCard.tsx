@@ -20,9 +20,9 @@ interface Props {
 function durationLabel(duration: DurationDescriptor): string {
   switch (duration.kind) {
     case 'lifelong': return 'Lebenslang'
-    case 'fixed-term': return `Für ${duration.years} Jahre · bis Alter ${duration.endAge}`
-    case 'drawdown-shared-horizon': return `Entnahme geplant bis Alter ${duration.endAge} · gemeinsame Annahme`
-    case 'avd-plan': return `Auszahlplan bis Alter ${duration.endAge}`
+    case 'fixed-term': return `Bis Alter ${duration.endAge} (${duration.years} Jahre)`
+    case 'drawdown-shared-horizon': return `Bis Alter ${duration.endAge}`
+    case 'avd-plan': return `Bis Alter ${duration.endAge}`
   }
 }
 
@@ -47,14 +47,12 @@ export function VergleichResultCard({ row, profile, assumptions, ownMoneyMonthly
       <h2 id={`vergleich-result-title-${row.productId}`}>{row.label}</h2>
       <div className="vergleich-result-number" data-qa-sensitive="true">{formatCurrency(displayAtMoneyBasis(row.netMonthlyPayout, moneyBasis, deflator))}</div>
       <p className="vergleich-muted">Geschätzt · netto pro Monat</p>
-      <p className="vergleich-result-duration"><strong>{durationLabel(duration)}</strong><br />
-        <small>{duration.kind === 'lifelong' ? 'Auch wenn du älter wirst.' : 'Danach endet diese Auszahlung.'}</small>
-      </p>
+      <p className="vergleich-result-duration"><strong>{durationLabel(duration)}</strong></p>
       <details className="vergleich-disclosure">
-        <summary>Annahmen ansehen</summary>
+        <summary>Annahmen</summary>
         <dl className="vergleich-assumptions">
           <div><dt>Eigenes Geld pro Monat</dt><dd>{formatCurrency(ownMoneyMonthly, 2)}</dd></div>
-          <div><dt>Effektiver Nettoaufwand im fairen Vergleich</dt><dd>{formatCurrency(effectiveNetCost, 2)} / Monat</dd></div>
+          <div><dt>Effektiver Nettoaufwand</dt><dd>{formatCurrency(effectiveNetCost, 2)} / Monat</dd></div>
           <div><dt>Kostenannahmen</dt><dd>{fees ? <>
             Mantel {formatPercent(fees.wrapperAssetFee, 2)} und Fonds {formatPercent(fees.fundAssetFee, 2)} p. a.;
             {' '}Beitragskosten {formatPercent(fees.contributionFee, 2)};
@@ -72,7 +70,7 @@ export function VergleichResultCard({ row, profile, assumptions, ownMoneyMonthly
             <div><dt>Weitere Einkünfte im Ruhestand</dt><dd>{formatCurrency(product.monthlyOtherRetirementIncome)} / Monat</dd></div>
           )}
         </dl>
-        <p className="vergleich-muted">Hinterlegte Vergleichsannahmen, keine bestätigten Vertragsangebote.</p>
+        <p className="vergleich-muted">Vergleichsannahmen, keine echten Angebote.</p>
       </details>
     </article>
   )

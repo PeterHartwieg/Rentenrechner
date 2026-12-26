@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import './LandingPage.css'
 import type { ProductId } from '../../domain'
-import { detectSavedMode } from '../../app/useRoute'
+import { detectSavedMode, hasSavedPlan } from '../../app/useRoute'
 import { JsonLd } from '../../seo/JsonLd'
 import {
   buildHomeOrganizationJsonLd,
@@ -14,6 +14,7 @@ import {
   resolveTopicPreselection,
 } from '../../seo/publicRouteRegistry'
 import { HUB_CLUSTERS } from './hubClusters'
+import type { HubCluster } from './hubClusters'
 import { RULES_YEAR } from '../../rules'
 import { copy, resolveLang, DEFAULT_LANG } from '../../content/copy'
 import type { CopyLang } from '../../content/copy'
@@ -59,9 +60,25 @@ function subscribeSavedMode(onChange: () => void): () => void {
   return () => window.removeEventListener('storage', onChange)
 }
 
-// Only a saved plan has a result to go back to; a saved comparison does not.
-const getSavedSnapshot = () => detectSavedMode() === 'combine'
 const getServerSavedSnapshot = () => false
+
+/** Clusters in view; the rest folds, with every link still in the markup. */
+const VISIBLE_CLUSTERS = 2
+
+function HubClusterLinks({ cluster }: { cluster: HubCluster }) {
+  return (
+    <section className="landing-hub-cluster">
+      <h3 className="landing-hub-cluster-heading">{cluster.heading}</h3>
+      <ul className="landing-hub-links">
+        {cluster.links.map((link) => (
+          <li key={link.href}>
+            <a href={link.href} className="landing-hub-link">{link.label}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 /**
  * One question, one primary action, and a static example of the result it leads
@@ -87,7 +104,7 @@ export function LandingPage({ onChoice }: Props) {
   // fallback for untranslated keys.
   const lang = useSyncExternalStore(subscribeLang, getLangSnapshot, getServerLangSnapshot)
   const t = (key: string) => copy.text(key, lang)
-  const hasSavedPlan = useSyncExternalStore(subscribeSavedMode, getSavedSnapshot, getServerSavedSnapshot)
+  const planSaved = useSyncExternalStore(subscribeSavedMode, hasSavedPlan, getServerSavedSnapshot)
   const exampleCurrency = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'de-DE', {
     style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
   })
@@ -130,7 +147,6 @@ export function LandingPage({ onChoice }: Props) {
         {/* Hero and a clearly labelled, static result example. */}
         <section className="landing-top">
           <div className="landing-hero">
-            <div className="landing-kicker">{t('landing.hero.kicker')}</div>
             <h1 className="landing-headline">{t('landing.hero.heading')}</h1>
             <p className="landing-subline">{t('landing.hero.lead')}</p>
 
@@ -141,7 +157,7 @@ export function LandingPage({ onChoice }: Props) {
                 {...ONBOARDING_LAUNCHER_PROPS}
                 onClick={() => onChoice({ kind: 'combine' })}
               >
-                <span>{t(hasSavedPlan ? 'landing.cta.resume' : 'landing.cta.combine')}</span>
+                <span>{t(planSaved ? 'landing.cta.resume' : 'landing.cta.combine')}</span>
                 <span aria-hidden="true">→</span>
               </button>
               <button
@@ -178,29 +194,21 @@ export function LandingPage({ onChoice }: Props) {
             {t('landing.hub.heading')}
           </h2>
           <div className="landing-hub-clusters">
-            {HUB_CLUSTERS.map((cluster) => (
-              <section key={cluster.heading} className="landing-hub-cluster">
-                <h3 className="landing-hub-cluster-heading">{cluster.heading}</h3>
-                <ul className="landing-hub-links">
-                  {cluster.links.map((link) => (
-                    <li key={link.href}>
-                      <a href={link.href} className="landing-hub-link">
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {HUB_CLUSTERS.slice(0, VISIBLE_CLUSTERS).map((cluster) => <HubClusterLinks key={cluster.heading} cluster={cluster} />)}
           </div>
+          <details className="landing-hub-more">
+            <summary>{t('landing.hub.more')}</summary>
+            <div className="landing-hub-clusters">
+              {HUB_CLUSTERS.slice(VISIBLE_CLUSTERS).map((cluster) => <HubClusterLinks key={cluster.heading} cluster={cluster} />)}
+            </div>
+          </details>
         </nav>
 
         <details className="landing-about">
           <summary>{t('landing.about.kicker')}</summary>
           <p>
-            RentenWiki.de ist ein Einzelprojekt von Peter Hartwieg.
-            Keine Werbung, keine Provisionen. Freiwillige Unterstützung
-            fließt nach Abzug der Zahlungsgebühren zurück in die Weiterentwicklung.
+            Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.
+            Freiwillige Unterstützung fließt nach Abzug der Zahlungsgebühren in die Weiterentwicklung.
             {' '}<a href="#unterstuetzen">Projekt unterstützen</a>
           </p>
           <p>

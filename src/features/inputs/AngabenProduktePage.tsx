@@ -7,10 +7,9 @@ import { CombineHaushaltSection } from '../produkte/CombineHaushaltSection'
 import { CombineWhatIfSection } from '../produkte/CombineWhatIfSection'
 import { countWorkspaceInstances } from '../inventory/inventoryHelpers'
 import { GlossaryPanel } from './GlossaryPanel'
-import { PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
+import { FROM_CONTRACTS_SEARCH, PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
-import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 import {
   useAngabenState,
   type UseAngabenStateApi,
@@ -85,30 +84,8 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
   return (
     <div className="angaben-shell">
       <div className="angaben-main">
-        <nav className="angaben-breadcrumb" aria-label="Pfad">
-          <a
-            href="/"
-            className="angaben-breadcrumb-back"
-            onClick={(event) => {
-              if (!navigate) return
-              if (!shouldUseSpaNavigation(event)) return
-              event.preventDefault()
-              navigate(ROUTES.home)
-            }}
-          >
-            Startseite
-          </a>
-          <span className="angaben-breadcrumb-sep" aria-hidden="true">›</span>
-          <span className="angaben-breadcrumb-cluster">Verträge</span>
-        </nav>
-
           <article className="angaben-body">
             <h1 className="angaben-headline">Deine Verträge und Sparformen</h1>
-            <p className="angaben-summary">
-              {mode === 'combine'
-                ? 'Trag ein, was du schon hast. Was fehlt, lässt du weg.'
-                : 'Was du schon hast, trägst du über „Vorsorge hinzufügen“ ein. Darunter stehen die Sparformen aus deinem Vergleich.'}
-            </p>
 
             <div className="angaben-produkte-body">
               {mode === 'combine' ? (
@@ -173,7 +150,7 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
             )}
 
             <details className="angaben-aside">
-              <summary>Welche Unterlagen du brauchst</summary>
+              <summary>Welche Unterlagen helfen</summary>
               <ul className="angaben-aside-list">
                 <li className="angaben-aside-list-item">
                   <span className="angaben-aside-list-key">DRV-Rentenauskunft</span>
@@ -302,7 +279,7 @@ function CompareBody({
 
 interface CombineBodyProps {
   angabenState: UseAngabenStateApi
-  navigate?: (target: Route) => void
+  navigate?: (target: Route, search?: string) => void
 }
 
 function CombineBody({
@@ -360,7 +337,7 @@ function CombineBody({
         onPatchBaseline={patchBaseline}
         onAddContract={() => navigate?.(ROUTES.vorsorgeNeu)}
         removeInstance={removeInstance}
-        onEditContract={(instanceId) => navigate?.(ROUTES.vertragBearbeiten(instanceId))}
+        onEditContract={(instanceId) => navigate?.(ROUTES.vertragBearbeiten(instanceId), FROM_CONTRACTS_SEARCH)}
         onEditInstance={(_productId, instanceId) => {
           if (navigate) navigate(ROUTES.vertrag(instanceId))
         }}

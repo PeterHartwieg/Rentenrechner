@@ -338,8 +338,21 @@
 }
 
 /* The bar is fixed, so the shell keeps its height free below the footer. */
-.rw-app-shell--phone {
+.rw-app-shell--tab-bar {
   padding-bottom: calc(var(--rw-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+}
+
+/* A focused or linked element stops clear of the header and the tab bar. */
+html:has(.rw-app-shell--phone) {
+  scroll-padding-bottom: calc(var(--rw-space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+html:has(.rw-app-shell--tab-bar) {
+  scroll-padding-bottom: calc(var(--rw-mobile-nav-height) + var(--rw-space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+.rw-app-shell__body :is(input, select, textarea, summary) {
+  scroll-margin-top: calc(var(--rw-header-height) + 40px);
 }
 
 .rw-app-header__nav-item:focus-visible,

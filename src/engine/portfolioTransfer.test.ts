@@ -24,7 +24,6 @@ import {
   buildInstanceCapitalPolicy,
   collectTransferEvents,
   computeSurrenderTax,
-  detectProductSlot,
   eventCalendarYearToContractYear,
   findInstanceById,
 } from './portfolioTransfer'
@@ -210,49 +209,6 @@ describe('portfolioTransfer — findInstanceById', () => {
     const found = findInstanceById(ws, id)
     expect(found).toBeDefined()
     expect(found!.instanceId).toBe(id)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// 4. detectProductSlot
-// ---------------------------------------------------------------------------
-
-describe('portfolioTransfer — detectProductSlot', () => {
-  it('detects bav from instanceId prefix', () => {
-    const ws = makeBaseWorkspace()
-    const inst = ws.baseline.assumptions.bav[0]
-    expect(detectProductSlot(inst)).toBe('bav')
-  })
-
-  it('detects insurance from versicherung- prefix', () => {
-    const ws = makeBaseWorkspace()
-    const inst = ws.baseline.assumptions.insurance[0]
-    // The migrated id starts with 'versicherung-'
-    expect(detectProductSlot(inst)).toBe('insurance')
-  })
-
-  it('detects etf from etf- prefix', () => {
-    const ws = makeBaseWorkspace()
-    const inst = ws.baseline.assumptions.etf[0]
-    expect(detectProductSlot(inst)).toBe('etf')
-  })
-
-  it('detects riester from riester- prefix', () => {
-    const ws = makeBaseWorkspace()
-    const inst = ws.baseline.assumptions.riester[0]
-    expect(detectProductSlot(inst)).toBe('riester')
-  })
-
-  it('detects altersvorsorgedepot from altersvorsorgedepot- prefix', () => {
-    const ws = makeBaseWorkspace()
-    const inst = ws.baseline.assumptions.altersvorsorgedepot[0]
-    expect(detectProductSlot(inst)).toBe('altersvorsorgedepot')
-  })
-
-  it('detects basisrente from basisrente- prefix', () => {
-    const ws = makeBaseWorkspace()
-    const inst = ws.baseline.assumptions.basisrente[0]
-    expect(detectProductSlot(inst)).toBe('basisrente')
   })
 })
 

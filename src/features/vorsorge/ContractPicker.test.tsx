@@ -37,7 +37,7 @@ describe('contract picker container', () => {
     const navigate = vi.fn()
     render(<VorsorgeNeuPage navigate={navigate} />)
     expect(screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' })).toHaveValue('')
-    fireEvent.click(screen.getByRole('button', { name: '← Andere Vorsorge wählen' }))
+    fireEvent.click(screen.getByRole('button', { name: '← Andere Vorsorge' }))
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.home)
@@ -78,13 +78,6 @@ describe('contract picker container', () => {
     render(<VorsorgeNeuPage navigate={vi.fn()} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
   })
-
-  it('uses the availability registry copy for AVD, in its form', () => {
-    window.history.replaceState(null, '', '/vorsorge/neu?produkt=altersvorsorgedepot')
-    render(<VorsorgeNeuPage navigate={vi.fn()} />)
-    expect(screen.getByText(/Auszahlplan an Renteneintritt gekoppelt/)).toBeInTheDocument()
-    expect(screen.queryByText(/Zukunftsbeispiel/)).not.toBeInTheDocument()
-  })
 })
 
 it('adds a populated ETF with entered zero and unknown capital through the real save callback', async () => {
@@ -94,7 +87,7 @@ it('adds a populated ETF with entered zero and unknown capital through the real 
   render(<VorsorgeNeuPage navigate={navigate} />)
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Monatliche Sparrate (€)' }), { target: { value: '0' } })
   fireEvent.click(screen.getByRole('checkbox', { name: 'Aktueller Wert (€): Weiß ich nicht' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Speichern und Ergebnis ansehen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
   expect(navigate).toHaveBeenLastCalledWith(ROUTES.home)
   const etf = loadSavedWorkspace()!.baseline.assumptions.etf.at(-1)!
   expect(etf.monthlyContribution).toBe(0)
@@ -109,7 +102,7 @@ describe('before there is a pension estimate', () => {
     render(<VorsorgeNeuPage navigate={vi.fn()} onStartPlan={onStartPlan} />)
     expect(screen.getByTestId('vorsorge-pension-first')).toBeInTheDocument()
     expect(screen.queryByTestId('contract-editor')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter zu deinen Angaben' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
     expect(onStartPlan).toHaveBeenCalledExactlyOnceWith('etf')
   })
 

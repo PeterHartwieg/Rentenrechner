@@ -32,14 +32,6 @@
   gap: 18px;
 }
 
-.kapital-kicker {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  line-height: 1.5;
-}
-
 .kapital-headline {
   font-family: var(--rw-font-sans);
   font-weight: 600;
@@ -57,13 +49,19 @@
   gap: 10px;
   font-family: var(--rw-font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-xs);
+  font-size: var(--rw-text-sm);
   color: var(--kapital-ink-faint);
 }
 
+.kapital-benchmark-note > summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+
 .kapital-backlink {
-  display: inline-block;
-  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--rw-accent);
   text-underline-offset: 3px;
 }
@@ -152,14 +150,6 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-}
-
-.kapital-section-num {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-  white-space: nowrap;
 }
 
 .kapital-section-title {
@@ -289,9 +279,16 @@
   color: var(--kapital-ink-soft);
 }
 
-.kapital-benchmark-note,
+.kapital-benchmark-note {
+  padding: 4px 0;
+}
+
 .kapital-empty {
   padding: 24px 0;
+}
+
+.kapital-benchmark-note,
+.kapital-empty {
   font-size: var(--rw-text-sm);
   color: var(--kapital-ink-soft);
   line-height: 1.5;

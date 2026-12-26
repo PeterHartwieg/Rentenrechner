@@ -235,6 +235,25 @@ export function pathToRoute(pathname: string): Route {
   }
 }
 
+/**
+ * Whether the browser holds a plan with a result to go back to. Opening the
+ * form already stores combine mode, so the mode alone does not say that. Light
+ * mirror of `portfolioState.hasStartedPlan`, readable without that module.
+ */
+export function hasSavedPlan(): boolean {
+  if (detectSavedMode() !== 'combine') return false
+  try {
+    const { baseline } = JSON.parse(localStorage.getItem(STORAGE_KEY_V2) ?? '{}') as {
+      baseline?: { lastEditedAt?: number; assumptions?: Record<string, unknown> }
+    }
+    if (baseline?.lastEditedAt !== undefined) return true
+    return Object.values(baseline?.assumptions ?? {}).some((value) =>
+      Array.isArray(value) && value.some((entry) => typeof entry?.instanceId === 'string'))
+  } catch {
+    return false
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Landing vs dashboard decision (Group G issue 04 — M2.1 + M2.2)
 // ---------------------------------------------------------------------------

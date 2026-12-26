@@ -9,8 +9,8 @@
   padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 .contract-editor *, .contract-picker * { box-sizing: border-box; }
-.contract-editor header, .contract-picker header { margin: 18px 0 30px; }
-.contract-editor h1, .contract-picker h1 { margin: 7px 0 14px; font-family: var(--rw-font-sans); font-size: var(--rw-text-3xl); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+.contract-editor header, .contract-picker header { margin: 8px 0 24px; }
+.contract-editor h1, .contract-picker h1 { margin: 0 0 8px; font-family: var(--rw-font-sans); font-size: var(--rw-text-3xl); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
 .contract-editor p, .contract-picker p { margin: 0 0 12px; }
 .contract-editor__kicker { color: var(--rw-ink-faint); font-variant-numeric: tabular-nums; font-size: var(--rw-text-sm); line-height: 1.5; }
 .contract-editor button, .contract-picker button { cursor: pointer; font: inherit; max-width: 100%; }
@@ -21,7 +21,7 @@
 .contract-editor fieldset { min-width: 0; padding: 0; margin: 0 0 24px; border: 0; }
 .contract-editor legend { padding: 0; margin-bottom: 16px; font-weight: 600; }
 .contract-editor__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 24px; }
-.contract-editor__field { align-content: start; display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: var(--rw-text-sm); }
+.contract-editor__field { position: relative; align-content: start; display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: var(--rw-text-sm); }
 .contract-editor__field > label { font-weight: 600; }
 .contract-editor__field > :is(input, select) {
   width: 100%; min-width: 0; min-height: 44px; padding: 10px;
@@ -38,22 +38,31 @@
 .contract-editor h1:focus, .contract-picker h1:focus { outline: none; }
 .contract-editor__field .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-weight: 600; font-size: inherit; color: inherit; }
 .contract-editor__field .input-shell { min-height: 44px; font-weight: 400; }
+.contract-editor__field .input-shell input { font-weight: 400; }
+/* Flatten the shared number inputs so the hint sits right below its input and
+   "Weiß ich nicht" below the hint. */
+.contract-editor__field > :is(.unknown-number-field, .field) { display: contents; }
+.contract-editor__field > :is(.contract-editor__error, small) { order: 1; }
+.contract-editor__field .unknown-number-field__unknown { order: 2; min-height: 44px; margin: -6px 0; }
+.contract-editor__field > .contract-editor__assumed-tag { position: absolute; top: 2px; right: 0; font-size: var(--rw-text-xs); color: var(--rw-ink-faint); }
+.contract-editor__field:has(> .contract-editor__assumed-tag) :is(label:first-child, .field > span:first-child) { padding-right: 88px; }
 .contract-editor__choice { display: flex; flex-wrap: wrap; gap: 10px; }
 .contract-editor__choice > legend { margin-bottom: 10px; }
 .contract-editor__choice > label {
-  display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-height: 48px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px; flex: 1 1 130px; min-height: 48px; padding: 10px 14px;
   border: 1px solid var(--rw-rule); border-radius: var(--rw-radius); background: var(--rw-bg-paper); cursor: pointer;
 }
 .contract-editor__choice > label:has(input:checked) { border-color: var(--rw-accent); background: var(--rw-bg-paper-soft); font-weight: 600; }
 .contract-editor__choice input { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; accent-color: var(--rw-accent); }
 .contract-editor .contract-editor__choice > p { flex: 1 0 100%; margin: 0; }
-.contract-editor__grid + .contract-editor__note { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--rw-accent); background: var(--rw-bg-paper-soft); }
-.contract-editor__note > p:last-child { margin: 0; }
+.contract-editor .contract-editor__callout { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--rw-accent); background: var(--rw-bg-paper-soft); }
+.contract-editor .contract-editor__note > p { margin: 0; }
 .contract-editor .contract-editor__assumed { color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }
 .contract-editor__check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .contract-editor__check input { flex: 0 0 18px; width: 18px; height: 18px; accent-color: var(--rw-accent); }
 .contract-editor__details { border-block: 1px solid var(--rw-rule-soft); margin: 14px 0 26px; padding: 8px 0; min-width: 0; }
 .contract-editor summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
+.contract-editor__details + .contract-editor__details { margin-top: -27px; }
 .contract-editor__details > fieldset { margin-top: 20px; }
 .contract-editor__help { margin: 14px 0 22px; font-size: var(--rw-text-sm); }
 .contract-editor__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }
@@ -76,5 +85,5 @@
   .contract-editor__grid { grid-template-columns: minmax(0, 1fr); }
   .contract-editor__actions { flex-direction: column; }
   .contract-editor__actions button { width: 100%; }
-  .contract-editor header, .contract-picker header { margin: 10px 0 22px; }
+  .contract-editor header, .contract-picker header { margin: 4px 0 18px; }
 }

@@ -37,8 +37,6 @@ interface Section {
    *  Year-free so `/eingaben#person` keeps working when `RULES_YEAR` rolls
    *  forward. Mirrors the MethodePage pattern. */
   readonly id: string
-  /** Mono kicker label, e.g. "§ 1". */
-  readonly n: string
   /** Section heading shown to the user. */
   readonly title: string
 }
@@ -48,10 +46,10 @@ interface Section {
 // former § 5 "Produkt-Eingaben" / "Meine Verträge" section has moved to a
 // dedicated page (`/eingaben/produkte`) — see `AngabenProduktePage`.
 const SECTIONS: ReadonlyArray<Section> = [
-  { id: 'person', n: '§ 1', title: 'Person' },
-  { id: 'einkommen', n: '§ 2', title: 'Einkommen' },
-  { id: 'renteneintritt', n: '§ 3', title: 'Renteneintritt' },
-  { id: 'annahmen', n: '§ 4', title: 'Annahmen' },
+  { id: 'person', title: 'Person' },
+  { id: 'einkommen', title: 'Einkommen' },
+  { id: 'renteneintritt', title: 'Renteneintritt' },
+  { id: 'annahmen', title: 'Annahmen' },
 ]
 
 /**
@@ -96,7 +94,6 @@ function CompareModeAnnahmenSection({
   setAssumptions,
   syncMonthlyContribution,
   resolvedRenditen,
-  num,
   id,
   title,
 }: {
@@ -106,7 +103,6 @@ function CompareModeAnnahmenSection({
   setAssumptions: Parameters<typeof AngabenAnnahmenSection>[0]['setAssumptions']
   syncMonthlyContribution: (targetNet: number) => void
   resolvedRenditen: Parameters<typeof AngabenAnnahmenSection>[0]['resolvedRenditen']
-  num: string
   id: string
   title: string
 }) {
@@ -117,7 +113,6 @@ function CompareModeAnnahmenSection({
       assumptions={assumptions}
       setAssumptions={setAssumptions}
       resolvedRenditen={resolvedRenditen}
-      num={num}
       id={id}
       title={title}
       onSyncMonthlyContribution={syncMonthlyContribution}
@@ -132,7 +127,7 @@ function CompareModeAnnahmenSection({
  * A form page: label above, value cell, contextual hint below. Not routed
  * through `ArticleLayout` and not part of `isEditorialChromeRoute`.
  *
- * One column: H1 + summary (from the registry), four § sections (Person /
+ * One column: H1 + one line, four sections (Person /
  * Einkommen / Renteneintritt / Annahmen, each in `sections/AngabenXxxSection.tsx`),
  * the footer actions, and two folded notes ("Warum wir das fragen",
  * "Datenhaltung"). The primary action opens the result.
@@ -232,26 +227,9 @@ export function AngabenPage({ navigate }: Props) {
   return (
     <div className="angaben-shell">
       <div className="angaben-main">
-        <nav className="angaben-breadcrumb" aria-label="Pfad">
-          <a
-            href="/"
-            className="angaben-breadcrumb-back"
-            onClick={(event) => {
-              if (!navigate) return
-              if (!shouldUseSpaNavigation(event)) return
-              event.preventDefault()
-              navigate(ROUTES.home)
-            }}
-          >
-            Startseite
-          </a>
-          <span className="angaben-breadcrumb-sep" aria-hidden="true">›</span>
-          <span className="angaben-breadcrumb-cluster">Angaben</span>
-        </nav>
-
           <article className="angaben-body">
             <h1 className="angaben-headline">{route.h1}</h1>
-            <p className="angaben-summary">{route.summary}</p>
+            <p className="angaben-summary">Bleibt in deinem Browser.</p>
 
             <AngabenPersonSection
               profile={profile}
@@ -260,7 +238,6 @@ export function AngabenPage({ navigate }: Props) {
               ageUnknown={angabenState.ageUnknown}
               setChildBirthYears={angabenState.setChildBirthYears}
               assumedChildBirthYearIndices={angabenState.assumedChildBirthYearIndices}
-              num={SECTIONS[0].n}
               id={SECTIONS[0].id}
               title={SECTIONS[0].title}
             />
@@ -271,7 +248,6 @@ export function AngabenPage({ navigate }: Props) {
               setProfile={setProfile}
               setSalary={angabenState.setSalary}
               assumptions={assumptions}
-              num={SECTIONS[1].n}
               id={SECTIONS[1].id}
               title={SECTIONS[1].title}
             />
@@ -283,7 +259,6 @@ export function AngabenPage({ navigate }: Props) {
               setAssumptions={setAssumptions}
               retirementHealthStatus={retirementHealthStatus}
               setRetirementHealthStatus={setRetirementHealthStatus}
-              num={SECTIONS[2].n}
               id={SECTIONS[2].id}
               title={SECTIONS[2].title}
             />
@@ -307,7 +282,6 @@ export function AngabenPage({ navigate }: Props) {
                   })
                 }
                 resolvedRenditen={RESOLVED_RENDITEN}
-                num={SECTIONS[3].n}
                 id={SECTIONS[3].id}
                 title={SECTIONS[3].title}
               />
@@ -317,7 +291,6 @@ export function AngabenPage({ navigate }: Props) {
                 assumptions={assumptions}
                 setAssumptions={setAssumptions}
                 resolvedRenditen={RESOLVED_RENDITEN}
-                num={SECTIONS[3].n}
                 id={SECTIONS[3].id}
                 title={SECTIONS[3].title}
               />
@@ -388,28 +361,28 @@ export function AngabenPage({ navigate }: Props) {
               <summary>Warum wir das fragen</summary>
               <ul className="angaben-aside-list">
                 <li className="angaben-aside-list-item">
-                  <span className="angaben-aside-list-key">§ Person</span>
+                  <span className="angaben-aside-list-key">Person</span>
                   <span className="angaben-aside-list-val">
                     Dein Alter bestimmt, wie lange du noch bis zur Rente sparst.
                     Die Steuerklasse beeinflusst deinen Nettolohn und die Förderung.
                   </span>
                 </li>
                 <li className="angaben-aside-list-item">
-                  <span className="angaben-aside-list-key">§ Einkommen</span>
+                  <span className="angaben-aside-list-key">Einkommen</span>
                   <span className="angaben-aside-list-val">
                     Dein Bruttogehalt hilft uns, Nettolohn und mögliche Förderung
                     deiner betrieblichen Altersvorsorge zu berechnen.
                   </span>
                 </li>
                 <li className="angaben-aside-list-item">
-                  <span className="angaben-aside-list-key">§ Renteneintritt</span>
+                  <span className="angaben-aside-list-key">Renteneintritt</span>
                   <span className="angaben-aside-list-val">
                     Dein Rentenalter bestimmt die Sparzeit. Die Krankenversicherung
                     beeinflusst, was von deinen Auszahlungen übrig bleibt.
                   </span>
                 </li>
                 <li className="angaben-aside-list-item">
-                  <span className="angaben-aside-list-key">§ Annahmen</span>
+                  <span className="angaben-aside-list-key">Annahmen</span>
                   <span className="angaben-aside-list-val">
                     Renditeannahmen orientieren sich an langfristigen Aktienmarktrenditen.
                     Das Basis-Szenario ist eine nominale Modellannahme vor Inflation.

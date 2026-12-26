@@ -1085,6 +1085,21 @@ function applyField<T>(
 }
 
 /**
+ * A premium the form no longer shows (public insurance) skipped its range
+ * check. An implausible one would make the saved plan unloadable, so it answers
+ * nothing: the stored amount and status stay.
+ */
+function applyHiddenPremium(
+  field: Field<number>,
+  current: number,
+  key: string,
+  status: InputStatusMap,
+): number {
+  if (!isUnknown(field) && Number.isFinite(field.value) && outOfRange(field.value, 0, MAX_PKV_PREMIUM)) return current
+  return applyField(field, current, key, status)
+}
+
+/**
  * Commit both drafts onto a scenario.
  *
  * Writes the profile fields, the statutory-pension engine fields,
@@ -1138,13 +1153,13 @@ export function applyOnboardingToScenario(
       KEY_PUBLIC_HEALTH,
       status,
     ),
-    pkvMonthlyPremium: applyField(
+    pkvMonthlyPremium: applyHiddenPremium(
       profileDraft.pkvMonthlyPremium,
       prev.pkvMonthlyPremium,
       KEY_PKV,
       status,
     ),
-    pPVMonthlyPremium: applyField(
+    pPVMonthlyPremium: applyHiddenPremium(
       profileDraft.pPVMonthlyPremium,
       prev.pPVMonthlyPremium,
       KEY_PPV,

@@ -58,8 +58,8 @@ export interface BuildWendepunkteInput {
 
 const LABELS: Record<WendepunktKind, string> = {
   'halbzeit-anspar': 'Halbzeit der Ansparphase',
-  renteneintritt: 'Renteneintritt — Auszahlung beginnt',
-  'break-even': 'Break-even — Auszahlungen ≥ Einzahlungen',
+  renteneintritt: 'Rente beginnt',
+  'break-even': 'Break-even: Einzahlungen zurück',
   'modell-ende': 'Ende des betrachteten Zeitraums',
 }
 

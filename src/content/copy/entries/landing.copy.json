@@ -1,13 +1,5 @@
 [
   {
-    "key": "landing.hero.kicker",
-    "de": "Deine Vorsorge. Verständlich.",
-    "en": "Your retirement. Made clear.",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Mono kicker above the homepage H1."
-  },
-  {
     "key": "landing.cta.combine",
     "de": "Rente berechnen",
     "en": "Calculate my pension",
@@ -25,19 +17,27 @@
   },
   {
     "key": "landing.about.kicker",
-    "de": "Wer steht hinter RentenWiki.de",
-    "en": "Who is behind RentenWiki.de",
+    "de": "Über RentenWiki.de",
+    "en": "About RentenWiki.de",
     "surface": "landing",
     "risk": "brand",
     "description": "Kicker on the 'who runs this' panel. Brand-sensitive: names the public brand (RentenWiki) — must never regress to a 'Rentenrechner' reference."
   },
   {
     "key": "landing.hub.heading",
-    "de": "Themen zum Nachlesen",
-    "en": "Topics to read up on",
+    "de": "Zum Nachlesen",
+    "en": "Read up",
     "surface": "landing",
     "risk": "normal",
     "description": "Heading for the topic-page hub navigation."
+  },
+  {
+    "key": "landing.hub.more",
+    "de": "Mehr Themen",
+    "en": "More topics",
+    "surface": "landing",
+    "risk": "normal",
+    "description": "Summary of the fold with the remaining topic clusters."
   },
   {
     "key": "landing.hero.heading",
@@ -49,8 +49,8 @@
   },
   {
     "key": "landing.hero.lead",
-    "de": "Ein paar Angaben, dann siehst du dein Einkommen im Alter: netto, pro Monat.",
-    "en": "A few details, then you see your income in retirement: net, per month.",
+    "de": "Netto, pro Monat. Mit wenigen Angaben.",
+    "en": "Net, per month. From a few details.",
     "surface": "landing",
     "risk": "normal",
     "description": "Introductory hero copy."
@@ -81,8 +81,8 @@
   },
   {
     "key": "landing.example.heading",
-    "de": "So kann ein Ergebnis aussehen",
-    "en": "Here is what a result could look like",
+    "de": "Beispiel-Ergebnis",
+    "en": "Example result",
     "surface": "landing",
     "risk": "normal",
     "description": "Labels the preview as an example before showing numbers."
@@ -97,8 +97,8 @@
   },
   {
     "key": "landing.example.label",
-    "de": "Gesamt · netto pro Monat",
-    "en": "Total · net per month",
+    "de": "netto pro Monat",
+    "en": "net per month",
     "surface": "landing",
     "risk": "normal",
     "description": "Scope of the illustrative total."
@@ -137,8 +137,8 @@
   },
   {
     "key": "landing.example.note",
-    "de": "Frei gewähltes Beispiel · nicht dein Ergebnis",
-    "en": "Arbitrary example · not your result",
+    "de": "Frei gewählt, nicht dein Ergebnis",
+    "en": "Made up, not your result",
     "surface": "landing",
     "risk": "normal",
     "description": "Explicit example disclaimer; this aside never reads or writes saved state."

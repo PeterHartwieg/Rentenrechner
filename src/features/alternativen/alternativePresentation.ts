@@ -12,5 +12,5 @@ export function alternativeDate(stamp: string): string {
     : new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' }).format(date)
 }
 
-export const STORAGE_NOTE = 'Dein Plan und gespeicherte Alternativen bleiben in diesem Browser auch nach dem Neuladen erhalten. Sie werden nicht zwischen Geräten synchronisiert. Wenn du die Browserdaten löschst, werden auch diese Angaben entfernt.'
+export const STORAGE_NOTE = 'Nur in diesem Browser gespeichert, ohne Abgleich zwischen Geräten. Browserdaten löschen entfernt sie.'
 

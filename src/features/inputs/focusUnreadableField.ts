@@ -11,6 +11,8 @@ export function focusUnreadableField(trigger: HTMLElement): boolean {
     .closest('.angaben-main')
     ?.querySelector<HTMLInputElement>('input[data-number-unreadable]')
   if (!invalid) return false
+  // A field in a folded section cannot take focus or show its message.
+  for (let fold = invalid.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
   invalid.focus()
   invalid.reportValidity()
   return true

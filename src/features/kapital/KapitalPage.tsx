@@ -34,7 +34,6 @@ interface Props {
 
 const SECTION_WENDEPUNKTE = {
   id: 'kapital-wendepunkte',
-  n: '§ 1',
   title: 'Wendepunkte im Verlauf',
 }
 
@@ -260,18 +259,14 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
   // The back-link returns to wherever the user came from: the comparison when
   // it named itself, the plan otherwise.
   const backTarget = fromVergleich
-    ? { route: ROUTES.vergleich, label: '← Zurück zum Vergleich', kicker: 'Vergleich' }
-    : { route: ROUTES.home, label: '← Zurück zum Ergebnis', kicker: 'Mein Ergebnis' }
+    ? { route: ROUTES.vergleich, label: '← Vergleich' }
+    : { route: ROUTES.home, label: '← Ergebnis' }
 
   // ---- 6. Render. ---------------------------------------------------------
   return (
     <div className="kapital-shell">
       <div className="kapital-main">
         <article className="kapital-body">
-          <div className="kapital-kicker">
-            {backTarget.kicker} › Verlauf {profile.age} → {horizonAge}
-          </div>
-          <h1 className="kapital-headline">Kapital und Auszahlungen über das Leben</h1>
           <div className="kapital-backline">
             <a
               href={routeToHref(backTarget.route)}
@@ -285,11 +280,12 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
               {backTarget.label}
             </a>
           </div>
+          <h1 className="kapital-headline">Kapital im Verlauf</h1>
 
           {chipOptions.length === 0 ? (
             // The contract editor lives on /eingaben/produkte (PR #344 R2).
             <p className="kapital-empty">
-              Noch keine Verträge. Sobald du einen einträgst, siehst du hier den Verlauf.{' '}
+              Noch keine Verträge.{' '}
               <a
                 href={routeToHref(ROUTES.eingabenProdukte)}
                 onClick={(event) => {
@@ -315,13 +311,13 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
                 onSelect={setPickedChipId}
               />
               <p className="kapital-scope" data-testid="kapital-scope">
-                Alle Beträge nominal, in Euro des jeweiligen Jahres, nicht in heutigen Euro.
-                {' '}Gezeigt wird die Auswahl oben{activeChip ? ` („${activeChip.label}“)` : ''}
-                {isCombine ? ', nicht dein ganzer Plan; jede Quelle ist hier für sich allein versteuert.' : ', jedes Produkt für sich allein versteuert.'}
+                In Euro des jeweiligen Jahres (nominal){activeChip && activeChip.id !== 'all' ? `, nur „${activeChip.label}“` : ''}, {isCombine ? 'nicht dein ganzer Plan. Jede Quelle' : 'jede Sparform'} einzeln versteuert.
               </p>
 
               <div className="kapital-chart-wrap">
                 <BreakEvenChart
+                  title="Einzahlungen, Kapital, Auszahlungen"
+                  description=""
                   selectedResults={selectedResults}
                   productColors={productColors}
                   startAge={profile.age}
@@ -338,10 +334,9 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
               <details className="kapital-benchmark-note">
                 <summary>Was „Netto eingezahlt“ bedeutet</summary>
                 <p>
-                Bei Sparverträgen umfasst „Netto eingezahlt“ nur deine künftigen eigenen Beiträge ab heute.
-                Bereits vorhandenes Guthaben ist im Kapital enthalten, aber nicht in diesem Vergleichswert.
-                Der markierte Rückzahlungszeitpunkt bezieht sich auf diese künftigen Beiträge,
-                nicht auf die Rückzahlung deines gesamten bisher angelegten Vermögens.
+                Bei Sparverträgen nur deine eigenen Beiträge ab heute. Vorhandenes Guthaben steckt im Kapital,
+                nicht in diesem Wert. Der Break-even gilt deshalb für die künftigen Beiträge, nicht für dein
+                ganzes bisher angelegtes Vermögen.
                 </p>
               </details>
 
@@ -350,7 +345,6 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
                 aria-labelledby={SECTION_WENDEPUNKTE.id}
               >
                 <div className="kapital-section-head">
-                  <span className="kapital-section-num">{SECTION_WENDEPUNKTE.n}</span>
                   <h2 id={SECTION_WENDEPUNKTE.id} className="kapital-section-title">
                     {SECTION_WENDEPUNKTE.title}
                   </h2>

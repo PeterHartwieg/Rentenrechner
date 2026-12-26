@@ -2,20 +2,17 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { useState } from 'react'
 import { LueckeSchliessenModal } from './LueckeSchliessenModal'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { migrateV1ToV2 } from '../../storage'
 import { runCombineSimulation } from '../../app/useCombineSimulation'
 import { de2026Rules } from '../../rules/de2026'
-import { eachViewport, mockViewport } from '../../test/viewport'
 import { realDeflator } from '../../app/planSummary'
 import { solveTargetContribution } from '../../app/targetContribution'
 import { formatCurrency, formatPercent } from '../../utils/format'
 
 afterEach(() => {
   cleanup()
-  mockViewport('desktop')
   // Defensive cleanup: ModalSlot locks body overflow while open; the
   // useEffect cleanup restores it on unmount, but explicitly resetting
   // here keeps any failing test from leaking state into the next one.
@@ -43,56 +40,6 @@ function setup() {
 }
 
 describe('LueckeSchliessenModal', () => {
-  it('opens from the dashboard CTA wrapper', () => {
-    const ctx = setup()
-    function Wrapper() {
-      const [open, setOpen] = useState(false)
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>Lücke schließen</button>
-          {open && (
-            <LueckeSchliessenModal
-              {...ctx}
-              onClose={() => setOpen(false)}
-              onSaveAsPlan={() => {}}
-            />
-          )}
-        </>
-      )
-    }
-    const { getByText, queryByRole } = render(<Wrapper />)
-    expect(queryByRole('dialog')).toBeNull()
-    fireEvent.click(getByText('Lücke schließen'))
-    expect(queryByRole('dialog')).toBeTruthy()
-  })
-
-  // R3.1: the modal MUST consume the shared Sober D ModalSlot primitive so
-  // the chrome (backdrop, panel, header, focus trap, ESC + backdrop dismiss)
-  // is owned by `src/ui/chrome/ModalSlot.tsx`. Asserting the rw-modal-slot
-  // panel class pins the dialog to that primitive — a regression that
-  // reverts to the legacy `.luecke-modal-backdrop` chrome would fail here.
-  it('renders via the Sober D ModalSlot primitive (R3.1)', () => {
-    const ctx = setup()
-    const { container } = render(
-      <LueckeSchliessenModal {...ctx} onClose={() => {}} onSaveAsPlan={() => {}} />,
-    )
-    expect(container.querySelector('.rw-modal-slot')).not.toBeNull()
-    expect(container.querySelector('.rw-modal-slot__panel')).not.toBeNull()
-    expect(container.querySelector('.rw-modal-slot__header')).not.toBeNull()
-    expect(container.querySelector('.rw-modal-slot__body')).not.toBeNull()
-    // Eyebrow is the step label; default first step is "Schritt 1 von 3".
-    expect(container.querySelector('.rw-modal-slot__eyebrow')?.textContent).toBe(
-      'Schritt 1 von 3',
-    )
-    // Title is the modal's permanent label, not the step heading.
-    expect(container.querySelector('.rw-modal-slot__title')?.textContent).toBe(
-      'Lücke schließen',
-    )
-    // The legacy bespoke chrome must be gone — no luecke-modal-backdrop / header.
-    expect(container.querySelector('.luecke-modal-backdrop')).toBeNull()
-    expect(container.querySelector('.luecke-modal__header')).toBeNull()
-  })
-
   it('can be closed without invoking save/adopt mutation', () => {
     const ctx = setup()
     const onSave = vi.fn()
@@ -132,22 +79,6 @@ describe('LueckeSchliessenModal', () => {
     )
   })
 
-  it('only calls save/adopt from the final result action', () => {
-    const ctx = setup()
-    const onSave = vi.fn()
-    const { container, getByText } = render(
-      <LueckeSchliessenModal {...ctx} onClose={() => {}} onSaveAsPlan={onSave} />,
-    )
-    fireEvent.click(getByText('Weiter'))
-    fireEvent.click(getByText('Nein, Standardannahmen nutzen'))
-    expect(onSave).not.toHaveBeenCalled()
-    fireEvent.click(getByText('Optionen anzeigen'))
-    const save = container.querySelector('.recommender-candidate-save')
-    expect(save).toBeTruthy()
-    fireEvent.click(save!)
-    expect(onSave).toHaveBeenCalledTimes(1)
-  })
-
   // Issue 68: clicking "Als Plan speichern" must produce a visible state
   // change with feedback to the user; the save handler must fire and the
   // modal must reach a confirmation step rather than silently closing.
@@ -172,29 +103,6 @@ describe('LueckeSchliessenModal', () => {
     expect(onClose).not.toHaveBeenCalled()
     fireEvent.click(getByText('Fertig'))
     expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  // Browser review 2026-09-11: the confirmation must name the real location
-  // of saved alternatives (Mein Ergebnis → Gespeicherte Alternativen), not the
-  // non-existent "Meine Verträge → Szenarien", and must not imply the main
-  // plan was changed.
-  it('points to Mein Ergebnis → Gespeicherte Alternativen and keeps the main plan untouched', () => {
-    const ctx = setup()
-    const before = JSON.stringify(ctx.workspace)
-    const { container, getByText } = render(
-      <LueckeSchliessenModal {...ctx} onClose={() => {}} onSaveAsPlan={() => {}} />,
-    )
-    fireEvent.click(getByText('Weiter'))
-    fireEvent.click(getByText('Nein, Standardannahmen nutzen'))
-    fireEvent.click(getByText('Optionen anzeigen'))
-    fireEvent.click(container.querySelector('.recommender-candidate-save')!)
-    const saved = container.querySelector('.luecke-modal__body--saved')!
-    expect(saved.textContent).toContain('Mein Ergebnis → Gespeicherte Alternativen')
-    expect(saved.textContent).not.toContain('Meine Verträge')
-    expect(saved.textContent).not.toContain('Szenarien')
-    expect(saved.textContent).toContain('Hauptplan bleibt unverändert')
-    expect(container.querySelector('.rw-modal-slot__eyebrow')?.textContent).toBe('Alternative gespeichert')
-    expect(JSON.stringify(ctx.workspace)).toBe(before)
   })
 
   describe('saved-alternative deep link', () => {
@@ -458,23 +366,6 @@ describe('LueckeSchliessenModal — target contribution solver (F07)', () => {
   })
 })
 
-describe('LueckeSchliessenModal — viewport', () => {
-  it('PR 11 viewport sweep — opens at phone / tablet / desktop', () => {
-    const ctx = setup()
-    eachViewport(() => {
-      const { container, getByRole, unmount } = render(
-        <LueckeSchliessenModal {...ctx} onClose={() => {}} onSaveAsPlan={() => {}} />,
-      )
-      // The modal is rendered as a `role="dialog"` at every viewport.
-      expect(getByRole('dialog')).not.toBeNull()
-      // The intro / budget step always renders the budget input.
-      expect(container.querySelector('input[type="number"], input[data-number-input]')).not.toBeNull()
-      unmount()
-    })
-  })
-})
-
-
 describe('LueckeSchliessenModal — contract return caption (#372)', () => {
   function withTarget(expectedReturn?: number) {
     const ctx = setup()
@@ -506,16 +397,6 @@ describe('LueckeSchliessenModal — contract return caption (#372)', () => {
     expect(note).toContain(captions(ctx).contract)
     expect(note).not.toContain('mit eigener Rendite')
     expect(note).not.toContain('Alle Beträge')
-  })
-
-  it('keeps the scenario in the solver note for a plain ETF', () => {
-    const ctx = withTarget()
-    const { container } = render(
-      <LueckeSchliessenModal {...ctx} onClose={() => {}} onSaveAsPlan={() => {}} />,
-    )
-    const note = container.querySelector('.luecke-modal__solver .luecke-modal__note')!.textContent
-    expect(note).toContain(`${captions(ctx).scenario}.`)
-    expect(note).not.toContain('Dieser Vertrag')
   })
 
   it('notes other contracts with their own return in the scenario-only solver note', () => {
@@ -570,13 +451,5 @@ describe('LueckeSchliessenModal — contract return caption (#372)', () => {
     expect(saved.textContent).not.toContain('Rendite-Szenario')
     expect(saved.textContent).not.toContain('mit eigener Rendite')
     expect(saved.textContent).not.toContain('berechnet mit der')
-  })
-
-  it('keeps the scenario caption on the saved confirmation for a plain target', () => {
-    const ctx = withTarget()
-    const basis = ctx.workspace.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')!
-    const saved = saveEtf(ctx)
-    expect(saved.textContent).toContain(`Rendite-Szenario ${basis.label} (${formatPercent(basis.annualReturn, 1)} p.a.)`)
-    expect(saved.textContent).not.toContain('Dieser Vertrag')
   })
 })

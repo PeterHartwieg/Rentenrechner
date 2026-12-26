@@ -43,20 +43,18 @@ import {
 } from './sensitivityConfig'
 
 // ---------------------------------------------------------------------------
-// Section table — § 1 / § 2 anchors. Stable ids drive the URL fragment.
+// Section anchors. Stable ids drive the URL fragment.
 // Keeping them year-free so `/#mein-plan-sensitivitaet` continues to work
 // when `RULES_YEAR` rolls forward (mirrors AngabenPage / MethodePage).
 // ---------------------------------------------------------------------------
 
-const SECTION_ZUSAMMEN: { id: string; n: string; title: string } = {
+const SECTION_ZUSAMMEN: { id: string; title: string } = {
   id: 'mein-plan-zusammensetzung',
-  n: '§ 1',
   title: 'Zusammensetzung',
 }
 
-const SECTION_SENSITIVITAET: { id: string; n: string; title: string } = {
+const SECTION_SENSITIVITAET: { id: string; title: string } = {
   id: 'mein-plan-sensitivitaet',
-  n: '§ 2',
   title: 'Was sich ändern würde, wenn …',
 }
 
@@ -285,7 +283,7 @@ function OverviewMeinPlanPage(props: MeinPlanPageProps & { summary: PlanSummary 
           if (targetDraft.trim() !== '' && Number.isFinite(Number(targetDraft)) && Number(targetDraft) >= 0) saveTarget(Number(targetDraft))
         }}>
         <h2 id="mein-plan-target-title">Wie viel brauchst du im Monat?</h2>
-        <p>In heutigen Euro. Deine heutigen Ausgaben sind ein guter Startpunkt.</p>
+        <p>In heutigen Euro, netto. Deine heutigen Ausgaben sind ein guter Start.</p>
         <NumberField label="Deine Wunschrente (€)" value={targetDraft === '' ? null : Number(targetDraft)}
           step={1} decimals={2} allowEmpty groupingDot onChange={(value) => setTargetDraft(value === null ? '' : String(value))} />
         {targetDraft !== '' && (!Number.isFinite(Number(targetDraft)) || Number(targetDraft) < 0)
@@ -333,16 +331,13 @@ function SensitivitySection({ rows }: { rows: SensitivityRow[] }) {
   return (
     <section className="mein-plan-section" aria-labelledby={SECTION_SENSITIVITAET.id}>
       <div className="mein-plan-section-head">
-        <span className="mein-plan-section-num">{SECTION_SENSITIVITAET.n}</span>
         <h2 id={SECTION_SENSITIVITAET.id} className="mein-plan-section-title">
           {SECTION_SENSITIVITAET.title}
         </h2>
       </div>
 
       <p className="mein-plan-sens-intro">
-        Differenz zum aktuellen Szenario in heutigen Euro, wenn sich eine einzelne
-        Annahme ändert. Die Inflations-Variante zeigt, wie sich die Kaufkraft
-        deiner Rente ändert.
+        Änderung in heutigen Euro, wenn sich eine Annahme ändert.
       </p>
 
       {rows.length > 0 ? (
@@ -353,8 +348,7 @@ function SensitivitySection({ rows }: { rows: SensitivityRow[] }) {
         </ul>
       ) : (
         <p className="mein-plan-zusammen-empty">
-          Sensitivitäts­zeilen werden nach dem ersten Vertrag im Plan
-          berechnet.
+          Füge zuerst einen Vertrag hinzu.
         </p>
       )}
     </section>
@@ -607,7 +601,6 @@ function LegacyMeinPlanPage({
             {/* § 1 Zusammensetzung */}
             <section className="mein-plan-section" aria-labelledby={SECTION_ZUSAMMEN.id}>
               <div className="mein-plan-section-head">
-                <span className="mein-plan-section-num">{SECTION_ZUSAMMEN.n}</span>
                 <h2 id={SECTION_ZUSAMMEN.id} className="mein-plan-section-title">
                   {SECTION_ZUSAMMEN.title}
                 </h2>

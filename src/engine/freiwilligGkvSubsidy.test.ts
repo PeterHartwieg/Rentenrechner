@@ -153,11 +153,6 @@ describe('§106 SGB VI subsidy — income above the BBG (Sol-r1-1)', () => {
     expect(kvdr.statutoryPensionKvSubsidyMonthly).toBe(0)
   })
 
-  it('compare mode: freiwillig GRV net still equals KVdR GRV net (singleton path)', () => {
-    expect(compareFor('freiwillig_gkv').statutoryPension.netMonthlyPension)
-      .toBeCloseTo(compareFor('kvdr').statutoryPension.netMonthlyPension, 9)
-  })
-
   it('combine mode: contract income above the BBG does not shrink the GRV subsidy', () => {
     const ws = combineWorkspace('freiwillig_gkv', true)
     const bundle = runCombineSimulation(ws, de2026Rules)

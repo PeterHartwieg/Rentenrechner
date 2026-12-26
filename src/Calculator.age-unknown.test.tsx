@@ -5,13 +5,11 @@
 // never present that fallback as the user's age. A Rentenbeginn the user did
 // not give is shown as the stated assumption.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import type { Workspace } from './domain/workspace'
-
-vi.setConfig({ testTimeout: 20_000 })
 
 afterEach(() => {
   cleanup()
@@ -48,7 +46,7 @@ describe('Mein Plan with a declined age (QA-02)', () => {
     await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
     const overview = document.querySelector('.plan-overview') as HTMLElement
 
-    expect(within(overview).getByText('Dein Alter ist als „weiß ich nicht" markiert.')).toBeInTheDocument()
+    expect(within(overview).getByText('Dein Alter ist noch offen.')).toBeInTheDocument()
     expect(within(overview).getByRole('button', { name: 'Angabe ergänzen' })).toBeInTheDocument()
     const disclosure = within(overview).getByText('Angaben & Annahmen prüfen').closest('details')!
     expect(disclosure.textContent).toContain('Alter: unbekannt')

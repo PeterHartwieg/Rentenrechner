@@ -4,11 +4,14 @@
 //
 //   node scripts/avd-bzst.mjs check <liste.csv>
 //   node scripts/avd-bzst.mjs apply <liste.csv> --list-date YYYY-MM-DD --checked YYYY-MM-DD
+//        [--confirm-holder 006701,006702]
 //
 // `check` reports what changed and exits 1 if a human has to decide something.
 // `apply` refreshes product names, holders and status texts, but never assigns
 // a certificate to a provider: that stays a reviewed edit of `zertifikat_nr` in
-// the table (or of `ausgenommen` in the snapshot). The CSV is downloaded by
+// the table (or of `ausgenommen` in the snapshot). A certificate that moved to
+// another holder also stops both commands until its number is confirmed, because
+// the row it belongs to may have changed. The CSV is downloaded by
 // hand and passed as a file; this script makes no network request.
 // Usage notes: docs/avd-bzst-sync.md
 // ---------------------------------------------------------------------------
@@ -20,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const TABLE_PATH = path.join(ROOT, 'src/features/publicPages/altersvorsorgedepot-anbieter.table.json')
 export const SNAPSHOT_PATH = path.join(ROOT, 'src/features/avdAnbieter/bzstZertifikate.json')
+export const SUMMARY_PATH = path.join(ROOT, 'src/features/avdAnbieter/bzstKennzahlen.json')
 
 /** Certificates under the 2027 rules were issued with effect from autumn 2026 on. */
 const FIRST_RELEVANT_DATE = '2026-10-01'
@@ -124,16 +128,28 @@ export function compare(fresh, snapshot, table) {
     }
   }
   const excluded = new Set(Object.keys(snapshot.ausgenommen))
+  const changes = fresh.zertifikate
+    .filter((z) => before.has(z.nr))
+    .map((z) => ({ before: before.get(z.nr), after: z }))
   return {
     unassigned: fresh.zertifikate.filter((z) => !assigned.has(z.nr) && !excluded.has(z.nr)),
     vanished: [...assigned.keys(), ...excluded].filter((nr) => !current.has(nr)).sort()
       .map((nr) => ({ nr, slug: assigned.get(nr) ?? '(ausgenommen)' })),
     duplicates: [...new Set([...duplicates, ...[...excluded].filter((nr) => assigned.has(nr))])].sort(),
-    changed: fresh.zertifikate.filter((z) => {
-      const old = before.get(z.nr)
-      return old !== undefined && (old.produkt !== z.produkt || old.inhaber !== z.inhaber)
-    }).map((z) => ({ before: before.get(z.nr), after: z })),
+    holderChanged: changes.filter((c) => c.before.inhaber !== c.after.inhaber),
+    renamed: changes.filter((c) => c.before.inhaber === c.after.inhaber && c.before.produkt !== c.after.produkt),
   }
+}
+
+/**
+ * Holder changes nobody has confirmed yet. Throws on a confirmed number without
+ * a holder change, so a list from an earlier run cannot be passed on by mistake.
+ */
+export function unconfirmedHolders(diff, confirmed) {
+  const changed = new Set(diff.holderChanged.map((c) => c.after.nr))
+  const stray = confirmed.filter((nr) => !changed.has(nr))
+  if (stray.length > 0) throw new Error(`--confirm-holder: no holder change for ${stray.join(', ')}`)
+  return diff.holderChanged.filter((c) => !confirmed.includes(c.after.nr))
 }
 
 /** Refresh certificate names, holders, status texts and dates in the table. */
@@ -184,6 +200,17 @@ export function buildSnapshot(snapshot, fresh, { listDate, checked }) {
   return { ...snapshot, listeVom: listDate, geprueft: checked, zertifikate, basisrenten, beendet }
 }
 
+/** The figures both pages quote (`bzstKennzahlen.ts`), without the full list. */
+export function buildSummary(snapshot) {
+  return {
+    listeVom: snapshot.listeVom,
+    regelstart: RULES_START,
+    zertifikate: snapshot.zertifikate.length,
+    vorRegelstart: snapshot.zertifikate.filter((z) => z.wirksamAb < RULES_START)
+      .map(({ nr, wirksamAb }) => ({ nr, wirksamAb })),
+  }
+}
+
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'))
 }
@@ -192,7 +219,8 @@ function writeJson(file, data) {
   fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`)
 }
 
-function report(diff) {
+function report(diff, confirmed) {
+  const openHolders = unconfirmedHolders(diff, confirmed)
   const line = (z) => `  ${z.nr}  ${z.inhaber} — ${z.produkt}`
   const print = (title, lines) => {
     console.log(`${title}: ${lines.length}`)
@@ -201,8 +229,10 @@ function report(diff) {
   print('Ohne Zuordnung (Zeile oder „ausgenommen“ ergänzen)', diff.unassigned.map(line))
   print('Nicht mehr aktiv (aus der Zuordnung entfernen)', diff.vanished.map((v) => `  ${v.nr}  ${v.slug}`))
   print('Doppelt zugeordnet', diff.duplicates.map((nr) => `  ${nr}`))
-  print('Produktname oder Inhaber geändert', diff.changed.map((c) => `${line(c.before)}\n    → ${c.after.inhaber} — ${c.after.produkt}`))
-  return diff.unassigned.length + diff.vanished.length + diff.duplicates.length
+  const change = (c) => `${line(c.before)}\n    → ${c.after.inhaber} — ${c.after.produkt}`
+  print('Inhaber geändert (Zuordnung prüfen, dann --confirm-holder <Nummern>)', openHolders.map(change))
+  print('Nur Produktname geändert (zur Information)', diff.renamed.map(change))
+  return diff.unassigned.length + diff.vanished.length + diff.duplicates.length + openHolders.length
 }
 
 function option(args, name) {
@@ -211,24 +241,33 @@ function option(args, name) {
   return value
 }
 
+function confirmedHolders(args) {
+  if (!args.includes('--confirm-holder')) return []
+  const numbers = (args[args.indexOf('--confirm-holder') + 1] ?? '').split(',')
+  if (!numbers.every((nr) => /^\d{6}$/.test(nr))) throw new Error('--confirm-holder needs certificate numbers, e.g. 006701,006702')
+  return numbers
+}
+
 function main([command, file, ...args]) {
   if (!['check', 'apply'].includes(command) || !file) {
-    throw new Error('Usage: node scripts/avd-bzst.mjs check|apply <liste.csv> [--list-date YYYY-MM-DD --checked YYYY-MM-DD]')
+    throw new Error('Usage: node scripts/avd-bzst.mjs check|apply <liste.csv> [--list-date YYYY-MM-DD --checked YYYY-MM-DD] [--confirm-holder 006701,006702]')
   }
   const fresh = readCertificates(new TextDecoder('windows-1252').decode(fs.readFileSync(file)))
   const snapshot = readJson(SNAPSHOT_PATH)
   const table = readJson(TABLE_PATH)
-  const open = report(compare(fresh, snapshot, table))
+  const open = report(compare(fresh, snapshot, table), confirmedHolders(args))
   if (open > 0) {
-    if (command === 'apply') console.error('Nichts geschrieben: erst die offenen Zuordnungen klären.')
+    if (command === 'apply') console.error('Nichts geschrieben: erst die offenen Punkte klären.')
     process.exitCode = 1
     return
   }
   if (command === 'check') return
   const dates = { listDate: option(args, '--list-date'), checked: option(args, '--checked') }
   writeJson(TABLE_PATH, applyToTable(table, fresh, dates))
-  writeJson(SNAPSHOT_PATH, buildSnapshot(snapshot, fresh, dates))
-  console.log('Tabelle und Snapshot aktualisiert. Texte, `stand` und Changelog der Seite bitte von Hand nachziehen.')
+  const nextSnapshot = buildSnapshot(snapshot, fresh, dates)
+  writeJson(SNAPSHOT_PATH, nextSnapshot)
+  writeJson(SUMMARY_PATH, buildSummary(nextSnapshot))
+  console.log('Tabelle, Snapshot und Kennzahlen aktualisiert. Texte, `stand` und Changelog der Seite bitte von Hand nachziehen.')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2))

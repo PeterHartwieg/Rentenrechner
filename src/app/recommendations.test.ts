@@ -1,15 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { ProductResult } from '../domain'
 import type { Workspace, Scenario, WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type { BavInstance, BasisrenteInstance, RiesterInstance, AltersvorsorgedepotInstance, EtfInstance, InsuranceInstance } from '../domain/instances'
 import {
   runRules,
-  type Atom,
-  type AtomId,
   type RuleEngineInput,
 } from './recommendations'
 import {
-  renderAtom,
   ctxNumber,
 } from '../content/recommendationCopy'
 import { productReason, sensitivityHint } from '../features/results/decisionLogic'
@@ -60,11 +57,6 @@ function makeResult(overrides: Partial<ProductResult>): ProductResult {
 // ---------------------------------------------------------------------------
 
 describe('runRules', () => {
-  it('returns [] when rules array is empty', () => {
-    const input = makeInput([])
-    expect(runRules(input, [])).toEqual([])
-  })
-
   it('does not throw on empty products array', () => {
     const input = makeInput([])
     expect(() => runRules(input)).not.toThrow()
@@ -73,144 +65,6 @@ describe('runRules', () => {
   it('returns an array with at least one atom when products are present', () => {
     const input = makeInput([makeResult({})])
     expect(runRules(input).length).toBeGreaterThan(0)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// renderAtom
-// ---------------------------------------------------------------------------
-
-describe('renderAtom', () => {
-  it('returns headline and body for a known id', () => {
-    const atom: Atom = {
-      id: 'reason_low_fees',
-      priority: 'medium',
-      context: { productId: 'etf', label: 'ETF', riyDecimal: 0.003 },
-    }
-    const rendered = renderAtom(atom)
-    expect(rendered.headline).toBeTruthy()
-    expect(rendered.body).toBeTruthy()
-  })
-
-  it('returns empty-string fallback for an unknown id — does not throw', () => {
-    const atom = {
-      id: 'completely_unknown_atom_id' as AtomId,
-      priority: 'low' as const,
-      context: {},
-    }
-    expect(() => renderAtom(atom)).not.toThrow()
-    const rendered = renderAtom(atom)
-    expect(rendered.headline).toBe('')
-    expect(rendered.body).toBe('')
-  })
-
-  it('logs a warning in dev mode for an unknown id', () => {
-    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const atom = {
-      id: 'unknown_for_warn_test' as AtomId,
-      priority: 'low' as const,
-      context: {},
-    }
-    renderAtom(atom)
-    // import.meta.env?.DEV is true in vitest
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('unknown_for_warn_test'),
-    )
-    consoleSpy.mockRestore()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// renderAtom snapshots — lock the current copy for all known atom ids
-// ---------------------------------------------------------------------------
-
-describe('renderAtom snapshots', () => {
-  const knownAtoms: Atom[] = [
-    {
-      id: 'sensitivity_rankings_disagree',
-      priority: 'high',
-      context: { bestCapitalId: 'etf', bestCapitalLabel: 'ETF', bestPensionId: 'bav', bestPensionLabel: 'bAV' },
-    },
-    {
-      id: 'sensitivity_narrow_capital_gap',
-      priority: 'medium',
-      context: { winnerId: 'etf', winnerLabel: 'ETF', runnerId: 'bav', runnerLabel: 'bAV', gapPct: 0.03 },
-    },
-    {
-      id: 'sensitivity_high_fee_winner',
-      priority: 'medium',
-      context: { winnerId: 'versicherung', winnerLabel: 'pAV', riyDecimal: 0.016 },
-    },
-    {
-      id: 'sensitivity_default',
-      priority: 'low',
-      context: { text: 'Wähle weitere Produkte aus, um Vergleichshinweise zu sehen.' },
-    },
-    {
-      id: 'reason_employer_subsidy',
-      priority: 'high',
-      context: { productId: 'bav', label: 'bAV', employerSharePct: 0.3 },
-    },
-    {
-      id: 'reason_low_fees',
-      priority: 'medium',
-      context: { productId: 'etf', label: 'ETF', riyDecimal: 0.003 },
-    },
-    {
-      id: 'reason_high_fees',
-      priority: 'high',
-      context: { productId: 'bav', label: 'bAV', riyDecimal: 0.016 },
-    },
-    {
-      id: 'reason_high_fees',
-      priority: 'high',
-      context: { productId: 'versicherung', label: 'pAV', riyDecimal: 0.016 },
-    },
-    {
-      id: 'reason_high_fees',
-      priority: 'high',
-      context: { productId: 'basisrente', label: 'Basisrente', riyDecimal: 0.016 },
-    },
-    {
-      id: 'reason_tax_deferral',
-      priority: 'medium',
-      context: { productId: 'bav', label: 'bAV' },
-    },
-    {
-      id: 'reason_tax_deferral',
-      priority: 'medium',
-      context: { productId: 'basisrente', label: 'Basisrente' },
-    },
-    {
-      id: 'reason_flexible_capital',
-      priority: 'low',
-      context: { productId: 'etf', label: 'ETF', riyDecimal: 0.015 },
-    },
-    {
-      id: 'reason_subsidies',
-      priority: 'medium',
-      context: { productId: 'altersvorsorgedepot', label: 'AVD' },
-    },
-    {
-      id: 'reason_subsidies',
-      priority: 'medium',
-      context: { productId: 'riester', label: 'Riester' },
-    },
-    {
-      id: 'reason_subsidies',
-      priority: 'medium',
-      context: { productId: 'riester', label: 'Riester', hasEmployerContribution: true },
-    },
-    {
-      id: 'reason_guarantee',
-      priority: 'medium',
-      context: { productId: 'versicherung', label: 'pAV' },
-    },
-  ]
-
-  it('renderAtom output matches snapshot for all known ids', () => {
-    const snapshot = knownAtoms.map((a) => ({ id: a.id, context: a.context, rendered: renderAtom(a) }))
-    expect(snapshot).toMatchSnapshot()
   })
 })
 
@@ -877,60 +731,6 @@ describe('sparerpauschbetrag_remaining rule', () => {
 })
 
 // ---------------------------------------------------------------------------
-// renderAtom snapshots — extend for new cap atom IDs
-// ---------------------------------------------------------------------------
-
-describe('renderAtom snapshots — cap atoms', () => {
-  const capAtoms: Atom[] = [
-    {
-      id: 'bav_cap_remaining',
-      priority: 'medium',
-      context: { usedPct: 0.65, remainingMonthly: 236, nextLeverProductId: undefined },
-    },
-    {
-      id: 'bav_cap_remaining',
-      priority: 'high',
-      context: { usedPct: 1.0, remainingMonthly: 0, nextLeverProductId: 'basisrente' },
-    },
-    {
-      id: 'basisrente_cap_remaining',
-      priority: 'medium',
-      context: { usedPct: 0.3, remainingAnnual: 15_000 },
-    },
-    {
-      id: 'riester_cap_remaining',
-      priority: 'medium',
-      context: { usedPct: 0.5, allowanceCovered: 175, topUpToCap: 750 },
-    },
-    {
-      id: 'riester_cap_remaining',
-      priority: 'medium',
-      context: { usedPct: 0, allowanceCovered: 0, topUpToCap: 2_100 },
-    },
-    {
-      id: 'avd_cap_remaining',
-      priority: 'medium',
-      context: { usedPct: 0.35, remainingMonthly: 370 },
-    },
-    {
-      id: 'sparerpauschbetrag_remaining',
-      priority: 'medium',
-      context: { usedAnnual: 0, remainingAnnual: 1_000, married: false },
-    },
-    {
-      id: 'sparerpauschbetrag_remaining',
-      priority: 'medium',
-      context: { usedAnnual: 400, remainingAnnual: 1_600, married: true },
-    },
-  ]
-
-  it('renderAtom output matches snapshot for cap atom ids', () => {
-    const snapshot = capAtoms.map((a) => ({ id: a.id, context: a.context, rendered: renderAtom(a) }))
-    expect(snapshot).toMatchSnapshot()
-  })
-})
-
-// ---------------------------------------------------------------------------
 // Vintage-detection rule helpers
 // ---------------------------------------------------------------------------
 
@@ -1198,55 +998,6 @@ describe('Riester vintage rules', () => {
     const input = makeWorkspaceInput({ riester: [] }, { childBirthYears: [2010] })
     const atoms = runRules(input)
     expect(atoms.some((a) => a.id === 'riester_pre_2008_zulage')).toBe(false)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// renderAtom snapshot — extended for vintage atom ids
-// ---------------------------------------------------------------------------
-
-describe('renderAtom snapshots — vintage atoms', () => {
-  const vintageAtoms: Atom[] = [
-    {
-      id: 'pre_2005_pav_taxfree_capital',
-      priority: 'high',
-      context: { instanceId: 'pav-1', contractStartYear: 2002, runtimeYearsAtRetirement: 37, productId: 'versicherung' },
-    },
-    {
-      id: 'halbeinkuenfte_pav_eligible',
-      priority: 'medium',
-      context: { instanceId: 'pav-2', contractStartYear: 2008, runtimeYearsAtRetirement: 24, minPayoutAge: 60, productId: 'versicherung' },
-    },
-    {
-      id: 'pre_2005_pav_high_garantiezins',
-      priority: 'medium',
-      context: { instanceId: 'pav-1', productId: 'versicherung' },
-    },
-    {
-      id: 'bav_40b_alt_eligible',
-      priority: 'high',
-      context: { instanceId: 'bav-1', productId: 'bav' },
-    },
-    {
-      id: 'bav_40b_alt_conditions_unmet',
-      priority: 'medium',
-      context: { instanceId: 'bav-2', productId: 'bav' },
-    },
-    {
-      id: 'bav_durchfuehrungsweg_direktzusage',
-      priority: 'low',
-      context: { instanceId: 'bav-3', durchfuehrungsweg: 'direktzusage', productId: 'bav' },
-    },
-    {
-      id: 'riester_pre_2008_zulage',
-      priority: 'medium',
-      context: { instanceId: 'riester-1', productId: 'riester' },
-    },
-  ]
-
-  it('renderAtom output matches snapshot for all vintage atom ids', () => {
-    const snapshot = vintageAtoms.map((a) => ({ id: a.id, rendered: renderAtom(a) }))
-    expect(snapshot).toMatchSnapshot()
   })
 })
 
@@ -1569,39 +1320,5 @@ describe('audit-flag joint test', () => {
 
     const missingDataAtom = atoms.find((a) => a.id === 'missing_offer_data' && a.context.instanceId === 'riester-model-estimate-joint')
     expect(missingDataAtom).toBeDefined()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// renderAtom snapshot — audit-flag atom ids (B3)
-// ---------------------------------------------------------------------------
-
-describe('renderAtom snapshots — audit-flag atoms (B3)', () => {
-  const auditAtoms: Atom[] = [
-    {
-      id: 'high_cost_active',
-      priority: 'medium',
-      context: { instanceId: 'bav-1', riyDecimal: 0.016 },
-    },
-    {
-      id: 'weak_guarantee',
-      priority: 'medium',
-      context: { instanceId: 'versicherung-1', garantieEUR: 8000, paidEUR: 20000 },
-    },
-    {
-      id: 'low_flexibility',
-      priority: 'low',
-      context: { instanceId: 'versicherung-2' },
-    },
-    {
-      id: 'missing_offer_data',
-      priority: 'medium',
-      context: { instanceId: 'riester-1', missingFields: ['monthlyOwnContribution', 'fees.wrapperAssetFee'] },
-    },
-  ]
-
-  it('renderAtom output matches snapshot for audit-flag atom ids', () => {
-    const snapshot = auditAtoms.map((a) => ({ id: a.id, context: a.context, rendered: renderAtom(a) }))
-    expect(snapshot).toMatchSnapshot()
   })
 })

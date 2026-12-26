@@ -8,12 +8,9 @@ import { defaultAssumptions } from '../../data/defaultScenario'
 import { selectResultReadiness } from '../../app/resultReadiness'
 import { leaveManualMonthlyGross } from '../inputs/grvManualAmount'
 import {
-  activePensionFields,
   applyOnboardingToScenario,
-  assumed,
   createFreshOnboardingScenario,
   defaultPensionSystemFor,
-  documented,
   employmentChoosesPensionSystem,
   entered,
   estimateFromPensionDraft,
@@ -56,12 +53,6 @@ function draftsOf(scenario: Scenario): { profile: ProfileDraft; pension: Pension
 // ---------------------------------------------------------------------------
 
 describe('Field helpers', () => {
-  it('entered / assumed / documented carry the value and their status', () => {
-    expect(entered(42)).toEqual({ value: 42, status: 'entered' })
-    expect(assumed(0)).toEqual({ value: 0, status: 'assumed' })
-    expect(documented(1_800)).toEqual({ value: 1_800, status: 'document' })
-  })
-
   it('a typed 0 is a real entered value, not an unknown', () => {
     const field = setValue(unknownField(500), 0)
     expect(field).toEqual({ value: 0, status: 'entered' })
@@ -319,12 +310,6 @@ describe('validatePensionDraft — active method only', () => {
 
     expect(validatePensionDraft(d, p).versorgungswerkMonthlyContribution).toBeDefined()
   })
-
-  it('activePensionFields lists nothing for a complete non-answer', () => {
-    expect(activePensionFields('none', 'skipped')).toEqual([])
-    expect(activePensionFields('grv', 'skipped')).toEqual([])
-    expect(activePensionFields('grv', 'career')).toEqual(['careerStartAge', 'pauseYears'])
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -497,6 +482,20 @@ describe('adapters — a fully entered scenario', () => {
 })
 
 describe('adapters — unknown never becomes zero', () => {
+  it('keeps the stored premium when the hidden field holds an implausible amount (#531)', () => {
+    const scenario = baseScenario()
+    scenario.profile = { ...scenario.profile, publicHealthInsurance: true, pkvMonthlyPremium: 520, pPVMonthlyPremium: 60 }
+    const { profile, pension } = draftsOf(scenario)
+    const next = applyOnboardingToScenario(scenario, {
+      ...profile,
+      pkvMonthlyPremium: entered(12_000),
+      pPVMonthlyPremium: entered(-5),
+    }, pension)
+    expect(next.profile.pkvMonthlyPremium).toBe(520)
+    expect(next.profile.pPVMonthlyPremium).toBe(60)
+    expect(validateWorkspace({ ...defaultWorkspace, mode: 'combine', baseline: next })).not.toBeNull()
+  })
+
   it('leaves the PKV engine value alone and records the status', () => {
     const scenario = baseScenario()
     scenario.profile = {

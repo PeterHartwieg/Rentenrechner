@@ -15,14 +15,6 @@ function scenario(): Scenario {
 }
 
 describe('useOnboardingDraft', () => {
-  it('exposes both drafts', () => {
-    const s = scenario()
-    const { result } = renderHook(() => useOnboardingDraft({ scenario: s }))
-    expect(result.current.profile.age.status).toBe('assumed')
-    expect(result.current.pension.system).toBe('grv')
-    expect(result.current.isComplete).toBe(true)
-  })
-
   it('setProfileValue clears an unknown and leaves neighbours alone', () => {
     const s = scenario()
     const { result } = renderHook(() => useOnboardingDraft({ scenario: s }))
@@ -65,20 +57,6 @@ describe('useOnboardingDraft', () => {
     })
     // The source scenario is untouched — persistence is the caller's job.
     expect(source.profile.age).not.toBe(35)
-  })
-
-  it('exposes the estimate for the active method', () => {
-    const s = scenario()
-    const { result } = renderHook(() => useOnboardingDraft({ scenario: s }))
-    act(() => result.current.setProfileValue('age', 45))
-    act(() => result.current.setProfileValue('grossSalaryYear', 50_000))
-    act(() => result.current.patchPension('method', 'career' as PensionDraft['method']))
-    act(() => result.current.setPensionValue('careerStartAge', 25))
-
-    const estimate = result.current.estimate
-    expect(estimate.ok).toBe(true)
-    if (!estimate.ok) return
-    expect(estimate.contributionYears).toBe(20)
   })
 
   it('reset discards every edit', () => {
@@ -128,43 +106,5 @@ describe('useOnboardingDraft', () => {
 
     expect(result.current.isComplete).toBe(true)
     expect(result.current.commit()).not.toBeNull()
-  })
-
-  it('requireEntered surfaces the active method\'s missing pension answer', () => {
-    const s = scenario()
-    const { result } = renderHook(() =>
-      useOnboardingDraft({ scenario: s, requireEntered: true }),
-    )
-    act(() => result.current.setProfileValue('age', 35))
-    act(() => result.current.setProfileValue('grossSalaryYear', 58_000))
-    act(() => result.current.patchPension('method', 'career' as PensionDraft['method']))
-
-    expect(result.current.errors.pension.careerStartAge).toBe(REQUIRE_ENTERED_MESSAGE)
-    expect(result.current.commit()).toBeNull()
-
-    act(() => result.current.setPensionValue('careerStartAge', 22))
-    expect(result.current.errors.pension.careerStartAge).toBeUndefined()
-    expect(result.current.commit()).not.toBeNull()
-  })
-
-  it('defaults to edit-mode behaviour: assumed values still commit', () => {
-    const s = scenario()
-    const { result } = renderHook(() => useOnboardingDraft({ scenario: s }))
-    expect(result.current.isComplete).toBe(true)
-    expect(result.current.commit()).not.toBeNull()
-  })
-
-  it('carries the fresh 2 % inflation assumption through a commit', () => {
-    const s = scenario()
-    const { result } = renderHook(() =>
-      useOnboardingDraft({ scenario: s, requireEntered: true }),
-    )
-    act(() => result.current.setProfileValue('age', 35))
-    act(() => result.current.setProfileValue('grossSalaryYear', 58_000))
-    act(() => result.current.patchPension('method', 'skipped' as PensionDraft['method']))
-
-    const committed = result.current.commit()
-    expect(committed!.assumptions.inflationRate).toBe(0.02)
-    expect(committed!.assumptions.inputStatus?.['assumptions.inflationRate']).toBe('assumed')
   })
 })

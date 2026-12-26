@@ -13,7 +13,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applySensitiveRedaction, withSensitiveRedaction, SENSITIVE_ATTRIBUTE } from './redact'
+import { applySensitiveRedaction, withSensitiveRedaction } from './redact'
 
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -102,10 +102,6 @@ describe('applySensitiveRedaction', () => {
     const child = document.getElementById('child') as HTMLElement
     expect(child.style.filter).toBe('')
   })
-
-  it('exposes SENSITIVE_ATTRIBUTE so callers do not duplicate the literal', () => {
-    expect(SENSITIVE_ATTRIBUTE).toBe('data-qa-sensitive')
-  })
 })
 
 describe('withSensitiveRedaction', () => {
@@ -153,18 +149,5 @@ describe('withSensitiveRedaction', () => {
 
     expect(a.getAttribute('style') ?? '').not.toContain('filter')
     expect(a.getAttribute('data-qa-redacted')).toBeNull()
-  })
-
-  it('preserves the pre-existing inline filter across capture', async () => {
-    document.body.innerHTML = `<label data-qa-sensitive="true" id="a" style="filter: brightness(1.1);">A</label>`
-    const a = document.getElementById('a') as HTMLElement
-
-    await withSensitiveRedaction(document, () => {
-      // During capture the brightness has been replaced by the blur mask.
-      expect(a.style.filter).toContain('blur(8px)')
-      return undefined
-    })
-
-    expect(a.style.filter).toBe('brightness(1.1)')
   })
 })

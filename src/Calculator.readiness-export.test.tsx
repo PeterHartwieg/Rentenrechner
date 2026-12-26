@@ -116,7 +116,7 @@ describe('Calculator — readiness reaches the export layer', () => {
 
     const report = document.querySelector('#print-report')
     expect(report?.textContent).toContain('Netto-Gesamtrente nicht berechnet')
-    expect(report?.textContent).toContain('Die Angaben zu deiner gesetzlichen Rente stehen noch aus.')
+    expect(report?.textContent).toContain('Deine gesetzliche Rente ist noch offen.')
   })
 
   it('prints a dash — never a figure — for every net a blocked total is made of', async () => {

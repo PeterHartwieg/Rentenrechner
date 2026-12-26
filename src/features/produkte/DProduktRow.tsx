@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { PRODUKT_ROW_ASIDE_DEFAULT } from './produktRowCopy'
 
 export interface ProduktRowField {
   /** Display key (left column, label-soft colour). */
@@ -9,12 +8,14 @@ export interface ProduktRowField {
 }
 
 interface Props {
-  /** Mono kicker label above the title (e.g. "ETF-Sparplan · Schicht 3"). */
-  kind: string
-  /** Headline. May contain a non-breaking space character. */
-  title: string
+  /** Type label above the title; omit it when the title already says it. */
+  kind?: string
+  /** Headline; omit it when the section heading already names the card. */
+  title?: string
   /** Field rows shown in a 2-col grid with dotted underlines. */
   fields: readonly ProduktRowField[]
+  /** How many fields stay in view; the rest folds under "Mehr Details". Default: all. */
+  visibleFields?: number
   /** Status badge top-right (uppercase mono, bordered). */
   status?: string
   /** Optional italic accent line below the fields. */
@@ -38,9 +39,8 @@ interface Props {
   /** Tooltip for the primary button (e.g. when disabled). */
   primaryTitle?: string
   /**
-   * Sidebar caption above the CTAs. Defaults to the "flows into Mein Plan"
-   * line, which is only true for counted contracts; callers pass a different
-   * caption for offers and surrendered contracts.
+   * Sidebar caption above the CTAs, for rows that do not count toward the
+   * result (offers and surrendered contracts).
    */
   asideCopy?: string
 }
@@ -75,28 +75,31 @@ export function DProduktRow({
   destructive,
   primaryDisabled,
   primaryTitle,
-  asideCopy = PRODUKT_ROW_ASIDE_DEFAULT,
+  asideCopy,
+  visibleFields = fields.length,
 }: Props) {
+  const moreFields = fields.slice(visibleFields)
   return (
     <div className="d-produkt-row">
       <div className="d-produkt-row__main">
         <div className="d-produkt-row__topline">
-          <span className="d-produkt-row__kind">{kind}</span>
+          <div>
+            {kind && <span className="d-produkt-row__kind">{kind}</span>}
+            {title && <div className="d-produkt-row__title">{title}</div>}
+          </div>
           {status && <span className="d-produkt-row__status">{status}</span>}
         </div>
-        <div className="d-produkt-row__title">{title}</div>
-        <div className="d-produkt-row__fields">
-          {fields.map((field) => (
-            <div key={field.key} className="d-produkt-row__field">
-              <span className="d-produkt-row__field-key">{field.key}</span>
-              <span className="d-produkt-row__field-val">{field.value}</span>
-            </div>
-          ))}
-        </div>
+        <FieldGrid fields={fields.slice(0, visibleFields)} />
+        {moreFields.length > 0 && (
+          <details className="d-produkt-row__more">
+            <summary>Mehr Details</summary>
+            <FieldGrid fields={moreFields} />
+          </details>
+        )}
         {accent && <div className="d-produkt-row__accent">{accent}</div>}
       </div>
       <div className="d-produkt-row__aside">
-        <div className="d-produkt-row__aside-copy">{asideCopy}</div>
+        {asideCopy && <div className="d-produkt-row__aside-copy">{asideCopy}</div>}
         <div className="d-produkt-row__aside-actions">
           {primary && (
             <button
@@ -124,6 +127,19 @@ export function DProduktRow({
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function FieldGrid({ fields }: { fields: readonly ProduktRowField[] }) {
+  return (
+    <div className="d-produkt-row__fields">
+      {fields.map((field) => (
+        <div key={field.key} className="d-produkt-row__field">
+          <span className="d-produkt-row__field-key">{field.key}</span>
+          <span className="d-produkt-row__field-val">{field.value}</span>
+        </div>
+      ))}
     </div>
   )
 }

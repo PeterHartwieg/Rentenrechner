@@ -6,15 +6,13 @@
 // and then sees the result. Declining leaves the plan „Noch offen“, never the
 // empty start screen.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import { defaultProfile } from './data/defaultScenario'
 import { selectResultReadiness } from './app/resultReadiness'
 import type { Workspace } from './domain/workspace'
-
-vi.setConfig({ testTimeout: 20_000 })
 
 afterEach(() => {
   cleanup()
@@ -34,7 +32,7 @@ async function fillAngaben() {
   render(<App />)
   await screen.findByRole('button', { name: 'Verträge bearbeiten' }, { timeout: 8000 })
   setNumber('Alter Jahre', '40')
-  setNumber('Bruttoeinkommen pro Jahr EUR p.a.', '50000')
+  setNumber('Bruttoeinkommen pro Jahr €', '50000')
   fireEvent.change(screen.getByRole('combobox', { name: /Steuerklasse/ }), { target: { value: '4' } })
   setNumber('Kinder (Anzahl) Kinder', '2')
 }
@@ -44,7 +42,7 @@ describe('QA-06: "Angaben" → plan handoff', () => {
     await fillAngaben()
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Deine Rente berechnen' }, { timeout: 8000 })
+    const dialog = await screen.findByRole('dialog', { name: 'Rente berechnen' }, { timeout: 8000 })
     expect(window.location.search).toBe('')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Angaben schließen' }))
     await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
@@ -83,7 +81,7 @@ describe('QA-06: "Angaben" → plan handoff', () => {
     }
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Deine Rente berechnen' }, { timeout: 8000 })
+    const dialog = await screen.findByRole('dialog', { name: 'Rente berechnen' }, { timeout: 8000 })
     // Age and salary are already there; focus starts at the pension section.
     expect(within(dialog).getByLabelText('Dein Alter')).toHaveValue('40')
     expect(within(dialog).getByRole('region', { name: 'Deine Rente' })).toContainElement(document.activeElement as HTMLElement)
@@ -130,7 +128,7 @@ describe('#506 review: Angaben edits answer what was open', () => {
     expect(panel.textContent).not.toContain('8,00 EP')
     expect(panel.textContent).not.toMatch(/€\/Mon\./)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rente anpassen' }))
     const disclosure = await screen.findByTestId('produkte-grv-disclosure')
     fireEvent.change(within(disclosure).getByRole('combobox', { name: 'Grundlage' }), { target: { value: 'manual' } })
     const amount = within(disclosure).getByRole('spinbutton', { name: /Progn\. Bruttorente/ })
@@ -159,7 +157,7 @@ describe('#506 review: Angaben edits answer what was open', () => {
     await screen.findByRole('button', { name: 'Verträge bearbeiten' }, { timeout: 8000 })
     const age = screen.getByRole('spinbutton', { name: 'Alter Jahre' })
     expect(age).toHaveValue('')
-    expect(screen.getByText(/Unbekannt: Du hast „Weiß ich nicht“ angegeben/)).toBeInTheDocument()
+    expect(screen.getByText(/Unbekannt\. Ohne Alter können wir nicht rechnen/)).toBeInTheDocument()
 
     setNumber('Alter Jahre', '41')
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
@@ -189,7 +187,7 @@ describe('#506 review round 2', () => {
     await fillAngaben()
     fireEvent.click(screen.getByRole('button', { name: 'Verträge bearbeiten' }))
     await screen.findByTestId('produkte-eingaben-panel', undefined, { timeout: 8000 })
-    fireEvent.click(screen.getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rente anpassen' }))
     const disclosure = await screen.findByTestId('produkte-grv-disclosure')
     fireEvent.change(within(disclosure).getByRole('combobox', { name: 'Grundlage' }), { target: { value: 'manual' } })
     let saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
@@ -210,7 +208,7 @@ describe('#506 review round 2', () => {
     await screen.findByRole('button', { name: 'Verträge bearbeiten' }, { timeout: 8000 })
     setNumber('Alter Jahre', '40')
     expect(defaultProfile.grossSalaryYear).toBe(75_000)
-    setNumber('Bruttoeinkommen pro Jahr EUR p.a.', '75.000')
+    setNumber('Bruttoeinkommen pro Jahr €', '75.000')
     cleanup()
     window.history.pushState(null, '', '/')
     render(<App />)
@@ -230,7 +228,7 @@ describe('QA-11: children entered by count only', () => {
     await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
 
     // The form is already open on the pension question.
-    const details = screen.getByText('Rentenalter & weitere Angaben').closest('details')!
+    const details = screen.getByText('Weitere Angaben').closest('details')!
     details.open = true
     fireEvent(details, new Event('toggle'))
     expect((await screen.findByTestId('onboarding-child-birth-years'))).toHaveTextContent('2021 (angenommen), 2021 (angenommen)')
@@ -284,7 +282,7 @@ describe('QA-11: children entered by count only', () => {
     })
 
     // The form is already open on the pension question.
-    const details = screen.getByText('Rentenalter & weitere Angaben').closest('details')!
+    const details = screen.getByText('Weitere Angaben').closest('details')!
     details.open = true
     fireEvent(details, new Event('toggle'))
     expect(await screen.findByTestId('onboarding-child-birth-years')).toHaveTextContent('2015, 2021 (angenommen)')

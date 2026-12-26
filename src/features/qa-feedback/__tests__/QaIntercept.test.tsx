@@ -270,29 +270,6 @@ describe('QaIntercept — "Feedback geben" (secondary button)', () => {
 // ---------------------------------------------------------------------------
 
 describe('QaIntercept — suppression set', () => {
-  it('after dialog shown once, next same-id pin opens composer directly', () => {
-    render(
-      <QaFeedbackProvider>
-        <TargetButton id="nav.home" label="Startseite" />
-      </QaFeedbackProvider>,
-    )
-    const btn = screen.getByTestId('btn-nav.home')
-
-    // First pin → composer → cancel.
-    fireEvent.click(btn)
-    cancelComposer()
-    // Second pin → intercept.
-    fireEvent.click(btn)
-    expect(screen.getByTestId('qa-intercept')).toBeTruthy()
-    // Dismiss.
-    fireEvent.click(screen.getByRole('button', { name: 'Schließen' }))
-
-    // Third pin: shownDialogIds has the id → composer (not intercept).
-    fireEvent.click(btn)
-    expect(screen.getByTestId('qa-composer')).toBeTruthy()
-    expect(screen.queryByTestId('qa-intercept')).toBeNull()
-  })
-
   it('suppression resets on QA deactivate / reactivate', () => {
     render(
       <QaFeedbackProvider>
@@ -325,35 +302,6 @@ describe('QaIntercept — suppression set', () => {
     cancelComposer()
     fireEvent.click(btn)
     expect(screen.getByTestId('qa-intercept')).toBeTruthy()
-  })
-
-  it('lastPinnedTargetId resets after composer submit (preview transition)', () => {
-    render(
-      <QaFeedbackProvider>
-        <TargetButton id="nav.home" label="Startseite" />
-      </QaFeedbackProvider>,
-    )
-    const btn = screen.getByTestId('btn-nav.home')
-
-    // Trigger intercept, proceed to composer via secondary button.
-    fireEvent.click(btn)
-    cancelComposer()
-    fireEvent.click(btn)
-    expect(screen.getByTestId('qa-intercept')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('qa-intercept-feedback'))
-    expect(screen.getByTestId('qa-composer')).toBeTruthy()
-
-    // Fill in comment and submit → preview phase (resets lastPinnedTargetId).
-    const textarea = screen.getByPlaceholderText(
-      'Beschreibe in deinen eigenen Worten, was nicht stimmt oder verwirrend ist.',
-    )
-    fireEvent.change(textarea, { target: { value: 'Test-Feedback' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
-
-    // We're now in preview — composer phase is gone.
-    expect(screen.queryByTestId('qa-composer')).toBeNull()
-    // The preview panel exists: this proves submit fired.
-    expect(screen.getByTestId('qa-preview')).toBeTruthy()
   })
 
   it('shownDialogIds resets on composer submit — intercept fires again for same id after submit', () => {

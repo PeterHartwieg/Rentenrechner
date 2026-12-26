@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { InventoryWizard, type InventoryWizardProps } from './InventoryWizard'
 import { createFreshOnboardingScenario } from './onboardingDraft'
 
@@ -25,7 +25,7 @@ describe('profile and pension editing', () => {
     const region = screen.getByRole('region', { name: section === 'profile' ? 'Über dich' : 'Deine Rente' })
     expect(region).toContainElement(document.activeElement as HTMLElement)
     if (section === 'profile') change('Dein Alter', '42')
-    else { fireEvent.click(screen.getByLabelText('Renteninformation liegt vor')); change('Monatsrente aus deiner Renteninformation (€ brutto)', '2400') }
+    else { fireEvent.click(screen.getByLabelText('Aus der Renteninformation')); change('Monatsrente aus deiner Renteninformation (€ brutto)', '2400') }
     fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     expect(props.onDismiss).toHaveBeenCalledOnce()
     expect(props.onComplete).not.toHaveBeenCalled()
@@ -34,7 +34,7 @@ describe('profile and pension editing', () => {
 
   it('commits the document method and provides checked DRV help', async () => {
     const props = setup()
-    fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
+    fireEvent.click(screen.getByLabelText('Aus der Renteninformation'))
     change('Monatsrente aus deiner Renteninformation (€ brutto)', '2345')
     fireEvent.click(screen.getByText('Welche Zahl ist gemeint?'))
     await waitFor(() => expect(screen.getByText(/als zweiten Betrag/)).toBeDefined())
@@ -46,14 +46,17 @@ describe('profile and pension editing', () => {
 
   it('blocks negative career pauses, keeps the invalid value and focuses the summary', async () => {
     const props = setup()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     await disclose('Pausen oder genaue Werte', 'Jahre ohne Arbeit (grob)')
     change('Jahre ohne Arbeit (grob)', '-3')
     save()
     expect(props.onComplete).not.toHaveBeenCalled()
     expect((screen.getByLabelText('Jahre ohne Arbeit (grob)') as HTMLInputElement).value).toBe('-3')
     expect(screen.getByRole('alert')).toBe(document.activeElement)
-    expect(screen.getAllByText('Pausen können nicht negativ sein.')).toHaveLength(2)
+    expect(screen.getByText('Pausen können nicht negativ sein.')).toBeVisible()
+    // The summary names the field and leads to it.
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: /^Jahre ohne Arbeit/ }))
+    expect(screen.getByLabelText('Jahre ohne Arbeit (grob)')).toHaveFocus()
     change('Jahre ohne Arbeit (grob)', '1')
     save()
     expect(props.onComplete).toHaveBeenCalledOnce()
@@ -61,7 +64,7 @@ describe('profile and pension editing', () => {
 
   it('QA-13: an unknown work gap states the 0 years it uses and commits 0 pause years', async () => {
     const props = setup()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     change('Berufsstart mit Alter', '22')
     await disclose('Pausen oder genaue Werte', 'Jahre ohne Arbeit (grob)')
     fireEvent.click(screen.getByLabelText('Jahre ohne Arbeit (grob): Weiß ich nicht'))
@@ -74,7 +77,7 @@ describe('profile and pension editing', () => {
 
   it('rejects a start after current age and negative direct years without clipping', async () => {
     const props = setup()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     change('Berufsstart mit Alter', String(props.scenario.profile.age + 1))
     save()
     expect(props.onComplete).not.toHaveBeenCalled()
@@ -90,13 +93,13 @@ describe('profile and pension editing', () => {
 
   it('retains career and document raw values when switching methods', () => {
     setup()
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     change('Berufsstart mit Alter', '19')
-    fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
+    fireEvent.click(screen.getByLabelText('Aus der Renteninformation'))
     change('Monatsrente aus deiner Renteninformation (€ brutto)', '1900')
-    fireEvent.click(screen.getByLabelText('Ohne Unterlagen grob schätzen'))
+    fireEvent.click(screen.getByLabelText('Grob schätzen'))
     expect((screen.getByLabelText('Berufsstart mit Alter') as HTMLInputElement).value).toBe('19')
-    fireEvent.click(screen.getByLabelText('Renteninformation liegt vor'))
+    fireEvent.click(screen.getByLabelText('Aus der Renteninformation'))
     expect((screen.getByLabelText('Monatsrente aus deiner Renteninformation (€ brutto)') as HTMLInputElement).value).toBe('1900')
   })
 

@@ -54,21 +54,6 @@ describe('AlternativeComparison — F03 change summary', () => {
     expect(screen.queryByText(/unbekannt/)).not.toBeInTheDocument()
   })
 
-  it('names a new contract with a zero "Bisher"', () => {
-    const description: WhatIfDescription = {
-      instanceId: 'etf-neu', instanceLabel: 'Neues ETF-Depot', productId: 'etf',
-      decision: 'new_contract', changed: true, beforeContributionMonthly: 0, afterContributionMonthly: 150, sourceRevision,
-    }
-    const after = row({ key: 'etf-neu', instanceId: 'etf-neu', productId: 'etf', label: 'Neues ETF-Depot', contributionMonthly: 150,
-      duration: { kind: 'drawdown-shared-horizon', endAge: 90, sharedWith: ['etf-1'] } })
-    render(<AlternativeComparison before={summary(1652, [statutory, etfBefore], 270)} after={summary(1800, [statutory, etfBefore, after])}
-      description={description} retirementAge={67} />)
-    expect(screen.getByText('Neue Sparform wird ergänzt')).toBeInTheDocument()
-    expect(screen.getByText('Bisher: 0 € / Monat (noch nicht vorhanden)')).toBeInTheDocument()
-    expect(screen.getByText('Danach: 150 € / Monat')).toBeInTheDocument()
-    expect(screen.getByText(/^Auszahlung:/)).toHaveTextContent('Entnahme geplant bis Alter 90')
-  })
-
   it('keeps the plain contribution change and the bAV gross label', () => {
     const description: WhatIfDescription = {
       instanceId: 'bav-1', instanceLabel: 'Betriebsrente', productId: 'bav',

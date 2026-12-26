@@ -21,7 +21,7 @@
  */
 
 import type { InputStatus } from '../domain/inputStatus'
-import type { InstanceCommon } from '../domain/instances'
+import type { InstanceCommon, TransferEvent } from '../domain/instances'
 import type { Workspace, WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type { ProductId } from '../engine/productRegistry'
 import { capitalTaxReadinessForInstance } from '../engine/capitalTaxReadiness'
@@ -121,6 +121,28 @@ export function listWorkspaceInstances(
 /** Instances that contribute to the household result (active or beitragsfrei). */
 export function isCountedInstance(instance: AnyWorkspaceInstance): boolean {
   return instance.status === 'active' || instance.status === 'paid_up'
+}
+
+/** Surrender-and-reinvest transfers out of one contract, wherever they are stored. */
+export function surrenderTransfersFrom(wsa: WorkspaceAssumptionsV2, instanceId: string): TransferEvent[] {
+  return listWorkspaceInstances(wsa).flatMap(({ instance: owner }) =>
+    (owner.transferEvents ?? []).filter((event) => event.type === 'surrender_reinvest' && event.sourceInstanceId === instanceId))
+}
+
+/**
+ * Whether the household's monthly total needs this contract's tax history. A
+ * lifelong insurance annuity is taxed on its Ertragsanteil and does not; only
+ * paying out or surrendering its capital does. The contract form uses the same
+ * rule, so it never announces a gap the total does not have.
+ */
+export function householdTotalNeedsCapitalBasis(
+  productId: ProductId,
+  instance: AnyWorkspaceInstance,
+  hasSurrenderTransfer: boolean,
+): boolean {
+  if (!isCountedInstance(instance) && !hasSurrenderTransfer) return false
+  return productId === 'etf' ||
+    (productId === 'versicherung' && (hasSurrenderTransfer || instance.payoutMode !== 'leibrente'))
 }
 
 /** The field name each product uses for its own monthly contribution. */
@@ -228,7 +250,7 @@ export function selectResultReadiness(
     reasons.push({
       code: 'age-unknown',
       severity: 'blocking',
-      label: 'Dein Alter ist als „weiß ich nicht" markiert.',
+      label: 'Dein Alter ist noch offen.',
       target: { route: ROUTES.eingaben, anchor: 'profile-age' },
     })
   }
@@ -249,7 +271,7 @@ export function selectResultReadiness(
     reasons.push({
       code: 'salary-unknown',
       severity: 'blocking',
-      label: 'Dein Bruttoeinkommen ist als „weiß ich nicht" markiert.',
+      label: 'Dein Einkommen ist noch offen.',
       target: { route: ROUTES.eingaben, anchor: 'profile-grossSalaryYear' },
     })
   }
@@ -270,7 +292,7 @@ export function selectResultReadiness(
       reasons.push({
         code: 'pkv-premium-unknown',
         severity: 'blocking',
-        label: 'Dein PKV-Beitrag fehlt — ohne ihn lässt sich dein Netto nicht berechnen.',
+        label: 'Dein Beitrag zur privaten Krankenversicherung fehlt.',
         target: { route: ROUTES.eingaben, anchor: 'profile-pkvMonthlyPremium' },
       })
     }
@@ -284,7 +306,7 @@ export function selectResultReadiness(
       reasons.push({
         code: 'pension-entry-skipped',
         severity: 'blocking',
-        label: 'Die Angaben zu deiner gesetzlichen Rente stehen noch aus.',
+        label: 'Deine gesetzliche Rente ist noch offen.',
         target: { route: ROUTES.eingaben, anchor: 'statutory-pension' },
       })
     } else {
@@ -294,7 +316,7 @@ export function selectResultReadiness(
         reasons.push({
           code: 'statutory-pension-unknown',
           severity: 'blocking',
-          label: 'Deine gesetzliche Rente ist als „weiß ich nicht" markiert.',
+          label: 'Deine gesetzliche Rente ist noch offen.',
           target: { route: ROUTES.eingaben, anchor: 'statutory-pension' },
         })
       }
@@ -319,8 +341,7 @@ export function selectResultReadiness(
   const drawdownInstanceIds: string[] = []
 
   for (const { productId, instance } of listWorkspaceInstances(wsa)) {
-    const surrenderTransfers = listWorkspaceInstances(wsa).flatMap(({ instance: owner }) =>
-      (owner.transferEvents ?? []).filter((event) => event.type === 'surrender_reinvest' && event.sourceInstanceId === instance.instanceId))
+    const surrenderTransfers = surrenderTransfersFrom(wsa, instance.instanceId)
     const hasSurrenderTransfer = surrenderTransfers.length > 0
     if (!isCountedInstance(instance) && !hasSurrenderTransfer) continue
     const label = instanceLabel(instance, productId)
@@ -343,11 +364,12 @@ export function selectResultReadiness(
         target, instanceId: instance.instanceId })
     }
     const capitalReadiness = capitalTaxReadinessForInstance(productId, instance, profile, activeRules)
-    const needsCapitalBasisForMonthly = productId === 'etf' || (productId === 'versicherung' && (hasSurrenderTransfer || instance.payoutMode !== 'leibrente'))
-    if (needsCapitalBasisForMonthly && capitalReadiness.missingFields.some((key) => key !== 'currentValueEUR')) {
+    if (householdTotalNeedsCapitalBasis(productId, instance, hasSurrenderTransfer) && capitalReadiness.missingFields.some((key) => key !== 'currentValueEUR')) {
       reasons.push({
         code: 'instance-tax-basis-unknown', severity: 'blocking',
-        label: `Historische Steuerdaten von „${label}“ fehlen (Anschaffungskosten / Beiträge${productId === 'etf' ? ' und Vorabpauschalen' : ''}).`,
+        label: productId === 'etf'
+          ? `Für „${label}“ fehlen Einstandswert und Vorabpauschalen.`
+          : `Für „${label}“ fehlen die bisher eingezahlten Beiträge.`,
         target, instanceId: instance.instanceId,
       })
     }

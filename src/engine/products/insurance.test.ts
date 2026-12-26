@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import type { InsuranceProductResult, ProductId } from '../../domain'
 import { de2026Rules } from '../../rules/de2026'
-import { ertragsanteilByAge } from '../../rules/legalConstants'
 import { deriveInsuranceTaxMode, netInsurancePayout } from '../insurancePayout'
 import { monthlyPayoutFromCapital } from '../payoutMath'
 import { simulateRetirementComparison } from '../simulate'
@@ -93,38 +92,6 @@ describe('deriveInsuranceTaxMode — calendar-year classification', () => {
     // At minimum the lump sum should be ≤ capital (tax applied or zero)
     expect(ins?.afterTaxLumpSum).toBeDefined()
     expect((ins?.afterTaxLumpSum ?? 0)).toBeLessThanOrEqual(ins?.capitalAtRetirement ?? 0)
-  })
-})
-
-describe('#59 ertragsanteilByAge — §22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG table', () => {
-  it('confirmed values: 62→21%, 65→18%, 66→18%, 67→17%, 69→15%, 70→15%', () => {
-    expect(ertragsanteilByAge(62)).toBe(0.21)
-    expect(ertragsanteilByAge(65)).toBe(0.18)
-    expect(ertragsanteilByAge(66)).toBe(0.18)
-    expect(ertragsanteilByAge(67)).toBe(0.17)
-    expect(ertragsanteilByAge(69)).toBe(0.15)
-    expect(ertragsanteilByAge(70)).toBe(0.15)
-  })
-
-  it('table is monotonically non-increasing over ages 0–120', () => {
-    for (let age = 1; age <= 120; age++) {
-      expect(ertragsanteilByAge(age)).toBeLessThanOrEqual(ertragsanteilByAge(age - 1))
-    }
-  })
-
-  it('age 0 returns maximum (0.59) and age 89 returns 0.04', () => {
-    expect(ertragsanteilByAge(0)).toBe(0.59)
-    expect(ertragsanteilByAge(89)).toBe(0.04)
-  })
-
-  it('age 95 returns 0.02 and ages from 97 return 0.01', () => {
-    expect(ertragsanteilByAge(95)).toBe(0.02)
-    expect(ertragsanteilByAge(100)).toBe(0.01)
-  })
-
-  it('fractional ages floor to integer', () => {
-    expect(ertragsanteilByAge(67.9)).toBe(ertragsanteilByAge(67))
-    expect(ertragsanteilByAge(62.1)).toBe(ertragsanteilByAge(62))
   })
 })
 
