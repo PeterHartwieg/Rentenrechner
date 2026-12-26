@@ -52,9 +52,3 @@ Read these on demand rather than scanning the tree:
 | Scenario regression baselines & oracle coverage | `docs/scenario-reports.md`, `docs/golden-coverage-audit.md`, `docs/validation.md` |
 | Property/mutation testing or yearly SEO rule updates | `docs/property-and-mutation-testing.md`, `docs/seo/yearly-update-checklist.md` |
 | Architecture decisions & schema history | `docs/adr/`, `docs/portfolio-schema-design.md` |
-
-## Agent skills
-
-- Issue tracker: GitHub Issues (`PeterHartwieg/Rentenrechner`) — see `docs/agents/issue-tracker.md`.
-- Triage labels: default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) — see `docs/agents/triage-labels.md`.
-- Domain docs: single-context (`CONTEXT.md` + `docs/adr/`) — see `docs/agents/domain.md`.
