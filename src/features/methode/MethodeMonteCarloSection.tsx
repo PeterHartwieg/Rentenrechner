@@ -26,7 +26,11 @@ export function MethodeMonteCarloSection() {
   // panel renders the conventional 5 % scenario without user intervention.
   const initialId = resolveEffectiveScenarioId(assumptions, 'basis')
   const [selectedScenarioId] = useState<string>(initialId)
-  const { monteCarloResult } = useSimulationResult(profile, assumptions, selectedScenarioId)
+  const { monteCarloResult, monteCarloStatus } = useSimulationResult(
+    profile,
+    assumptions,
+    selectedScenarioId,
+  )
 
   // SSR / prerender guard: Recharts `ResponsiveContainer` cannot measure its
   // parent during static HTML emit and logs a `width(-1)/height(-1)` warning.
@@ -64,5 +68,5 @@ export function MethodeMonteCarloSection() {
     )
   }
 
-  return <MonteCarloPanel result={monteCarloResult} />
+  return <MonteCarloPanel result={monteCarloResult} status={monteCarloStatus} />
 }

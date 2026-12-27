@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path'
 const code = /\.(?:ts|tsx|js|mjs)$/
 const test = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 const docs = (file) => file.startsWith('docs/') || (!file.startsWith('src/') && file.endsWith('.md'))
-const highRisk = /^(?:package(?:-lock)?\.json$|workers\/[^/]+\/package[^/]*\.json$|(?:.*\/)?tsconfig[^/]*\.json$|vite\.config\.ts$|(?:.*\/)?vitest[^/]*\.config\.ts$|eslint\.config\.js$|src\/vitest\.setup\.ts$|src\/(?:test|rules|domain)\/|\.github\/workflows\/)/
+const highRisk = /^(?:package(?:-lock)?\.json$|workers\/[^/]+\/package[^/]*\.json$|(?:.*\/)?tsconfig[^/]*\.json$|vite\.config\.ts$|(?:.*\/)?vitest[^/]*\.config\.ts$|\.oxlintrc\.json$|src\/vitest\.setup\.ts$|src\/(?:test|rules|domain)\/|\.github\/workflows\/)/
 const buildInput = /^(?:scripts\/(?:prerender|check-dist|generate-og-images)\.mjs$|src\/seo\/|public\/|vite\.config\.ts$|wrangler\.jsonc$|index\.html$)/
 const routeInput = /^(?:src\/app\/useRoute|src\/seo\/|scripts\/prerender\.mjs$)/
 
@@ -22,7 +22,7 @@ export function planChecks(files, { full = false, labels = [], exists = existsSy
 
   const commands = []
   const changedCode = files.filter((file) => code.test(file) && exists(file))
-  if (changedCode.length) commands.push(['eslint', ['--max-warnings=0', '--', ...changedCode]])
+  if (changedCode.length) commands.push(['oxlint', ['--max-warnings=0', '--report-unused-disable-directives', '--no-error-on-unmatched-pattern', '--', ...changedCode]])
   commands.push(['tsc', ['-b']])
   // Keep deleted paths as related inputs: surviving importers must still be checked.
   const sources = files.filter((file) => !file.startsWith('workers/') && (/\.(?:ts|tsx|js|mjs|mdx)$/.test(file) || (file.startsWith('src/') && file.endsWith('.json'))) && !test.test(file))
@@ -85,7 +85,7 @@ function main() {
     console.log(report)
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report)
   }
-  const bins = { eslint: 'eslint/bin/eslint.js', tsc: 'typescript/bin/tsc', vitest: 'vitest/vitest.mjs' }
+  const bins = { oxlint: 'oxlint/bin/oxlint', tsc: 'typescript-native/bin/tsc', vitest: 'vitest/vitest.mjs' }
   for (const [command, params] of plan.commands) {
     console.log(`> ${command} ${params.join(' ')}`)
     if (bins[command]) run(process.execPath, [resolve('node_modules', bins[command]), ...params])
