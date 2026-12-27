@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createRoot } from 'react-dom/client'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { InventoryWizard, type InventoryWizardProps } from './InventoryWizard'
 import { createFreshOnboardingScenario } from './onboardingDraft'
@@ -16,6 +17,39 @@ function change(label: string, value: string) { fireEvent.change(screen.getByLab
 function complete() { fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' })) }
 
 describe('one-screen onboarding', () => {
+  it('keeps a pension answer given the moment the form appears', async () => {
+    // Without act(), React commits the form first and runs passive effects in a
+    // later task. The observer clicks in between, like a visitor on a slow device.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    const actEnvironment = env.IS_REACT_ACT_ENVIRONMENT
+    env.IS_REACT_ACT_ENVIRONMENT = false
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    let startedOnEstimate: boolean | undefined
+    const observer = new MutationObserver(() => {
+      const choice = screen.queryByLabelText('Aus der Renteninformation')
+      if (!choice || startedOnEstimate !== undefined) return
+      startedOnEstimate = screen.getByLabelText<HTMLInputElement>('Grob schätzen').checked
+      choice.click()
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    try {
+      root.render(<InventoryWizard scenario={createFreshOnboardingScenario()} mode="onboarding" onComplete={vi.fn()} onDismiss={vi.fn()} />)
+      await waitFor(() => expect(startedOnEstimate).toBeDefined())
+      // Let every pending effect run; none may put the default back.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.getByLabelText('Aus der Renteninformation')).toBeChecked()
+      expect(screen.getByLabelText('Monatsrente aus deiner Renteninformation (€ brutto)')).toBeInTheDocument()
+      expect(startedOnEstimate).toBe(true)
+    } finally {
+      observer.disconnect()
+      root.unmount()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      container.remove()
+      env.IS_REACT_ACT_ENVIRONMENT = actEnvironment
+    }
+  })
+
   it('commits age, income and a career estimate as a Scenario with provenance and no contracts', () => {
     const props = setup()
     change('Dein Alter', '40')

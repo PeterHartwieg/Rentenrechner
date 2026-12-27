@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { Scenario } from '../../domain/workspace'
 import { ModalSlot } from '../../ui/chrome/ModalSlot'
 import { useFeedbackTarget } from '../qa-feedback'
@@ -52,7 +52,9 @@ export function InventoryWizard({ scenario, section = 'profile', mode, onComplet
   const { targetProps: primaryTargetProps } = useFeedbackTarget({ id: 'inventory.wizard.primaryCta', label: primaryLabel })
 
   const initializedScenario = useRef<string | null>(null)
-  useEffect(() => {
+  // Layout effect: the start method must be set before the form can be clicked.
+  // A passive effect could run after a quick answer and overwrite it.
+  useLayoutEffect(() => {
     if (initializedScenario.current === scenario.id) return
     initializedScenario.current = scenario.id
     if (mode !== 'onboarding') return

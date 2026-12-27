@@ -11,7 +11,7 @@
  * to `useState` / `useMemo` so the module stays testable without React.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { GermanRules } from '../../domain'
 import type { Scenario } from '../../domain/workspace'
 import {
@@ -124,9 +124,10 @@ export function useOnboardingDraft({
 
   // Re-seed only when the host swaps to a different scenario (e.g. saved state
   // arrives after mount). An in-place edit of the same scenario id does not
-  // clobber the user's typing.
+  // clobber the user's typing. A layout effect, so the re-seed never lands on
+  // top of an edit, nor after the start method InventoryWizard sets.
   const seededId = useRef(scenario.id)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (seededId.current === scenario.id) return
     seededId.current = scenario.id
     setProfile(profileDraftFromScenario(scenario))
