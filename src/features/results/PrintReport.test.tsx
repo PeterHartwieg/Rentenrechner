@@ -8,7 +8,7 @@
  *   - combine-mode "Vertrag" column uses workspace instance labels (#27 P2)
  */
 
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import { PrintReport } from './PrintReport'
 import { RIY_UNAVAILABLE } from './riyAvailability'
@@ -943,6 +943,29 @@ describe('PrintReport', () => {
       })
       for (let i = 1; i < numericValues.length; i++) {
         expect(numericValues[i - 1]).toBeGreaterThanOrEqual(numericValues[i])
+      }
+    })
+
+    it('refreshes the "erstellt am" print date synchronously on beforeprint across midnight', () => {
+      vi.useFakeTimers()
+      try {
+        vi.setSystemTime(new Date(2026, 5, 15, 23, 55, 0))
+        const { container } = render(
+          <PrintReport
+            profile={defaultProfile}
+            assumptions={defaultAssumptions}
+            simulation={makeSimulation('user_confirmed')}
+          />,
+        )
+        expect(container.textContent).toContain('15.06.2026')
+
+        vi.setSystemTime(new Date(2026, 5, 16, 0, 5, 0))
+        window.dispatchEvent(new Event('beforeprint'))
+
+        expect(container.textContent).toContain('16.06.2026')
+        expect(container.textContent).not.toContain('15.06.2026')
+      } finally {
+        vi.useRealTimers()
       }
     })
   })

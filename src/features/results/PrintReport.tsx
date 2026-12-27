@@ -22,7 +22,8 @@ import { availableRiy, RIY_UNAVAILABLE } from './riyAvailability'
  */
 
 import './PrintReport.css'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { ReactNode } from 'react'
 import type {
   PersonalProfile,
@@ -203,6 +204,14 @@ function ConfidenceIndicator({ state }: { state: EvidenceState | undefined }) {
   )
 }
 
+function formatPrintDate(): string {
+  return new Date().toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
 export function PrintReport({
   profile,
   assumptions,
@@ -218,13 +227,18 @@ export function PrintReport({
   compareAllProductsSimulation,
   combineHouseholdTotalBlocked,
 }: Props) {
-  const [date] = useState(() =>
-    new Date().toLocaleDateString('de-DE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    }),
-  )
+  const [date, setDate] = useState(formatPrintDate)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handleBeforePrint = () => {
+      flushSync(() => setDate(formatPrintDate()))
+    }
+    window.addEventListener('beforeprint', handleBeforePrint)
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint)
+    }
+  }, [])
 
   // PR R3: the print compare-mode mirror shows all 6 products always — the
   // same contract `/vergleich` carries (PR #329). The caller may have stripped

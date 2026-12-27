@@ -14,13 +14,17 @@ import {
 } from './simulationSelectors'
 import { DEFAULT_MONTHLY_NETTO_BELASTUNG_EUR } from '../data/defaultScenario'
 import { normalizeMonthlyNettoBelastung, syncMonthlyContributions } from './syncContributions'
-import { useMonteCarloResult } from './useMonteCarloResult'
+import { useMonteCarloResult, type MonteCarloStatus } from './useMonteCarloResult'
 
 export interface SimulationResultBundle {
   /** Full simulation result (all scenarios, all products). */
   simulation: ReturnType<typeof simulateRetirementComparison>
   /** Monte Carlo run for the active scenario, or null when MC is disabled / empty / pending. */
   monteCarloResult: MonteCarloResult | null
+  /** Execution state of the Monte Carlo overlay ('idle' | 'pending' | 'ready' | 'error'). */
+  monteCarloStatus?: MonteCarloStatus
+  /** Error message when Monte Carlo calculation failed, or null otherwise. */
+  monteCarloError?: string | null
   /** Active scenario id (falls back to 'basis' when the user just removed a row). */
   effectiveScenarioId: string
   /** The matching scenario object, if any. */
@@ -80,7 +84,11 @@ export function useSimulationResult(
     [profile, activeAssumptions, effectiveScenarioId],
   )
 
-  const monteCarloResult = useMonteCarloResult(monteCarloInput)
+  const {
+    result: monteCarloResult,
+    status: monteCarloStatus,
+    error: monteCarloError,
+  } = useMonteCarloResult(monteCarloInput)
 
   const taxModes = useMemo(
     () => deriveTaxModes(profile, activeAssumptions, de2026Rules),
@@ -90,6 +98,8 @@ export function useSimulationResult(
   return {
     simulation,
     monteCarloResult,
+    monteCarloStatus,
+    monteCarloError,
     effectiveScenarioId,
     selectedScenario,
     taxModes,

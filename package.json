@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "prebuild": "node scripts/generate-og-images.mjs",
+    "typecheck": "node node_modules/typescript-native/bin/tsc -b",
     "build": "node node_modules/typescript-native/bin/tsc -b && vite build && npm run prerender",
     "lint": "oxlint --max-warnings=0 --report-unused-disable-directives",
     "test": "vitest run",
