@@ -22,7 +22,7 @@ import { availableRiy, RIY_UNAVAILABLE } from './riyAvailability'
  */
 
 import './PrintReport.css'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
   PersonalProfile,
@@ -218,11 +218,13 @@ export function PrintReport({
   compareAllProductsSimulation,
   combineHouseholdTotalBlocked,
 }: Props) {
-  const date = new Date().toLocaleDateString('de-DE', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  const [date] = useState(() =>
+    new Date().toLocaleDateString('de-DE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }),
+  )
 
   // PR R3: the print compare-mode mirror shows all 6 products always — the
   // same contract `/vergleich` carries (PR #329). The caller may have stripped

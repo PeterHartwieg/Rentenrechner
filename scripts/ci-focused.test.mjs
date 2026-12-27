@@ -11,7 +11,7 @@ describe('focused CI selection', () => {
 
   it('lints and typechecks a single engine change and runs its related tests', () => {
     expect(plan(['src/engine/altersvorsorgedepot.ts']).commands).toEqual([
-      ['eslint', ['--max-warnings=0', '--', 'src/engine/altersvorsorgedepot.ts']],
+      ['oxlint', ['--max-warnings=0', '--report-unused-disable-directives', '--no-error-on-unmatched-pattern', '--', 'src/engine/altersvorsorgedepot.ts']],
       ['tsc', ['-b']],
       ['vitest', ['related', '--run', '--passWithNoTests', 'src/engine/altersvorsorgedepot.ts']],
     ])
@@ -63,7 +63,7 @@ describe('focused CI selection', () => {
   })
 
   it.each(['package.json', 'package-lock.json', 'workers/simulate/package-lock.json', 'tsconfig.app.json',
-    'workers/qa-submit/tsconfig.json', 'vite.config.ts', 'vitest.stryker.config.ts', 'workers/simulate/vitest.config.ts', 'eslint.config.js',
+    'workers/qa-submit/tsconfig.json', 'vite.config.ts', 'vitest.stryker.config.ts', 'workers/simulate/vitest.config.ts', '.oxlintrc.json',
     'src/vitest.setup.ts', 'src/test/fixture.ts', 'src/rules/de2026.ts', 'src/domain/index.ts', '.github/workflows/pr-verify.yml'])('escalates high-risk input %s', (file) => {
     expect(plan([file])).toMatchObject({ mode: 'full', commands: [['npm', ['run', 'verify']]] })
     expect(plan([file]).reasons.join()).toContain(file)

@@ -27,7 +27,7 @@
  */
 
 import type React from 'react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { InstanceCommon } from '../../../domain/instances'
 // The legacy `CombineDashboardSidebar` was deleted in PR 4, but its
 // editor-card primitives (`combine-field`, `combine-instance-fields`,
@@ -169,6 +169,7 @@ export function CommonContractFields<T extends InstanceCommon>({
   onChange: (next: T) => void
   currentValueLabel?: string
 }) {
+  const [currentYear] = useState(() => new Date().getFullYear())
   return (
     <>
       <CombineField label="Bezeichnung">
@@ -211,7 +212,7 @@ export function CommonContractFields<T extends InstanceCommon>({
         label="Vertragsbeginn"
         value={instance.contractStartYear}
         min={1970}
-        max={new Date().getFullYear()}
+        max={currentYear}
         step={1}
         onCommit={(v) => onChange({ ...instance, contractStartYear: v })}
       />
