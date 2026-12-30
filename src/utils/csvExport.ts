@@ -7,6 +7,7 @@ import {
 import type { WorkspaceAssumptionsV2 } from '../domain/workspace'
 import type { CombinedResult } from '../engine/portfolioCombine'
 import { householdAtRetirementNominal, realDeflator } from '../engine/moneyBasis'
+import { RULES_YEAR } from '../rules'
 import { formatExportProvenance } from '../features/results/provenanceHelpers'
 
 // Re-export so existing call-sites (`useDerivedViews.ts`, `combineCsvWiring.ts`)
@@ -65,12 +66,12 @@ function nn(v: number | null): string {
 // Embedded as the first block of every CSV export per the publication
 // guardrails — keeps the disclaimer attached to the data even when the file
 // is forwarded without the surrounding UI. Mirrors the PDF report header.
-const DISCLAIMER_LINES: readonly string[] = [
+const disclaimerLines = (year: number): readonly string[] => [
   'Modellrechnung. Keine Anlage-, Steuer- oder Rechtsberatung.',
-  'Diese Berechnung ist eine Modellrechnung mit Stand 2026 und ersetzt keine individuelle Beratung.',
-  'Steuersätze, Sozialversicherungsbeiträge und Rentenwert sind auf den Stand 2026 fixiert; tatsächliche Werte zum Renteneintritt können erheblich abweichen.',
+  `Diese Berechnung ist eine Modellrechnung mit Stand ${year} und ersetzt keine individuelle Beratung.`,
+  `Steuersätze, Sozialversicherungsbeiträge und Rentenwert sind auf den Stand ${year} fixiert; tatsächliche Werte zum Renteneintritt können erheblich abweichen.`,
   'Annahmen (Rendite, Inflation, Gehaltsentwicklung, Lebenserwartung, Rentenfaktor, Vertragskosten) sind Schätzungen — kleine Abweichungen können das Ergebnis und die Reihenfolge der Produkte ändern.',
-] as const
+]
 
 function addActiveAssumptions(lines: string[], inflationRate: number | undefined): void {
   lines.push('Aktive Annahmen')
@@ -83,7 +84,7 @@ export function buildExportCsv(opts: ExportOptions): string {
 
   // Section 0: Disclaimer (first block of every export)
   lines.push('Hinweis')
-  for (const text of DISCLAIMER_LINES) {
+  for (const text of disclaimerLines(opts.rules.year)) {
     lines.push(csvCell(text))
   }
   lines.push('')
@@ -207,7 +208,7 @@ export interface CombinePortfolioCsvOptions {
    * emitted as blank rather than throwing.
    */
   perInstanceTaxModes?: Record<string, InstanceTaxModes>
-  /** Shared rules (default: caller must supply de2026Rules). */
+  /** Shared rules (default: callers supply activeRules). */
   rules?: GermanRules
   /** Shared personal profile (used by bAV lump-sum KV/PV helper). */
   profile?: PersonalProfile
@@ -250,7 +251,7 @@ export function buildCombinePortfolioCsv(opts: CombinePortfolioCsvOptions): stri
   // Section 0: Disclaimer (mirror compare-mode export so legal notice is the
   // first block, identically worded).
   lines.push('Hinweis')
-  for (const text of DISCLAIMER_LINES) {
+  for (const text of disclaimerLines(opts.rules?.year ?? RULES_YEAR)) {
     lines.push(csvCell(text))
   }
   const blocked = opts.householdTotalBlocked

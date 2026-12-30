@@ -11,6 +11,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { EtfCard, RiesterCard } from './InstanceCard'
+import { RULES_YEAR } from '../../rules'
 import type { EtfDraft, RiesterDraft } from './types'
 
 afterEach(cleanup)
@@ -101,7 +102,7 @@ describe('EtfCard — Depot/Sparplan-flavored copy', () => {
 
 describe('RiesterCard — planned-child allowance copy', () => {
   it('does not count a planned future child as a current Kinderzulage', () => {
-    const nextYear = new Date().getFullYear() + 1
+    const nextYear = RULES_YEAR + 1
     render(
       <RiesterCard
         draft={BASE_RIESTER_DRAFT}

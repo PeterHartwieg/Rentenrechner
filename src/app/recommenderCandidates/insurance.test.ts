@@ -26,7 +26,14 @@ import {
 } from '../recommender'
 import { runCombineSimulation } from '../useCombineSimulation'
 import { makeInsuranceCandidate } from './insurance'
-import { buildAnnaWorkspace, buildBerndWorkspace, buildGeneratorContext } from './testHelpers'
+import { buildAnnaWorkspace, buildBerndWorkspace, buildGeneratorContext as buildContextForRules } from './testHelpers'
+
+/** This file pins 2026-rule behaviour, including the 2026 → 2027 switch year. */
+const buildGeneratorContext = (
+  workspace: Parameters<typeof buildContextForRules>[0],
+  marginalMonthlyEUR: number,
+  bavOffer?: Parameters<typeof buildContextForRules>[2],
+) => buildContextForRules(workspace, marginalMonthlyEUR, bavOffer, de2026Rules)
 
 describe('makeInsuranceCandidate — visible candidate behavior', () => {
   it('returns null when no insurance instance is present', () => {

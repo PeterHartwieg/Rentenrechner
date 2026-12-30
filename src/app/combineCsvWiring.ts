@@ -11,7 +11,7 @@ import type { PersonalProfile } from '../domain'
 import type { WorkspaceAssumptionsV2 } from '../domain/workspace'
 import { deriveBavLumpSumTaxMode } from '../engine/bavPayout'
 import { computeRuntimeYearsAtRetirement, deriveInsuranceTaxMode } from '../engine/insurancePayout'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import type { InstanceTaxModes } from '../utils/csvExport'
 
 export function deriveCombinePerInstanceTaxModes(
@@ -27,7 +27,7 @@ export function deriveCombinePerInstanceTaxModes(
   for (const inst of wa.insurance) {
     const runtimeYears = computeRuntimeYearsAtRetirement(
       inst.contractStartYear,
-      de2026Rules.year,
+      activeRules.year,
       profile.age,
       profile.retirementAge,
     )

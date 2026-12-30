@@ -510,7 +510,8 @@ export function solveBavGrossFromNet(
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2
     const net = forward(mid)
-    if (Math.abs(net - targetMonthlyNet) < 0.01) return mid
+    // Half a cent: the round trip gross → net must match the target to the cent.
+    if (Math.abs(net - targetMonthlyNet) < 0.005) return mid
     if (net < targetMonthlyNet) lo = mid
     else hi = mid
   }

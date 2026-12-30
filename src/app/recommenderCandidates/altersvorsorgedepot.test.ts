@@ -25,8 +25,15 @@ import { runCombineSimulation } from '../useCombineSimulation'
 import { maxAvdMonthlyOwnContribution } from '../../engine/altersvorsorgedepot'
 import { buildPortfolioFunding } from '../../engine/portfolioFunding'
 import { makeAvdCandidate } from './altersvorsorgedepot'
-import { buildBerndWorkspace, buildGeneratorContext } from './testHelpers'
+import { buildBerndWorkspace, buildGeneratorContext as buildContextForRules } from './testHelpers'
 import type { AltersvorsorgedepotInstance } from '../../domain/instances'
+
+/** This file pins 2026-rule behaviour, including the 2026 → 2027 switch year. */
+const buildGeneratorContext = (
+  workspace: Parameters<typeof buildContextForRules>[0],
+  marginalMonthlyEUR: number,
+  bavOffer?: Parameters<typeof buildContextForRules>[2],
+) => buildContextForRules(workspace, marginalMonthlyEUR, bavOffer, de2026Rules)
 
 describe('makeAvdCandidate — visible candidate behavior', () => {
   it('always emits a NEW-instance candidate when marginal > 0', () => {

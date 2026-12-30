@@ -18,7 +18,7 @@ active-2026 results are byte-identical (external goldens green).
 
 | Kind | Home | Examples | Change cadence |
 |------|------|----------|----------------|
-| Year-specific statutory values | `src/rules/de2026.ts` | Tariff zones + coefficients, Grundfreibetrag, Soli-Freigrenze, BBG, Rentenwert, Basiszins | Once a year (plus mid-year announcements like the Basiszins) |
+| Year-specific statutory values | `src/rules/de2027.ts` (active), `de2026.ts` | Tariff zones + coefficients, Grundfreibetrag, Soli-Freigrenze, BBG, Rentenwert, Basiszins | Once a year (plus mid-year announcements like the Basiszins) |
 | Cross-year statutory constants | `src/rules/legalConstants.ts` | Soli rate 5.5 %, Milderungszone 11.9 %, §39b KV+PV+AV cap 1 900, 1/160 BetrAVG divisor, 1/120 spreading, Fünftelregelung divisor, cohort tables | Only on law amendment |
 | Active-set swap point | `src/rules/index.ts` | `activeRules` re-export, `activeRulesMetadata`, `activeRuleSetIdentity`, `rulesMetadataById` | One line per year flip |
 | Algorithm identity | `src/rules/ruleMetadata.ts` | `TAX_CALCULATION_MODEL`, replay/projection caveats | Only when the implemented formula changes |
@@ -122,15 +122,14 @@ legislation of either kind.
 
 ## Annual update workflow (de2026 → de2027)
 
-Status (#488, 2026-11-29): steps 1–2 are done — `de2027.ts` exists with the
-officially published 2027 values (SVBezGrV 2027, Ø Zusatzbeitrag, RV rate)
-and carries 2026 law, with dated TODOs, for everything still draft or
-unpublished (ESt-Reformgesetz 2027, Basiszins, Rentenwert, PNOG Pflege rates).
-Step 3 (the swap) is deliberately deferred to 2027-01-01; see the dated TODO
-in `src/rules/index.ts`, which also lists the direct `de2026Rules` imports
-that must move to `activeRules` in the same change. From 2027 the KV and PV
-contribution ceilings differ, so the year files carry `careCapYear` /
-`careCapMonth` for Pflege next to the KV fields.
+Status (#563, 2026-12-30): `de2027.ts` is the active year, for release on or
+after 2027-01-01. It holds the promulgated values (SVBezGrV 2027, PNOG, RV rate,
+Ø Zusatzbeitrag) and carries 2026 law, with dated TODOs, for what is not enacted or
+not published: ESt-Reformgesetz 2027, Basiszins 2027, Rentenwert from July 2027.
+All production code reads `activeRules`; `src/rules/activeYearEntryPoint.test.ts`
+rejects direct year-file imports. KV and PV ceilings are equal in 2027 (PNOG), but
+stay separate fields (`careCapYear` / `careCapMonth`). Copy that quotes a carried
+value names its year through `ruleAreaValueYear`.
 
 1. **Collect external captures first.** Before writing values, record golden
    captures from the official calculators for the new year into

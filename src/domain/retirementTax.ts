@@ -174,13 +174,13 @@ export interface RetirementKvPvContext {
   pvFreigrenzeVersorgungMonthly: number
   /**
    * Monthly KV Beitragsbemessungsgrenze. Also the PV ceiling unless
-   * `monthlyPvBbg` is given (KV and PV shared one ceiling through 2026).
+   * `monthlyPvBbg` is given (both ceilings are equal in 2026 and 2027).
    */
   monthlyKvPvBbg: number
   /**
    * Monthly PV Beitragsbemessungsgrenze (§55 Abs. 2 SGB XI). Optional;
-   * defaults to `monthlyKvPvBbg`. From 2027 the KV ceiling (§223 Abs. 4
-   * SGB V) sits above the PV ceiling, so engine callers pass it explicitly.
+   * defaults to `monthlyKvPvBbg`. Engine callers pass it explicitly because the
+   * two ceilings are separate rule fields.
    */
   monthlyPvBbg?: number
   /** Total KV rate (healthGeneralRate + Zusatzbeitrag) */

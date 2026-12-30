@@ -4,7 +4,7 @@
  * These are **product-policy defaults**, NOT statutory values — they parametrise
  * the "Was sich ändern würde, wenn …" perturbations shown on the Mein-Plan page.
  * Statutory cohort values, contribution caps, tax brackets and similar live in
- * `src/rules/de2026.ts` (year-bound) or `src/rules/legalConstants.ts` (cross-year).
+ * the active year file (`src/rules/index.ts`) or `src/rules/legalConstants.ts` (cross-year).
  * Per CLAUDE.md "No statutory values outside `src/rules/`" — the literals here
  * never feed engine math; they only choose which perturbation to compare against
  * the baseline. Each row's effect is rendered through the same combine-mode

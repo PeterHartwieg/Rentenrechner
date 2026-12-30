@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import { migrateV1ToV2 } from '../storage'
-import { de2026Rules as rules } from '../rules/de2026'
+import { activeRules as rules } from '../rules'
 import { zeroFeeModel } from '../engine/buildResult'
 import { simulatePortfolio } from '../engine/portfolioAdapter'
 import { runCombineSimulation } from './useCombineSimulation'

@@ -18,7 +18,8 @@ import { syncMonthlyContributions } from '../app/syncContributions'
 // here lets us assert cross-product correctness even though the default UI comparison
 // only shows etf + bAV.
 const ALL_PRODUCTS = ['etf', 'bav', 'versicherung', 'basisrente', 'altersvorsorgedepot', 'riester'] as const
-const defaultResult = simulateDefault({ assumptions: { visibleProducts: [...ALL_PRODUCTS] } })
+// The snapshots below were captured under the 2026 rules and stay pinned to them.
+const defaultResult = simulateDefault({ rules: de2026Rules, assumptions: { visibleProducts: [...ALL_PRODUCTS] } })
 const { products } = defaultResult
 
 // ---------------------------------------------------------------------------

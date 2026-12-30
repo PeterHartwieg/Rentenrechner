@@ -38,7 +38,7 @@ import { runRules, type Atom } from './recommendations'
 import type { AtomId } from './recommendations'
 import { avdDraftToInstance } from '../features/inventory/inventoryHelpers'
 import { newInstanceId } from './workspaceIdentity'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import { buildPortfolioFunding } from '../engine/portfolioFunding'
 import { defaultHaircutFor } from './contractPolicy'
 
@@ -438,7 +438,7 @@ export function beitragErhoehenWhatIf(
   workspace: Workspace,
   instanceId: string,
   newMonthlyEUR: number,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): ContractDecision | null {
   const instance = findInstanceById(workspace, instanceId)
   if (!instance) return null
@@ -891,13 +891,13 @@ export function uebertragenVirtualWhatIf(
  * Pure function: returns a deep-cloned workspace with the decision's delta applied.
  * Does NOT trigger any simulation — caller is responsible for re-simulating.
  *
- * `currentYear` defaults to `de2026Rules.year` so the function is deterministic
+ * `currentYear` defaults to `activeRules.year` so the function is deterministic
  * in tests and avoids `new Date().getFullYear()` non-determinism.
  */
 export function applyContractDecision(
   workspace: Workspace,
   decision: ContractDecision,
-  currentYear: number = de2026Rules.year,
+  currentYear: number = activeRules.year,
 ): Workspace {
   const cloned = deepCloneScenario(workspace)
   const delta = decision.workspaceDelta

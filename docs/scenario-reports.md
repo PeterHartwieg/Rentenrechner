@@ -96,7 +96,7 @@ metadata (`src/rules/ruleMetadata.ts`):
   `legalConstants.ts`);
 - `snapshotSha` — sha256-16 prefix of
   `canonicalRuleSetSnapshot(rules, legalRuleData)`;
-- `activeRules` — the full year file (`src/rules/de2026.ts` today, via
+- `activeRules` — the full year file (`src/rules/de2027.ts` today, via
   `src/rules/index.ts`) as the replayable snapshot proper;
 - `legalRuleData` — the full cross-year rule values (the `legalRuleData`
   catalog, verbatim — not only their hash), so replay needs no other source; and

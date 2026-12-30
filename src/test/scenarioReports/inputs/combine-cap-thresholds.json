@@ -23,7 +23,7 @@
         "assumptions": {
           "bav": [
             {
-              "monthlyGrossConversion": 676,
+              "monthlyGrossConversion": 708,
               "statutoryMinimumSubsidyEnabled": true,
               "contractualMatchPercent": 0,
               "contractualFixedMonthly": 0,

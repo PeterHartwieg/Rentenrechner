@@ -42,7 +42,7 @@ import {
   defaultBeitragSenkenEUR,
   defaultHaircutFor,
 } from './contractDecisions'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import { validateWorkspace } from '../utils/scenarioSchema'
 
 // ---------------------------------------------------------------------------
@@ -590,15 +590,15 @@ describe('applyContractDecision', () => {
     expect(targetEvent.sourceInstanceId).toBe(sourceId)
   })
 
-  it('year is deterministic (defaults to de2026Rules.year, no new Date())', () => {
+  it('year is deterministic (defaults to activeRules.year, no new Date())', () => {
     const ws = makeRiesterAvdWorkspace()
     const sourceId = ws.baseline.assumptions.riester[0].instanceId
     const targetId = ws.baseline.assumptions.altersvorsorgedepot[0].instanceId
     const decision = uebertragenWhatIf(ws, sourceId, targetId, 'all')
     const applied = applyContractDecision(ws, decision)
     const event = applied.baseline.assumptions.riester[0].transferEvents![0]
-    // Year should be 2026 (de2026Rules.year) — not the runtime year.
-    expect(event.year).toBe(2026)
+    // Year should be the active rule year — not the runtime year.
+    expect(event.year).toBe(activeRules.year)
   })
 
   it('surrender-reinvest: source carries "capital left" AND target carries "capital received"', () => {
@@ -790,14 +790,14 @@ describe('beitragErhoehenWhatIf (B1)', () => {
   it('bAV: emits funding_cap_hit when proposed annual exceeds §3 Nr. 63 limit', () => {
     const ws = makeBavHighSalaryWorkspace()
     const instanceId = ws.baseline.assumptions.bav[0].instanceId
-    // 800 €/mo × 12 = 9 600 €/yr; cap = 101 400 × 8 % = 8 112 €/yr → over cap
+    // 800 €/mo × 12 = 9 600 €/yr; cap = 106 200 × 8 % = 8 496 €/yr (2027) → over cap
     const decision = beitragErhoehenWhatIf(ws, instanceId, 800)
     expect(decision).not.toBeNull()
     expect(decision!.kind).toBe('beitrag-erhoehen')
     const capAtom = decision!.atoms.find((a) => a.id === 'funding_cap_hit')
     expect(capAtom).toBeDefined()
     expect(capAtom!.priority).toBe('high')
-    const capAnnual = de2026Rules.socialSecurity.pensionCapYear * de2026Rules.bav.taxFreePctOfPensionCap
+    const capAnnual = activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap
     expect(capAtom!.context.capAnnualEUR).toBeCloseTo(capAnnual, 1)
     expect(capAtom!.context.proposedAnnualEUR).toBeCloseTo(800 * 12, 1)
     expect(capAtom!.context.instanceId).toBe(instanceId)
@@ -806,7 +806,7 @@ describe('beitragErhoehenWhatIf (B1)', () => {
   it('bAV: no funding_cap_hit when proposed annual is within cap', () => {
     const ws = makeBavHighSalaryWorkspace()
     const instanceId = ws.baseline.assumptions.bav[0].instanceId
-    // cap is 8 112 €/yr; 500 €/mo × 12 = 6 000 < cap
+    // cap is 8 496 €/yr (2027); 500 €/mo × 12 = 6 000 < cap
     const decision = beitragErhoehenWhatIf(ws, instanceId, 500)
     expect(decision).not.toBeNull()
     const capAtom = decision!.atoms.find((a) => a.id === 'funding_cap_hit')
@@ -838,7 +838,7 @@ describe('beitragErhoehenWhatIf (B1)', () => {
     const decision = beitragErhoehenWhatIf(portfolio, first.instanceId, 350)!
     const capAtom = decision.atoms.find((atom) => atom.id === 'funding_cap_hit')
     expect(350 * 12).toBeLessThan(
-      de2026Rules.socialSecurity.pensionCapYear * de2026Rules.bav.taxFreePctOfPensionCap,
+      activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap,
     )
     expect(capAtom).toBeDefined()
     expect(capAtom!.context.proposedAnnualEUR).toBe(350 * 12)
@@ -859,7 +859,7 @@ describe('beitragErhoehenWhatIf (B1)', () => {
     expect(capAtom!.context.capAnnualEUR).toBe(2_100)
     expect(capAtom!.context.proposedAnnualEUR).toBeCloseTo(176 * 12, 1)
     expect(capAtom!.context.householdRequestedAnnualEUR).toBeCloseTo(
-      176 * 12 + de2026Rules.riester.grundzulage,
+      176 * 12 + activeRules.riester.grundzulage,
       1,
     )
   })
@@ -894,7 +894,7 @@ describe('beitragErhoehenWhatIf (B1)', () => {
   it('AVD: emits funding_cap_hit when proposed exceeds contractContributionCapAnnual / 12', () => {
     const ws = makeRiesterAvdWorkspace()
     const instanceId = ws.baseline.assumptions.altersvorsorgedepot[0].instanceId
-    const capAnnual = de2026Rules.altersvorsorgedepot.contractContributionCapAnnual // 6 840
+    const capAnnual = activeRules.altersvorsorgedepot.contractContributionCapAnnual // 6 840
     const overCapMonthly = capAnnual / 12 + 1 // just over 570 €/mo
     const decision = beitragErhoehenWhatIf(ws, instanceId, overCapMonthly)
     expect(decision).not.toBeNull()

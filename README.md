@@ -16,7 +16,7 @@ Live at [rentenwiki.de](https://rentenwiki.de). Local-first React/Vite app — r
 
 **Modellrechnung — keine Anlage-, Steuer- oder Rechtsberatung.**
 
-This app produces illustrations, not advice. All calculations use German statutory values for the year 2026 (tax tariffs, social-security contributions, Rentenwert; sources: BMF, Deutsche Rentenversicherung, GKV-Spitzenverband). Results are estimates under your assumptions — returns, inflation, life expectancy, and future legislative changes are unknown. Do not rely on the output for investment, tax, or legal decisions; consult an independent advisor before signing a contract.
+This app produces illustrations, not advice. All calculations use German statutory values for the year 2027 (tax tariffs, social-security contributions, Rentenwert; sources: BMF, Deutsche Rentenversicherung, GKV-Spitzenverband). Results are estimates under your assumptions — returns, inflation, life expectancy, and future legislative changes are unknown. Do not rely on the output for investment, tax, or legal decisions; consult an independent advisor before signing a contract.
 
 The model is intentionally transparent but not complete. Some German tax, social-security, and retirement-phase rules are simplified. See `BACKLOG.md` for details.
 
@@ -92,7 +92,7 @@ deployed. Branch preview builds keep the cheaper `npm run build`.
 
 ```
 src/
-  rules/          de2026.ts, legalConstants.ts, index.ts
+  rules/          de2027.ts (active), de2026.ts, legalConstants.ts, index.ts
   domain/         index.ts, profile.ts, results.ts, fees.ts, rules.ts, salary.ts, retirementTax.ts
   domain/products/ bav.ts, etf.ts, insurance.ts, basisrente.ts, altersvorsorgedepot.ts, riester.ts, grv.ts
   data/           defaultScenario.ts, presets.ts, scenarioLibrary.ts

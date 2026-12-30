@@ -142,8 +142,8 @@ export const defaultAssumptions: ScenarioAssumptions = {
     // 200 EUR/month brutto — same starting value as the other three contribution
     // fields (Basisrente brutto, AVD Eigenbeitrag, Riester Eigenbeitrag).
     // Editing any field engages syncMonthlyContributions to align the others
-    // around a common monthly net cost. §3 Nr. 63 EStG cap: 338 EUR/month
-    // (4 % × BBG 101,400 EUR / 12) is the maximum fully tax- and SV-free contribution.
+    // around a common monthly net cost. §1 SvEV cap: 354 EUR/month
+    // in 2027 (4 % × BBG 106,200 EUR / 12) is the maximum fully tax- and SV-free contribution.
     monthlyGrossConversion: 200,
     // #51: §1a Abs. 1a BetrAVG default — statutory subsidy on, no contractual extras.
     statutoryMinimumSubsidyEnabled: true,

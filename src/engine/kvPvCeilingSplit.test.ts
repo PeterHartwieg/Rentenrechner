@@ -1,14 +1,14 @@
 /**
- * KV vs. PV Beitragsbemessungsgrenze split (#488).
+ * KV vs. PV Beitragsbemessungsgrenze (#488, #563).
  *
- * Through 2026 the GKV and Pflege ceilings were one value (§6 Abs. 7 SGB V,
- * 69 750 EUR). From 2027 the KV-BBG is set separately under §223 Abs. 4 SGB V
- * (76 500 EUR) while §55 Abs. 2 SGB XI keeps Pflege on the §6 Abs. 7 base
- * (72 900 EUR). These tests pin that every PV assessment base in payroll and
- * retirement uses the PV ceiling, and that 2026 results are unchanged.
+ * KV (§223 Abs. 4 SGB V) and Pflege (§55 Abs. 2 SGB XI) ceilings are separate
+ * rule fields. 2026 (69 750 EUR) and 2027 (76 500 EUR, Pflege raised to the KV
+ * level by the Pflegeneuordnungsgesetz) use one value for both, so a synthetic
+ * rule set with diverging ceilings keeps proving that every PV assessment base
+ * in payroll and retirement reads the PV field.
  */
 import { describe, expect, it } from 'vitest'
-import type { PersonalProfile } from '../domain'
+import type { GermanRules, PersonalProfile } from '../domain'
 import { defaultProfile } from '../data/defaultScenario'
 import { de2026Rules } from '../rules/de2026'
 import { de2027Rules } from '../rules/de2027'
@@ -21,6 +21,12 @@ import {
   careEmployeeRateForChildren,
 } from './salary'
 
+/** Synthetic: 2027 rules with the Pflege ceiling below the KV ceiling. Not a legal value set. */
+const splitRules: GermanRules = {
+  ...de2027Rules,
+  socialSecurity: { ...de2027Rules.socialSecurity, careCapYear: 72_900, careCapMonth: 6_075 },
+}
+
 const highEarner: PersonalProfile = {
   ...defaultProfile,
   grossSalaryYear: 120_000,
@@ -30,10 +36,10 @@ const highEarner: PersonalProfile = {
 }
 
 describe('payroll KV/PV ceilings', () => {
-  it('2027: caps KV at 76 500 EUR and PV at 72 900 EUR', () => {
-    const ss = de2027Rules.socialSecurity
-    const social = calculateEmployeeSocialContributions(120_000, highEarner, de2027Rules)
-    const careRate = careEmployeeRateForChildren([], de2027Rules.year, de2027Rules)
+  it('caps KV and PV at their own ceilings when they diverge', () => {
+    const ss = splitRules.socialSecurity
+    const social = calculateEmployeeSocialContributions(120_000, highEarner, splitRules)
+    const careRate = careEmployeeRateForChildren([], splitRules.year, splitRules)
     expect(social.health).toBeCloseTo(76_500 * (ss.healthGeneralRate / 2 + 0.029 / 2), 9)
     expect(social.care).toBeCloseTo(72_900 * careRate, 9)
   })
@@ -47,19 +53,28 @@ describe('payroll KV/PV ceilings', () => {
     expect(social.care).toBe(69_750 * careRate)
   })
 
-  it('2027 Vorsorgepauschale uses the PV ceiling for the PV Teilbetrag', () => {
+  it('2027: KV and PV share the 76 500 EUR ceiling (PNOG)', () => {
     const ss = de2027Rules.socialSecurity
-    const careRate = careEmployeeRateForChildren([], de2027Rules.year, de2027Rules)
+    const social = calculateEmployeeSocialContributions(120_000, highEarner, de2027Rules)
+    expect(ss.careCapYear).toBe(ss.healthCareCapYear)
+    expect(social.health).toBeCloseTo(76_500 * (ss.healthGeneralRate / 2 + 0.029 / 2), 9)
+    // Childless employee: 1.8 % + 0.9 points supplement.
+    expect(social.care).toBeCloseTo(76_500 * 0.027, 9)
+  })
+
+  it('Vorsorgepauschale uses the PV ceiling for the PV Teilbetrag', () => {
+    const ss = splitRules.socialSecurity
+    const careRate = careEmployeeRateForChildren([], splitRules.year, splitRules)
     const rv = 106_200 * ss.pensionEmployeeRate
     const kv = 76_500 * (ss.healthReducedRate / 2 + 0.029 / 2)
     const pv = 72_900 * careRate
     // KV + PV exceed the §39b cap here, so the AV Teilbetrag is zero.
-    expect(calculateVorsorgepauschale2026(120_000, highEarner, de2027Rules)).toBeCloseTo(rv + kv + pv, 6)
+    expect(calculateVorsorgepauschale2026(120_000, highEarner, splitRules)).toBeCloseTo(rv + kv + pv, 6)
   })
 
-  it('2027 §257 SGB V / §61 SGB XI subsidy cap uses each branch ceiling', () => {
-    const ss = de2027Rules.socialSecurity
-    const subsidy = calculatePkv257Subsidy(10_000, 2_000, 400, de2027Rules)
+  it('§257 SGB V / §61 SGB XI subsidy cap uses each branch ceiling', () => {
+    const ss = splitRules.socialSecurity
+    const subsidy = calculatePkv257Subsidy(10_000, 2_000, 400, splitRules)
     expect(subsidy).toBeCloseTo((ss.healthGeneralRate / 2) * 6_375 + ss.careEmployerRate * 6_075, 9)
   })
 })
@@ -91,13 +106,13 @@ describe('retirement KV/PV ceilings', () => {
     expect(result.totalPvMonthly).toBeCloseTo(6_375 * careRate, 9)
   })
 
-  it('measures freiwillig marginal headroom against each ceiling (2027)', () => {
+  it('measures freiwillig marginal headroom against each ceiling', () => {
     const profile: PersonalProfile = { ...highEarner, childBirthYears: [] }
     // existing 6 000 EUR: KV headroom 375, PV headroom 75.
-    const marginal = calculateFreiwilligMarginalKvPvByHeadroom(profile, de2027Rules, 2060, 1_000, 6_000)
-    const rate = de2027Rules.socialSecurity.healthGeneralRate + 0.029
+    const marginal = calculateFreiwilligMarginalKvPvByHeadroom(profile, splitRules, 2060, 1_000, 6_000)
+    const rate = splitRules.socialSecurity.healthGeneralRate + 0.029
     const pvRate =
-      careEmployeeRateForChildren([], 2060, de2027Rules) + de2027Rules.socialSecurity.careEmployerRate
+      careEmployeeRateForChildren([], 2060, splitRules) + splitRules.socialSecurity.careEmployerRate
     expect(marginal).toBeCloseTo(375 * rate + 75 * pvRate, 9)
   })
 })

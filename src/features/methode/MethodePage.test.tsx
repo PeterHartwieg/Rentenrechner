@@ -42,10 +42,10 @@ describe('MethodePage — /methode route content', () => {
     }
   })
 
-  it('renders rule-year table cells traced to RULES_YEAR and de2026.ts', () => {
+  it('renders rule-year table cells traced to RULES_YEAR and the active rules', () => {
     const { container } = render(<MethodePage />)
     const text = container.textContent ?? ''
-    // Headline figures from `src/rules/de2026.ts` — confirms no hardcoded
+    // Headline figures from `activeRules` — confirms no hardcoded
     // statutory literal lives in the component.
     expect(text).toContain(formatCurrency(activeRules.socialSecurity.pensionCapYear))
     expect(text).toContain(formatCurrency(activeRules.socialSecurity.healthCareCapYear))
@@ -55,7 +55,7 @@ describe('MethodePage — /methode route content', () => {
     expect(text).toContain(formatCurrency(activeRules.incomeTax.solidarityFreeTax))
     expect(text).toContain(formatPercent(activeRules.capitalGains.basiszins, 2))
     // RULES_YEAR is rendered as both the section heading suffix and the
-    // table-header cell ("2026").
+    // table-header cell.
     expect(text).toContain(String(RULES_YEAR))
   })
 

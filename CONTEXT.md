@@ -14,7 +14,7 @@ rather than duplicating.
 German retirement calculator (publicly: **RentenWiki.de**, internal codename
 `Rentenrechner`). Compares ETF, bAV, private insurance, Basisrente,
 Altersvorsorgedepot (AVD), and Riester against the GRV statutory baseline,
-using BMF-/DRV-/GKV-published 2026 statutory values.
+using BMF-/DRV-/GKV-published 2027 statutory values.
 
 - **Stack:** React + TypeScript + Vite. Calculator is frontend-only — no auth,
   no telemetry. State is localStorage + share-URLs. The QA feedback Worker
@@ -237,7 +237,7 @@ should be flagged in review.
 | Plan future schema changes | `docs/portfolio-schema-design.md` |
 | Audit oracle / integration coverage | `docs/golden-coverage-audit.md` |
 | Extend property tests / run the mutation pilot | `docs/property-and-mutation-testing.md` |
-| Update annual statutory values | `src/rules/de2026.ts` |
+| Update annual statutory values | `src/rules/de2027.ts` (active year; swap in `src/rules/index.ts`) |
 | Edit Impressum / Datenschutz / footer | `src/features/legal/` |
 | Extend the printable A4 report (compare or combine mode) | `src/features/results/PrintReport.tsx`, plus row builders in `src/features/results/printReportRows.ts` |
 

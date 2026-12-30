@@ -8,7 +8,7 @@ import { usePortfolioState } from '../../app/portfolioState'
 import { useCombineSimulation } from '../../app/useCombineSimulation'
 import { useCalculatorState } from '../../app/useCalculatorState'
 import { useSimulationResult } from '../../app/useSimulationResult'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { projectGrvContributionTimeline } from '../../engine/grv'
 import { BreakEvenChart } from '../results/BreakEvenChart'
 import { buildLifecycleLineSeries } from '../results/breakEvenSeries'
@@ -202,14 +202,14 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
       )
       return projectGrvContributionTimeline(
         workspace.baseline.profile,
-        de2026Rules,
+        activeRules,
         workspace.baseline.assumptions.statutoryPension,
         svFreeConversionAnnual,
       )
     }
     return projectGrvContributionTimeline(
       compareState.profile,
-      de2026Rules,
+      activeRules,
       compareState.assumptions.statutoryPension,
       compareSimulation.simulation.bavFunding.svFreeEmployeeConversionAnnual ?? 0,
     )

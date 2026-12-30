@@ -336,7 +336,7 @@ function compareContractVintageFamily(): Record<string, CaseInput> {
         }),
       }),
     ),
-    // 2026 vintage, Leibrente: runtime (2026→2053) = 27 years ≥ 12 and payout
+    // 2026 vintage, Leibrente: runtime (2026→2054) = 28 years ≥ 12 and payout
     // at 67 ≥ 62, so the CAPITAL-payout mode for this vintage would be
     // Halbeinkünfte — this case pins the §22 Nr. 1 Ertragsanteil annuity
     // override instead. NOT an Abgeltungsteuer case (see the sibling below).
@@ -354,8 +354,8 @@ function compareContractVintageFamily(): Record<string, CaseInput> {
         }),
       }),
     ),
-    // Current contract (start 2026) with early retirement at 60: runtime
-    // (2026→2046) = 20 years ≥ 12, but the payout lands below the
+    // Recent contract (start 2026) with early retirement at 60: runtime
+    // (2026→2047) = 21 years ≥ 12, but the payout lands below the
     // Halbeinkünfte minimum age (62 for ≥2012 contracts), so the full gain
     // falls under §20 Abs. 2 EStG Abgeltungsteuer — the third leg of the
     // vintage triangle, without a future contract-start mismatch.
@@ -496,7 +496,7 @@ function combineCapThresholdsFamily(): Record<string, CaseInput> {
     'bav-single-at-tax-free-cap': cloneInput(
       workspaceInput({
         instances: {
-          bav: [bavInstance('bav-1', 'bAV 8% BBG', { monthlyGrossConversion: 676 })],
+          bav: [bavInstance('bav-1', 'bAV 8% BBG', { monthlyGrossConversion: 708 })],
         },
         visibleProducts: ['bav'],
       }),

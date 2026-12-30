@@ -7,30 +7,29 @@ import {
 } from './ruleMetadata'
 import type { RuleSetMetadata } from './ruleMetadata'
 
-// Rule set for assessment / contribution year 2027 (#488), cut-off 2026-11-29.
+// Rule set for assessment / contribution year 2027 (#488, final values #563),
+// sources checked 2026-12-30.
 //
-// NOT ACTIVE YET: `src/rules/index.ts` keeps `de2026Rules` as `activeRules`
-// until 2027-01-01 (see the dated TODO at the swap point). This file exists so
-// the rollover guard (`ruleYearFreshness.test.ts`) sees a 2027 rule set and the
-// values can be reviewed before the swap. The calendar never selects it.
+// Active via `src/rules/index.ts`; the calendar never selects it. The switch must
+// not reach production before 2027-01-01.
 //
-// Changed vs. de2026 (official sources, checked 2026-11-29):
-//   - Sozialversicherungsrechengrößen-Verordnung 2027 (SVBezGrV 2027):
-//     Verordnung der Bundesregierung, BR-Drs. 576/26 (Kabinett 07.10.2026);
-//     Zustimmung des Bundesrates 20.11.2026 (1070. Sitzung). Verkündung im
-//     BGBl. not yet listed on recht.bund.de on 2026-11-29.
-//     TODO(2027-01-15): add the BGBl. citation once promulgated.
-//       https://www.bundesrat.de/SharedDocs/drucksachen/2026/0501-0600/576-26.pdf?__blob=publicationFile&v=1
-//       https://www.bmas.de/DE/Service/Gesetze-und-Gesetzesvorhaben/sozialversicherungs-rechengroessenverordnung-2027.html
-//       https://www.bundesrat.de/DE/plenum/bundesrat-kompakt/26/1070/1070-pk.html
-//   - Ø Zusatzbeitragssatz 2027 (BMG, 30.10.2026).
+// Changed vs. de2026 (promulgated law):
+//   - Sozialversicherungsrechengrößen-Verordnung 2027 (SVBezGrV 2027) vom 18.12.2026,
+//     BGBl. 2026 I Nr. 387.
+//       https://www.recht.bund.de/bgbl/1/2026/387/regelungstext.pdf?__blob=publicationFile&v=1
+//   - Pflegeneuordnungsgesetz (PNOG) vom 22.12.2026, BGBl. 2026 I Nr. 438 (verkündet
+//     30.12.2026), Art. 1 Nr. 47, in force 2027-01-01 (Art. 15 Abs. 1): childless
+//     supplement 0.9 points and Pflege-BBG = KV-BBG.
+//       https://www.recht.bund.de/bgbl/1/2026/438/regelungstext.pdf?__blob=publicationFile&v=1
+//   - RV-Beitragssätze 2027 (unchanged 18.6 % / KnRV 24.7 %): Bekanntmachung vom
+//     08.12.2026, BGBl. 2026 I Nr. 375.
+//       https://www.recht.bund.de/bgbl/1/2026/375/regelungstext.pdf?__blob=publicationFile&v=1
+//   - Ø Zusatzbeitragssatz 2027 (BMG, 30.10.2026; unchanged 2.9 %).
 //       https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt
-//   - RV-Beitragssatz 2027 stays 18.6 % (Rentenversicherungsbericht 2026, Kabinett 18.11.2026).
-//       https://www.bundesregierung.de/breg-de/aktuelles/rentenversicherungsbericht-2026-2461526
 //
-// Carried forward as current law (draft or unpublished at the cut-off), each
-// with its own TODO below: income-tax tariff, Arbeitnehmer-Pauschbetrag,
-// Soli-Freigrenze, Basiszins, Rentenwert, Pflege rates, ALV rate.
+// Carried forward as current law, each with its own note below: income-tax tariff,
+// Arbeitnehmer-Pauschbetrag and Soli-Freigrenze (the ESt-Reformgesetz 2027 is a draft),
+// Basiszins (2027 value unpublished), Rentenwert (until 2027-06-30), ALV rate.
 
 // Cohort helpers (besteuerungsanteilGrv, versorgungsfreibetrag) and
 // Pauschbetrag constants live in `legalConstants.ts` — they are cross-year
@@ -44,7 +43,7 @@ export const de2027Rules: GermanRules = {
   year: 2027,
   // §9a Satz 1 Nr. 1 a EStG Arbeitnehmer-Pauschbetrag: 1,230 EUR is current law for 2027.
   // The ESt-Reformgesetz 2027 draft (BT-Drs. 21/8235: 1,430 EUR) is not enacted — not applied.
-  // TODO(re-check 2027-01-15, and after enactment of the ESt-Reformgesetz 2027).
+  // TODO(re-check 2027-01-31, and after enactment of the ESt-Reformgesetz 2027).
   //   https://www.gesetze-im-internet.de/estg/__9a.html
   employeeAllowance: 1_230,
   specialExpensesAllowance: 36,
@@ -118,9 +117,12 @@ export const de2027Rules: GermanRules = {
     // §32a EStG: the 2026 tariff (Steuerfortentwicklungsgesetz) has no 2027 step and
     // remains current law for VZ 2027. The ESt-Reformgesetz 2027 is a draft only
     // (BT-Drs. 21/8235: Grundfreibetrag 12,564 EUR, 42 % from 70,601 EUR, …) — NOT applied.
-    // TODO(re-check 2027-01-15, and after enactment): replace boundaries + coefficients
+    // BMF letter of 2026-12-04: payroll tax from January 2027 follows the 2026
+    // Programmablaufplan for now. The reform may still pass with effect from 2027-01-01.
+    // TODO(re-check 2027-01-31, and after enactment): replace boundaries + coefficients
     // and capture new BMF goldens if it passes.
     //   https://www.gesetze-im-internet.de/estg/__32a.html
+    //   https://www.bundesfinanzministerium.de/Content/DE/Downloads/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/2026-12-04-berechnung-ermittlung-LSt-ab-Januar-2027.pdf?__blob=publicationFile&v=3
     basicAllowance: 12_348,
     firstProgressionEnd: 17_799,
     secondProgressionEnd: 69_878,
@@ -149,29 +151,25 @@ export const de2027Rules: GermanRules = {
   },
   socialSecurity: {
     // §159 SGB VI BBG allgemeine RV/ALV 2027: 106,200 EUR/year (8,850 EUR/month), nationwide.
-    // Source: SVBezGrV 2027 §5 Abs. 1 Nr. 1 (BR-Drs. 576/26; Bundesrat 20.11.2026).
+    // Source: SVBezGrV 2027 §5 Abs. 1 Nr. 1 (BGBl. 2026 I Nr. 387).
     // (KnRV-BBG 2027: 130,800 EUR, §5 Abs. 1 Nr. 2 — feeds the Basisrente cap below.)
     pensionCapYear: 106_200,
     // GKV-BBG 2027: 76,500 EUR/year (6,375 EUR/month), set separately under §223 Abs. 4
     // Satz 2 SGB V = §6 Abs. 7 base 72,900 EUR + 3,600 EUR (GKV-Beitragssatzstabilisierungsgesetz).
-    // Source: SVBezGrV 2027 §3 + Begründung zu §3 (BR-Drs. 576/26; Bundesrat 20.11.2026).
+    // Source: SVBezGrV 2027 §3 (BGBl. 2026 I Nr. 387).
     healthCareCapYear: 76_500,
-    // Pflege-BBG 2027: 72,900 EUR/year. §55 Abs. 2 SGB XI still refers to §6 Abs. 7 SGB V,
-    // fixed for 2027 at 72,900 EUR by SVBezGrV 2027 §2 Abs. 2 (BR-Drs. 576/26). The
-    // §223 Abs. 4 uplift applies to the KV-BBG only; lifting the Pflege-BBG to the KV level
-    // is planned in the Pflegeneuordnungsgesetz (PNOG) draft, not enacted at the
-    // 2026-11-29 cut-off (TK, SV-Rechengrößen 2027: "Im Pflegeneuordnungsgesetz (PNOG)
-    // ist geplant, die BBG in der Pflegeversicherung bis zur gleichen Höhe anzuheben").
-    // TODO(re-check 2027-01-15, and after PNOG enactment): raise to 76,500 EUR if enacted.
-    //   https://www.gesetze-im-internet.de/sgb_11/__55.html
-    //   https://www.tk.de/firmenkunden/versicherung/jahreswechsel/jw-beitraege-und-rechengroessen/sv-rechengroessen-2027-2227000
-    careCapYear: 72_900,
+    // Pflege-BBG 2027 = KV-BBG: 76,500 EUR/year. PNOG Art. 1 Nr. 47 b (BGBl. 2026 I
+    // Nr. 438) re-points §55 Abs. 2 SGB XI from the §6 Abs. 7 SGB V Jahresarbeitsentgelt-
+    // grenze (72,900 EUR for 2027) to the §223 Abs. 4 SGB V ceiling (SVBezGrV 2027 §3).
+    careCapYear: 76_500,
     // §158 SGB VI RV-Beitragssatz 2027 unchanged at 18.6 % (9.3 % + 9.3 %).
-    // Source: Rentenversicherungsbericht 2026 (Kabinett 18.11.2026).
+    // Source: Bekanntmachung vom 08.12.2026 (BGBl. 2026 I Nr. 375).
     pensionEmployeeRate: 0.093,
     pensionEmployerRate: 0.093,
     // §341 Abs. 2 SGB III ALV-Beitragssatz 2.6 % (1.3 % + 1.3 %): no change enacted for
-    // 2027, but the audits found only secondary confirmation. TODO(re-check 2027-01-15).
+    // 2027. Secondary confirmation only (LFF Bayern, Rechengrößen 2027, Stand 21.12.2026:
+    // https://lff.bayern.de/media/12ljjur3/rechengroessen-sozialversicherung-2027.pdf).
+    // TODO(re-check 2027-01-31): confirm against a primary source.
     unemploymentEmployeeRate: 0.013,
     unemploymentEmployerRate: 0.013,
     healthGeneralRate: 0.146,
@@ -180,31 +178,33 @@ export const de2027Rules: GermanRules = {
     healthAverageAdditionalRate: 0.029,
     // ermäßigter Beitragssatz (§243 SGB V, without Krankengeld entitlement): used in §39b EStG Vorsorgepauschale
     healthReducedRate: 0.14,
-    // §55 SGB XI Pflege rates: 2026 law carried (3.6 % total, childless supplement 0.6
-    // points). The PNOG draft (childless supplement 0.9 points) is not enacted — not
-    // applied. TODO(re-check 2027-01-15, and after PNOG enactment).
+    // §55 SGB XI Pflege rates from 2027-01-01 (PNOG Art. 1 Nr. 47, BGBl. 2026 I Nr. 438):
+    //   - Abs. 1: base rate 3.6 % (unchanged; the statute text now states it) = 1.8 % + 1.8 %.
+    //   - Abs. 3 Satz 1: childless supplement 0.6 → 0.9 points, borne by the member alone:
+    //     employees 1.8 % + 0.9 % = 2.7 %, pensioners 3.6 % + 0.9 % = 4.5 %.
+    // The 0.25-point discount per further child (legalConstants.care) is unchanged.
     careEmployeeBaseRate: 0.018,
-    careEmployeeChildlessRate: 0.024,
+    careEmployeeChildlessRate: 0.027,
     careEmployerRate: 0.018,
-    careRetirementChildlessRate: 0.042,
+    careRetirementChildlessRate: 0.045,
     // §226(2) SGB V KV-Freibetrag (= §57(1) SGB XI PV-Freigrenze): 1/20 of the monthly
     // Bezugsgröße 2027 (4,130 EUR) = 206.50 EUR.
     kvFreibetragVersorgungMonthly: 206.50,
     // KV-BBG monthly = healthCareCapYear / 12 = 76,500 / 12 = 6,375 EUR
-    // (SVBezGrV 2027 §3 Satz 2, BR-Drs. 576/26).
+    // (SVBezGrV 2027 §3 Satz 2, BGBl. 2026 I Nr. 387).
     healthAndCareCapMonth: 6_375,
-    // Pflege-BBG monthly = careCapYear / 12 = 72,900 / 12 = 6,075 EUR
-    // (SVBezGrV 2027 §2 Abs. 2 Satz 2, BR-Drs. 576/26; see careCapYear above).
-    careCapMonth: 6_075,
+    // Pflege-BBG monthly = careCapYear / 12 = 76,500 / 12 = 6,375 EUR
+    // (§55 Abs. 2 SGB XI as amended by the PNOG; see careCapYear above).
+    careCapMonth: 6_375,
     // §18 Abs. 1 SGB IV Bezugsgröße 2027: 49,560 EUR/year = 4,130 EUR/month (nationwide).
-    // Source: SVBezGrV 2027 §1 (BR-Drs. 576/26; Bundesrat 20.11.2026).
+    // Source: SVBezGrV 2027 §1 (BGBl. 2026 I Nr. 387).
     bezugsgroesseMonthly: 4_130,
     // SGB VI Anlage 1: vorläufiges Durchschnittsentgelt 2027 — denominator for Entgeltpunkte.
-    // Source: SVBezGrV 2027 §4 Abs. 2 (BR-Drs. 576/26; Bundesrat 20.11.2026).
+    // Source: SVBezGrV 2027 §4 Abs. 2 (BGBl. 2026 I Nr. 387).
     durchschnittsentgelt: 53_452,
     // Aktueller Rentenwert: 42.52 EUR/EP since 2026-07-01 (Rentenwertbestimmungsverordnung
-    // 2026), in force until the next adjustment on 2027-07-01. The 2027 ordinance is not
-    // out; the ~4.1 % in the Rentenversicherungsbericht 2026 is a model estimate — NOT
+    // 2026, BGBl. 2026 I Nr. 178), in force until the next adjustment on 2027-07-01.
+    // The 2027 ordinance is not out; the ~4.1 % in the Rentenversicherungsbericht 2026 is a model estimate — NOT
     // applied. TODO(re-check 2027-04-30, after the Rentenwertbestimmungsverordnung 2027).
     aktuellerRentenwert: 42.52,
   },
@@ -220,8 +220,8 @@ export const de2027Rules: GermanRules = {
     // i.e. BBG KnRV × KnRV-Beitragssatz (24.7 % at an 18.6 % general rate), rounded up
     // to full euros. 2027: 130,800 × 0.247 = 32,307.60 → 32,308 EUR (single);
     // 64,616 EUR for Zusammenveranlagung (§10 Abs. 3 Satz 2 EStG, 2 × single).
-    // Inputs: KnRV-BBG 130,800 EUR (SVBezGrV 2027 §5 Abs. 1 Nr. 2, BR-Drs. 576/26) and the
-    // unchanged 18.6 % rate (Rentenversicherungsbericht 2026). Re-derive if the rate moves.
+    // Inputs: KnRV-BBG 130,800 EUR (SVBezGrV 2027 §5 Abs. 1 Nr. 2, BGBl. 2026 I Nr. 387)
+    // and the KnRV rate 24.7 % (Bekanntmachung vom 08.12.2026, BGBl. 2026 I Nr. 375).
     schicht1CapSingle: 32_308,
     // §10 Abs. 3 Satz 6 EStG: 100 % deductible from VZ 2023 — brought forward from 2025
     // by the Jahressteuergesetz 2022 (BT-Drs. 20/4729), not the Wachstumschancengesetz.
@@ -265,24 +265,24 @@ export const de2027Rules: GermanRules = {
     solidarityRate: legalConstants.soli.rate,
     saverAllowance: 1_000,
     // §18 Abs. 4 InvStG Basiszins for the Vorabpauschale: the 2027 value is published
-    // by BMF letter in January 2027 and was unpublished at the 2026-11-29 cut-off.
-    // Carries 3.20 % (BMF-Schreiben 2026-01-13).
-    // TODO(2027-01-15): replace with the 2027 BMF value and bump `revision`.
+    // by BMF letter in January 2027 and was still unpublished on 2026-12-30.
+    // Carries the 2026 value 3.20 % (BMF-Schreiben 2026-01-13); not a published 2027 value.
+    // TODO(2027-01-31): replace with the 2027 BMF value and bump `revision`.
     basiszins: 0.032,
   },
 }
 
 // ---------------------------------------------------------------------------
-// Provenance metadata for this rule set (#376 contract, #488 values).
+// Provenance metadata for this rule set (#376 contract, #488 / #563 values).
 //
 // Kept next to the values it describes so any amendment touches both in one
 // commit (bump `revision`, re-point the affected `source`). Scope covers the
 // tax areas routed through src/engine/tax.ts only. Shape and shared caveats:
 // `ruleMetadata.ts`.
 //
-// 2027 external goldens: no official 2027 calculator capture exists at the
-// 2026-11-29 cut-off. The tax areas below carry unchanged 2026 law, so they
-// stay pinned by the existing 2026 BMF captures. TODO(2027-01-15): record 2027
+// 2027 external goldens: no official 2027 calculator capture exists as
+// of 2026-12-30. The tax areas below carry unchanged 2026 law, so they
+// stay pinned by the existing 2026 BMF captures. TODO(2027-01-31): record 2027
 // captures in src/test/externalGoldenFixtures.ts once the official 2027
 // calculators (BMF Lohnsteuer-/ESt-Rechner) are live, and re-point these sources.
 // ---------------------------------------------------------------------------
@@ -290,7 +290,8 @@ export const de2027Rules: GermanRules = {
 export const de2027RulesMetadata: RuleSetMetadata = {
   ruleSetId: 'de2027',
   ruleYear: 2027,
-  revision: 1,
+  // 2: PNOG Pflege rates and Pflege-BBG (#563), before the year became active.
+  revision: 2,
   calculationModel: TAX_CALCULATION_MODEL,
   scope:
     'Covers the tax areas routed through src/engine/tax.ts and their rule inputs ' +
@@ -306,7 +307,7 @@ export const de2027RulesMetadata: RuleSetMetadata = {
       source:
         'Unchanged 2026 values, pinned via the 2026 BMF tariff and BMF Einkommensteuer-Rechner ' +
         'captures recorded 2026-05-02 (src/test/externalGoldenFixtures.ts); no official 2027 ' +
-        'calculator capture was available at the 2026-11-29 cut-off. ' +
+        'calculator capture was available on 2026-12-30. ' +
         'https://www.gesetze-im-internet.de/estg/__32a.html',
       effectiveFrom: '2026-01-01',
       pinnedBy: 'external-golden',
@@ -342,8 +343,8 @@ export const de2027RulesMetadata: RuleSetMetadata = {
       source:
         'Carried 2026 value (BMF-Schreiben vom 2026-01-13, 3.20 %, ' +
         'https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Investmentsteuer/2026-01-13-basiszins-berechnung-vorabpauschale.pdf): the 2027 Basiszins is ' +
-        'published in January 2027 and was not available at the 2026-11-29 cut-off. ' +
-        'TODO(2027-01-15): replace, capture, and bump revision',
+        'published in January 2027 and was not available on 2026-12-30. ' +
+        'TODO(2027-01-31): replace, capture, and bump revision',
       effectiveFrom: '2026-01-01',
       pinnedBy: 'statutory-pin',
     },

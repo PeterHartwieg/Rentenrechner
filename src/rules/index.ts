@@ -2,14 +2,13 @@
  * Active rule set for the calculator.
  *
  * Year-specific rates (BBG, GKV Zusatzbeitrag, Rentenwert, Basiszins, cohort
- * tables, …) live in a year-named file like `de2026.ts`. To switch rule years:
+ * tables, …) live in a year-named file like `de2027.ts`. To switch rule years:
  *
- *   1. Add `de2027.ts` with officially verified statutory values AND the
+ *   1. Add `de2028.ts` with officially verified statutory values AND the
  *      co-located provenance metadata block at the bottom of the file; any
  *      same-year amendment bumps `revision` and re-points the affected
- *      `source` in the same commit. (Done for 2027 in #488: `de2027.ts`
- *      exists and is exported below, but is NOT active yet.)
- *   2. Change the `activeRules` re-export below to point at the new year —
+ *      `source` in the same commit.
+ *   2. Change the `activeRules` / `activeMetadata` import below to the new year —
  *      only on/after January 1 of that year, never earlier: switching early
  *      would apply next year's BBG / caps to still-current calculations.
  *   3. Run tests; goldens that depend on annual rates may need updates — and
@@ -21,16 +20,11 @@
  * `legalConstants.ts` and are year-independent — they change only when the
  * underlying law changes.
  */
-// TODO(2027-01-01, #488): swap to `import { de2027Rules as activeRules, de2027RulesMetadata } from './de2027'`
-// and point activeRulesMetadata / activeRuleSetIdentity / rulesMetadataById at de2027RulesMetadata.
-// The same change must re-point the production modules that import `de2026Rules` directly
-// instead of `activeRules` (`grep -rl "rules/de2026'" src --include=*.ts --include=*.tsx`).
-// API: `src/api/rules.ts` keeps 2026 requestable via `RETAINED_API_RULE_SETS` (resolver and
-// manifest share `SUPPORTED_RULE_YEARS`); after the swap verify explicit `ruleYear: 2026`
-// still resolves to de2026Rules and an omitted year resolves to 2027.
-// Displays reading `healthAndCareCapMonth` as a combined KV/PV ceiling must show the separate
-// PV ceiling (`careCapMonth`) once they differ: `KvPvLastPanel` (`monthlyKvPvBbg` prop).
-import { de2026Rules as activeRules, de2026RulesMetadata } from './de2026'
+// This is the only place that selects the active year: production code imports
+// `activeRules` from here, never a year file (enforced by activeYearEntryPoint.test.ts).
+// 2027 is active since #563, released on/after 2027-01-01. Past years stay requestable
+// through the API via `RETAINED_API_RULE_SETS` (src/api/rules.ts).
+import { de2027Rules as activeRules, de2027RulesMetadata as activeMetadata } from './de2027'
 import { de2026Rules } from './de2026'
 import { de2027Rules } from './de2027'
 import { legalRuleData } from './legalConstants'
@@ -64,6 +58,17 @@ export type {
 export const RULES_YEAR: number = activeRules.year
 
 /**
+ * Year a provenance area's values were issued for. Differs from `RULES_YEAR`
+ * when the active set carries a value forward (e.g. the 2027 set with the 2026
+ * tariff and the 2026 Basiszins), so copy can name the year the value belongs to.
+ */
+export function ruleAreaValueYear(area: string): number {
+  const effectiveFrom = activeMetadata.areas.find((a) => a.area === area)?.effectiveFrom
+  if (!effectiveFrom) throw new Error(`No effectiveFrom recorded for rule area "${area}"`)
+  return Number(effectiveFrom.slice(0, 4))
+}
+
+/**
  * Every compiled rule year, ascending. Only `activeRules` feeds calculations;
  * projections may read officially announced values of later years from here
  * (e.g. the 2027 SV-Rechengrößen for the Entgeltpunkte path, #496).
@@ -77,7 +82,7 @@ export const COMPILED_RULE_SETS: readonly GermanRules[] = [de2026Rules, de2027Ru
  * an ID identifies what produced a result, it does not reproduce it — replay
  * needs the exact engine revision plus a complete rule snapshot.
  */
-export const activeRulesMetadata: RuleSetMetadata = de2026RulesMetadata
+export const activeRulesMetadata: RuleSetMetadata = activeMetadata
 
 /**
  * Compact identity stamp for results produced by the currently compiled rule
@@ -92,7 +97,7 @@ export const activeRulesMetadata: RuleSetMetadata = de2026RulesMetadata
 export const activeRuleSetIdentity: RuleSetIdentity = ruleSetIdentity(
   activeRules,
   legalRuleData,
-  de2026RulesMetadata,
+  activeMetadata,
 )
 
 /**
@@ -105,9 +110,9 @@ export const activeRuleSetIdentity: RuleSetIdentity = ruleSetIdentity(
  * different rules", never as a silent pass-through.
  */
 export function rulesMetadataById(identity: RuleSetIdentity): RuleSetMetadata | null {
-  if (identity.ruleSetId !== de2026RulesMetadata.ruleSetId) return null
-  if (identity.ruleYear !== de2026RulesMetadata.ruleYear) return null
-  if (identity.revision !== de2026RulesMetadata.revision) return null
+  if (identity.ruleSetId !== activeMetadata.ruleSetId) return null
+  if (identity.ruleYear !== activeMetadata.ruleYear) return null
+  if (identity.revision !== activeMetadata.revision) return null
   if (identity.contentFingerprint !== ruleSetFingerprint(activeRules, legalRuleData)) return null
-  return de2026RulesMetadata
+  return activeMetadata
 }
