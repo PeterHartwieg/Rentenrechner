@@ -44,8 +44,11 @@ describe('changing the plan on the result page', () => {
     // The commit reached storage synchronously, before any navigation.
     expect(loadSavedWorkspace()?.baseline.assumptions.etf).toHaveLength(1)
 
+    // The page may still be mounting when the button is pressed; it then shows
+    // the stored contract as soon as it listens to the store.
+    const contribution = await screen.findByRole('spinbutton', { name: /^Monatliche Sparrate/ }, { timeout: 8000 })
     // Leave right after typing, before the live field's pause has run out.
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Monatliche Sparrate/ }), { target: { value: '150' } })
+    fireEvent.change(contribution, { target: { value: '150' } })
     fireEvent.click(screen.getByRole('link', { name: /^Kosten, Auszahlung und mehr/ }))
     await screen.findByTestId('contract-editor', undefined, { timeout: 8000 })
     expect(loadSavedWorkspace()?.baseline.assumptions.etf[0].monthlyContribution).toBe(150)

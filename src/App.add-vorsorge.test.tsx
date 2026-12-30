@@ -49,6 +49,12 @@ const contracts = () => screen.queryByRole('list', { name: 'Deine Verträge' })
 const effect = () => screen.getByTestId('plan-change-effect')
 const plain = (text: string) => text.replace(/\u00a0/g, ' ')
 
+/** Add a product. A page that is still mounting lists it a moment later. */
+async function add(product: string) {
+  click(`${product} hinzufügen`)
+  await waitFor(() => expect(within(contracts()!).getByRole('heading', { name: product })).toBeInTheDocument(), wait)
+}
+
 async function result(): Promise<string> {
   await waitFor(() => expect(total()).toMatch(/\d.*€/), wait)
   return total()!
@@ -61,7 +67,7 @@ describe('Vorsorge on the result page', () => {
     const before = await result()
     expect(contracts()).toBeNull()
 
-    click(`${BAV} hinzufügen`)
+    await add(BAV)
     // Same page, no form: the result has moved and the contract is listed.
     expect(window.location.pathname).toBe('/')
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -108,7 +114,7 @@ describe('Vorsorge on the result page', () => {
     savePlan()
     render(<App />)
     await result()
-    click('ETF-Depot hinzufügen')
+    await add('ETF-Depot')
     const added = await result()
     fireEvent.change(screen.getByRole('slider', { name: /^Monatliche Sparrate.*Schieberegler/ }), { target: { value: '250' } })
     await waitFor(() => expect(total()).not.toBe(added))
