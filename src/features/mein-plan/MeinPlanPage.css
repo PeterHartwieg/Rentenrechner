@@ -825,7 +825,8 @@
 }
 
 .plan-nav__mix i {
-  flex: 0 0 auto;
+  /* Shrinks by the gaps, so the strip ends at the page edge. */
+  flex: 0 1 auto;
 }
 
 .plan-nav__figures,
@@ -913,6 +914,21 @@
   .plan-advanced > summary,
   .plan-advanced__body {
     padding-inline: 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .plan-nav {
+    gap: var(--rw-space-2);
+    font-size: var(--rw-text-xs);
+  }
+
+  .plan-nav ul {
+    gap: 10px;
+  }
+
+  .plan-nav__figures strong {
+    font-size: var(--rw-text-sm);
   }
 }
 
