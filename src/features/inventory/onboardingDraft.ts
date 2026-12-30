@@ -31,7 +31,7 @@ import { ASSUMED_RETIREMENT_AGE, MAX_AGE, MIN_AGE } from '../../app/quickStart'
 import type { PersonalProfile } from '../../domain/profile'
 import type { Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { StatutoryPensionAssumptions, PensionBaselineType } from '../../domain/products/grv'
-import { assumedChildBirthYearIndices, type InputStatus, type InputStatusMap, type PensionEntryMethod } from '../../domain/inputStatus'
+import { assumedChildBirthYearIndices, pensionEstimateOf, type InputStatus, type InputStatusMap, type PensionEntryMethod, type PensionEstimateMethod } from '../../domain/inputStatus'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { de2026Rules } from '../../rules/de2026'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
@@ -1014,17 +1014,19 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
   else if (manualGross !== null && manualGross !== undefined) resolvedMethod = 'projected-gross'
   else resolvedMethod = 'points'
 
+  // An amount keeps the estimate it replaced, so its answers are still here.
+  const estimate = pensionEstimateOf(method)
   const careerStart =
-    method?.kind === 'career'
-      ? fieldFromStatus(method.careerStartAge, 'entered')
+    estimate?.kind === 'career'
+      ? fieldFromStatus(estimate.careerStartAge, 'entered')
       : assumed(DEFAULT_CAREER_START_AGE)
   const pauseYears =
-    method?.kind === 'career' ? fieldFromStatus(method.pauseYears, 'entered') : assumed(0)
+    estimate?.kind === 'career' ? fieldFromStatus(estimate.pauseYears, 'entered') : assumed(0)
   const contributionYears =
-    method?.kind === 'career'
-      ? assumed(Math.max(0, scenario.profile.age - method.careerStartAge - method.pauseYears))
-      : method?.kind === 'years'
-        ? fieldFromStatus(method.contributionYears, 'entered')
+    estimate?.kind === 'career'
+      ? assumed(Math.max(0, scenario.profile.age - estimate.careerStartAge - estimate.pauseYears))
+      : estimate?.kind === 'years'
+        ? fieldFromStatus(estimate.contributionYears, 'entered')
         : assumed(0)
   const grossSeed =
     manualGross ??
@@ -1276,7 +1278,10 @@ function applyPensionDraft(
         delete next.manualMonthlyGrossClaimAge
       }
       next.manualMonthlyGross = gross
-      next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross }
+      const estimate = replacedEstimate(prev, draft.system, prevEpStatus)
+      next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross, ...(estimate && { estimate }) }
+      // Points the user gave keep their status for the way back.
+      if (estimate?.kind === 'points' && prevEpStatus !== undefined && prevEpStatus !== 'unknown') status[KEY_EP] = prevEpStatus
       status[KEY_MANUAL_GROSS] =
         method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)
       // #506 review: saving an already-active override (unchanged or edited
@@ -1338,6 +1343,22 @@ function applyPensionDraft(
       return points
     }
   }
+}
+
+/**
+ * The estimate an amount takes the place of. Points given before the entry
+ * method was recorded count as one; default points nobody gave do not.
+ */
+function replacedEstimate(
+  prev: StatutoryPensionAssumptions,
+  system: PensionSystem,
+  epStatus: InputStatus | undefined,
+): PensionEstimateMethod | undefined {
+  if ((prev.pensionBaselineType ?? 'grv') !== system) return undefined
+  const estimate = pensionEstimateOf(prev.pensionEntryMethod)
+  if (estimate) return estimate
+  return epStatus === 'entered' || epStatus === 'document'
+    ? { kind: 'points', entgeltpunkte: prev.currentEntgeltpunkte } : undefined
 }
 
 function statusOfField<T>(field: Field<T>): InputStatus {

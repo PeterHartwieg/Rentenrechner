@@ -663,7 +663,7 @@
   white-space: normal;
 }
 
-.plan-table :is(thead th, tfoot *) {
+.plan-table :is(thead th, td:last-child) {
   font-weight: 600;
 }
 

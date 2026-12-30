@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import type { IncomeByAge } from '../../app/incomeByAge'
 import type { PlanTarget } from '../../app/planTarget'
 import { formatCurrency } from '../../utils/format'
+import { statutoryNotCountedText } from './statutoryStartCopy'
 import type { MoneyBasis } from '../../ui/moneyBasis'
 import { IncomeByAgeChart } from './IncomeByAgeChart'
 import { sourceColor } from './planColors'
@@ -11,7 +12,7 @@ export interface PlanResultsProps {
   income: IncomeByAge
   /** Household net per month at the Rentenbeginn, in the chosen money basis. */
   total: number
-  /** Net effect of all contracts per month, in the chosen money basis. */
+  /** What the total gains through all contracts, in the chosen money basis. */
   contractsMonthly: number
   contractCount: number
   target: PlanTarget | null
@@ -34,6 +35,7 @@ export function PlanResults({
   const amounts = moneyBasis === 'real' ? start.real : start.nominal
   const shown = income.sources.filter(({ key }) => (amounts[key] ?? 0) >= 0.5)
   const firstEnd = income.phases[1]
+  const notCounted = statutoryNotCountedText(income)
   return (
     <>
       <div className="plan-kpis" ref={kpiRef}>
@@ -64,7 +66,9 @@ export function PlanResults({
       <section className="plan-card" aria-labelledby="plan-income-title">
         <header className="plan-card__head">
           <h2 id="plan-income-title">So viel hast du im Monat</h2>
-          {firstEnd && <p>Ab {firstEnd.fromAge} endet eine Auszahlung. Dann bleiben {formatCurrency(moneyBasis === 'real' ? firstEnd.totalReal : firstEnd.totalNominal)}.</p>}
+          {/* Without the statutory pension, "what remains" would be a figure nobody will live on. */}
+          {notCounted ? <p>{notCounted}{firstEnd && ` Ab ${firstEnd.fromAge} endet eine Auszahlung.`}</p>
+            : firstEnd && <p>Ab {firstEnd.fromAge} endet eine Auszahlung. Dann bleiben {formatCurrency(moneyBasis === 'real' ? firstEnd.totalReal : firstEnd.totalNominal)}.</p>}
         </header>
         <IncomeByAgeChart income={income} moneyBasis={moneyBasis} netToday={netToday} target={targetMonthly} />
         <IncomeMix sources={shown} amounts={amounts} total={total} gap={gap} />

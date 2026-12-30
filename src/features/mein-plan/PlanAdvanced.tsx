@@ -118,30 +118,38 @@ export function PlanAdvanced(props: PlanAdvancedProps) {
   )
 }
 
-/** The income chart as a table: one column per stretch of years with the same sources. */
+/** The income chart as a table: one row per stretch of years that shows the same amounts. */
 function IncomeTable({ income, moneyBasis }: { income: IncomeByAge; moneyBasis: MoneyBasis }) {
-  const amounts = income.phases.map((phase) => moneyBasis === 'real'
-    ? { by: phase.real, total: phase.totalReal } : { by: phase.nominal, total: phase.totalNominal })
+  const { sources, years, statutoryNotCounted } = income
+  const rows: { from: number; to: number; cells: string[] }[] = []
+  for (const year of years) {
+    const by = moneyBasis === 'real' ? year.real : year.nominal
+    const total = moneyBasis === 'real' ? year.totalReal : year.totalNominal
+    const cells = [
+      ...sources.map(({ key }) => key === 'statutory' && statutoryNotCounted ? 'nicht eingerechnet'
+        : by[key] === undefined ? '–' : formatCurrency(by[key])),
+      // Nothing left but a pension that is not counted: no figure, not 0 €.
+      statutoryNotCounted && total < 0.5 ? '–' : formatCurrency(total),
+    ]
+    const last = rows.at(-1)
+    if (last && last.cells.every((cell, index) => cell === cells[index])) last.to = year.age
+    else rows.push({ from: year.age, to: year.age, cells })
+  }
   return (
     <div className="plan-table-scroll" role="region" aria-label="Einkommen nach Alter, Tabelle" tabIndex={0}>
       <table className="plan-table" data-testid="plan-income-table">
         <caption>Netto im Monat nach Alter</caption>
         <thead><tr>
-          <th scope="col">Quelle</th>
-          {income.phases.map((phase, index) => <th scope="col" key={phase.fromAge}>
-            {index === income.phases.length - 1 ? `ab ${phase.fromAge}` : `${phase.fromAge} bis ${phase.toAge - 1}`}
-          </th>)}
+          <th scope="col">Alter</th>
+          {sources.map((source) => <th scope="col" key={source.key}>{source.label}</th>)}
+          <th scope="col">{statutoryNotCounted ? 'Zusammen, ohne gesetzliche Rente' : 'Zusammen'}</th>
         </tr></thead>
         <tbody>
-          {income.sources.map((source) => <tr key={source.key}>
-            <th scope="row">{source.label}</th>
-            {amounts.map(({ by }, index) => <td key={income.phases[index].fromAge}>{by[source.key] === undefined ? '–' : formatCurrency(by[source.key])}</td>)}
+          {rows.map(({ from, to, cells }, index) => <tr key={from}>
+            <th scope="row">{index === rows.length - 1 ? `ab ${from}` : from === to ? from : `${from} bis ${to}`}</th>
+            {cells.map((cell, column) => <td key={sources[column]?.key ?? 'total'}>{cell}</td>)}
           </tr>)}
         </tbody>
-        <tfoot><tr>
-          <th scope="row">Zusammen</th>
-          {amounts.map(({ total }, index) => <td key={income.phases[index].fromAge}>{formatCurrency(total)}</td>)}
-        </tr></tfoot>
       </table>
     </div>
   )

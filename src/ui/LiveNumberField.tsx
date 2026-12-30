@@ -25,7 +25,10 @@ export interface LiveNumberFieldProps {
   groupingDot?: boolean
   placeholder?: string
   hint?: string
-  /** Called while the visitor drags or types; never with a value out of range. */
+  /**
+   * Called while the visitor drags or types; never with a value out of range,
+   * and never with a leftover once the text is no longer a usable number.
+   */
   onChange: (value: number) => void
   feedbackTargetId?: string
 }
@@ -60,11 +63,16 @@ export function LiveNumberField({
     next.current = null
   }, [])
 
-  const schedule = (raw: number, delay: number) => {
-    if (!Number.isFinite(raw) || raw < min || raw > max) return
+  /** `null` is an emptied or unreadable field: the last saved value stays. */
+  const schedule = (raw: number | null, delay: number) => {
+    window.clearTimeout(timer.current)
+    if (raw === null || !Number.isFinite(raw) || raw < min || raw > max) {
+      next.current = null
+      setPending(null)
+      return
+    }
     next.current = raw
     setPending(raw)
-    window.clearTimeout(timer.current)
     timer.current = window.setTimeout(flush, delay)
   }
 
@@ -74,7 +82,7 @@ export function LiveNumberField({
     <div className="live-number-field">
       <NumberField label={label} value={shown} min={min} max={max} step={step} suffix={suffix}
         groupingDot={groupingDot} placeholder={placeholder} feedbackTargetId={feedbackTargetId}
-        onChange={(raw) => schedule(raw, TYPE_DELAY_MS)}
+        allowEmpty onChange={(raw) => schedule(raw, TYPE_DELAY_MS)}
         onCommit={(raw) => {
           const clamped = Math.min(max, Math.max(min, Number(raw)))
           if (clamped !== value) schedule(clamped, 0)

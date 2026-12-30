@@ -1,3 +1,4 @@
+import type { IncomeByAge } from '../../app/incomeByAge'
 import type { PlanSourceRow } from '../../app/planSummary'
 import { legalConstants } from '../../rules/legalConstants'
 import { formatAgeMonths } from '../inputs/grvClaimHint'
@@ -47,4 +48,10 @@ export function statutoryNotPayableExplanation(info: NotPayable, retirementAge: 
     `Ab einem Rentenbeginn mit ${info.earliestClaimAgeYears} rechnen wir die gesetzliche Rente ein (mit Abschlag). ` +
       'Die Wartezeit prüft die Rechnung dabei nicht.',
   ]
+}
+
+/** Short form for the income by age; `null` when the pension is counted. */
+export function statutoryNotCountedText({ statutoryNotCounted }: Pick<IncomeByAge, 'statutoryNotCounted'>): string | null {
+  return statutoryNotCounted
+    ? `Ohne gesetzliche Rente gerechnet, sie beginnt frühestens mit ${statutoryNotCounted.earliestClaimAgeYears}.` : null
 }

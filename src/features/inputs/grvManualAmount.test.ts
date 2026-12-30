@@ -92,4 +92,14 @@ describe('manual GRV amount, round 3 (#506 review)', () => {
     const restored = leaveManualMonthlyGross(points, { age: 45, grossSalaryYear: 55_000 })
     expect(restored.statutoryPension.currentEntgeltpunkte).toBe(12.3)
   })
+
+  it('gives back the estimate stored with a Renteninformation, also after the amount changed', () => {
+    const amount = withPension(
+      { pensionEntryMethod: { kind: 'document', monthlyGrossEUR: 1_500, estimate: careerMethod }, currentEntgeltpunkte: 17.5, manualMonthlyGross: 1_500 },
+      { 'statutoryPension.manualMonthlyGross': 'document' },
+    )
+    const changed = typed(amount, 1_600)
+    expect(changed.statutoryPension.pensionEntryMethod).toEqual({ kind: 'document', monthlyGrossEUR: 1_600, estimate: careerMethod })
+    expect(backToPoints(changed).statutoryPension.pensionEntryMethod).toEqual(careerMethod)
+  })
 })

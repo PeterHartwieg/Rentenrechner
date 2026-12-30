@@ -8,6 +8,7 @@ import type { PartialPlanSummary } from '../../app/partialPlanSummary'
 import type { MultiInstanceProductId } from '../../app/portfolioState'
 import type { QuickStartAnswers } from '../../app/quickStart'
 import { selectIncomeByAge } from '../../app/incomeByAge'
+import { totalsWithoutContracts } from '../../app/planChange'
 import { selectNetIncomeToday, selectPlanTarget } from '../../app/planTarget'
 import { countContractsWithOwnReturn, ownReturnAnnotation } from '../../app/contractReturns'
 import type { Route } from '../../app/useRoute'
@@ -86,9 +87,14 @@ const PENSION_REASONS: readonly ReadinessReason['code'][] = ['pension-entry-skip
 const CONTRACT_REASONS: readonly ReadinessReason['code'][] =
   ['instance-capital-unknown', 'instance-contribution-unknown', 'instance-tax-basis-unknown']
 
-/** "1.667 € → 2.198 € (+531 €)", computed on the rounded figures so it adds up. */
+/** Computed on the rounded figures, so it matches the two totals next to it. */
+function shownDifference(before: number, after: number): number {
+  return Math.round(after) - Math.round(before)
+}
+
+/** "1.667 € → 2.198 € (+531 €)" */
 function totalChangeText(before: number, after: number): string {
-  const difference = Math.round(after) - Math.round(before)
+  const difference = shownDifference(before, after)
   if (difference === 0) return `Deine Rente bleibt bei ${formatCurrency(after)} im Monat.`
   return `Deine Rente: ${formatCurrency(before)} → ${formatCurrency(after)} (${difference > 0 ? '+' : '−'}${formatCurrency(Math.abs(difference))})`
 }
@@ -126,6 +132,9 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
   const income = useMemo(() => canShow && !planNotStarted
     ? selectIncomeByAge({ workspace, bundle: props.bundle, scenarioId, summary, retirementAge: profile.retirementAge, rules })
     : null, [canShow, planNotStarted, workspace, props.bundle, scenarioId, summary, profile.retirementAge, rules])
+  const withoutContracts = useMemo(() => canShow && !planNotStarted
+    ? totalsWithoutContracts(workspace, scenarioId, rules)
+    : null, [canShow, planNotStarted, workspace, scenarioId, rules])
   const netTodayReal = useMemo(() => selectNetIncomeToday(baseline, rules), [baseline, rules])
   const target = selectPlanTarget(baseline, netTodayReal)
 
@@ -141,10 +150,12 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
   const hasInflation = assumptions.inflationRate !== 0
   const total = real ? summary.netMonthlyTotalReal : summary.netMonthlyTotalNominal
   const contractRows = summary.rows.filter((row) => row.instanceId !== undefined)
-  // The rows after the private-insurance cost was shared out, so the figures in
-  // the cards, the bar and the chart are the same ones.
+  // Shares of the total, after the private-insurance cost was shared out, so the
+  // figures in the cards, the bar and the chart are the same ones.
   const startAmounts = income && (real ? income.phases[0].real : income.phases[0].nominal)
   const amountOf = (row: PlanSourceRow) => startAmounts?.[row.key] ?? null
+  const contractsMonthly = contractRows.length > 0 && withoutContracts
+    ? shownDifference(real ? withoutContracts.netMonthlyTotalReal : withoutContracts.netMonthlyTotalNominal, total) : 0
   const partial = !canShow && readiness.status !== 'error' ? props.partialSummary : undefined
   const partialTotal = partial && (real ? partial.summary.netMonthlyTotalReal : partial.summary.netMonthlyTotalNominal)
   const notPayable = summary.rows.find((row) => row.key === 'statutory')?.notPayableAtRetirement
@@ -196,7 +207,7 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
       <div className="plan-grid__results">
         {income ? <PlanResults
           retirementAge={profile.retirementAge} income={income} total={total} moneyBasis={moneyBasis}
-          contractsMonthly={contractRows.reduce((sum, row) => sum + (amountOf(row) ?? 0), 0)}
+          contractsMonthly={contractsMonthly}
           contractCount={contractRows.length}
           target={target} targetMonthly={target && inBasis(target.monthly)}
           netToday={netTodayReal === null ? null : inBasis(netTodayReal)}

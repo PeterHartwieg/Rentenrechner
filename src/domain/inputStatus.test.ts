@@ -75,6 +75,18 @@ describe('isInputStatus', () => {
   })
 })
 
+describe('the estimate kept with an amount', () => {
+  it('survives saving, and a malformed one costs only itself', () => {
+    const estimate = { kind: 'career', careerStartAge: 26, pauseYears: 2 }
+    expect(sanitizePensionEntryMethod({ kind: 'document', monthlyGrossEUR: 1400, estimate }))
+      .toEqual({ kind: 'document', monthlyGrossEUR: 1400, estimate })
+    for (const bad of [{ kind: 'career' }, { kind: 'skipped' }, { kind: 'document', monthlyGrossEUR: 1 }, 'career']) {
+      expect(sanitizePensionEntryMethod({ kind: 'document', monthlyGrossEUR: 1400, estimate: bad }))
+        .toEqual({ kind: 'document', monthlyGrossEUR: 1400 })
+    }
+  })
+})
+
 describe('sanitizePensionEntryMethod', () => {
   it('round-trips every well-formed kind', () => {
     expect(sanitizePensionEntryMethod({ kind: 'skipped' })).toEqual({ kind: 'skipped' })

@@ -4,17 +4,18 @@
  *
  * Pure and React-free. The household total is one aggregate tax + KV/PV run
  * (`planSummary.ts` invariant 1), so the income after a payout ends is **not**
- * the total minus that contract's row. Every phase between two payout ends is
- * therefore its own `combinePortfolio` run over the contracts that still pay,
- * with the context from `buildCombineContext` ("Combine context is shared").
- * No engine math lives here.
+ * the total minus that contract's row. Every year is therefore a
+ * `combinePortfolio` run over the contracts that still pay, with the context
+ * from `buildCombineContext` ("Combine context is shared"). An ETF pays a
+ * different net amount every year, because its taxed gain grows; those amounts
+ * come from the engine's own `etfPayoutRows`. No engine math lives here.
  *
- * Money basis: every phase is stated at the prices of the Rentenbeginn (or in
+ * Money basis: every year is stated at the prices of the Rentenbeginn (or in
  * today's euros), like the headline. Inflation after the Rentenbeginn is not
  * applied; the chart says so.
  */
 
-import type { GermanRules } from '../domain'
+import type { GermanRules, ProductResult } from '../domain'
 import type { Workspace } from '../domain/workspace'
 import type { ProductId } from '../engine/productRegistry'
 import { buildCombineContext } from '../engine/combineContext'
@@ -36,10 +37,7 @@ export interface IncomeSource {
   productId?: ProductId
 }
 
-export interface IncomePhase {
-  fromAge: number
-  /** First age at which this phase no longer holds. */
-  toAge: number
+export interface IncomeAmounts {
   /** Net per month by source key. Sources that no longer pay are absent. */
   real: Record<string, number>
   nominal: Record<string, number>
@@ -47,9 +45,28 @@ export interface IncomePhase {
   totalNominal: number
 }
 
+export interface IncomeYear extends IncomeAmounts {
+  age: number
+}
+
+/** A stretch of years with the same sources; its amounts are those of its first year. */
+export interface IncomePhase extends IncomeAmounts {
+  fromAge: number
+  /** First age at which this phase no longer holds. */
+  toAge: number
+}
+
 export interface IncomeByAge {
   sources: IncomeSource[]
+  /** One entry per year of retirement. */
+  years: IncomeYear[]
   phases: IncomePhase[]
+  /**
+   * Set when the Rentenbeginn lies before the earliest claiming age (QA-08).
+   * The model has one start age for all sources and then counts no statutory
+   * pension at any age. That is a limit of the model, not an income of 0 €.
+   */
+  statutoryNotCounted?: { earliestClaimAgeYears: number }
 }
 
 /** The chart always reaches at least this age, so an ending payout is visible. */
@@ -58,6 +75,13 @@ export const INCOME_CHART_MIN_END_AGE = 95
 /** Whether a source is still paying at `age`. A finite payout has ended once its end age is reached. */
 export function isPayingAt(duration: DurationDescriptor, age: number): boolean {
   return duration.kind === 'lifelong' || age < duration.endAge
+}
+
+/** The result of one contract with the net payout of the year that starts at `age`. */
+function resultAtAge(result: ProductResult, age: number): ProductResult {
+  if (result.productId !== 'etf') return result
+  const row = result.etfPayoutRows.find((candidate) => candidate.age === age)
+  return row ? { ...result, netMonthlyPayout: row.netMonthlyPayout } : result
 }
 
 /**
@@ -90,20 +114,23 @@ export function selectIncomeByAge(args: {
   const horizon = Math.max(INCOME_CHART_MIN_END_AGE, ...endAges.map((age) => age + 3), args.retirementAge + 1)
   const starts = [...new Set([args.retirementAge, ...endAges.filter((age) => age > args.retirementAge)])]
     .sort((a, b) => a - b)
+  const context = buildCombineContext({
+    profile,
+    rules,
+    statutoryPension: assumptions.statutoryPension,
+    grvGrossMonthlyPension: bundle.statutoryPension.grossMonthlyPension,
+    hasPartner: partner !== undefined,
+  })
 
-  const phases = starts.map((fromAge, index): IncomePhase => {
-    const paying = contracts.filter((row) => isPayingAt(row.duration, fromAge))
-    const combined: CombinedResult = paying.length === contracts.length ? combinedAtStart
+  const amountsAt = (age: number): IncomeAmounts => {
+    const paying = contracts.filter((row) => isPayingAt(row.duration, age))
+    // The first year is the headline's own run.
+    const combined: CombinedResult = age === args.retirementAge && paying.length === contracts.length ? combinedAtStart
       : combinePortfolio(
         workspace,
-        paying.flatMap((row) => bundle.perInstance[row.instanceId!]?.filter((r) => r.scenarioId === scenarioId) ?? []),
-        buildCombineContext({
-          profile,
-          rules,
-          statutoryPension: assumptions.statutoryPension,
-          grvGrossMonthlyPension: bundle.statutoryPension.grossMonthlyPension,
-          hasPartner: partner !== undefined,
-        }),
+        paying.flatMap((row) => bundle.perInstance[row.instanceId!]?.filter((r) => r.scenarioId === scenarioId) ?? [])
+          .map((result) => resultAtAge(result, age)),
+        context,
       )
     const split = splitHouseholdMonthly(combined)
     const totalReal = householdMonthlyInTodaysEuros(split, deflator)
@@ -121,17 +148,29 @@ export function selectIncomeByAge(args: {
     }
     const hasCost = combined.pkvRetirementMonthlyCost > 0
     return {
-      fromAge,
-      toAge: starts[index + 1] ?? horizon + 1,
       real: hasCost ? shareOutCost(real, totalReal) : real,
       nominal: hasCost ? shareOutCost(nominal, totalNominal) : nominal,
       totalReal,
       totalNominal,
     }
+  }
+
+  const years: IncomeYear[] = []
+  const phases = starts.map((fromAge, index): IncomePhase => {
+    const toAge = starts[index + 1] ?? horizon + 1
+    const first = amountsAt(fromAge)
+    const varies = contracts.some((row) => row.productId === 'etf' && isPayingAt(row.duration, fromAge))
+    for (let age = fromAge; age < toAge; age++) {
+      years.push({ age, ...(varies && age > fromAge ? amountsAt(age) : first) })
+    }
+    return { fromAge, toAge, ...first }
   })
+  const notPayable = summary.rows.find((row) => row.key === 'statutory')?.notPayableAtRetirement
 
   return {
     sources: summary.rows.map(({ key, label, productId }) => ({ key, label, productId })),
+    years,
     phases,
+    ...(notPayable && { statutoryNotCounted: { earliestClaimAgeYears: notPayable.earliestClaimAgeYears } }),
   }
 }

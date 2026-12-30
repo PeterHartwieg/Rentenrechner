@@ -73,4 +73,29 @@ describe('LiveNumberField', () => {
     view.unmount()
     expect(onChange.mock.calls).toEqual([[175]])
   })
+
+  it.each([['empty', ''], ['unreadable', '12a'], ['out of range', '9000']])(
+    'drops the number still waiting once the text is %s', (_label, text) => {
+      const { onChange, view, input, slider } = setup()
+      fireEvent.change(input, { target: { value: '25' } })
+      wait(200)
+      fireEvent.change(input, { target: { value: text } })
+      expect(slider).toHaveValue('100')
+      wait(2000)
+      expect(onChange).not.toHaveBeenCalled()
+      view.unmount()
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+  it('saves nothing after deleting digit by digit, and shows the saved number again on leaving', () => {
+    const { onChange, view, input } = setup({ value: 600, slider: false })
+    for (const text of ['60', '6', '']) fireEvent.change(input, { target: { value: text } })
+    fireEvent.blur(input)
+    wait(2000)
+    expect(input).toHaveValue('600')
+    fireEvent.change(input, { target: { value: '6' } })
+    fireEvent.change(input, { target: { value: '' } })
+    view.unmount()
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })

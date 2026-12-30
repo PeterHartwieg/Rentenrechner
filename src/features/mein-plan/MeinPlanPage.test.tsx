@@ -91,11 +91,11 @@ describe('MeinPlanPage: the result', () => {
     expect(screen.getByTestId('plan-gap')).toHaveTextContent(/Wunschrente/)
     expect(screen.getByRole('heading', { name: 'So viel hast du im Monat' })).toBeVisible()
     expect(screen.getByRole('img', { name: (name) => plain(name).startsWith(
-      `Einkommen nach Alter. Ab 67: ${money(props.summary.netMonthlyTotalReal)} netto im Monat.`) })).toBeVisible()
+      `Einkommen nach Alter. Ab 67: ${money(props.summary.netMonthlyTotalReal)} netto im Monat`) })).toBeVisible()
     expect(advanced().open).toBe(false)
   })
 
-  it('lists sources that add up to the total, and a contracts figure that is their sum', () => {
+  it('lists sources that add up to the total, and what the contracts add', () => {
     const props = buildProps()
     render(<MeinPlanPage {...props} />)
     const items = within(screen.getByRole('list', { name: 'Deine Rentenquellen' })).getAllByRole('listitem')
@@ -107,6 +107,64 @@ describe('MeinPlanPage: the result', () => {
     const contracts = euros(screen.getByTestId('plan-contracts-effect').querySelector('.plan-kpi__value')!.textContent)
     expect(Math.abs(amounts[1] + amounts[2] - contracts)).toBeLessThanOrEqual(2)
     expect(screen.getByTestId('plan-contracts-effect')).toHaveTextContent('aus 2 Verträgen')
+  })
+
+  // Shares of the total are not what the contracts add: a share carries part of
+  // the private insurance cost, and a bAV can lower the statutory pension.
+  it.each([
+    { label: 'private health insurance', product: 'etf', patch: (ws: Workspace) => {
+      Object.assign(ws.baseline.profile, { publicHealthInsurance: false, pkvMonthlyPremium: 600, pPVMonthlyPremium: 80 })
+    } },
+    { label: 'a bAV that lowers the statutory pension', product: 'bav', patch: (ws: Workspace) => {
+      ws.baseline.assumptions.statutoryPension.includeGrvReduction = true
+    } },
+  ] as const)('says the same increase in "Vorsorge bringt" and in the notice: $label', ({ product, patch }) => {
+    const bare = structuredClone(defaultWorkspace)
+    bare.mode = 'combine'
+    Object.assign(bare.baseline.profile, { age: 35, grossSalaryYear: 60_000 })
+    bare.baseline.assumptions.inflationRate = 0.02
+    patch(bare)
+    const workspace = structuredClone(addInstanceToWorkspace(bare, product))
+    const props = buildProps(workspace)
+    const before = buildProps(bare).summary
+    const instanceId = props.summary.rows.find((row) => row.instanceId)!.instanceId!
+    const page = <MeinPlanPage {...props} notification={{ message: 'Hinzugefügt', contract: { kind: 'added', instanceId, totalsBefore: before } }} />
+    const { rerender } = render(page)
+    for (const real of [true, false]) {
+      rerender(<MeinPlanPage {...page.props} moneyBasis={real ? 'real' : 'nominal'} />)
+      const added = real ? Math.round(props.summary.netMonthlyTotalReal) - Math.round(before.netMonthlyTotalReal)
+        : Math.round(props.summary.netMonthlyTotalNominal) - Math.round(before.netMonthlyTotalNominal)
+      expect(added).toBeGreaterThan(0)
+      expect(screen.getByTestId('plan-contracts-effect').querySelector('.plan-kpi__value')).toHaveTextContent(money(added))
+      expect(screen.getByTestId('plan-change-effect')).toHaveTextContent(`(+${money(added)})`)
+      const share = props.summary.rows.find((row) => row.instanceId)!
+      // The card keeps the share, and this case is one where the two differ.
+      const card = euros(screen.getByRole('list', { name: 'Deine Verträge' }).querySelector('header strong')!.textContent)
+      expect(Math.abs(card - added)).toBeGreaterThan(5)
+      expect(card).toBeLessThanOrEqual(Math.round(real ? share.netMonthlyReal : share.netMonthlyNominal))
+    }
+  })
+
+  it('states no later income of 0 € when the statutory pension is not counted (QA-08)', async () => {
+    const workspace = structuredClone(defaultWorkspace)
+    workspace.mode = 'combine'
+    Object.assign(workspace.baseline.profile, { age: 35, retirementAge: 62, grossSalaryYear: 50_000 })
+    const props = buildProps(structuredClone(addInstanceToWorkspace(workspace, 'etf')))
+    render(<MeinPlanPage {...props} />)
+    const note = 'Ohne gesetzliche Rente gerechnet, sie beginnt frühestens mit 63.'
+    expect(screen.getByText(`${note} Ab 90 endet eine Auszahlung.`)).toBeVisible()
+    expect(screen.queryByText(/Dann bleiben/)).toBeNull()
+    const chart = plain(screen.getByRole('img', { name: /^Einkommen nach Alter/ }).getAttribute('aria-label')!)
+    expect(chart).toContain(note)
+    expect(chart).not.toMatch(/: 0 €/)
+
+    await openAdvanced()
+    const table = screen.getByTestId('plan-income-table')
+    expect(within(table).getByRole('columnheader', { name: 'Zusammen, ohne gesetzliche Rente' })).toBeVisible()
+    for (const row of within(table).getAllByRole('row').slice(1)) {
+      expect(row.querySelector('td')).toHaveTextContent('nicht eingerechnet')
+      expect(plain(row.querySelector('td:last-child')!.textContent!)).not.toBe('0 €')
+    }
   })
 
   it('keeps figures, target and gap on one money basis', () => {
@@ -366,11 +424,19 @@ describe('MeinPlanPage: Erweitert', () => {
     render(<MeinPlanPage {...props} />)
     await openAdvanced()
     const table = screen.getByTestId('plan-income-table')
-    const start = table.querySelector('tfoot td')!
-    expect(start).toHaveTextContent(money(props.summary.netMonthlyTotalReal))
-    // The ETF payout ends with the shared horizon: a dash, never 0 € or a sum.
-    const etf = Array.from(table.querySelectorAll('tbody tr')).find((row) => row.textContent!.startsWith(props.workspace.baseline.assumptions.etf[0].label!))!
-    expect(etf.querySelector('td:last-child')).toHaveTextContent('–')
+    const rows = Array.from(table.querySelectorAll('tbody tr'))
+    expect(rows[0].querySelector('td:last-child')).toHaveTextContent(money(props.summary.netMonthlyTotalReal))
+    // Every row shows the ETF payout the engine calculated for that year.
+    const etf = props.workspace.baseline.assumptions.etf[0]
+    const column = within(table).getAllByRole('columnheader').findIndex((header) => header.textContent === etf.label)
+    const result = props.bundle.perInstance[etf.instanceId].find((r) => r.scenarioId === 'basis')!
+    const payouts = 'etfPayoutRows' in result ? result.etfPayoutRows : []
+    for (const row of rows.slice(0, -1)) {
+      const payout = payouts.find(({ age }) => age === Number(row.querySelector('th')!.textContent!.split(' ')[0]))!
+      expect(row.children[column]).toHaveTextContent(money(payout.netMonthlyPayout * props.summary.deflator))
+    }
+    // It ends with the shared horizon: a dash, never 0 € or a sum.
+    expect(rows.at(-1)!.children[column]).toHaveTextContent('–')
   })
 
   it('bridges the statutory gross figure to the net one, in today\'s euros on both bases', async () => {

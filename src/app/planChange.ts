@@ -1,11 +1,13 @@
 /**
- * What adding, changing or removing one contract did to the result.
+ * What adding, changing or removing one contract did to the result, and what
+ * all contracts together add to it.
  *
  * Re-runs the existing simulation on the workspace the undo handle kept, so
  * "before" is the very number the user saw, not an estimate of it.
  */
 import type { GermanRules } from '../domain'
-import { hasStartedPlan, type WorkspaceUndo } from './portfolioState'
+import type { Workspace } from '../domain/workspace'
+import { hasStartedPlan, withoutPlanInstances, type WorkspaceUndo } from './portfolioState'
 import { selectPlanSummary } from './planSummary'
 import { runCombineSimulation } from './useCombineSimulation'
 
@@ -34,4 +36,22 @@ export function totalsBeforeChange(
     // The comparison is an extra. The current result has its own error state.
     return null
   }
+}
+
+/**
+ * The household total of the same plan without any contract.
+ *
+ * What the contracts add is the current total minus this one, never the sum of
+ * their shares: a share also carries part of a household cost (private health
+ * insurance), and a bAV can lower the statutory pension.
+ */
+export function totalsWithoutContracts(
+  workspace: Workspace,
+  scenarioId: string,
+  rules: GermanRules,
+): PlanTotals {
+  const bare = withoutPlanInstances(workspace)
+  const { netMonthlyTotalReal, netMonthlyTotalNominal } = selectPlanSummary(
+    bare, runCombineSimulation(bare, rules), scenarioId, { rules })
+  return { netMonthlyTotalReal, netMonthlyTotalNominal }
 }

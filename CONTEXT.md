@@ -143,7 +143,7 @@ tests.
 | Evidence ↔ provenance + export-label mapping | `src/features/results/provenanceHelpers.ts` |
 | Legal pages (Impressum, Datenschutz, footer) | `src/features/legal/` |
 | "Dein Ergebnis" — the combine-mode result page: figures, income chart, contract cards and answers on one page, all live; everything secondary in one "Erweitert" section | `src/features/mein-plan/MeinPlanPage.tsx`, with `PlanResults`, `IncomeByAgeChart`, `CapitalChart`, `VorsorgePanel`, `ProfilePanel`, `PlanAdvanced`; host wiring in `src/Calculator.tsx` |
-| Income by age in retirement (one aggregate run per stretch of years with the same paying sources) | `src/app/incomeByAge.ts` |
+| Income by age in retirement (one aggregate run per year over the sources that still pay; ETF amounts from `etfPayoutRows`) | `src/app/incomeByAge.ts` |
 | Net income today and the suggested Wunschrente (never stored) | `src/app/planTarget.ts` |
 | Quick start (plan from age + income) and one-click contract, both through the shared drafts and validators | `src/app/quickStart.ts` (answers, light), `src/app/quickPlan.ts` (plan), form `src/features/inventory/QuickStartForm.tsx` |
 | Independent comparison journey at `/vergleich` (setup + result, compare-mode singleton only, own `PrintReport` mirror) | `src/features/vergleich/VergleichJourneyPage.tsx`, `VergleichJourneyView.tsx`, `VergleichResultCard.tsx` |

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { pensionEstimateOf } from '../../domain/inputStatus'
 import type { Scenario } from '../../domain/workspace'
 import { ASSUMED_CAREER_START_AGE } from '../../app/quickStart'
 import { SUGGESTED_TARGET_SHARE, type PlanTarget } from '../../app/planTarget'
@@ -46,12 +47,20 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
   const pension = pensionDraftFromScenario(scenario)
   const isGrv = pension.system === 'grv'
   const usesAmount = pension.method === 'document' || pension.method === 'projected-gross'
-  // The visitor may open the other entry before it holds a number; the plan
-  // keeps its current estimate until then.
-  const [amountOpen, setAmountOpen] = useState<boolean | null>(null)
-  // Kept while the estimate is on, so switching back does not ask again.
-  const [keptAmount, setKeptAmount] = useState<number | null>(null)
-  const showAmount = pension.system !== 'none' && (!isGrv || (amountOpen ?? usesAmount))
+  // The stored method decides which entry shows. The visitor may open the
+  // amount before it holds a number; the plan keeps its estimate until then,
+  // and the open field ends with that estimate, wherever it is changed.
+  const { pensionEntryMethod } = scenario.assumptions.statutoryPension
+  const storedEntry = JSON.stringify(pensionEntryMethod ?? null)
+  const [amountOpenedOver, setAmountOpenedOver] = useState<string | null>(null)
+  // The last amount the plan held, so switching back does not ask again.
+  const planAmount = usesAmount ? pension.monthlyGrossEUR.value : null
+  const [keptAmount, setKeptAmount] = useState(planAmount)
+  if (planAmount !== null && planAmount !== keptAmount) setKeptAmount(planAmount)
+  const showAmount = pension.system !== 'none' && (!isGrv || usesAmount || amountOpenedOver === storedEntry)
+  // The estimate the amount replaced, with its own answers still in the draft.
+  const estimateMethod = pensionEstimateOf(pensionEntryMethod)?.kind
+    ?? (pension.entgeltpunkte.status === 'entered' || pension.entgeltpunkte.status === 'document' ? 'points' : 'career')
   const usesEntry = pension.method === 'years' || pension.method === 'points'
   const setAmount = (value: number) => setError(onEdit((p, q) => [p, {
     ...setDraftFieldValue(q, 'monthlyGrossEUR', value, isGrv ? 'document' : 'entered'),
@@ -80,16 +89,14 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
         <legend>{isGrv ? 'Gesetzliche Rente' : pension.system === 'beamtenpension' ? 'Beamtenversorgung' : 'Versorgungswerk'}</legend>
         {isGrv && <div className="plan-segments" role="group" aria-label="Woher kommt der Betrag?">
           <button type="button" aria-pressed={!showAmount} onClick={() => {
-            setAmountOpen(false)
+            setAmountOpenedOver(null)
             // Back to the estimate: the amount no longer counts.
-            if (usesAmount) {
-              setKeptAmount(pension.monthlyGrossEUR.value)
-              setError(onEdit((p, q) => [p, { ...q, method: 'career' }]))
-            }
+            if (usesAmount) setError(onEdit((p, q) => [p, { ...q, method: estimateMethod }]))
           }}>Geschätzt</button>
           <button type="button" aria-pressed={showAmount} onClick={() => {
-            setAmountOpen(true)
-            if (!usesAmount && keptAmount !== null) setAmount(keptAmount)
+            if (usesAmount) return
+            setAmountOpenedOver(storedEntry)
+            if (keptAmount !== null) setAmount(keptAmount)
           }}>Renteninformation</button>
         </div>}
         {showAmount
@@ -103,7 +110,10 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
               hint={`Bezahlte Ausbildung zählt mit. ${pauseText(pension.pauseYears.value)}`}
               onChange={(value) => setError(onEdit((p, q) => [p, { ...setDraftFieldValue(q, 'careerStartAge', Math.floor(value)), method: 'career' }]))} />}
       </fieldset>}
-      <button type="button" className="plan-link" {...ONBOARDING_LAUNCHER_PROPS} onClick={onOpenMore}>Weitere Angaben: Beruf, Krankenversicherung, Kinder</button>
+      <button type="button" className="plan-link" {...ONBOARDING_LAUNCHER_PROPS} onClick={() => {
+        setAmountOpenedOver(null)
+        onOpenMore()
+      }}>Weitere Angaben: Beruf, Krankenversicherung, Kinder</button>
     </section>
   )
 }

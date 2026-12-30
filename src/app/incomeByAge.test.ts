@@ -28,7 +28,7 @@ function run(workspace: Workspace) {
   const income = selectIncomeByAge({
     workspace, bundle, summary, scenarioId: 'basis', retirementAge: workspace.baseline.profile.retirementAge, rules,
   })!
-  return { summary, income }
+  return { bundle, summary, income }
 }
 
 const sum = (amounts: Record<string, number>) => Object.values(amounts).reduce((acc, value) => acc + value, 0)
@@ -76,6 +76,36 @@ describe('selectIncomeByAge', () => {
     expect(summary.pkvRetirementMonthlyCost).toBeGreaterThan(0)
     for (const phase of income.phases) expect(sum(phase.real)).toBeCloseTo(phase.totalReal, 6)
     expect(income.phases[0].totalReal).toBeCloseTo(summary.netMonthlyTotalReal, 9)
+  })
+
+  it('follows the engine\'s yearly ETF payouts instead of repeating the first one', () => {
+    const { bundle, summary, income } = run(plan(['bav', 'etf'], (workspace) => {
+      Object.assign(workspace.baseline.profile, { age: 35, grossSalaryYear: 60_000 })
+      workspace.baseline.assumptions.etf[0].monthlyContribution = 500
+    }))
+    const etf = summary.rows.find((row) => row.productId === 'etf')!
+    const result = bundle.perInstance[etf.key].find((r) => r.scenarioId === 'basis')!
+    if (result.productId !== 'etf') throw new Error('ETF result expected')
+    const rows = result.etfPayoutRows
+    expect(rows.at(-1)!.netMonthlyPayout).toBeLessThan(rows[0].netMonthlyPayout - 50)
+    for (const row of rows) {
+      const year = income.years.find(({ age }) => age === row.age)!
+      expect(year.nominal[etf.key]).toBeCloseTo(row.netMonthlyPayout, 6)
+      expect(year.real[etf.key]).toBeCloseTo(row.netMonthlyPayout * summary.deflator, 6)
+      expect(sum(year.real)).toBeCloseTo(year.totalReal, 6)
+      // Taxes and contributions of the other sources do not move with the ETF.
+      expect(year.real.statutory).toBeCloseTo(income.years[0].real.statutory, 9)
+      expect(year.totalReal - year.real[etf.key]).toBeCloseTo(income.years[0].totalReal - income.years[0].real[etf.key], 6)
+    }
+    expect(income.years[0].totalReal).toBe(summary.netMonthlyTotalReal)
+    expect(income.years.map(({ age }) => age)).toEqual(
+      Array.from({ length: income.years.length }, (_, index) => 67 + index))
+  })
+
+  it('marks a statutory pension the model cannot start later, instead of calling it 0 € (QA-08)', () => {
+    const early = run(plan(['etf'], (workspace) => { workspace.baseline.profile.retirementAge = 62 }))
+    expect(early.income.statutoryNotCounted).toEqual({ earliestClaimAgeYears: 63 })
+    expect(run(plan(['etf'])).income).not.toHaveProperty('statutoryNotCounted')
   })
 
   it('returns nothing for a scenario that was not simulated', () => {

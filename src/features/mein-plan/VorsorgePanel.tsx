@@ -35,7 +35,7 @@ export interface PlanNotification {
 export interface VorsorgePanelProps {
   workspace: Workspace
   rows: readonly PlanSourceRow[]
-  /** Net per month of a contract in the chosen money basis; `null` while the total is open. */
+  /** A contract's share of the net total in the chosen money basis; `null` while the total is open. */
   amountOf: (row: PlanSourceRow) => number | null
   /** Current net cost of all contributions per month; `null` when it is open. */
   monthlyCost: number | null
@@ -158,7 +158,7 @@ function ContractCard({ productId, instance, row, amount, hasChildren, navigate,
       <header>
         <i className="plan-swatch" style={{ background: sourceColor(row) }} aria-hidden="true" />
         <h3>{row.label}</h3>
-        <strong>{amount === null ? 'Noch offen' : `+${formatCurrency(amount)}`}</strong>
+        <strong>{amount === null ? 'Noch offen' : `Anteil ${formatCurrency(amount)}`}</strong>
         <small>
           {row.label !== productLabel && !productLabel.startsWith(row.label) && <>{productLabel} · </>}
           <PlanDurationText duration={row.duration} />

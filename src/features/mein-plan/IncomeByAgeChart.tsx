@@ -8,6 +8,7 @@ import { MeasuredResponsiveContainer } from '../../ui/charts/MeasuredResponsiveC
 import { useFeedbackTarget } from '../qa-feedback'
 import { formatCurrency, formatNumber } from '../../utils/format'
 import { sourceColor } from './planColors'
+import { statutoryNotCountedText } from './statutoryStartCopy'
 
 const TODAY = 'Heute'
 
@@ -37,6 +38,20 @@ export interface IncomeByAgeChartProps {
   target: number | null
 }
 
+/** The chart in words: the amount each stretch of years starts and ends with. */
+function describeIncome(income: IncomeByAge, moneyBasis: MoneyBasis): string {
+  const amount = (at: { totalReal: number; totalNominal: number }) => formatCurrency(moneyBasis === 'real' ? at.totalReal : at.totalNominal)
+  const notCounted = statutoryNotCountedText(income)
+  const stretches = income.phases.map((phase, index) => {
+    // Without the statutory pension, what is left later is not an income to state.
+    if (notCounted && index > 0) return `Ab ${phase.fromAge} endet eine Auszahlung.`
+    const last = income.years.find(({ age }) => age === phase.toAge - 1)
+    const later = last && amount(last) !== amount(phase) ? `, mit ${last.age}: ${amount(last)}` : ''
+    return `${index === 0 ? 'Ab' : 'Danach ab'} ${phase.fromAge}: ${amount(phase)} netto im Monat${later}.`
+  })
+  return [notCounted, ...stretches].filter(Boolean).join(' ')
+}
+
 /**
  * One stacked column per year of retirement, next to today's income: the steps
  * down are the payouts that end. The dashed line is the Wunschrente.
@@ -46,14 +61,14 @@ export function IncomeByAgeChart({ income, moneyBasis, netToday, target }: Incom
   const onResize = useCallback((next: number) => setWidth(next), [])
   const narrow = width > 0 && width < 420
   const { targetProps } = useFeedbackTarget({ id: 'results.incomeByAge', label: 'Einkommen nach Alter', precision: 'section' })
-  const { sources, phases } = income
+  const { sources, years } = income
   const rows = useMemo<ChartRow[]>(() => {
-    const byAge = phases.flatMap((phase) => Array.from({ length: phase.toAge - phase.fromAge }, (_, offset): ChartRow => ({
-      x: String(phase.fromAge + offset),
-      age: phase.fromAge + offset,
-      total: moneyBasis === 'real' ? phase.totalReal : phase.totalNominal,
-      amounts: moneyBasis === 'real' ? phase.real : phase.nominal,
-    })))
+    const byAge = years.map((year): ChartRow => ({
+      x: String(year.age),
+      age: year.age,
+      total: moneyBasis === 'real' ? year.totalReal : year.totalNominal,
+      amounts: moneyBasis === 'real' ? year.real : year.nominal,
+    }))
     if (netToday === null) return byAge
     return [
       { x: TODAY, age: null, total: netToday, today: netToday, amounts: {} },
@@ -62,23 +77,21 @@ export function IncomeByAgeChart({ income, moneyBasis, netToday, target }: Incom
       ...(narrow ? ['', ' ', '  '] : ['']).map((x) => ({ x, age: null, total: 0, amounts: {} })),
       ...byAge,
     ]
-  }, [phases, moneyBasis, netToday, narrow])
+  }, [years, moneyBasis, netToday, narrow])
 
   const ticks = useMemo(() => {
-    const start = phases[0]?.fromAge ?? 0
+    const start = years[0]?.age ?? 0
     const step = narrow ? 10 : 5
     const ages = rows.flatMap(({ age }) =>
       age !== null && (age === start || (age % step === 0 && age - start >= 3)) ? [String(age)] : [])
     return netToday === null ? ages : [TODAY, ...ages]
-  }, [rows, phases, narrow, netToday])
+  }, [rows, years, narrow, netToday])
 
   const yTicks = axisTicks(Math.max(target ?? 0, ...rows.map(({ total }) => total)))
-  const summaryText = phases.map((phase) =>
-    `${phase === phases[0] ? 'Ab' : 'Danach ab'} ${phase.fromAge}: ${formatCurrency(moneyBasis === 'real' ? phase.totalReal : phase.totalNominal)} netto im Monat`).join('. ')
 
   return (
     <figure className="plan-chart" {...targetProps}>
-      <div className="plan-chart__frame plan-chart__frame--income" role="img" aria-label={`Einkommen nach Alter. ${summaryText}.`}>
+      <div className="plan-chart__frame plan-chart__frame--income" role="img" aria-label={`Einkommen nach Alter. ${describeIncome(income, moneyBasis)}`}>
         <MeasuredResponsiveContainer onResize={onResize}>
           <ComposedChart data={rows} margin={{ top: 22, right: 4, bottom: 4, left: 0 }} barCategoryGap={narrow ? 1 : 2}>
             <CartesianGrid vertical={false} stroke="var(--rw-rule-soft)" />
@@ -126,6 +139,7 @@ function IncomeTooltip({ active, payload, income }: TooltipContentProps & { inco
           <i className="plan-swatch" style={{ background: sourceColor(source) }} aria-hidden="true" />
           {source.label}<span>{formatCurrency(row.amounts[source.key])}</span>
         </li>)}
+        {income.statutoryNotCounted && <li>Gesetzliche Rente<span>nicht eingerechnet</span></li>}
       </ul>}
     </div>
   )

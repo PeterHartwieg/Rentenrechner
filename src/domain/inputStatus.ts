@@ -44,14 +44,36 @@ export type InputStatusMap = Record<string, InputStatus>
  * - `years` — direct contribution years.
  * - `points` — direct Entgeltpunkte.
  * - `projected-gross` — a manually projected gross monthly pension.
+ *
+ * An amount may carry the `estimate` it replaced, so going back to the estimate
+ * restores the user's own answers instead of defaults.
  */
 export type PensionEntryMethod =
   | { kind: 'skipped' }
-  | { kind: 'document'; monthlyGrossEUR: number }
+  | { kind: 'document'; monthlyGrossEUR: number; estimate?: PensionEstimateMethod }
+  | PensionEstimateMethod
+  | { kind: 'projected-gross'; monthlyGrossEUR: number; estimate?: PensionEstimateMethod }
+
+/** The entry methods that estimate the pension from the working life. */
+export type PensionEstimateMethod =
   | { kind: 'career'; careerStartAge: number; pauseYears: number }
   | { kind: 'years'; contributionYears: number }
   | { kind: 'points'; entgeltpunkte: number }
-  | { kind: 'projected-gross'; monthlyGrossEUR: number }
+
+/** The estimate in use, or the one an amount replaced. */
+export function pensionEstimateOf(method: PensionEntryMethod | undefined): PensionEstimateMethod | undefined {
+  switch (method?.kind) {
+    case 'career':
+    case 'years':
+    case 'points':
+      return method
+    case 'document':
+    case 'projected-gross':
+      return method.estimate
+    default:
+      return undefined
+  }
+}
 
 export const INPUT_STATUSES: readonly InputStatus[] = [
   'unknown',
@@ -169,6 +191,13 @@ function finiteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+/** The estimate stored with an amount; a malformed one is dropped, the amount stays. */
+function sanitizedEstimate(value: unknown): { estimate?: PensionEstimateMethod } {
+  const method = sanitizePensionEntryMethod(value)
+  return method?.kind === 'career' || method?.kind === 'years' || method?.kind === 'points'
+    ? { estimate: method } : {}
+}
+
 /**
  * Sanitise a persisted `PensionEntryMethod` — degrades to `undefined` on any
  * shape failure rather than rejecting the surrounding scenario.
@@ -181,11 +210,11 @@ export function sanitizePensionEntryMethod(value: unknown): PensionEntryMethod |
       return { kind: 'skipped' }
     case 'document':
       return finiteNumber(m.monthlyGrossEUR) && m.monthlyGrossEUR >= 0
-        ? { kind: 'document', monthlyGrossEUR: m.monthlyGrossEUR }
+        ? { kind: 'document', monthlyGrossEUR: m.monthlyGrossEUR, ...sanitizedEstimate(m.estimate) }
         : undefined
     case 'projected-gross':
       return finiteNumber(m.monthlyGrossEUR) && m.monthlyGrossEUR >= 0
-        ? { kind: 'projected-gross', monthlyGrossEUR: m.monthlyGrossEUR }
+        ? { kind: 'projected-gross', monthlyGrossEUR: m.monthlyGrossEUR, ...sanitizedEstimate(m.estimate) }
         : undefined
     case 'career':
       return finiteNumber(m.careerStartAge) &&
