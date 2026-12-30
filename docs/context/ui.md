@@ -16,8 +16,8 @@ App.tsx  (route detector + lazy boundaries)
 ├── /vergleich                → VergleichJourneyPage (public, prerendered)
 ├── /vergleich/details        → VergleichDetailPage
 ├── /eingaben[/produkte]      → Angaben / Verträge; both save and open the result at /
-├── /vorsorge/neu             → VorsorgeNeuPage (contract picker; ?produkt=<id>
-│                               opens the editor for a new instance)
+├── /vorsorge/neu             → redirect to /#vorsorge (?produkt=<id> is kept
+│                               and highlights that type; nothing is added)
 ├── /vertrag/:instanceId      → VertragDetailPage (dynamic, not prerendered)
 ├── /vertrag/:id/bearbeiten   → VertragBearbeitenPage (contract editor)
 ├── /alternativen             → AlternativenPage (?id=<whatIfId>)
@@ -50,15 +50,16 @@ Calculator
 ├── compare mode
 │   └── VergleichPage           (linear six-product comparison + actions)
 ├── combine mode
-│   ├── MeinPlanPage            (PlanOverview when a `summary` prop is passed,
-│   │   │                        otherwise the legacy linear portfolio view)
-│   │   ├── Angaben & Annahmen prüfen   (closed: assumptions, ScenarioToolbar,
-│   │   │                                AssumptionsPanel, warnings)
-│   │   └── Weitere Auswertungen        (closed: analysis, recommendation)
-│   └── Details & Export        (closed; CombineDetailView: CSV + Drucken, no
-│                                copy-link, the share URL encodes compare
-│                                inputs only)
-├── InventoryWizard             (one-screen form, fixed overlay on first start)
+│   └── MeinPlanPage            (no plan yet: QuickStartForm, two fields)
+│       ├── PlanResults         (figures, income by age, sources)
+│       ├── VorsorgePanel       (one live card per contract, add buttons)
+│       ├── ProfilePanel        (Wunschrente, age, income, pension; live)
+│       ├── CapitalChart        (only with a contract)
+│       └── PlanAdvanced        ("Erweitert", closed, mounts on open:
+│                                assumptions, what-if, offers, tables, CSV +
+│                                Drucken; no copy-link, the share URL encodes
+│                                compare inputs only)
+├── InventoryWizard             (complete form behind "Weitere Angaben")
 ├── PrintReport                 (display:none on screen; first child = disclaimer block)
 └── inputs/details/capital      (separate routes, not workspace tabs)
 ```
@@ -66,7 +67,7 @@ Calculator
 ## Page frame and design tokens
 
 `AppShell` (`src/ui/chrome/`) frames every route, in this order: disclaimer,
-`AppHeader`, `SectionNav`, `<main>`, `LegalFooter`, `MobileNav` (phone). Pages
+`AppHeader`, `PlanBackLink`, `<main>`, `LegalFooter`, `MobileNav` (phone). Pages
 render neither their own `<main>` nor a footer.
 
 | File | Role |
@@ -74,7 +75,7 @@ render neither their own `<main>` nor a footer.
 | `navItems.ts` | Every navigation destination and its label. Header, tab bar, phone menu and footer read from it; topic links come from `hubClusters.ts`. |
 | `AppHeader.tsx` | Brand (home link), main navigation, topic menu; on phone the brand and the menu button. |
 | `TopicMenu.tsx` | Button beside "Artikel" that lists every topic page. |
-| `SectionNav.tsx` | Row for a saved plan: Überblick, Angaben, Verträge, Alternativen, Kapitalverlauf. Client-only, because the plan lives in localStorage. |
+| `PlanBackLink.tsx` | "← Mein Ergebnis" on the pages behind a saved plan. Client-only, because the plan lives in localStorage. |
 | `MobileNav.tsx`, `MobileSheet.tsx` | Phone tab bar (three destinations) and full menu. |
 | `RouteLink.tsx` | `<a href>` with in-app navigation on a plain click. |
 
@@ -210,12 +211,13 @@ but `App.tsx` consumes the three hooks directly.
 
 | Surface | File | Notes |
 |---------|------|-------|
-| Plan overview | `src/features/mein-plan/PlanOverview.tsx` | Default plan surface. Selected by `MeinPlanPage` whenever a `summary` prop is supplied; callers without one keep the legacy layout. Owns the household total, source rows (each contract row edits and removes), the target gap, and a `notification` slot (`role="status"`). After a contract was added, changed or removed the notice names it, shows the total before and after (`src/app/planChange.ts` re-runs the simulation on the undo snapshot), offers the one-level undo and takes focus once. |
-| Plan duration view | `src/features/mein-plan/PlanDurationSummary.tsx` | Separate view with its own H1, reached from the overview; also exports `PlanDurationText` for overview rows. |
-| Onboarding / profile edit | `src/features/inventory/InventoryWizard.tsx` | One screen with both parts, profile and pension. Props: `scenario`, `mode: 'onboarding' \| 'edit'`, optional `section` (which part gets focus on open; both stay on screen), `onComplete(scenario)`, `onDismiss`. The old contract-checklist step is gone — contracts are added from the plan via `/vorsorge/neu`. Profile/pension editing reuses the same component with `mode: 'edit'`. `/eingaben` and `/eingaben/produkte` have no pension question, so they open the result with `?rentenangabe=offen` (`angabenPlanHandoff.ts`), which shows the pension part when the answer is still missing. |
-| Vorsorge hinzufügen | `src/features/vorsorge/ContractPicker.tsx` (host `VorsorgeNeuPage.tsx`) | The one entry for a new contract; the result page, `/eingaben/produkte` (both modes) and `/alternativen` link here. Registry-ordered type list with one plain sentence each (`src/content/vorsorgeTypes.ts`); a chosen type mounts the editor. Without a started plan the host's `onStartPlan` asks for age and income first and then returns to `?produkt=<id>`. The host resets the draft whenever the selection changes, because `'etf'` doubles as the placeholder product while nothing is picked. |
-| Contract editor | `src/features/vertrag-detail/ContractEditor{,Field,Host}.tsx` | Fields with `section: 'minimum'` are on the first screen, everything else sits under "Mehr Details". Labels and hints come from `contractFieldCopy.ts`, shared by the field and the error summary. A new contract first asks "Hast du das schon?"; the answer is draft-only (`ContractDraft.ownership`) and never stored, "neu" saves a zero balance. Draft state is component-local (`useContractDraft`); cancel discards. Saving goes through `addPopulatedInstance` / `updateInstance`, removing through `removeContract`, only. |
-| Alternatives | `src/features/alternativen/AlternativenPage.tsx` | What-if before/after flow; the plan's "Änderung ausprobieren" and "Gespeicherte Alternativen (n)" both navigate here. |
+| Result page | `src/features/mein-plan/MeinPlanPage.tsx` | "Dein Ergebnis". Reports edits through callbacks; `Calculator.tsx` applies them through `editScenario` / `updateInstance(…, { recordUndo: false })`, so every change recalculates at once. A blocked total shows `OpenResult` and no amount anywhere. All figures use one money basis; the contract cards, the bar and the chart read the same `selectIncomeByAge` amounts. |
+| Income chart | `src/app/incomeByAge.ts`, `IncomeByAgeChart.tsx` | One `combinePortfolio` run per stretch of years between two payout ends, with the context from `buildCombineContext`. Never subtract a contract row from the total. |
+| Live number | `src/ui/LiveNumberField.tsx` | Number plus optional slider that reports while it changes (30 ms while dragging, 450 ms while typing) and never a value out of range. For cheap recalculations only; the comparison with its Monte Carlo keeps `RangeNumberField`. |
+| Onboarding / profile edit | `src/features/inventory/InventoryWizard.tsx` | One screen with both parts, profile and pension. Props: `scenario`, `mode: 'onboarding' \| 'edit'`, optional `section` (which part gets focus on open; both stay on screen), `onComplete(scenario)`, `onDismiss`. The first visit does not open it: `QuickStartForm` asks for age and income, and the live fields in `ProfilePanel` cover the common edits. It opens from "Weitere Angaben", for an open answer, and when the quick-start answers contradict earlier ones. Profile/pension editing reuses the same component with `mode: 'edit'`. `/eingaben` and `/eingaben/produkte` have no pension question, so they open the result with `?rentenangabe=offen` (`angabenPlanHandoff.ts`), which shows the pension part when the answer is still missing. |
+| Vorsorge hinzufügen | `src/features/mein-plan/VorsorgePanel.tsx` | The one entry for a new contract; `/eingaben/produkte` (both modes) and `/alternativen` link to `/#vorsorge`. Registry-ordered buttons; a click adds a contract with a 0 € balance and an `assumed` 100 € contribution (`quickContract`), and its card edits it. Tax-history fields appear in the card only when a balance needs them. After a contract was added or removed the notice names it, shows the total before and after (`src/app/planChange.ts`) and offers the one-level undo; moving a live field replaces that undo. |
+| Contract editor | `src/features/vertrag-detail/ContractEditor{,Field,Host}.tsx` | Fields with `section: 'minimum'` are on the first screen, everything else sits under "Mehr Details". Labels and hints come from `contractFieldCopy.ts`, shared by the field and the error summary. It edits saved contracts only; new ones start on the result page. Draft state is component-local (`useContractDraft`); cancel discards. Saving goes through `addPopulatedInstance` / `updateInstance`, removing through `removeContract`, only. |
+| Alternatives | `src/features/alternativen/AlternativenPage.tsx` | What-if before/after flow; linked from "Erweitert" as "Größere Änderung ausprobieren" or "Gespeicherte Alternativen (n)". |
 
 `UnknownNumberField` (`src/ui/UnknownNumberField.tsx`) is the numeric input for
 every field that can be explicitly unknown: `value: number | null` plus an

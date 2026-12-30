@@ -532,12 +532,16 @@ export interface UsePortfolioStateApi {
    * objects (`fees`, `eligibility`) must arrive complete — which is what
    * `draftToInstancePatch` produces. `status` is merged into the instance's
    * `inputStatus`; keys it does not mention survive untouched.
+   *
+   * `recordUndo: false` is for live controls: a dragged slider writes many
+   * times, and an undo that takes back only the last step would mislead.
    */
   updateInstance: (
     productId: MultiInstanceProductId,
     instanceId: string,
     patch: Partial<AnyInstance>,
     status?: InputStatusMap,
+    options?: { recordUndo?: boolean },
   ) => boolean
   /**
    * Remove an instance from the baseline by productId + instanceId, cleaning up
@@ -978,6 +982,7 @@ export function usePortfolioState(): UsePortfolioStateApi {
       instanceId: string,
       patch: Partial<AnyInstance>,
       status?: InputStatusMap,
+      options?: { recordUndo?: boolean },
     ) => {
       const w = getWorkspaceSnapshot()
       const wsa = w.baseline.assumptions
@@ -1012,10 +1017,12 @@ export function usePortfolioState(): UsePortfolioStateApi {
         return false
       }
       const updated: WorkspaceAssumptionsV2 = { ...wsa, [wsKey]: nextArray }
-      commit('Vertrag geändert', {
+      const next: Workspace = {
         ...w,
         baseline: { ...w.baseline, assumptions: updated, lastEditedAt: Date.now() },
-      }, { kind: 'updated', instanceId, label: patched.label })
+      }
+      if (options?.recordUndo === false) setWorkspaceStore(next)
+      else commit('Vertrag geändert', next, { kind: 'updated', instanceId, label: patched.label })
       return true
     },
     [commit],

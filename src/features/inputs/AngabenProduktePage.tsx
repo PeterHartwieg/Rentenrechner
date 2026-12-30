@@ -69,7 +69,7 @@ import { useNowSnapshot } from './useNowSnapshot'
  */
 
 interface Props {
-  navigate?: (target: Route, search?: string) => void
+  navigate?: (target: Route, search?: string, hash?: string) => void
   workspaceUi?: WorkspaceUiState
 }
 
@@ -218,7 +218,7 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
 interface CompareBodyProps {
   angabenState: UseAngabenStateApi
   workspaceUi: WorkspaceUiState
-  navigate?: (target: Route) => void
+  navigate?: (target: Route, search?: string, hash?: string) => void
 }
 
 function CompareBody({
@@ -266,7 +266,7 @@ function CompareBody({
       insuranceResult={insuranceResult}
       tarifgebunden={ui.tarifgebunden}
       onTarifgebundenChange={ui.setTarifgebunden}
-      onAddContract={() => navigate?.(ROUTES.vorsorgeNeu)}
+      onAddContract={() => navigate?.(ROUTES.home, undefined, '#vorsorge')}
     />
   )
 }
@@ -279,7 +279,7 @@ function CompareBody({
 
 interface CombineBodyProps {
   angabenState: UseAngabenStateApi
-  navigate?: (target: Route, search?: string) => void
+  navigate?: (target: Route, search?: string, hash?: string) => void
 }
 
 function CombineBody({
@@ -335,7 +335,7 @@ function CombineBody({
         assumptions={baseline.assumptions}
         statutoryPensionResult={combineSimulation.statutoryPension}
         onPatchBaseline={patchBaseline}
-        onAddContract={() => navigate?.(ROUTES.vorsorgeNeu)}
+        onAddContract={() => navigate?.(ROUTES.home, undefined, '#vorsorge')}
         removeInstance={removeInstance}
         onEditContract={(instanceId) => navigate?.(ROUTES.vertragBearbeiten(instanceId), FROM_CONTRACTS_SEARCH)}
         onEditInstance={(_productId, instanceId) => {

@@ -1,19 +1,11 @@
 [
   {
-    "key": "landing.cta.combine",
-    "de": "Rente berechnen",
-    "en": "Calculate my pension",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Primary CTA label. Opens the one-screen form that leads to the result."
-  },
-  {
     "key": "landing.cta.compare",
     "de": "Sparformen vergleichen",
     "en": "Compare savings options",
     "surface": "landing",
     "risk": "normal",
-    "description": "Secondary CTA label — opens compare mode."
+    "description": "Secondary link below the form: opens the comparison."
   },
   {
     "key": "landing.about.kicker",
@@ -57,8 +49,8 @@
   },
   {
     "key": "landing.hero.lead",
-    "de": "Schätze deine Netto-Rente pro Monat. Wenige Angaben reichen.",
-    "en": "Estimate your net pension per month. A few details are enough.",
+    "de": "Zwei Angaben, dann siehst du deine Netto-Rente, deine Lücke und was Sparen daran ändert.",
+    "en": "Two details, then you see your net pension, your gap and what saving changes.",
     "surface": "landing",
     "risk": "normal",
     "description": "Introductory hero copy."
@@ -168,59 +160,35 @@
     "description": "Explicit example disclaimer; this aside never reads or writes saved state."
   },
   {
-    "key": "landing.steps.heading",
-    "de": "In drei Schritten zum Ergebnis",
-    "en": "Three steps to your result",
+    "key": "landing.form.age",
+    "de": "Dein Alter",
+    "en": "Your age",
     "surface": "landing",
     "risk": "normal",
-    "description": "Heading of the how-it-works section."
+    "description": "Quick-start form: age field."
   },
   {
-    "key": "landing.steps.profile.title",
-    "de": "Angaben machen",
-    "en": "Enter your details",
+    "key": "landing.form.income",
+    "de": "Brutto pro Jahr",
+    "en": "Gross income per year",
     "surface": "landing",
     "risk": "normal",
-    "description": "Step 1 title."
+    "description": "Quick-start form: yearly gross income field."
   },
   {
-    "key": "landing.steps.profile.text",
-    "de": "Alter, Einkommen und Rentenbeginn.",
-    "en": "Age, income and retirement age.",
+    "key": "landing.form.submit",
+    "de": "Rente berechnen",
+    "en": "Calculate my pension",
     "surface": "landing",
     "risk": "normal",
-    "description": "Step 1: what the short form asks for."
+    "description": "Quick-start form: the one button. Leads straight to the result."
   },
   {
-    "key": "landing.steps.contracts.title",
-    "de": "Vorsorge ergänzen",
-    "en": "Add your savings",
+    "key": "landing.form.note",
+    "de": "Annahmen: angestellt, gesetzlich versichert, Berufsstart mit {start}, Rente ab {retirement}. Alles im Ergebnis änderbar.",
+    "en": "Assumptions: employed, public health insurance, working since age {start}, retiring at {retirement}. You can change all of it in the result.",
     "surface": "landing",
     "risk": "normal",
-    "description": "Step 2 title."
-  },
-  {
-    "key": "landing.steps.contracts.text",
-    "de": "ETF, Betriebsrente, Riester und mehr.",
-    "en": "ETFs, workplace pension, Riester and more.",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step 2: contracts the visitor can add."
-  },
-  {
-    "key": "landing.steps.result.title",
-    "de": "Netto-Rente sehen",
-    "en": "See your net pension",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step 3 title."
-  },
-  {
-    "key": "landing.steps.result.text",
-    "de": "Nach Steuern, Kranken- und Pflegeversicherung.",
-    "en": "After tax, health and care insurance.",
-    "surface": "landing",
-    "risk": "normal",
-    "description": "Step 3: what the result has already deducted."
+    "description": "Quick-start form: the defaults behind the first result. {start} and {retirement} are ages."
   }
 ]

@@ -8,7 +8,7 @@ import { AppHeader } from './AppHeader'
 import { MobileNav } from './MobileNav'
 import { MobileSheet } from './MobileSheet'
 import { TopicMenu } from './TopicMenu'
-import { SectionNav } from './SectionNav'
+import { PlanBackLink } from './PlanBackLink'
 import { RightRailAccordion } from './RightRailAccordion'
 import { AppShell } from './AppShell'
 import { pathToRoute as R, ROUTES } from '../../app/useRoute'
@@ -245,39 +245,30 @@ describe('TopicMenu', () => {
   })
 })
 
-describe('SectionNav', () => {
-  const nav = () => screen.queryByRole('navigation', { name: 'Bereiche in Mein Ergebnis' })
+describe('PlanBackLink', () => {
+  const link = () => screen.queryByRole('link', { name: 'Mein Ergebnis' })
 
-  it('names every result page and marks the open one', () => {
-    render(<SectionNav route={R('/kapital')} appView="combine" navigate={() => {}} />)
-    const links = within(nav()!).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Ergebnis', 'Angaben', 'Verträge', 'Verlauf'])
-    expect(within(nav()!).getByRole('link', { name: 'Verlauf' })).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('keeps Ergebnis marked on the saved alternatives', () => {
-    render(<SectionNav route={R('/alternativen')} appView="combine" navigate={() => {}} />)
-    expect(within(nav()!).getByRole('link', { name: 'Ergebnis' })).toHaveAttribute('aria-current', 'true')
-  })
-
-  it('keeps Verträge marked on a contract page without calling it that page', () => {
-    render(<SectionNav route={R('/vertrag/etf:abcd')} appView="combine" navigate={() => {}} />)
-    expect(within(nav()!).getByRole('link', { name: 'Verträge' })).toHaveAttribute('aria-current', 'true')
+  it.each(['/eingaben', '/eingaben/produkte', '/kapital', '/alternativen', '/vertrag/etf:abcd'])('leads from %s back to the result', (path) => {
+    render(<PlanBackLink route={R(path)} appView="combine" navigate={() => {}} />)
+    expect(link()).toHaveAttribute('href', '/')
   })
 
   it.each([
     ['/eingaben', 'compare'],
     ['/eingaben', 'landing'],
+    ['/', 'combine'],
     ['/vergleich', 'combine'],
     ['/artikel', 'combine'],
     ['/impressum', 'combine'],
+    // The contract form brings its own way back.
+    ['/vertrag/etf:abcd/bearbeiten', 'combine'],
   ] as const)('stays away on %s with appView=%s', (path, appView) => {
-    render(<SectionNav route={R(path)} appView={appView} navigate={() => {}} />)
-    expect(nav()).toBeNull()
+    render(<PlanBackLink route={R(path)} appView={appView} navigate={() => {}} />)
+    expect(link()).toBeNull()
   })
 
   it('renders nothing on the server, so prerendered markup hydrates cleanly', () => {
-    expect(renderToString(<SectionNav route={R('/eingaben')} appView="combine" navigate={() => {}} />)).toBe('')
+    expect(renderToString(<PlanBackLink route={R('/eingaben')} appView="combine" navigate={() => {}} />)).toBe('')
   })
 })
 
@@ -553,7 +544,7 @@ describe('phone tab bar and form fields', () => {
     mockViewport('phone')
     for (const [path, shown] of [
       ['/', true], ['/eingaben/', true], ['/kapital', true],
-      ['/vorsorge/neu', false], ['/vertrag/etf-1/bearbeiten', false],
+      ['/vertrag/etf-1/bearbeiten', false],
     ] as const) {
       const { container, unmount } = render(<AppShell route={R(path)} navigate={vi.fn()}><p>Inhalt</p></AppShell>)
       expect(container.querySelector('.rw-mobile-nav') !== null, path).toBe(shown)

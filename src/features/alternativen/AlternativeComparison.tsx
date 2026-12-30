@@ -2,7 +2,7 @@ import type { Ref } from 'react'
 import type { PlanSourceRow, PlanSummary } from '../../app/planSummary'
 import type { WhatIfDecisionKind, WhatIfDescription } from '../../app/whatIfPreview'
 import { formatCurrency } from '../../utils/format'
-import { PlanDurationText } from '../mein-plan/PlanDurationSummary'
+import { PlanDurationText } from '../mein-plan/PlanDurationText'
 import { alternativeTotal } from './alternativePresentation'
 
 function money(value: number | null): string {

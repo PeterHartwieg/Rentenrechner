@@ -64,7 +64,7 @@
   border-top: 1px solid var(--rw-rule-soft);
 }
 
-/* Sober D primary CTA: ink fill, oxblood on hover (mirrors .mein-plan-cta--accent). */
+/* Sober D primary CTA: ink fill, oxblood on hover. */
 .contract-decision-save-btn {
   background: var(--rw-accent);
   color: var(--rw-on-accent);

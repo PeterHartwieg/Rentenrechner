@@ -142,16 +142,18 @@ tests.
 | Provenance primitives (`ProvLabel`, `FieldWithProv`) | `src/features/results/provenance.tsx` |
 | Evidence ↔ provenance + export-label mapping | `src/features/results/provenanceHelpers.ts` |
 | Legal pages (Impressum, Datenschutz, footer) | `src/features/legal/` |
-| Plan overview — the default plan surface (household total, source rows, target gap, undo notification) and the separate duration view | `src/features/mein-plan/PlanOverview.tsx`, `PlanDurationSummary.tsx` (selected by `MeinPlanPage` when a `summary` prop is supplied) |
+| "Dein Ergebnis" — the combine-mode result page: figures, income chart, contract cards and answers on one page, all live; everything secondary in one "Erweitert" section | `src/features/mein-plan/MeinPlanPage.tsx`, with `PlanResults`, `IncomeByAgeChart`, `CapitalChart`, `VorsorgePanel`, `ProfilePanel`, `PlanAdvanced`; host wiring in `src/Calculator.tsx` |
+| Income by age in retirement (one aggregate run per stretch of years with the same paying sources) | `src/app/incomeByAge.ts` |
+| Net income today and the suggested Wunschrente (never stored) | `src/app/planTarget.ts` |
+| Quick start (plan from age + income) and one-click contract, both through the shared drafts and validators | `src/app/quickStart.ts` (answers, light), `src/app/quickPlan.ts` (plan), form `src/features/inventory/QuickStartForm.tsx` |
 | Independent comparison journey at `/vergleich` (setup + result, compare-mode singleton only, own `PrintReport` mirror) | `src/features/vergleich/VergleichJourneyPage.tsx`, `VergleichJourneyView.tsx`, `VergleichResultCard.tsx` |
-| "Vorsorge hinzufügen": type choice + new-contract editor (`/vorsorge/neu`) | `src/features/vorsorge/{VorsorgeNeuPage,ContractPicker}.tsx`, copy in `src/content/vorsorgeTypes.ts` |
+| Adding a contract: on the result page (`#vorsorge`, `?produkt=<id>` highlights a type); `/vorsorge/neu` redirects there | `src/features/mein-plan/VorsorgePanel.tsx`, copy in `src/content/vorsorgeTypes.ts` |
 | Contract editor for an existing instance (`/vertrag/:id/bearbeiten`) | `src/features/vertrag-detail/{VertragBearbeitenPage,ContractEditorHost,ContractEditor,ContractEditorField}.tsx`, labels + hints in `contractFieldCopy.ts` |
 | Effect of the last contract change on the result (before → after) | `src/app/planChange.ts` |
 | Contract draft model + hook (spec-driven fields, unknown handling, draft→instance patch) | `src/features/inventory/{contractDraft.ts,useContractDraft.ts}` |
 | One-screen onboarding / profile + pension editing (`scenario`, `mode`, `section`) | `src/features/inventory/{InventoryWizard,onboardingDraft,useOnboardingDraft}.tsx` |
 | Alternatives (what-if before/after, apply, rebase, remove, undo) | `src/features/alternativen/{AlternativenPage,useAlternativenFlow}.ts(x)` |
 | Numeric input with an explicit "Weiß ich nicht" (unknown ≠ 0) | `src/ui/UnknownNumberField.tsx` |
-| Combine-mode "Mein Plan" Sober D surface (lead + headline + § 1 Zusammensetzung + § 2 Sensitivität + right-rail "Deine Angaben" receipt) | `src/features/mein-plan/MeinPlanPage.tsx` |
 | Sensitivity-row perturbation selectors (Rendite konservativ / Renteneintritt 70 / Inflation 3 % / ETF-Beitrag +100 €) — pure, framework-agnostic, re-run `runCombineSimulation` over a cloned workspace | `src/features/mein-plan/sensitivitySelectors.ts` |
 | Policy-default constants for the sensitivity rows (target scenario id, age cap, inflation rate, ETF-bump amount) | `src/features/mein-plan/sensitivityConfig.ts` |
 | Per-contract Vertrag-Detail Sober D surface (header + KPI strip + § 1 "Was wäre, wenn …" scenarios + § 2 "Wie wir das berechnen" provenance + right-rail Vertragsdaten metadata aside; mounted via the dynamic `/vertrag/:instanceId` route, drill-in from Mein Plan § 1 instance rows) | `src/features/vertrag-detail/VertragDetailPage.tsx`, plus co-located `VertragKpiStrip.tsx`, `VertragScenarioTable.tsx`, `VertragProvenanceList.tsx`, `VertragMetadataAside.tsx` |

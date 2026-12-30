@@ -57,12 +57,12 @@ afterEach(() => {
 async function waitForCalculator(): Promise<void> {
   // The chrome meta strip was removed; the rendered surface is the first
   // signal that the lazy Calculator chunk has resolved. Both modes mount
-  // exactly one of the two shell classes (`vergleich-shell` in compare,
-  // `mein-plan-shell` in combine), so a single comma selector covers both.
+  // exactly one of the two page classes (`vergleich-shell` in compare,
+  // `plan-page` in combine), so a single comma selector covers both.
   await waitFor(
     () =>
       expect(
-        document.querySelector('.vergleich-shell, .mein-plan-shell'),
+        document.querySelector('.vergleich-shell, .plan-page'),
       ).not.toBeNull(),
     { timeout: 8000 },
   )
@@ -119,7 +119,8 @@ describe('Compare-mode CSV export aligns with the comparison surface', () => {
     render(<App />)
     await waitForCalculator()
 
-    expect(await screen.findByText('Noch kein Ergebnis')).toBeDefined()
+    expect(await screen.findByRole('button', { name: 'Rente berechnen' })).toBeDefined()
+    expect(document.querySelector('.plan-page--start')).not.toBeNull()
     expect(screen.queryByText('Dein Ergebnis')).toBeNull()
   })
 
@@ -135,7 +136,7 @@ describe('Compare-mode CSV export aligns with the comparison surface', () => {
     await waitForCalculator()
 
     expect(await screen.findByText('Dein Ergebnis')).toBeDefined()
-    expect(screen.queryByText('Noch kein Ergebnis')).toBeNull()
+    expect(document.querySelector('.plan-page--start')).toBeNull()
   })
 })
 
@@ -147,14 +148,23 @@ describe('plan navigation and topic arrival (audit F08 / F18)', () => {
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
   }
 
-  it('opens the form at the pension section when the statutory row is clicked', async () => {
+  it('takes the amount of a Renteninformation next to the result, without another page or dialog', async () => {
     seedStartedCombinePlan()
     window.history.pushState(null, '', '/')
     render(<App />)
-    await waitForCalculator()
-    fireEvent.click(await screen.findByRole('button', { name: 'Gesetzliche Rente bearbeiten' }))
-    const region = await screen.findByRole('region', { name: 'Deine Rente' })
-    expect(region).toContainElement(document.activeElement as HTMLElement)
+    const total = await screen.findByTestId('plan-total', undefined, { timeout: 8000 })
+    const before = total.textContent
+    const group = screen.getByRole('group', { name: 'Woher kommt der Betrag?' })
+    fireEvent.click(within(group).getByRole('button', { name: 'Renteninformation' }))
+    const amount = screen.getByRole('spinbutton', { name: /^Monatsrente brutto/ })
+    // Opening the entry alone answers nothing.
+    expect(screen.getByTestId('plan-total').textContent).toBe(before)
+    fireEvent.change(amount, { target: { value: '1.234' } })
+    fireEvent.blur(amount)
+    await waitFor(() => expect(screen.getByTestId('plan-total').textContent).not.toBe(before))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.assumptions.statutoryPension.pensionEntryMethod).toEqual({ kind: 'document', monthlyGrossEUR: 1234 })
   })
 
   it('shows a returning user their result, not the form, when they resume from the landing page', async () => {
@@ -176,11 +186,38 @@ describe('plan navigation and topic arrival (audit F08 / F18)', () => {
     expect(screen.queryByTestId('plan-topic-intent')).toBeNull()
   })
 
-  it('opens the form for a first-time visitor from a pension article', async () => {
+  it('leads a first-time visitor from a pension article over two answers to a result', async () => {
     window.history.pushState(null, '', '/?topic=rentenluecke-rechner')
     render(<App />)
-    expect(await screen.findByRole('dialog', { name: 'Rente berechnen' }, { timeout: 8000 })).toBeInTheDocument()
+    await waitForCalculator()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Dein Alter' }), { target: { value: '35' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Brutto pro Jahr/ }), { target: { value: '60.000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
+    expect((await screen.findByTestId('plan-total')).textContent).toMatch(/\d.*€/)
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.location.pathname).toBe('/')
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.profile).toMatchObject({ age: 35, grossSalaryYear: 60_000 })
+    // What nobody typed is stored as an assumption.
+    expect(saved.baseline.assumptions.inputStatus).toMatchObject({ 'profile.age': 'entered', 'profile.grossSalaryYear': 'entered' })
+    expect(saved.baseline.assumptions.statutoryPension.pensionEntryMethod).toMatchObject({ kind: 'career', careerStartAge: 20 })
+    // An article about the pension names no product, so none is added.
+    expect(saved.baseline.assumptions.etf).toHaveLength(0)
+  })
+
+  it('adds the topic product to the plan in place', async () => {
+    seedStartedCombinePlan()
+    window.history.pushState(null, '', '/?topic=private-rentenversicherung-rechner')
+    render(<App />)
+    await waitForCalculator()
+    const banner = await screen.findByTestId('plan-topic-intent')
+    fireEvent.click(within(banner).getByRole('button', { name: /hinzufügen$/ }))
+    expect(screen.queryByTestId('plan-topic-intent')).toBeNull()
+    expect(window.location.search).toBe('')
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
+    expect(saved.baseline.assumptions.insurance).toHaveLength(1)
+    expect(saved.baseline.assumptions.etf).toHaveLength(1)
   })
 
   it('keeps a topic arrival as a banner for a returning user and clears it on dismiss', async () => {
@@ -213,6 +250,7 @@ it('reviews the clicked offer at its quoted contribution without activating the 
   localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(seed))
   render(<App />)
   await waitForCalculator()
+  fireEvent.click(await screen.findByText('Erweitert'))
   fireEvent.click(await screen.findByRole('button', { name: 'Angebot prüfen: Zweites Angebot' }))
   expect(await screen.findByText('Danach: 350 € / Monat')).toBeInTheDocument()
   expect(window.location.pathname).toBe('/alternativen/')

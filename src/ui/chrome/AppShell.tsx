@@ -3,7 +3,7 @@ import './chrome.css'
 import { DisclaimerBanner } from '../../features/workspace/DisclaimerBanner'
 import { LegalFooter } from '../../features/legal/LegalFooter'
 import { AppHeader } from './AppHeader'
-import { SectionNav } from './SectionNav'
+import { PlanBackLink } from './PlanBackLink'
 import { MobileNav } from './MobileNav'
 import type { Navigate } from './RouteLink'
 import { useKeepFieldVisible } from './useKeepFieldVisible'
@@ -18,7 +18,7 @@ interface AppShellProps {
   editorial?: boolean
   /**
    * Resolved in-app view for route `/`. Threaded down to the navigation so it
-   * can tell the plan from the landing page and show the plan's section row.
+   * can tell the plan from the landing page.
    * Optional for tests / SSR.
    */
   appView?: AppView | null
@@ -29,7 +29,7 @@ interface AppShellProps {
  * Top-level page frame, in reading order:
  *   - DisclaimerBanner (P0: session-only dismissal; first child of the live
  *     shell, mirroring its place as first child of #print-report).
- *   - AppHeader (brand + main navigation) and, inside a saved plan, SectionNav.
+ *   - AppHeader (brand + main navigation) and, on the pages behind the result, PlanBackLink.
  *   - `<main>`: the route's page.
  *   - LegalFooter: the only footer on the site. The shell owns it, so no route
  *     can ship without legal links and the not-advice line.
@@ -47,7 +47,7 @@ export function AppShell({
 }: AppShellProps) {
   const viewport = useViewport()
   const isPhone = viewport === 'phone'
-  const hasTabBar = isPhone && route.kind !== 'vorsorge-neu' && route.kind !== 'vertrag-bearbeiten'
+  const hasTabBar = isPhone && route.kind !== 'vertrag-bearbeiten'
   useKeepFieldVisible(isPhone)
 
   return (
@@ -63,8 +63,10 @@ export function AppShell({
         appView={appView}
         navigate={navigate}
       />
-      <SectionNav route={route} appView={appView} navigate={navigate} />
-      <main className="rw-app-shell__body">{children}</main>
+      <main className="rw-app-shell__body">
+        <PlanBackLink route={route} appView={appView} navigate={navigate} />
+        {children}
+      </main>
       <LegalFooter navigate={navigate} />
       {hasTabBar && <MobileNav route={route} navigate={navigate} appView={appView} />}
     </div>

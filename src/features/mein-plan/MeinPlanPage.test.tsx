@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
+//
+// The result page: figures, charts and controls on one page. What these pin:
+//
+//   - a blocked total is never shown as a number, on the figures, in the
+//     sources, in the contract cards or in "Erweitert";
+//   - all figures of the page share one money basis and add up;
+//   - "Erweitert" costs nothing until it is opened;
+//   - the page only reports edits; the host applies them.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ROUTES } from '../../app/useRoute'
-import { MeinPlanPage } from './MeinPlanPage'
+import { MeinPlanPage, type MeinPlanPageProps } from './MeinPlanPage'
 import { selectPlanOffers } from './planOffers'
 import { selectPlanSummary } from '../../app/planSummary'
+import type { ReadinessReason } from '../../app/resultReadiness'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import { defaultWorkspace } from '../../storage'
 import { addInstanceToWorkspace } from '../inventory/inventoryHelpers'
@@ -25,322 +34,406 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/**
- * Build a minimal combine-mode workspace seed with one active bAV + one
- * active ETF instance so the sensitivity-row "ETF +100 €" branch has a
- * target. The workspace mode is set to `'combine'`.
- *
- * Note: the receipt no longer reads from storage via `useAngabenState` — it
- * receives `profile` and `assumptions` directly from `MeinPlanPage` props.
- * This helper therefore does NOT need to seed `STORAGE_KEY_V2` for the
- * receipt to display correct data. The `buildProps` helper passes the
- * workspace directly as a prop.
- */
-function buildCombineWorkspace(): Workspace {
-  let ws: Workspace = JSON.parse(JSON.stringify(defaultWorkspace))
+const plain = (text: string) => text.replace(/\u00a0/g, ' ')
+const money = (value: number) => plain(formatCurrency(value))
+const euros = (text: string | null | undefined) => Number((text ?? '').replace(/[^\d]/g, ''))
+
+/** A combine workspace with one active bAV and one active ETF, inflation 2 %. */
+function buildWorkspace(patch: (workspace: Workspace) => void = () => {}): Workspace {
+  let ws = structuredClone(defaultWorkspace)
   ws = { ...ws, mode: 'combine' }
   ws = addInstanceToWorkspace(ws, 'bav')
   ws = addInstanceToWorkspace(ws, 'etf')
+  ws = structuredClone(ws)
+  ws.baseline.assumptions.inflationRate = 0.02
+  patch(ws)
   return ws
 }
 
-function buildProps(workspace: Workspace = buildCombineWorkspace()) {
+type SummaryPatch = Partial<MeinPlanPageProps['summary']>
+
+function buildProps(workspace = buildWorkspace(), overrides: Partial<MeinPlanPageProps> = {}, summaryPatch: SummaryPatch = {}): MeinPlanPageProps {
   const bundle = runCombineSimulation(workspace, de2026Rules)
-  const basis = workspace.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')!
+  const summary = selectPlanSummary(workspace, bundle, 'basis', { rules: de2026Rules })
   return {
-    workspace,
-    perInstance: bundle.perInstance,
-    selectedScenarioId: basis.id,
-    selectedScenarioLabel: basis.label,
-    combinedForScenario: bundle.combinedByScenarioId[basis.id],
-    rules: de2026Rules,
+    workspace, bundle, scenarioId: 'basis', rules: de2026Rules,
+    summary: { ...summary, ...summaryPatch },
+    navigate: vi.fn(), moneyBasis: 'real', onMoneyBasisChange: vi.fn(), planNotStarted: false,
+    onQuickStart: vi.fn(), onEditDrafts: vi.fn(() => null), onSetTarget: vi.fn(),
+    onAddContract: vi.fn(), onChangeContract: vi.fn(), onRemoveContract: vi.fn(),
+    onEditProfile: vi.fn(), onEditPension: vi.fn(), onReviewOffer: vi.fn(),
+    assumptionControls: <p>Annahmen-Felder</p>, recommendation: <p>Beitragsrat</p>, details: <p>Exporte</p>,
+    ...overrides,
   }
 }
 
-describe('MeinPlanPage — Sober D combine-mode surface', () => {
-  it('labels the actual clamped retirement age consistently in summary and row', () => {
-    const ws = buildCombineWorkspace()
-    ws.baseline.assumptions.retirementEndAge = 70
-    const spy = vi.spyOn(sensitivitySelectors, 'sensitivityIfRetirementAge').mockReturnValue({
-      headlineDelta: 99999, perturbedProjectedMonthly: 100000, perInstanceDelta: {}, note: 'retirement_age_clamped',
-    })
-    try {
-      const { container, getByRole } = render(<MeinPlanPage {...buildProps(ws)} />)
-      expect(getByRole('region', { name: 'Wie belastbar ist diese Zahl?' }).textContent)
-        .toContain('Renteneintritt mit 69 Jahren')
-      expect(container.querySelector('[data-row-id="renteneintritt-70"]')?.textContent)
-        .toContain('du mit 69 Jahren in Rente gehst')
-    } finally {
-      spy.mockRestore()
-    }
-  })
-})
-
-function buildOverviewProps(workspace = buildCombineWorkspace()) {
-  workspace = { ...workspace, baseline: { ...workspace.baseline,
-    assumptions: { ...workspace.baseline.assumptions, inflationRate: 0.02 } } }
-  const props = buildProps(workspace)
-  const summary = selectPlanSummary(workspace, runCombineSimulation(workspace, de2026Rules), props.selectedScenarioId)
-  return { ...props, summary, readiness: summary.readiness, planNotStarted: false }
+const PENSION_REASON: ReadinessReason = {
+  code: 'pension-entry-skipped', severity: 'blocking', label: 'Rentenangabe fehlt', target: { route: ROUTES.eingaben },
+}
+function blockedBy(...reasons: ReadinessReason[]): SummaryPatch {
+  return { readiness: { status: 'incomplete', canShowHouseholdTotal: false, reasons, blocking: reasons, assumptions: [] } }
 }
 
-describe('MeinPlanPage — default overview', () => {
-  it('mounts the overview in real euros without the legacy headline or receipt', () => {
-    const props = buildOverviewProps()
-    const spy = vi.spyOn(sensitivitySelectors, 'sensitivityIfReturnScenario')
-    const { container } = render(<MeinPlanPage {...props} />)
+const total = () => screen.getByTestId('plan-total')
+/** jsdom fires the `toggle` event of a <details> asynchronously. */
+async function openAdvanced() {
+  fireEvent.click(screen.getByText('Erweitert'))
+  await screen.findByRole('heading', { name: 'Annahmen' })
+}
+const advanced = () => document.getElementById('erweitert') as HTMLDetailsElement
+
+describe('MeinPlanPage: the result', () => {
+  it('shows the net pension, the gap, the Vorsorge and the income chart without a click', () => {
+    const props = buildProps()
+    render(<MeinPlanPage {...props} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Ergebnis')
-    expect(container.querySelector('.plan-overview__number')).toHaveTextContent(formatCurrency(props.summary.netMonthlyTotalReal).replace(/\u00a0/g, ' '))
-    expect(screen.getByRole('list', { name: 'Deine Rentenquellen' })).toBeVisible()
-    expect(container.querySelector('.mein-plan-headline')).toBeNull()
-    expect(container.querySelector('.rw-right-rail')).toBeNull()
-    expect(screen.getByText('Weitere Auswertungen').closest('details')).not.toHaveAttribute('open')
-    expect(spy).not.toHaveBeenCalled()
-    spy.mockRestore()
+    expect(total()).toHaveTextContent(money(props.summary.netMonthlyTotalReal))
+    expect(screen.getByTestId('plan-gap')).toHaveTextContent(/Wunschrente/)
+    expect(screen.getByRole('heading', { name: 'So viel hast du im Monat' })).toBeVisible()
+    expect(screen.getByRole('img', { name: (name) => plain(name).startsWith(
+      `Einkommen nach Alter. Ab 67: ${money(props.summary.netMonthlyTotalReal)} netto im Monat.`) })).toBeVisible()
+    expect(advanced().open).toBe(false)
   })
 
-  it('renders the not-started screen and only opens onboarding on demand', () => {
-    const onEditProfile = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps(defaultWorkspace)} planNotStarted onEditProfile={onEditProfile} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Noch kein Ergebnis')
-    expect(screen.queryByText('Weitere Auswertungen')).not.toBeInTheDocument()
-    expect(onEditProfile).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
-    expect(onEditProfile).toHaveBeenCalledOnce()
+  it('lists sources that add up to the total, and a contracts figure that is their sum', () => {
+    const props = buildProps()
+    render(<MeinPlanPage {...props} />)
+    const items = within(screen.getByRole('list', { name: 'Deine Rentenquellen' })).getAllByRole('listitem')
+    const sources = items.filter((item) => !item.textContent!.startsWith('Fehlt zum Wunsch'))
+    expect(sources).toHaveLength(3)
+    const amounts = sources.map((item) => euros(item.querySelector('strong')!.textContent))
+    // Each figure is rounded for display, so the sum may be off by a euro or two.
+    expect(Math.abs(amounts.reduce((sum, amount) => sum + amount, 0) - euros(total().textContent))).toBeLessThanOrEqual(2)
+    const contracts = euros(screen.getByTestId('plan-contracts-effect').querySelector('.plan-kpi__value')!.textContent)
+    expect(Math.abs(amounts[1] + amounts[2] - contracts)).toBeLessThanOrEqual(2)
+    expect(screen.getByTestId('plan-contracts-effect')).toHaveTextContent('aus 2 Verträgen')
   })
 
-  it('opens the duration view, routes the shared horizon and returns to the plan', () => {
-    const navigate = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps()} navigate={navigate} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wie lange kommt welches Geld?')
-    expect(screen.queryByText('Dein Ergebnis')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Entnahmedauer ändern' }))
-    expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben, undefined, '#renteneintritt')
-    fireEvent.click(screen.getByRole('button', { name: 'Kapital im Verlauf →' }))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.kapital, '?scenario=basis')
-    fireEvent.click(screen.getByRole('button', { name: '← Zurück zum Ergebnis' }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dein Ergebnis')
+  it('keeps figures, target and gap on one money basis', () => {
+    const workspace = buildWorkspace((ws) => { ws.baseline.profile.desiredNetMonthlyPension = 9000 })
+    const props = buildProps(workspace)
+    const { rerender } = render(<MeinPlanPage {...props} />)
+    const gap = () => euros(screen.getByTestId('plan-gap').querySelector('.plan-kpi__value')!.textContent)
+    expect(screen.getByTestId('plan-gap')).toHaveTextContent(`bis ${money(9000)} Wunschrente`)
+    expect(screen.getByTestId('plan-gap')).not.toHaveTextContent('Vorschlag')
+    expect(Math.abs(gap() - (9000 - props.summary.netMonthlyTotalReal))).toBeLessThanOrEqual(1)
+
+    rerender(<MeinPlanPage {...props} moneyBasis="nominal" />)
+    const target = 9000 / props.summary.deflator
+    expect(total()).toHaveTextContent(money(props.summary.netMonthlyTotalNominal))
+    expect(screen.getByTestId('plan-gap')).toHaveTextContent(`bis ${money(target)} Wunschrente`)
+    expect(Math.abs(gap() - (target - props.summary.netMonthlyTotalNominal))).toBeLessThanOrEqual(1)
+    expect(screen.getByText(/Zum Rentenbeginn \(nominal\)/)).toBeVisible()
   })
 
-  it.each([2400, 0])('saves an explicitly entered target of %s euros', (value) => {
-    const onSetTarget = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
-    expect(onSetTarget).not.toHaveBeenCalled()
-    const input = screen.getByRole('spinbutton', { name: 'Deine Wunschrente (€)' })
-    expect(input).toHaveFocus()
-    fireEvent.change(input, { target: { value: String(value) } })
-    fireEvent.click(screen.getByRole('button', { name: 'Lücke berechnen' }))
-    expect(onSetTarget).toHaveBeenCalledWith(value)
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
+  it('says when the total is above the Wunschrente', () => {
+    render(<MeinPlanPage {...buildProps(buildWorkspace((ws) => { ws.baseline.profile.desiredNetMonthlyPension = 500 }))} />)
+    expect(screen.getByTestId('plan-gap')).toHaveTextContent('Über deinem Wunsch')
+    expect(screen.queryByText('Fehlt zum Wunsch')).toBeNull()
   })
 
-  it('removes a target as undefined and cancels edits without a write', () => {
-    const onSetTarget = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
-    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '2500' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }))
-    expect(onSetTarget).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
-    // Nothing to remove while no target is stored.
-    expect(screen.queryByRole('button', { name: 'Wunschrente entfernen' })).not.toBeInTheDocument()
+  it('explains a Rentenbeginn before the statutory pension can start (QA-08)', () => {
+    const props = buildProps()
+    const rows = props.summary.rows.map((row) => row.key === 'statutory' ? { ...row, netMonthlyNominal: 0, netMonthlyReal: 0,
+      notPayableAtRetirement: { earliestClaimAgeYears: 63, regelaltersgrenzeMonths: 804 } } : row)
+    render(<MeinPlanPage {...props} summary={{ ...props.summary, rows }}
+      workspace={buildWorkspace((ws) => { ws.baseline.profile.retirementAge = 46 })} />)
+    const note = screen.getByTestId('plan-statutory-start')
+    expect(note).toHaveTextContent('Arbeit endet mit 46. Eine gesetzliche Altersrente gibt es frühestens mit 63')
+    expect(note).toHaveTextContent('Ohne sie gibt es die Regelaltersrente ab 67 Jahre, wenn du die allgemeine Wartezeit erfüllst.')
+    // Whether the 35 years are ever reached is open, so no definite gap.
+    expect(note).toHaveTextContent('mindestens 17 Jahre bis 63, wenn du bis dahin die 35 Jahre Wartezeit erreichst.')
+    expect(note).not.toHaveTextContent('21 Jahre')
     cleanup()
-    const workspace = buildCombineWorkspace()
-    render(<MeinPlanPage {...buildOverviewProps({ ...workspace, baseline: { ...workspace.baseline,
-      profile: { ...workspace.baseline.profile, desiredNetMonthlyPension: 9000 } } })} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Wunschrente ändern' }))
-    expect(screen.getByRole('spinbutton')).toHaveValue('9000')
-    fireEvent.click(screen.getByRole('button', { name: 'Wunschrente entfernen' }))
-    expect(onSetTarget).toHaveBeenCalledWith(undefined)
-  })
-
-  it('does not silently save blank or negative target drafts', () => {
-    const onSetTarget = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps()} onSetTarget={onSetTarget} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Rentenlücke berechnen' }))
-    for (const value of ['', '-1']) {
-      fireEvent.change(screen.getByRole('spinbutton'), { target: { value } })
-      expect(screen.getByRole('button', { name: 'Lücke berechnen' })).toBeDisabled()
-    }
-    expect(onSetTarget).not.toHaveBeenCalled()
-  })
-
-  it('opens and scrolls the sensitivity disclosure for the existing deep link', () => {
-    window.history.replaceState(null, '', '/#mein-plan-sensitivitaet')
-    render(<MeinPlanPage {...buildOverviewProps()} />)
-    expect(screen.getByText('Weitere Auswertungen').closest('details')).toHaveAttribute('open')
-    expect(document.getElementById('mein-plan-sensitivitaet')).toBeVisible()
-    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
-    expect(document.querySelectorAll('.mein-plan-sens-row').length).toBeGreaterThan(0)
-  })
-
-  it('calculates sensitivity only when the disclosure opens', async () => {
-    const spy = vi.spyOn(sensitivitySelectors, 'sensitivityIfReturnScenario')
-    render(<MeinPlanPage {...buildOverviewProps()} />)
-    expect(spy).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Weitere Auswertungen'))
-    await waitFor(() => expect(document.querySelectorAll('.mein-plan-sens-row').length).toBeGreaterThan(0))
-    expect(spy).toHaveBeenCalledOnce()
-    spy.mockRestore()
-  })
-
-  it('renders the host-supplied undo notification', () => {
-    // Phase 4a: removal happens on `/vertrag/:id/bearbeiten` and redirects
-    // here, so the plan is where "Rückgängig" has to appear.
-    const onUndo = vi.fn()
-    const props = buildOverviewProps(buildCombineWorkspace())
-    render(<MeinPlanPage {...props} notification={{ message: 'Vertrag entfernt', onUndo }} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Vertrag entfernt')
-    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
-    expect(onUndo).toHaveBeenCalledOnce()
-  })
-
-  it('routes edits and alternative actions and preserves the money basis across duration views', () => {
-    const props = buildOverviewProps({ ...buildCombineWorkspace(), whatIfs: [{ id: 'whatif-test' } as Workspace['whatIfs'][number]] })
-    const navigate = vi.fn()
-    const onEditSource = vi.fn()
-    const onAddContract = vi.fn()
-    const onEditProfile = vi.fn()
-    render(<MeinPlanPage {...props} {...{ navigate, onEditSource, onAddContract, onEditProfile }} />)
-    fireEvent.click(screen.getByRole('button', { name: /Gesetzliche Rente/ }))
-    expect(onEditSource).toHaveBeenCalledWith(props.summary.rows[0])
-    for (const [name, callback] of [
-      ['Vorsorge hinzufügen', onAddContract], ['Angaben ändern', onEditProfile],
-    ] as const) {
-      fireEvent.click(screen.getByRole('button', { name }))
-      expect(callback).toHaveBeenCalledOnce()
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Änderung ausprobieren' }))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.alternativen)
-    fireEvent.click(screen.getByRole('button', { name: 'Gespeicherte Alternativen (1)' }))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.alternativen)
-    fireEvent.click(screen.getByText('Angaben & Annahmen prüfen'))
-    fireEvent.click(screen.getByRole('button', { name: 'Weitere Annahmen & Rechenweg' }))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.methode)
-    fireEvent.click(screen.getByRole('button', { name: 'Alle Eingaben' }))
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.eingaben)
-    const presentValueButton = screen.getByRole('button', { name: 'Heutige Kaufkraft' })
-    const nominalButton = screen.getByRole('button', { name: 'Zum Rentenbeginn' })
-    expect(presentValueButton).toHaveAttribute('aria-pressed', 'true')
-    expect(document.querySelector('.plan-overview__number')).toHaveTextContent(formatCurrency(props.summary.netMonthlyTotalReal).replace(/\u00a0/g, ' '))
-    fireEvent.click(nominalButton)
-    expect(nominalButton).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
-    fireEvent.click(screen.getByRole('button', { name: '← Zurück zum Ergebnis' }))
-    expect(screen.getByRole('button', { name: 'Zum Rentenbeginn' })).toHaveAttribute('aria-pressed', 'true')
-    expect(document.querySelector('.plan-overview__number')).toHaveTextContent(formatCurrency(props.summary.netMonthlyTotalNominal).replace(/\u00a0/g, ' '))
-  })
-
-  it('honours blocking readiness and routes reasons with their anchor', () => {
-    const props = buildOverviewProps()
-    const navigate = vi.fn()
-    const reason = { code: 'pension-entry-skipped' as const, severity: 'blocking' as const,
-      label: 'Rentenangabe fehlt', target: { route: ROUTES.eingaben, anchor: 'renteneintritt' } }
-    render(<MeinPlanPage {...props} navigate={navigate} readiness={{ status: 'incomplete', canShowHouseholdTotal: false,
-      reasons: [reason], blocking: [reason], assumptions: [] }} />)
-    expect(screen.getByText('Noch offen')).toBeVisible()
-    expect(document.querySelector('.plan-overview__number')).toBeNull()
-    expect(document.querySelectorAll('.mein-plan-sens-row')).toHaveLength(0)
-    expect(screen.getByText(reason.label)).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Angabe ergänzen' }))
-    expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben, undefined, '#renteneintritt')
-  })
-
-  it('answers a missing pension in the form when the host offers it, not on another page', () => {
-    const props = buildOverviewProps()
-    const navigate = vi.fn()
-    const onEditPension = vi.fn()
-    const reason = { code: 'pension-entry-skipped' as const, severity: 'blocking' as const,
-      label: 'Rentenangabe fehlt', target: { route: ROUTES.eingaben } }
-    render(<MeinPlanPage {...props} navigate={navigate} onEditPension={onEditPension} readiness={{ status: 'incomplete',
-      canShowHouseholdTotal: false, reasons: [reason], blocking: [reason], assumptions: [] }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Angabe ergänzen' }))
-    expect(onEditPension).toHaveBeenCalledOnce()
-    expect(navigate).not.toHaveBeenCalled()
-  })
-
-  it('keeps blocked readiness on the duration view: durations render, source amounts do not', () => {
-    // The overview and the duration view share one readiness guard. The
-    // summary rows still carry nets from the last simulation, so the duration
-    // view must be told explicitly that they may not be shown.
-    const props = buildOverviewProps()
-    expect(props.summary.rows.some((row) => Number.isFinite(row.netMonthlyReal) && row.netMonthlyReal !== 0)).toBe(true)
-    const reason = { code: 'pension-entry-skipped' as const, severity: 'blocking' as const,
-      label: 'Rentenangabe fehlt', target: { route: ROUTES.eingaben, anchor: 'renteneintritt' } }
-    render(<MeinPlanPage {...props} readiness={{ status: 'incomplete', canShowHouseholdTotal: false,
-      reasons: [reason], blocking: [reason], assumptions: [] }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Wie lange kommt welches Geld?')
-    const table = screen.getByTestId('plan-duration-checkpoints')
-    const amountCells = Array.from(table.querySelectorAll('tbody td.plan-duration-summary__num:first-of-type')).map((td) => td.textContent)
-    expect(amountCells.length).toBe(props.summary.rows.length)
-    expect(amountCells.every((cell) => cell === '—')).toBe(true)
-    expect(screen.queryByTestId('plan-duration-cutoff')?.textContent ?? '').not.toContain('pro Monat in heutigen Euro')
-  })
-})
-
-
-describe('MeinPlanPage — Kapital scenario drill-in', () => {
-  it('opens the editable retirement horizon from the readiness chip', () => {
-    const navigate = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps()} selectedScenarioId="konservativ" navigate={navigate} />)
-    fireEvent.click(screen.getByRole('button', { name: /Entnahmen laufen bis zum gemeinsam angenommenen Alter/ }))
-    expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben, undefined, '#renteneintritt')
-  })
-
-  it('carries the selected scenario from the overview duration view', () => {
-    const navigate = vi.fn()
-    render(<MeinPlanPage {...buildOverviewProps()} selectedScenarioId="konservativ" navigate={navigate} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Dauer ansehen →' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Kapital im Verlauf →' }))
-    expect(navigate).toHaveBeenCalledWith(ROUTES.kapital, '?scenario=konservativ')
-  })
-})
-
-describe('offers on the plan (audit F04)', () => {
-  it('lists an offered contract under Angebote, keeps it out of the sources, and routes its actions', () => {
-    let ws = buildCombineWorkspace()
-    ws = addInstanceToWorkspace(ws, 'versicherung')
-    const offer = ws.baseline.assumptions.insurance[0]
-    offer.status = 'offered'
-    offer.label = 'Audit Brokerangebot'
-    offer.monthlyContribution = 270
-    const props = buildProps(ws)
-    const summary = selectPlanSummary(ws, runCombineSimulation(ws, de2026Rules), props.selectedScenarioId, { rules: de2026Rules })
-    const navigate = vi.fn()
-    const onReviewOffer = vi.fn()
-    render(<MeinPlanPage {...props} navigate={navigate} summary={summary} onReviewOffer={onReviewOffer} />)
-    expect(selectPlanOffers(ws)).toEqual([expect.objectContaining({ instanceId: offer.instanceId, label: 'Audit Brokerangebot', contributionMonthly: 270 })])
-    const section = screen.getByTestId('plan-offers')
-    expect(section).toHaveTextContent('Audit Brokerangebot')
-    expect(section).toHaveTextContent('Beitrag lt. Angebot: 270')
-    expect(screen.queryByRole('button', { name: 'Audit Brokerangebot bearbeiten' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Angebot prüfen: Audit Brokerangebot' }))
-    expect(onReviewOffer).toHaveBeenCalledWith(offer.instanceId)
-    fireEvent.click(screen.getByRole('button', { name: 'Angebot bearbeiten: Audit Brokerangebot' }))
-    expect(navigate).toHaveBeenCalledWith(ROUTES.vertragBearbeiten(offer.instanceId))
+    render(<MeinPlanPage {...buildProps()} />)
+    expect(screen.queryByTestId('plan-statutory-start')).toBeNull()
   })
 
   it.each([
     { label: 'two counted overrides', bavStatus: 'active', bavReturn: 0.07, etfStatus: 'paid_up', etfReturn: 0, annotation: ' · 2 Verträge mit eigener Rendite' },
     { label: 'one counted override, offer ignored', bavStatus: 'active', bavReturn: 0.02, etfStatus: 'offered', etfReturn: 0.07, annotation: ' · 1 Vertrag mit eigener Rendite' },
     { label: 'no overrides', bavStatus: 'active', bavReturn: undefined, etfStatus: 'active', etfReturn: undefined, annotation: '' },
-  ] as const)('annotates the live overview return with contract returns: $label', ({ bavStatus, bavReturn, etfStatus, etfReturn, annotation }) => {
-    const workspace = buildCombineWorkspace()
-    Object.assign(workspace.baseline.assumptions.bav[0], { status: bavStatus, expectedReturn: bavReturn })
-    Object.assign(workspace.baseline.assumptions.etf[0], { status: etfStatus, expectedReturn: etfReturn })
-    const props = buildProps(workspace)
-    // Production path: Calculator always passes a summary from selectPlanSummary.
-    const summary = selectPlanSummary(workspace, runCombineSimulation(workspace, de2026Rules), props.selectedScenarioId, { rules: de2026Rules })
-    render(<MeinPlanPage {...props} summary={summary} readiness={summary.readiness} planNotStarted={false} />)
+  ] as const)('states the return used, with contract returns: $label', ({ bavStatus, bavReturn, etfStatus, etfReturn, annotation }) => {
+    const workspace = buildWorkspace((ws) => {
+      Object.assign(ws.baseline.assumptions.bav[0], { status: bavStatus, expectedReturn: bavReturn })
+      Object.assign(ws.baseline.assumptions.etf[0], { status: etfStatus, expectedReturn: etfReturn })
+    })
+    render(<MeinPlanPage {...buildProps(workspace)} />)
     const basis = workspace.baseline.assumptions.returnScenarios.find((s) => s.id === 'basis')!
+    expect(screen.getByTestId('plan-assumption-line')).toHaveTextContent(
+      plain(`Rendite ${formatPercent(basis.annualReturn, 1)} vor Kosten${annotation} · Inflation ${formatPercent(0.02, 1)}`))
+  })
+
+  it('names an assumed Rentenbeginn and growth rates, and no return without a contract', () => {
+    const workspace = structuredClone(defaultWorkspace)
+    workspace.mode = 'combine'
+    const { assumptions } = workspace.baseline
+    assumptions.inputStatus = { ...assumptions.inputStatus, 'profile.retirementAge': 'assumed' }
+    Object.assign(assumptions.statutoryPension, { annualSalaryGrowthRate: 0.01, rentenwertGrowthRate: 0.005 })
+    render(<MeinPlanPage {...buildProps(workspace)} />)
     const line = screen.getByTestId('plan-assumption-line')
-    const returnSpan = Array.from(line.querySelectorAll('span')).find((el) => el.textContent?.startsWith('Rendite '))
-    expect(returnSpan?.textContent).toBe(`Rendite ${formatPercent(basis.annualReturn, 1)} p. a. (${basis.label})${annotation}`)
-    const detail = Array.from(document.querySelectorAll('.plan-overview__details p'))
-      .find((el) => el.textContent?.startsWith('Rendite: '))
-    expect(detail?.textContent).toBe(`Rendite: ${formatPercent(basis.annualReturn)} pro Jahr (Szenario „${basis.label}“)${annotation}`)
+    expect(line).toHaveTextContent('Rente ab 67')
+    expect(line).toHaveTextContent('Einkommen 1 % pro Jahr über Durchschnittslohn')
+    expect(line).toHaveTextContent('Rentenwert 0,5 % pro Jahr über Inflation')
+    expect(line).not.toHaveTextContent('Rendite')
+  })
+})
+
+describe('MeinPlanPage: before the first answer', () => {
+  it('asks for age and income only, and shows no figure', () => {
+    const props = buildProps(structuredClone(defaultWorkspace), { planNotStarted: true })
+    render(<MeinPlanPage {...props} />)
+    expect(screen.queryByTestId('plan-total')).toBeNull()
+    expect(screen.queryByText('Erweitert')).toBeNull()
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
+    expect(props.onQuickStart).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('alert')).toHaveLength(2)
+    expect(screen.getByRole('spinbutton', { name: 'Dein Alter' })).toHaveFocus()
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Dein Alter' }), { target: { value: '35' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Brutto pro Jahr/ }), { target: { value: '60.000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rente berechnen' }))
+    expect(props.onQuickStart).toHaveBeenCalledWith({ age: 35, grossSalaryYear: 60_000 })
+  })
+})
+
+describe('MeinPlanPage: an open answer', () => {
+  it('shows no amount anywhere and leads to the missing answer', async () => {
+    const props = buildProps(buildWorkspace(), {}, blockedBy(PENSION_REASON))
+    render(<MeinPlanPage {...props} />)
+    const open = screen.getByTestId('plan-open')
+    expect(open).toHaveTextContent('Noch offen')
+    expect(open).toHaveTextContent(PENSION_REASON.label)
+    expect(screen.queryByTestId('plan-total')).toBeNull()
+    expect(screen.queryByTestId('plan-gap')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Deine Rentenquellen' })).toBeNull()
+    expect(screen.queryByRole('img')).toBeNull()
+    // The contracts stay editable, without a net amount that would be a guess.
+    const cards = within(screen.getByRole('list', { name: 'Deine Verträge' })).getAllByRole('listitem')
+    expect(cards.map((card) => card.querySelector('header strong')!.textContent)).toEqual(['Noch offen', 'Noch offen'])
+
+    await openAdvanced()
+    expect(document.querySelectorAll('.mein-plan-sens-row')).toHaveLength(0)
+    expect(screen.queryByTestId('plan-income-table')).toBeNull()
+    expect(screen.queryByTestId('plan-statutory-bridge')).toBeNull()
+
+    fireEvent.click(within(open).getByRole('button', { name: 'Angabe ergänzen' }))
+    expect(props.onEditPension).toHaveBeenCalledOnce()
+    expect(props.navigate).not.toHaveBeenCalled()
+  })
+
+  it('links every missing answer to where it can be given', () => {
+    const age: ReadinessReason = { ...PENSION_REASON, code: 'age-unknown', label: 'Dein Alter fehlt' }
+    const other: ReadinessReason = { ...PENSION_REASON, code: 'assumed-fees', label: 'Anderes', target: { route: ROUTES.eingaben, anchor: 'renteneintritt' } }
+    const props = buildProps(buildWorkspace(), {}, blockedBy(PENSION_REASON, age, other))
+    render(<MeinPlanPage {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: age.label }))
+    expect(props.onEditProfile).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: PENSION_REASON.label }))
+    expect(props.onEditPension).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: other.label }))
+    expect(props.navigate).toHaveBeenCalledWith(ROUTES.eingaben, undefined, '#renteneintritt')
+  })
+
+  it('keeps the result without the blocking contract visible, labelled as partial (QA-10)', () => {
+    const base = buildProps()
+    const etf = base.workspace.baseline.assumptions.etf[0]
+    const partial = { ...base.summary, netMonthlyTotalReal: 1513, netMonthlyTotalNominal: 2101 }
+    const props = { ...base, summary: { ...base.summary, ...blockedBy({ ...PENSION_REASON, code: 'instance-tax-basis-unknown', instanceId: etf.instanceId }) },
+      partialSummary: { summary: partial, excluded: [{ instanceId: etf.instanceId, label: 'Mein Depot', reasons: ['x'] }] } }
+    const { rerender } = render(<MeinPlanPage {...props} />)
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent(`Ohne „Mein Depot“: ${money(1513)} netto im Monat`)
+    rerender(<MeinPlanPage {...props} moneyBasis="nominal" />)
+    expect(screen.getByTestId('plan-partial')).toHaveTextContent(money(2101))
+  })
+
+  it('distinguishes a failed calculation from a missing answer', () => {
+    const base = buildProps()
+    render(<MeinPlanPage {...base} summary={{ ...base.summary,
+      readiness: { ...base.summary.readiness, status: 'error', canShowHouseholdTotal: false } }} />)
+    expect(screen.getByTestId('plan-open')).toHaveTextContent('Berechnung nicht möglich')
+    expect(screen.queryByText('Noch offen', { selector: 'h2' })).toBeNull()
+  })
+})
+
+describe('MeinPlanPage: controls', () => {
+  it('reports a new Wunschrente and removes it at 0', async () => {
+    const props = buildProps()
+    render(<MeinPlanPage {...props} />)
+    const field = screen.getByRole('spinbutton', { name: /^Wunschrente netto/ })
+    fireEvent.change(field, { target: { value: '2.400' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(props.onSetTarget).toHaveBeenLastCalledWith(2400))
+    fireEvent.change(field, { target: { value: '0' } })
+    fireEvent.blur(field)
+    await waitFor(() => expect(props.onSetTarget).toHaveBeenLastCalledWith(undefined))
+  })
+
+  it('saves no blank, unreadable or out-of-range Wunschrente while typing', () => {
+    vi.useFakeTimers()
+    try {
+      const props = buildProps()
+      render(<MeinPlanPage {...props} />)
+      const field = screen.getByRole('spinbutton', { name: /^Wunschrente netto/ })
+      for (const value of ['', '-1', 'viel']) {
+        fireEvent.change(field, { target: { value } })
+        vi.advanceTimersByTime(2000)
+      }
+      expect(props.onSetTarget).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows why an answer was not taken', () => {
+    render(<MeinPlanPage {...buildProps(buildWorkspace(), { onEditDrafts: () => 'Dein Rentenbeginn liegt vor deinem Alter.' })} />)
+    const field = screen.getByRole('spinbutton', { name: 'Rente ab Alter' })
+    fireEvent.change(field, { target: { value: '66' } })
+    fireEvent.blur(field)
+    expect(screen.getByRole('alert')).toHaveTextContent('Dein Rentenbeginn liegt vor deinem Alter.')
+  })
+
+  it('reports adding, changing and removing a contract', () => {
+    const props = buildProps()
+    const etf = props.workspace.baseline.assumptions.etf[0]
+    render(<MeinPlanPage {...props} suggestedProduct="riester" />)
+    fireEvent.click(screen.getByRole('button', { name: /^Riester.* hinzufügen$/ }))
+    expect(props.onAddContract).toHaveBeenCalledWith('riester')
+    const card = document.getElementById(`vertrag-${etf.instanceId}`) ?? screen.getByRole('heading', { name: etf.label! }).closest('li')!
+    const field = within(card as HTMLElement).getByRole('spinbutton', { name: /^Monatliche Sparrate/ })
+    fireEvent.change(field, { target: { value: '275' } })
+    fireEvent.blur(field)
+    expect(props.onChangeContract).toHaveBeenCalledWith('etf', etf.instanceId, 'monthlyContribution', 275)
+    fireEvent.click(screen.getByRole('button', { name: `${etf.label} entfernen` }))
+    expect(props.onRemoveContract).toHaveBeenCalledWith('etf', etf.instanceId)
+  })
+
+  it('shows the last change with its undo', () => {
+    const onUndo = vi.fn()
+    render(<MeinPlanPage {...buildProps(buildWorkspace(), { notification: { message: 'Vertrag entfernt', onUndo } })} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Vertrag entfernt')
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
+    expect(onUndo).toHaveBeenCalledOnce()
+    // The button that was pressed is gone; focus stays on the section.
+    expect(screen.getByRole('heading', { name: 'Deine Vorsorge' })).toHaveFocus()
+  })
+
+  it('offers a topic arrival as a banner, with an add button only for a single product', () => {
+    const intent = { productLabel: 'Private Rentenversicherung', onAddProduct: vi.fn(), onCompareExample: vi.fn(), onDismiss: vi.fn() }
+    render(<MeinPlanPage {...buildProps(buildWorkspace(), { topicIntent: intent })} />)
+    const banner = screen.getByTestId('plan-topic-intent')
+    fireEvent.click(within(banner).getByRole('button', { name: 'Private Rentenversicherung hinzufügen' }))
+    fireEvent.click(within(banner).getByRole('button', { name: 'Beispiel vergleichen' }))
+    fireEvent.click(within(banner).getByRole('button', { name: 'Ausblenden' }))
+    for (const callback of [intent.onAddProduct, intent.onCompareExample, intent.onDismiss]) expect(callback).toHaveBeenCalledOnce()
+    cleanup()
+    render(<MeinPlanPage {...buildProps(buildWorkspace(), { topicIntent: { onCompareExample: vi.fn(), onDismiss: vi.fn() } })} />)
+    expect(within(screen.getByTestId('plan-topic-intent')).queryByRole('button', { name: /hinzufügen$/ })).toBeNull()
+  })
+})
+
+describe('MeinPlanPage: Erweitert', () => {
+  it('simulates the what-if rows only once it is opened', async () => {
+    const spy = vi.spyOn(sensitivitySelectors, 'sensitivityIfReturnScenario')
+    render(<MeinPlanPage {...buildProps()} />)
+    expect(spy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Annahmen-Felder')).toBeNull()
+    await openAdvanced()
+    await waitFor(() => expect(document.querySelectorAll('.mein-plan-sens-row').length).toBeGreaterThan(0))
+    expect(spy).toHaveBeenCalledOnce()
+    for (const slot of ['Annahmen-Felder', 'Beitragsrat', 'Exporte']) expect(screen.getByText(slot)).toBeVisible()
+  })
+
+  it('opens for the existing deep link', () => {
+    window.history.replaceState(null, '', '/#mein-plan-sensitivitaet')
+    render(<MeinPlanPage {...buildProps()} />)
+    expect(advanced().open).toBe(true)
+    expect(document.getElementById('mein-plan-sensitivitaet')).toBeVisible()
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
+    expect(document.querySelectorAll('.mein-plan-sens-row').length).toBeGreaterThan(0)
+  })
+
+  it('opens from "Annahmen ändern"', async () => {
+    render(<MeinPlanPage {...buildProps()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Annahmen ändern' }))
+    await waitFor(() => expect(advanced().open).toBe(true))
+  })
+
+  it('states the income by age as a table with a matching total', async () => {
+    const props = buildProps()
+    render(<MeinPlanPage {...props} />)
+    await openAdvanced()
+    const table = screen.getByTestId('plan-income-table')
+    const start = table.querySelector('tfoot td')!
+    expect(start).toHaveTextContent(money(props.summary.netMonthlyTotalReal))
+    // The ETF payout ends with the shared horizon: a dash, never 0 € or a sum.
+    const etf = Array.from(table.querySelectorAll('tbody tr')).find((row) => row.textContent!.startsWith(props.workspace.baseline.assumptions.etf[0].label!))!
+    expect(etf.querySelector('td:last-child')).toHaveTextContent('–')
+  })
+
+  it('bridges the statutory gross figure to the net one, in today\'s euros on both bases', async () => {
+    const props = buildProps(buildWorkspace(), { moneyBasis: 'nominal' })
+    render(<MeinPlanPage {...props} />)
+    await openAdvanced()
+    const statutory = props.summary.rows.find((row) => row.key === 'statutory')!
+    expect(screen.getByTestId('plan-statutory-bridge')).toHaveTextContent(
+      `${money(props.bundle.statutoryPension.grossMonthlyPension)} brutto sind ${money(statutory.netMonthlyReal)} netto, in heutigen Euro.`)
+  })
+
+  it('switches the money basis, and offers no switch without inflation', async () => {
+    const props = buildProps()
+    render(<MeinPlanPage {...props} />)
+    await openAdvanced()
+    fireEvent.click(screen.getByRole('button', { name: 'Zum Rentenbeginn' }))
+    expect(props.onMoneyBasisChange).toHaveBeenCalledWith('nominal')
+    cleanup()
+    render(<MeinPlanPage {...buildProps(buildWorkspace((ws) => { ws.baseline.assumptions.inflationRate = 0 }))} />)
+    expect(screen.getByText(/Inflation 0 %: Beträge zum Rentenbeginn = heutige Euro/)).toBeVisible()
+    await openAdvanced()
+    expect(screen.queryByRole('group', { name: 'Beträge anzeigen' })).toBeNull()
+  })
+
+  it('links the detailed pages and carries the scenario to Kapital', async () => {
+    const props = buildProps(buildWorkspace((ws) => { ws.whatIfs = [{ id: 'whatif-test' } as Workspace['whatIfs'][number]] }), { scenarioId: 'konservativ' })
+    render(<MeinPlanPage {...props} />)
+    await openAdvanced()
+    const follow = (name: string) => fireEvent.click(screen.getByRole('link', { name }))
+    follow('Kapital im Verlauf')
+    expect(props.navigate).toHaveBeenLastCalledWith(ROUTES.kapital, '?scenario=konservativ')
+    follow('Alle Angaben')
+    expect(vi.mocked(props.navigate).mock.lastCall![0]).toEqual(ROUTES.eingaben)
+    follow('So rechnen wir')
+    expect(vi.mocked(props.navigate).mock.lastCall![0]).toEqual(ROUTES.methode)
+    follow('Gespeicherte Alternativen (1)')
+    expect(vi.mocked(props.navigate).mock.lastCall![0]).toEqual(ROUTES.alternativen)
+  })
+
+  it('labels the actual clamped retirement age in its row', async () => {
+    vi.spyOn(sensitivitySelectors, 'sensitivityIfRetirementAge').mockReturnValue({
+      headlineDelta: 99999, perturbedProjectedMonthly: 100000, perInstanceDelta: {}, note: 'retirement_age_clamped',
+    })
+    const { container } = render(<MeinPlanPage {...buildProps(buildWorkspace((ws) => { ws.baseline.assumptions.retirementEndAge = 70 }))} />)
+    await openAdvanced()
+    expect(container.querySelector('[data-row-id="renteneintritt-70"]')?.textContent).toContain('du mit 69 Jahren in Rente gehst')
+  })
+
+  it('lists an offer under Angebote, keeps it out of the result, and routes its actions (audit F04)', async () => {
+    const workspace = structuredClone(addInstanceToWorkspace(buildWorkspace(), 'versicherung'))
+    const offer = workspace.baseline.assumptions.insurance[0]
+    Object.assign(offer, { status: 'offered', label: 'Audit Brokerangebot', monthlyContribution: 270 })
+    const props = buildProps(workspace)
+    render(<MeinPlanPage {...props} />)
+    expect(selectPlanOffers(workspace)).toEqual([expect.objectContaining({ instanceId: offer.instanceId, label: 'Audit Brokerangebot', contributionMonthly: 270 })])
+    expect(screen.queryByText('Audit Brokerangebot')).toBeNull()
+    await openAdvanced()
+    const section = screen.getByTestId('plan-offers')
+    expect(section).toHaveTextContent('Audit Brokerangebot')
+    expect(section).toHaveTextContent(`${money(270)} im Monat`)
+    fireEvent.click(screen.getByRole('button', { name: 'Angebot prüfen: Audit Brokerangebot' }))
+    expect(props.onReviewOffer).toHaveBeenCalledWith(offer.instanceId)
+    fireEvent.click(screen.getByRole('link', { name: 'Angebot bearbeiten: Audit Brokerangebot' }))
+    expect(vi.mocked(props.navigate).mock.lastCall![0]).toEqual(ROUTES.vertragBearbeiten(offer.instanceId))
   })
 })

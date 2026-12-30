@@ -81,7 +81,7 @@ describe('/ — the personal plan', () => {
     localStorage.setItem(STORAGE_KEY_V1, buildStateJson(defaultProfile, defaultAssumptions))
 
     render(<App />)
-    await waitFor(() => expect(document.querySelector('.mein-plan-shell')).not.toBeNull(), {
+    await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), {
       timeout: 8000,
     })
     expect(document.querySelector('.vergleich-shell')).toBeNull()
@@ -91,7 +91,7 @@ describe('/ — the personal plan', () => {
     localStorage.setItem(STORAGE_KEY_V1, buildStateJson(defaultProfile, defaultAssumptions))
 
     render(<App />)
-    await waitFor(() => expect(document.querySelector('.mein-plan-shell')).not.toBeNull(), {
+    await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), {
       timeout: 8000,
     })
     // A not-started plan must explain itself in place, never trap the user in
@@ -108,7 +108,7 @@ describe('/ — the personal plan', () => {
     await waitFor(() => expect(document.querySelector('.vergleich-shell')).not.toBeNull(), {
       timeout: 8000,
     })
-    expect(document.querySelector('.mein-plan-shell')).toBeNull()
+    expect(document.querySelector('.plan-page')).toBeNull()
   })
 
   it('keeps the selected money basis when leaving a shared comparison', async () => {

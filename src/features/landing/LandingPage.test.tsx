@@ -164,12 +164,28 @@ describe('LandingPage — hero and two-CTA layout', () => {
     stubLocationSearch('')
   })
 
-  it('fires the existing combine and compare choices without preselection', () => {
+  it('starts the plan from age and income, and the comparison without a preselection', () => {
     const onChoice = vi.fn<(c: LandingChoice) => void>()
     const { getByRole } = render(<LandingPage onChoice={onChoice} />)
+    fireEvent.change(getByRole('spinbutton', { name: 'Dein Alter' }), { target: { value: '35' } })
+    fireEvent.change(getByRole('spinbutton', { name: /^Brutto pro Jahr/ }), { target: { value: '60.000' } })
     fireEvent.click(getByRole('button', { name: 'Rente berechnen' }))
     fireEvent.click(getByRole('button', { name: 'Sparformen vergleichen' }))
-    expect(onChoice.mock.calls).toEqual([[{ kind: 'combine' }], [{ kind: 'compare' }]])
+    expect(onChoice.mock.calls).toEqual([
+      [{ kind: 'combine', quickStart: { age: 35, grossSalaryYear: 60_000 } }], [{ kind: 'compare' }],
+    ])
+  })
+
+  it('asks for a missing answer instead of starting with a default', () => {
+    const onChoice = vi.fn<(c: LandingChoice) => void>()
+    const { getByRole, getAllByRole } = render(<LandingPage onChoice={onChoice} />)
+    fireEvent.change(getByRole('spinbutton', { name: 'Dein Alter' }), { target: { value: '12' } })
+    fireEvent.click(getByRole('button', { name: 'Rente berechnen' }))
+    expect(onChoice).not.toHaveBeenCalled()
+    expect(getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      'Bitte ein Alter von 18 bis 80 eintragen.', 'Bitte dein Jahreseinkommen eintragen.',
+    ])
+    expect(getByRole('spinbutton', { name: 'Dein Alter' })).toHaveFocus()
   })
 
   it('leads a returning visitor to their result', () => {
@@ -399,7 +415,7 @@ describe('LandingPage — prerender resilience', () => {
 describe('LandingPage — editorial layout (PR 2)', () => {
   it('has one primary action and says who runs the site and what the licence allows', () => {
     const { container, getByRole } = render(<LandingPage onChoice={NOOP} />)
-    expect(container.querySelectorAll('.landing-btn--primary')).toHaveLength(1)
+    expect(container.querySelectorAll('.landing-start button')).toHaveLength(1)
     const about = getByRole('region', { name: 'Über RentenWiki.de' })
     expect(about).toHaveTextContent('Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.')
     expect(about).toHaveTextContent('Der Quellcode steht unter PolyForm Noncommercial 1.0.0 offen.')

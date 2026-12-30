@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   Site chrome: header, topic menu, plan section row, phone tab bar and menu.
+   Site chrome: header, topic menu, way back to the result, phone tab bar and menu.
    One visual system on every route; all values come from `src/ui/tokens.css`.
 
    Breakpoints match `useViewport`: phone <640, tablet 640–1023, desktop ≥1024.
@@ -249,56 +249,19 @@
   font-weight: 600;
 }
 
-/* ───── Section row inside a saved plan ─────────────────────────────────── */
+/* ───── Way back from a page behind the result ──────────────────────────── */
 
-.rw-section-nav {
-  background: var(--rw-bg-paper-soft);
-  border-bottom: 1px solid var(--rw-rule-soft);
-}
-
-.rw-section-nav ul {
-  display: flex;
-  gap: var(--rw-space-5);
+.rw-plan-back {
   margin: 0;
-  padding: 0 var(--rw-page-inset);
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-width: none;
+  padding: var(--rw-space-3) var(--rw-page-inset) 0;
 }
 
-.rw-section-nav ul::-webkit-scrollbar {
-  display: none;
-}
-
-.rw-section-nav a {
-  display: flex;
+.rw-plan-back a {
+  display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
-  border-bottom: 3px solid transparent;
-  border-top: 3px solid transparent;
-  box-sizing: border-box;
-  color: var(--rw-ink-soft);
-  font-size: var(--rw-text-sm);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.rw-section-nav a:hover {
-  color: var(--rw-accent);
-}
-
-.rw-section-nav a[aria-current] {
-  border-bottom-color: var(--rw-accent);
-  color: var(--rw-ink);
-  font-weight: 600;
-}
-
-/* Five labels do not fit one phone row. A tighter gap leaves the last one cut
-   off mid-word, which is the cue that the row scrolls. */
-@media (max-width: 639px) {
-  .rw-section-nav ul {
-    gap: 18px;
-  }
+  text-underline-offset: 3px;
 }
 
 /* ───── Phone tab bar ───────────────────────────────────────────────────── */
@@ -358,7 +321,6 @@ html:has(.rw-app-shell--tab-bar) {
 .rw-app-header__nav-item:focus-visible,
 .rw-app-header__menu-btn:focus-visible,
 .rw-topic-menu__button:focus-visible,
-.rw-section-nav a:focus-visible,
 .rw-mobile-sheet__item:focus-visible,
 .rw-mobile-nav__tab:focus-visible {
   outline: 2px solid var(--rw-focus);
@@ -473,7 +435,7 @@ html:has(.rw-app-shell--tab-bar) {
 
 @media print {
   .rw-app-header,
-  .rw-section-nav,
+  .rw-plan-back,
   .rw-mobile-nav,
   .rw-app-shell > .disclaimer-wrap {
     display: none !important;
@@ -571,57 +533,6 @@ html:has(.rw-app-shell--tab-bar) {
   flex-direction: column;
   gap: 18px;
 }
-
-/* Optional plan controls follow the overview with matching gutters. Native
-   disclosures keep content mounted and preserve input state while closed. */
-.rw-plan-secondary,
-.workspace-view--details.rw-plan-secondary {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 0 var(--rw-page-inset);
-  background: transparent;
-}
-
-.workspace-view--details.rw-plan-secondary { padding-bottom: 32px; }
-
-.rw-plan-disclosure {
-  min-width: 0;
-  border-top: 1px solid var(--rw-rule-soft);
-  color: var(--rw-ink);
-  overflow-wrap: anywhere;
-}
-
-.mein-plan-host:has(.plan-overview__disclosures) { gap: 0; }
-
-.rw-plan-disclosure > summary {
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 14px 0;
-  line-height: 1.4;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rw-plan-disclosure > summary:focus-visible {
-  outline: 2px solid var(--rw-focus);
-  outline-offset: 2px;
-}
-
-.rw-plan-disclosure__body {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 4px 0 20px;
-}
-
-.rw-plan-disclosure__body .export-btn,
-.rw-plan-disclosure__body .mein-plan-cta { min-height: 44px; }
-
-.rw-plan-disclosure__body .mein-plan-cta-row { padding: 0; }
-.rw-plan-disclosure__body .mein-plan-cta { flex: 0 1 auto; max-width: 100%; }
-
 
 @media print {
   .rw-dashboard-body {

@@ -77,7 +77,7 @@ export function VergleichPage({
 
     // R1: sort by `netMonthlyPayout` desc; ties broken by PRODUCT_REGISTRY
     // order so the table is stable when payouts coincide. NOT a "winner"
-    // ranking — the bar in the Netto cell is the only visualization; no row
+    // ranking — the bars, one per row on a shared scale, are the only visualization; no row
     // highlight, no badge. The top row's bar reaches the right edge as a
     // natural consequence of bar scaling, not a special case.
     const orderById = new Map(PRODUCT_REGISTRY.map((entry) => [entry.metadata.id, entry.metadata.order]))
@@ -121,6 +121,11 @@ export function VergleichPage({
             </div>
           ) : <>
             <p className="vergleich-lead">Je {formatCurrency(monthlyContribution)} im Monat aus eigenem Geld.</p>
+            <div className="vergleich-rendite">
+              <span aria-hidden="true">Rendite pro Jahr, vor Kosten</span>
+              <VergleichRenditeStrip scenarios={assumptions.returnScenarios}
+                selectedId={effectiveScenarioId} onSelect={onSelectScenario} />
+            </div>
             {hasInflation && <MoneyBasisSelector value={moneyBasis} onChange={setMoneyBasis} />}
             <p className="vergleich-muted vergleich-result-note">
               Auszahlung je Sparform ab {retirementAge}, keine Gesamtrente. {hasInflation && moneyBasis === 'real' ? 'In heutiger Kaufkraft.' : 'Zum Rentenbeginn (nominal).'}
@@ -129,20 +134,13 @@ export function VergleichPage({
               {rows.map((row) => <VergleichResultCard key={row.productId} row={row}
                 profile={profile} assumptions={assumptions} ownMoneyMonthly={monthlyContribution}
                 effectiveNetCost={allProductsResult.bavFunding.monthlyNetCost} scenarioId={effectiveScenarioId}
+                maxNetMonthlyPayout={rows[0].netMonthlyPayout}
                 moneyBasis={moneyBasis} deflator={deflator} />)}
             </div>
             {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl und Angaben ändern</button>}
             <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Rendite-Annahme ändern</summary>
-              <VergleichRenditeStrip scenarios={assumptions.returnScenarios}
-                selectedId={effectiveScenarioId} onSelect={onSelectScenario} />
-            </details>
-            <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Kapital, Kosten, Abzüge</summary>
+              <summary>Kapital, Kosten, Pro und Contra</summary>
               <VergleichComparisonTable rows={rows} retirementAge={retirementAge} moneyBasis={hasInflation ? moneyBasis : 'nominal'} deflator={deflator} />
-            </details>
-            <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Pro und Contra</summary>
               <VergleichProContraGrid products={productsForProContra} />
             </details>
           </>}

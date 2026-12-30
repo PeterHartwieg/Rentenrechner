@@ -15,7 +15,7 @@ export function ContractEditorHost(props: ContractEditorHostProps) {
   }
   return (
     <div data-testid="vertrag-bearbeiten">
-      <ContractEditor {...props} mode="edit" productLabel={editorTitle(props)}
+      <ContractEditor {...props} productLabel={editorTitle(props)}
         productHint={props.productLabel && editorTitle(props) !== props.productLabel ? props.productLabel : undefined}
         retirementEndAge={props.workspace.baseline.assumptions.retirementEndAge}
         profile={props.workspace.baseline.profile}

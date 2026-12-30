@@ -138,7 +138,7 @@ export function AlternativenSurface(props: AlternativenHostProps) {
       </div>
       <p className="alternativen__muted">{STORAGE_NOTE}</p>
     </> : <>
-      {!contracts.length ? <div className="alternativen__actions"><button type="button" className="alternativen__primary" onClick={() => props.navigate(ROUTES.vorsorgeNeu)}>Vorsorge hinzufügen</button></div> : <form className="alternativen__form" onSubmit={(event) => { event.preventDefault(); runPreview() }}>
+      {!contracts.length ? <div className="alternativen__actions"><button type="button" className="alternativen__primary" onClick={() => props.navigate(ROUTES.home, undefined, '#vorsorge')}>Vorsorge hinzufügen</button></div> : <form className="alternativen__form" onSubmit={(event) => { event.preventDefault(); runPreview() }}>
         {contracts.length === 1 ? <p><strong>{contracts[0].label}</strong></p> : <label className="alternativen__field">Sparform
           <select value={draft.instanceId ?? ''} onChange={(event) => edit(() => props.selectContract(event.target.value || null))}>
             <option value="">Sparform auswählen</option>

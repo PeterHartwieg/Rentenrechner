@@ -46,15 +46,6 @@
 .contract-editor__field .unknown-number-field__unknown { order: 2; min-height: 44px; margin: -6px 0; }
 .contract-editor__field > .contract-editor__assumed-tag { position: absolute; top: 2px; right: 0; font-size: var(--rw-text-xs); color: var(--rw-ink-faint); }
 .contract-editor__field:has(> .contract-editor__assumed-tag) :is(label:first-child, .field > span:first-child) { padding-right: 88px; }
-.contract-editor__choice { display: flex; flex-wrap: wrap; gap: 10px; }
-.contract-editor__choice > legend { margin-bottom: 10px; }
-.contract-editor__choice > label {
-  display: flex; align-items: center; gap: 10px; flex: 1 1 130px; min-height: 48px; padding: 10px 14px;
-  border: 1px solid var(--rw-rule); border-radius: var(--rw-radius); background: var(--rw-bg-paper); cursor: pointer;
-}
-.contract-editor__choice > label:has(input:checked) { border-color: var(--rw-accent); background: var(--rw-bg-paper-soft); font-weight: 600; }
-.contract-editor__choice input { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; accent-color: var(--rw-accent); }
-.contract-editor .contract-editor__choice > p { flex: 1 0 100%; margin: 0; }
 .contract-editor .contract-editor__callout { margin-top: 18px; padding: 12px 14px; border-left: 2px solid var(--rw-accent); background: var(--rw-bg-paper-soft); }
 .contract-editor .contract-editor__note > p { margin: 0; }
 .contract-editor .contract-editor__assumed { color: var(--rw-ink-soft); font-size: var(--rw-text-sm); }

@@ -15,6 +15,8 @@ interface Props {
   ownMoneyMonthly: number
   effectiveNetCost: number
   scenarioId: string
+  /** Highest net payout in the comparison; every bar is drawn to this scale. */
+  maxNetMonthlyPayout: number
 }
 
 function durationLabel(duration: DurationDescriptor): string {
@@ -26,7 +28,7 @@ function durationLabel(duration: DurationDescriptor): string {
   }
 }
 
-export function VergleichResultCard({ row, profile, assumptions, ownMoneyMonthly, effectiveNetCost, scenarioId, moneyBasis, deflator }: Props) {
+export function VergleichResultCard({ row, profile, assumptions, ownMoneyMonthly, effectiveNetCost, scenarioId, moneyBasis, deflator, maxNetMonthlyPayout }: Props) {
   const entry = PRODUCT_REGISTRY.find((entry) => entry.metadata.id === row.productId)!
   const product = assumptions[entry.assumptionsKey]
   // The selector only reads payout fields. Compare assumptions have these same
@@ -44,10 +46,18 @@ export function VergleichResultCard({ row, profile, assumptions, ownMoneyMonthly
   return (
     <article className="vergleich-result-card" data-testid={`vergleich-result-${row.productId}`}
       aria-labelledby={`vergleich-result-title-${row.productId}`}>
+      <header>
       <h2 id={`vergleich-result-title-${row.productId}`}>{row.label}</h2>
       <div className="vergleich-result-number" data-qa-sensitive="true">{formatCurrency(displayAtMoneyBasis(row.netMonthlyPayout, moneyBasis, deflator))}</div>
+      <p className="vergleich-result-duration">{durationLabel(duration)}</p>
       <p className="vergleich-muted">Geschätzt · netto pro Monat</p>
-      <p className="vergleich-result-duration"><strong>{durationLabel(duration)}</strong></p>
+      </header>
+      <div className="vergleich-result-bar" aria-hidden="true">
+        <span style={{
+          width: `${(Math.max(0, row.netMonthlyPayout) / Math.max(1, maxNetMonthlyPayout)) * 100}%`,
+          background: entry.metadata.color,
+        }} />
+      </div>
       <details className="vergleich-disclosure">
         <summary>Annahmen</summary>
         <dl className="vergleich-assumptions">

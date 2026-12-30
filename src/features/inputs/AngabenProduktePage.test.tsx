@@ -127,7 +127,7 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
     const navigate = vi.fn()
     const view = render(<AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />)
     act(() => produkteEingabenPanelSpy.mock.lastCall![0].onAddContract!())
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.home, undefined, '#vorsorge')
     view.unmount()
 
     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({ ...defaultWorkspace, mode: 'combine' }))
@@ -136,7 +136,7 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
     expect(panel.mode).toBe('combine')
     navigate.mockClear()
     act(() => panel.onAddContract!())
-    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vorsorgeNeu)
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.home, undefined, '#vorsorge')
     act(() => panel.onEditContract!('etf-1'))
     expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'), '?von=vertraege')
   })

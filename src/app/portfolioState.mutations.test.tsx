@@ -131,6 +131,21 @@ describe('addPopulatedInstance', () => {
   })
 })
 
+describe('updateInstance from a live control', () => {
+  it('saves every step without an undo handle, so none can take back only the last one', () => {
+    const { result } = renderHook(() => usePortfolioState())
+    act(() => { result.current.addPopulatedInstance('etf', etf('etf-new00001', 300)) })
+    for (const monthlyContribution of [310, 320]) {
+      act(() => { result.current.updateInstance('etf', 'etf-new00001', { monthlyContribution }, { monthlyContribution: 'entered' }, { recordUndo: false }) })
+    }
+    expect(result.current.lastUndo).toBeNull()
+    expect(result.current.workspace.baseline.assumptions.etf[0]).toMatchObject({
+      monthlyContribution: 320, inputStatus: { monthlyContribution: 'entered' },
+    })
+    expect(loadSavedWorkspace()!.baseline.assumptions.etf[0].monthlyContribution).toBe(320)
+  })
+})
+
 describe('addPopulatedInstance — contract labels', () => {
   /** What the contract editor hands over when the user typed no name. */
   function generated(instanceId: string): EtfInstance {

@@ -92,6 +92,12 @@
   --rw-negative-bg: #fdf0ee;
   --rw-negative-rule: #ecbdb8;
 
+  /* Charts. Products bring their own colour from the product registry; these two
+     neutrals are the statutory pension (the base of every plan) and today's
+     income. Both reach 3:1 on the page. */
+  --rw-chart-base: #5d5353;
+  --rw-chart-today: #968b89;
+
   /* Type */
   --rw-font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --rw-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

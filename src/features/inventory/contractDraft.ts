@@ -1315,7 +1315,7 @@ const OWNERSHIP_FIELD_IDS: readonly string[] = [
 ]
 
 /**
- * Answer "Hast du das schon?".
+ * Whether the contract exists already or starts now.
  *
  * `'new'` sets the balance to 0 and drops the other questions about the past,
  * so a half-typed start year or tax history cannot survive unseen. The dropped

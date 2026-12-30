@@ -16,19 +16,17 @@ import type { ContractDraftPatch } from '../inventory/contractDraft'
 import { ContractEditor } from './ContractEditor'
 import { VertragBearbeitenPage } from './VertragBearbeitenPage'
 
-function Harness({ productId = 'etf', onSave = () => {}, onCancel = () => {}, onOpenDetail }: {
+function Harness({ productId = 'etf', onSave = () => {}, onCancel = () => {} }: {
   productId?: MultiInstanceProductId
   onSave?: (patch: ContractDraftPatch) => void
   onCancel?: () => void
-  onOpenDetail?: () => void
 }) {
   const api = useContractDraft({ productId, instance: null, workspace: defaultWorkspace })
   const [open, setOpen] = useState(true)
   if (!open) return <button onClick={() => setOpen(true)}>Editor öffnen</button>
-  return <ContractEditor {...api} fieldSpecs={api.visibleSpecs} mode="new"
+  return <ContractEditor {...api} fieldSpecs={api.visibleSpecs}
     productLabel={PRODUCT_REGISTRY.find((entry) => entry.metadata.id === productId)!.metadata.label}
     retirementEndAge={96} profile={defaultWorkspace.baseline.profile} onEditSharedHorizon={vi.fn()} onOpenFurtherInputs={vi.fn()} back={vi.fn()}
-    onOpenDetail={onOpenDetail}
     cancel={() => { api.reset(); setOpen(false); onCancel() }}
     save={() => { if (!api.valid) return false; onSave(api.toPatch()); return true }} />
 }
@@ -49,11 +47,6 @@ afterEach(cleanup)
 beforeEach(() => localStorage.clear())
 
 describe('contract editor with real draft hook', () => {
-  it('does not offer result details for a new contract even when a callback is supplied', () => {
-    render(<Harness onOpenDetail={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Details ansehen →' })).not.toBeInTheDocument()
-  })
-
   it('starts with empty required core fields, not unknown, and focuses the error summary on failed save', () => {
     const onSave = vi.fn()
     render(<Harness onSave={onSave} />)
@@ -526,34 +519,6 @@ describe('short form for a new contract', () => {
     expect(screen.getByText('Mehr Details').closest('details')).not.toHaveAttribute('open')
     // What was assumed in the meantime is named, not hidden.
     expect(screen.getByTestId('contract-editor-assumed')).toHaveTextContent(/Kosten .* pro Jahr/)
-  })
-
-  it('"Nein, neu" drops the questions about the past and stores a zero balance', () => {
-    const onSave = vi.fn()
-    render(<Harness onSave={onSave} />)
-    type(capital(), '10000')
-    expect(field('historicalCostBasisEUR')).not.toBeNull()
-    fireEvent.click(screen.getByRole('radio', { name: 'Nein, neu' }))
-    expect(firstScreen()).toEqual(['monthlyContribution'])
-    type(monthly(), '150')
-    submit()
-    const saved = onSave.mock.calls[0][0] as ContractDraftPatch
-    expect(saved.patch.currentValueEUR).toBe(0)
-    expect(saved.inputStatus.currentValueEUR).toBe('entered')
-    fireEvent.click(screen.getByRole('radio', { name: 'Ja' }))
-    expect(capital()).toHaveValue('10000')
-  })
-
-  it('dates the first contribution to a product that is not sold yet by its start year (#534)', () => {
-    const { productStartYear } = activeRules.altersvorsorgedepot
-    expect(activeRules.year).toBeLessThan(productStartYear)
-    render(<Harness productId="altersvorsorgedepot" />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Nein, neu' }))
-    expect(screen.getByText(`Start mit 0 €, Beiträge ab ${productStartYear}.`)).toBeInTheDocument()
-    cleanup()
-    render(<Harness />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Nein, neu' }))
-    expect(screen.getByText('Start mit 0 €, Beiträge ab jetzt.')).toBeInTheDocument()
   })
 
   it('reads German thousands and decimals', () => {

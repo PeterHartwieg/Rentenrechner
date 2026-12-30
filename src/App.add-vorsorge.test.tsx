@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 //
-// The whole "Vorsorge hinzufügen" flow through the real app: add, see what it
-// did to the result, edit, remove and undo. Plus the two states the flow has
-// to respect: a plan saved before this form existed, and no plan at all.
+// Adding a Vorsorge on the result page, through the real app: one click adds
+// it, its card changes it and the result follows, then remove and undo. Plus
+// the states the flow has to respect: an open answer, a plan saved before this
+// form existed, an old `/vorsorge/neu` link, and no plan at all.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { clearWorkspaceUndo, resetPortfolioStore } from './app/portfolioState'
 import { INVENTORY_PRODUCT_REGISTRY } from './features/inventory/inventoryProductRegistry'
@@ -35,74 +36,142 @@ function savePlan(patch: (workspace: Workspace) => void = () => {}) {
   localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(workspace))
 }
 
-const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByRole('spinbutton', { name: label }), { target: { value } })
+const BAV = 'Betriebliche Altersvorsorge (bAV)'
+const type = (label: string | RegExp, value: string) => {
+  const input = screen.getByRole('spinbutton', { name: label })
+  fireEvent.change(input, { target: { value } })
+  fireEvent.blur(input)
+}
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
-const total = () => document.querySelector('.plan-overview__number')?.textContent
+const total = () => screen.queryByTestId('plan-total')?.textContent
 const sources = () => screen.getByRole('list', { name: 'Deine Rentenquellen' })
+const contracts = () => screen.queryByRole('list', { name: 'Deine Verträge' })
 const effect = () => screen.getByTestId('plan-change-effect')
+const plain = (text: string) => text.replace(/\u00a0/g, ' ')
 
 async function result(): Promise<string> {
   await waitFor(() => expect(total()).toMatch(/\d.*€/), wait)
   return total()!
 }
 
-describe('Vorsorge hinzufügen, from the result and back', () => {
-  it('adds, lists, edits, removes and restores a contract, and shows each effect on the result', async () => {
+describe('Vorsorge on the result page', () => {
+  it('adds with one click, follows its fields live, removes and restores', async () => {
     savePlan()
     render(<App />)
     const before = await result()
+    expect(contracts()).toBeNull()
 
-    click('Vorsorge hinzufügen')
-    fireEvent.click(await screen.findByRole('button', { name: 'Betriebliche Altersvorsorge (bAV)' }, wait))
-    type('Dein Monatsbeitrag, brutto (€)', '200')
-    type('Aktueller Wert (€)', '8.000')
-    click('Speichern')
-
+    click(`${BAV} hinzufügen`)
+    // Same page, no form: the result has moved and the contract is listed.
+    expect(window.location.pathname).toBe('/')
+    expect(screen.queryByRole('dialog')).toBeNull()
     const added = await result()
     expect(added).not.toBe(before)
     const notice = () => effect().closest('[role="status"]') as HTMLElement
-    expect(notice()).toHaveTextContent('„Betriebliche Altersvorsorge (bAV)“ hinzugefügt')
-    expect(effect()).toHaveTextContent(`Deine Rente: ${before} → ${added} (+`.replace(/\u00a0/g, ' '))
-    await waitFor(() => expect(notice()).toHaveFocus())
-    const row = within(sources()).getByRole('button', { name: 'Betriebliche Altersvorsorge (bAV) bearbeiten' })
-    expect(row).toHaveTextContent('Neu')
+    expect(notice()).toHaveTextContent(`„${BAV}“ hinzugefügt`)
+    expect(effect()).toHaveTextContent(plain(`Deine Rente: ${before} → ${added} (+`))
+    expect(within(contracts()!).getByRole('heading', { name: BAV })).toBeInTheDocument()
+    expect(sources()).toHaveTextContent(BAV)
+    const [stored] = loadSavedWorkspace()!.baseline.assumptions.bav
+    expect(stored).toMatchObject({ monthlyGrossConversion: 100, currentValueEUR: 0 })
+    // Nobody typed the start amount, so it is not stored as an answer.
+    expect(stored.inputStatus?.monthlyGrossConversion).toBe('assumed')
+
+    type(/^Dein Monatsbeitrag, brutto/, '300')
+    await waitFor(() => expect(total()).not.toBe(added))
+    const edited = total()!
+    expect(loadSavedWorkspace()!.baseline.assumptions.bav[0]).toMatchObject({
+      monthlyGrossConversion: 300, inputStatus: { monthlyGrossConversion: 'entered' },
+    })
+
+    type(/^Aktueller Wert/, '8.000')
+    await waitFor(() => expect(total()).not.toBe(edited))
+    const withBalance = total()!
+    expect(loadSavedWorkspace()!.baseline.assumptions.bav).toHaveLength(1)
     expect(loadSavedWorkspace()!.baseline.assumptions.bav[0].currentValueEUR).toBe(8000)
 
-    fireEvent.click(row)
-    await screen.findByRole('button', { name: 'Speichern' }, wait)
-    type('Dein Monatsbeitrag, brutto (€)', '300')
-    click('Speichern')
-    const edited = await result()
-    expect(notice()).toHaveTextContent('geändert')
-    expect(effect()).toHaveTextContent(`${added} → ${edited}`.replace(/\u00a0/g, ' '))
-    expect(sources()).toHaveTextContent('Geändert')
-    expect(loadSavedWorkspace()!.baseline.assumptions.bav).toHaveLength(1)
-
-    click('Betriebliche Altersvorsorge (bAV) entfernen')
+    click(`${BAV} entfernen`)
     await waitFor(() => expect(total()).toBe(before))
     expect(notice()).toHaveTextContent('entfernt')
+    expect(effect()).toHaveTextContent(plain(`${withBalance} → ${before}`))
     expect(loadSavedWorkspace()!.baseline.assumptions.bav).toHaveLength(0)
     // The statutory pension is not a contract and cannot be removed.
-    expect(within(sources()).queryByRole('button', { name: /entfernen$/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /entfernen$/ })).toBeNull()
 
     click('Rückgängig')
-    await waitFor(() => expect(total()).toBe(edited))
-    expect(screen.getByRole('heading', { name: 'Dein Ergebnis' })).toHaveFocus()
+    await waitFor(() => expect(total()).toBe(withBalance))
+    expect(screen.getByRole('heading', { name: 'Deine Vorsorge' })).toHaveFocus()
     expect(loadSavedWorkspace()!.baseline.assumptions.bav[0].monthlyGrossConversion).toBe(300)
   })
 
-  it('says that the total is open when a saved contract lacks an answer', async () => {
+  it('recalculates while the slider moves', async () => {
     savePlan()
+    render(<App />)
+    await result()
+    click('ETF-Depot hinzufügen')
+    const added = await result()
+    fireEvent.change(screen.getByRole('slider', { name: /^Monatliche Sparrate.*Schieberegler/ }), { target: { value: '250' } })
+    await waitFor(() => expect(total()).not.toBe(added))
+    expect(loadSavedWorkspace()!.baseline.assumptions.etf[0].monthlyContribution).toBe(250)
+  })
+
+  it('says that the total is open when a contract lacks an answer, and answers it in its card', async () => {
+    savePlan((workspace) => {
+      const etf = INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-aaaa1111')
+      workspace.baseline.assumptions.etf = [{ ...etf, monthlyContribution: 150, currentValueEUR: 0,
+        inputStatus: { ...etf.inputStatus, monthlyContribution: 'entered', currentValueEUR: 'unknown' } }]
+    })
+    render(<App />)
+    await screen.findByTestId('plan-open', undefined, wait)
+    expect(total()).toBeUndefined()
+    // The contract stays listed, without an amount that would be a guess.
+    expect(within(contracts()!).getByText('Noch offen')).toBeInTheDocument()
+
+    click('Angabe ergänzen')
+    const value = screen.getByRole('spinbutton', { name: /^Aktueller Wert/ })
+    expect(value).toHaveFocus()
+    expect(value).toHaveValue('')
+    type(/^Aktueller Wert/, '0')
+    await result()
+  })
+})
+
+describe('old links to the add page', () => {
+  it('land on the result with the product highlighted, and add nothing by themselves', async () => {
+    savePlan()
+    window.history.pushState(null, '', '/vorsorge/neu/?produkt=etf')
+    render(<App />)
+    await result()
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/?produkt=etf#vorsorge')
+    expect(screen.getByRole('button', { name: 'ETF-Depot hinzufügen' })).toHaveAttribute('data-suggested')
+    expect(screen.getByRole('button', { name: `${BAV} hinzufügen` })).not.toHaveAttribute('data-suggested')
+    expect(loadSavedWorkspace()!.baseline.assumptions.etf).toHaveLength(0)
+
+    click('ETF-Depot hinzufügen')
+    // Done: a reload must not offer it again.
+    expect(window.location.search).toBe('')
+  })
+
+  it('ignore a product that does not exist', async () => {
+    savePlan()
+    window.history.pushState(null, '', '/vorsorge/neu?produkt=lotto')
+    render(<App />)
+    await result()
+    expect(window.location.pathname).toBe('/')
+    expect(document.querySelector('[data-suggested]')).toBeNull()
+  })
+
+  it('ask for age and income first when there is no plan yet', async () => {
     window.history.pushState(null, '', '/vorsorge/neu?produkt=etf')
     render(<App />)
-    await screen.findByTestId('contract-editor', undefined, wait)
-    type('Monatliche Sparrate (€)', '150')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Aktueller Wert (€): Weiß ich nicht' }))
-    click('Speichern')
-    await screen.findByText('„ETF-Depot“ hinzugefügt', undefined, wait)
-    expect(effect()).toHaveTextContent('Deine Gesamtrente ist noch offen.')
-    expect(total()).toBeUndefined()
+    await screen.findByRole('button', { name: 'Rente berechnen' }, wait)
+    expect(loadSavedWorkspace()?.baseline.assumptions.etf ?? []).toHaveLength(0)
+    type('Dein Alter', '35')
+    type(/^Brutto pro Jahr/, '60.000')
+    click('Rente berechnen')
+    await result()
+    expect(screen.getByRole('button', { name: 'ETF-Depot hinzufügen' })).toHaveAttribute('data-suggested')
+    expect(loadSavedWorkspace()!.baseline.assumptions.etf).toHaveLength(0)
   })
 })
 
@@ -124,7 +193,7 @@ describe('plans saved before this form', () => {
     render(<App />)
     await screen.findByRole('heading', { level: 1, name: 'Alte Police' }, wait)
     expect(screen.queryByText('Hast du das schon?')).toBeNull()
-    type('Monatlicher Beitrag (€)', '130')
+    type(/^Monatlicher Beitrag/, '130')
     click('Speichern')
     await screen.findByText('„Alte Police“ geändert', undefined, wait)
 
@@ -134,18 +203,5 @@ describe('plans saved before this form', () => {
     const raw = localStorage.getItem(STORAGE_KEY_V2)!
     expect(JSON.parse(raw).schemaVersion).toBe(stored.schemaVersion)
     expect(raw).not.toMatch(/"ownership"|"existingAnswers"|"totalsBefore"/)
-  })
-})
-
-describe('without a pension estimate', () => {
-  it('collects age and income first and then returns to the chosen type', async () => {
-    window.history.pushState(null, '', '/vorsorge/neu?produkt=etf')
-    render(<App />)
-    await screen.findByTestId('vorsorge-pension-first', undefined, wait)
-    expect(screen.queryByTestId('contract-editor')).toBeNull()
-    await act(async () => { click('Weiter') })
-    const dialog = await screen.findByRole('dialog', undefined, wait)
-    expect(dialog).toBeInTheDocument()
-    expect(loadSavedWorkspace()?.baseline.assumptions.etf ?? []).toHaveLength(0)
   })
 })

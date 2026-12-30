@@ -79,7 +79,7 @@ describe('AlternativenSurface', () => {
     expect(screen.getByRole('heading', { name: 'Welche Vorsorge möchtest du verändern?' })).toBeInTheDocument()
     expect(screen.getByText('Füge zuerst eine hinzu.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Vorsorge hinzufügen' }))
-    expect(props.navigate).toHaveBeenCalledWith(ROUTES.vorsorgeNeu)
+    expect(props.navigate).toHaveBeenCalledWith(ROUTES.home, undefined, '#vorsorge')
     fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     expect(props.onReturnToPlan).toHaveBeenCalledOnce()
     expect(screen.queryByRole('region', { name: 'Gespeicherte Alternativen' })).not.toBeInTheDocument()

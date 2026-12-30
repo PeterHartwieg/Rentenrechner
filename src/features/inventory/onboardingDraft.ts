@@ -27,6 +27,7 @@
  */
 
 import type { GermanRules } from '../../domain'
+import { ASSUMED_RETIREMENT_AGE, MAX_AGE, MIN_AGE } from '../../app/quickStart'
 import type { PersonalProfile } from '../../domain/profile'
 import type { Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { StatutoryPensionAssumptions, PensionBaselineType } from '../../domain/products/grv'
@@ -358,8 +359,7 @@ export type PensionDraftErrors = Partial<Record<PensionFieldKey | 'method' | 'sy
 
 /** Youngest plausible age for a first contribution year (Ausbildungsbeginn). */
 export const MIN_CAREER_START_AGE = 14
-export const MIN_AGE = 18
-export const MAX_AGE = 80
+export { MIN_AGE, MAX_AGE }
 /** Upper bound for a planned retirement age. `scenarioSchema` allows 120; the onboarding form is stricter. */
 export const MAX_RETIREMENT_AGE = 90
 
@@ -522,7 +522,7 @@ const DECLINABLE_PROFILE_FIELDS: ReadonlySet<ProfileFieldKey> = new Set(['age', 
  * field and an explicit "Weiß ich nicht" both mean this stated default. It is
  * committed as `assumed` and shown to the user before they continue.
  */
-export const ASSUMED_RETIREMENT_AGE = defaultProfile.retirementAge
+export { ASSUMED_RETIREMENT_AGE }
 
 /**
  * The Rentenbeginn a profile draft commits: the given value, or

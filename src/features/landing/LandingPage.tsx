@@ -20,19 +20,20 @@ import type { HubCluster } from './hubClusters'
 import { RULES_YEAR } from '../../rules'
 import { copy, resolveLang, DEFAULT_LANG } from '../../content/copy'
 import type { CopyLang } from '../../content/copy'
-import { ONBOARDING_LAUNCHER_PROPS } from '../inventory/onboardingLauncher'
+import { QuickStartForm } from '../inventory/QuickStartForm'
+import type { QuickStartAnswers } from '../../app/quickStart'
 
 /**
- * LandingChoice — payload fired by the two CTA buttons (and by the
+ * LandingChoice — payload fired by the form and the comparison link (and by the
  * `?topic=<slug>` auto-fire on first-time landing).
  *
  * `visibleProducts` (issue #13) is optional preselection metadata that the
- * caller may forward into the workspace (compare-mode) or the InventoryWizard
- * (combine-mode). It is `undefined` for plain CTA clicks; only the
+ * caller may forward into the workspace (compare-mode) or the new plan
+ * (combine-mode). It is `undefined` for plain clicks; only the
  * topic-preselection auto-fire path populates it.
  */
 export type LandingChoice =
-  | { kind: 'combine'; visibleProducts?: readonly ProductId[] }
+  | { kind: 'combine'; visibleProducts?: readonly ProductId[]; quickStart?: QuickStartAnswers }
   | { kind: 'compare'; visibleProducts?: readonly ProductId[] }
 
 interface Props {
@@ -74,8 +75,6 @@ const EXAMPLE_LAYERS = [
   { id: 'pension', amount: 1900 },
 ] as const
 
-const STEPS = ['profile', 'contracts', 'result'] as const
-
 const TRUST_KEYS = ['landing.trust.free', 'landing.trust.signup', 'landing.trust.ads'] as const
 
 function HubClusterCard({ cluster, phoneExtra }: { cluster: HubCluster; phoneExtra: boolean }) {
@@ -97,9 +96,9 @@ function HubClusterCard({ cluster, phoneExtra }: { cluster: HubCluster; phoneExt
 }
 
 /**
- * One question, one primary action, and a static example of the result it leads
- * to, drawn as a stack of income sources. Below, on one three-column grid: the
- * three steps, the topic hub and who runs the site. The example never consumes
+ * One question, answered from two fields, next to a static example of the
+ * result, drawn as a stack of income sources. Whoever has a plan gets one button
+ * to it instead of the form. Below: the topic hub and who runs the site. The example never consumes
  * or modifies personal state.
  *
  * Topic preselection (issue #13): on mount the page reads `?topic=<slug>`
@@ -167,23 +166,15 @@ export function LandingPage({ onChoice }: Props) {
           <h1 className="landing-headline">{t('landing.hero.heading')}</h1>
           <p className="landing-subline">{t('landing.hero.lead')}</p>
 
-          <div className="landing-cta-row">
-            <button
-              type="button"
-              className="landing-btn landing-btn--primary"
-              {...ONBOARDING_LAUNCHER_PROPS}
-              onClick={() => onChoice({ kind: 'combine' })}
-            >
-              <span>{t(planSaved ? 'landing.cta.resume' : 'landing.cta.combine')}</span>
-              <ArrowRight size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="landing-btn landing-btn--secondary"
-              onClick={() => onChoice({ kind: 'compare' })}
-            >
-              {t('landing.cta.compare')}
-            </button>
+          <div className="landing-start">
+            {planSaved ? (
+              <button type="button" className="landing-btn" onClick={() => onChoice({ kind: 'combine' })}>
+                <span>{t('landing.cta.resume')}</span>
+                <ArrowRight size={20} aria-hidden="true" />
+              </button>
+            ) : (
+              <QuickStartForm lang={lang} onSubmit={(quickStart) => onChoice({ kind: 'combine', quickStart })} />
+            )}
           </div>
 
           <ul className="landing-trust">
@@ -191,6 +182,9 @@ export function LandingPage({ onChoice }: Props) {
               <li key={key}><Check size={16} aria-hidden="true" />{t(key)}</li>
             ))}
           </ul>
+          <button type="button" className="landing-compare" onClick={() => onChoice({ kind: 'compare' })}>
+            {t('landing.cta.compare')}
+          </button>
         </div>
 
         <aside className="landing-example" aria-label={t('landing.example.aria')}>
@@ -212,20 +206,8 @@ export function LandingPage({ onChoice }: Props) {
         </aside>
       </section>
 
-      <section className="landing-band" aria-labelledby="landing-steps-heading">
-        <h2 id="landing-steps-heading" className="landing-heading">{t('landing.steps.heading')}</h2>
-        <ol className="landing-steps">
-          {STEPS.map((step) => (
-            <li key={step}>
-              <h3>{t(`landing.steps.${step}.title`)}</h3>
-              <p>{t(`landing.steps.${step}.text`)}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       {/* Topic-page hub — issue #03. Five clusters, 12 anchors. */}
-      <section className="landing-band landing-band--tint">
+      <section className="landing-band">
         <div className="landing-heading-row">
           <h2 id="landing-hub-heading" className="landing-heading">{t('landing.hub.heading')}</h2>
           <a href="/artikel/" className="landing-all-link">{t('landing.hub.all')}</a>
@@ -248,7 +230,7 @@ export function LandingPage({ onChoice }: Props) {
         </nav>
       </section>
 
-      <section className="landing-band landing-about" aria-labelledby="landing-about-heading">
+      <section className="landing-band landing-band--tint landing-about" aria-labelledby="landing-about-heading">
         <h2 id="landing-about-heading" className="landing-heading">{t('landing.about.kicker')}</h2>
         <p>
           Ein Einzelprojekt von Peter Hartwieg. Keine Werbung, keine Provisionen.

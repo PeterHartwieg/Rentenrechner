@@ -51,8 +51,8 @@ function savePlan(patch: (workspace: Workspace) => void = () => {}) {
 }
 
 async function resultNumber(): Promise<string> {
-  await waitFor(() => expect(document.querySelector('.plan-overview__number')?.textContent).toMatch(/\d.*€/), { timeout: 8000 })
-  return document.querySelector('.plan-overview__number')!.textContent!
+  await waitFor(() => expect(screen.queryByTestId('plan-total')?.textContent).toMatch(/\d.*€/), { timeout: 8000 })
+  return screen.getByTestId('plan-total').textContent!
 }
 
 describe('pension prompt after "Deine Angaben"', () => {
@@ -147,7 +147,7 @@ describe('private premiums hidden by a switch to public insurance', () => {
   ] as const
 
   async function openProfile() {
-    fireEvent.click(await screen.findByRole('button', { name: 'Angaben ändern' }, { timeout: 8000 }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Weitere Angaben:/ }, { timeout: 8000 }))
     return within(await screen.findByRole('dialog'))
   }
   async function save(dialog: Awaited<ReturnType<typeof openProfile>>) {
@@ -226,20 +226,24 @@ describe('Wunschrente in German notation', () => {
 
   async function expectGap() {
     const total = euros(await resultNumber())
-    const gap = document.querySelector('.plan-overview__gap')
-    expect(gap).not.toBeNull()
-    expect(screen.getByText(/^Wunschrente: 2\.500/)).toBeInTheDocument()
+    const gap = screen.getByTestId('plan-gap')
+    await waitFor(() => expect(gap).toHaveTextContent(/2\.500\s€ Wunschrente$/))
+    const figure = gap.querySelector('.plan-kpi__value')!
     // Both figures are rounded for display, so they can differ by one euro.
-    expect(Math.abs(euros(gap!.textContent!) + total - 2500)).toBeLessThanOrEqual(1)
+    expect(Math.abs(euros(figure.textContent!) + total - 2500)).toBeLessThanOrEqual(1)
     expect(saved().baseline.profile.desiredNetMonthlyPension).toBe(2500)
   }
 
   it.each(['2.500', '2.500,00', '2500'])('result page reads %s as 2500 euros', async (raw) => {
     savePlan()
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Rentenlücke berechnen' }, { timeout: 8000 }))
-    type(screen.getByRole('spinbutton', { name: 'Deine Wunschrente (€)' }), raw)
-    fireEvent.click(screen.getByRole('button', { name: 'Lücke berechnen' }))
+    const field = await screen.findByRole('spinbutton', { name: /^Wunschrente netto/ }, { timeout: 8000 })
+    expect(screen.getByTestId('plan-gap')).toHaveTextContent('(Vorschlag)')
+    // A suggestion is never stored as the visitor's wish.
+    expect(saved().baseline.profile.desiredNetMonthlyPension ?? 0).toBe(0)
+    // Clear first: the suggestion may be the very amount that is typed.
+    fireEvent.change(field, { target: { value: '' } })
+    type(field, raw)
     await expectGap()
   })
 

@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import type { AppView } from './app/useRoute'
 import { useRoute, detectSavedMode, appViewFromMode, appViewFromUrl, routeToPath, ROUTES } from './app/useRoute'
 import { useWorkspaceUiState } from './app/useWorkspaceUiState'
-import type { ProductId } from './domain'
 import type { LandingChoice } from './features/landing/LandingPage'
 import { QaFeedbackProvider, QaModeIndicator } from './features/qa-feedback'
 import { AppShell } from './ui/chrome/AppShell'
@@ -116,9 +115,6 @@ const VergleichDetailPage = lazy(() =>
 const VergleichJourneyPage = lazy(() =>
   import('./features/vergleich/VergleichJourneyPage').then((m) => ({ default: m.VergleichJourneyPage })),
 )
-const VorsorgeNeuPage = lazy(() =>
-  import('./features/vorsorge/VorsorgeNeuPage').then((m) => ({ default: m.VorsorgeNeuPage })),
-)
 const VertragBearbeitenPage = lazy(() =>
   import('./features/vertrag-detail/VertragBearbeitenPage').then((m) => ({
     default: m.VertragBearbeitenPage,
@@ -206,18 +202,22 @@ function App() {
       return
     }
     // Combine: `/` hosts the plan. Calculator's pendingChoice effect sets the
-    // workspace mode and opens the onboarding wizard, as before.
+    // workspace mode and turns the two answers into the plan.
     setCalculatorView('combine')
   }
 
-  // "Vorsorge hinzufügen" without a pension estimate: collect age and income
-  // on `/` first. Calculator returns to the product's form after the save.
-  function handleStartPlanWith(productId: ProductId) {
-    setPendingChoice({ kind: 'combine', visibleProducts: [productId] })
-    navigate(ROUTES.home)
-    // After `navigate`, whose event resets the view from the saved mode.
-    setCalculatorView('combine')
-  }
+  // `/vorsorge/neu[?produkt=x]` was the page for adding a contract. Adding
+  // happens on the result now, so old links and bookmarks land there, with the
+  // product carried along. Opening a link never adds anything by itself.
+  const isOldAddRoute = route.kind === 'vorsorge-neu'
+  useEffect(() => {
+    if (!isOldAddRoute) return
+    const product = new URLSearchParams(window.location.search).get('produkt')
+    const search = product ? `?produkt=${encodeURIComponent(product)}` : ''
+    window.history.replaceState(null, '', `${routeToPath(ROUTES.home)}${search}#vorsorge`)
+    navigate(ROUTES.home, search, '#vorsorge')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `navigate` is a new function on every render
+  }, [isOldAddRoute])
 
   // Workspace-tabs collapse: the legacy `rw-dashboard-meta__home-btn`
   // duplicated the chrome nav's Startseite tab and has been removed.
@@ -309,9 +309,8 @@ function App() {
       body = <VertragBearbeitenPage instanceId={route.instanceId} navigate={navigate} />
       break
     case 'vorsorge-neu':
-      // "Vorsorge hinzufügen" from the result. `?produkt=<ProductId>` (read by
-      // the container, not carried in the Route variant) skips the picker.
-      body = <VorsorgeNeuPage navigate={navigate} onStartPlan={handleStartPlanWith} />
+      // Redirected to the result by the effect above.
+      body = null
       break
     case 'alternativen':
       // Saved "Was wäre wenn"-Alternativen for the plan. `?id=<whatIfId>`

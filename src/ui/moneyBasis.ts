@@ -15,7 +15,7 @@ export function planMoneyBasisLabel(hasInflation: boolean, moneyBasis: MoneyBasi
   return moneyBasis === 'real' ? 'In heutigen Euro' : 'Zum Rentenbeginn (nominal)'
 }
 
-/** How the plan mixes engine units; shown under "Angaben & Annahmen prüfen". */
+/** How the plan mixes engine units; shown under "Erweitert". */
 export const PLAN_MONEY_BASIS_NOTE =
   'Gesetzliche Rente und private Krankenversicherung rechnen wir in heutigen Euro (heutiger Rentenwert, heutige Beiträge). '
   + 'Auszahlungen aus Verträgen wachsen mit der nominalen Rendite und werden mit deiner Inflationsannahme in heutige Euro umgerechnet. '

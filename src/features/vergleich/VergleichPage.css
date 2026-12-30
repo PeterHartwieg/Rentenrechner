@@ -525,8 +525,8 @@
 .vergleich-choice-grid,
 .vergleich-result-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 
 .vergleich-choice {
@@ -651,37 +651,72 @@
 
 .vergleich-result-card {
   min-width: 0;
-  padding: 24px;
-  background: var(--vergleich-paper);
-  border: 1px solid var(--rw-rule-soft);
-  border-radius: var(--rw-radius);
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--rw-rule-soft);
+}
+
+/* Name and duration left, amount right; the bar runs underneath on one scale
+   for all rows, so the list reads as a bar chart. */
+.vergleich-result-card > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--rw-space-4);
 }
 
 .vergleich-result-card h2 {
-  font-family: var(--rw-font-sans);
+  margin: 0;
+  font-size: var(--rw-text-lg);
   font-weight: 600;
-  font-size: var(--rw-text-xl);
-  margin: 0 0 18px;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 .vergleich-result-number {
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-3xl);
+  font-size: var(--rw-text-2xl);
   font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.2;
-  margin-bottom: 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.vergleich-result-duration {
-  line-height: 1.6;
-  margin: 22px 0;
+.vergleich-result-card > header p {
+  margin: 0;
+  font-size: var(--rw-text-sm);
 }
 
-.vergleich-result-duration small {
-  color: var(--vergleich-ink-soft);
+.vergleich-result-card > header p:last-child {
+  text-align: right;
+}
+
+.vergleich-result-bar {
+  height: 20px;
+  margin: 10px 0 4px;
+  border-radius: 4px;
+  background: var(--rw-bg-paper-soft);
+}
+
+.vergleich-result-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.vergleich-result-card .vergleich-disclosure {
+  border-top: 0;
+}
+
+.vergleich-result-card .vergleich-disclosure > summary {
+  padding: 10px 0;
+  font-size: var(--rw-text-sm);
+  font-weight: 500;
+}
+
+.vergleich-rendite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rw-space-2) var(--rw-space-4);
 }
 
 .vergleich-disclosure {
@@ -717,12 +752,10 @@
 
 @media (max-width: 650px) {
   .vergleich-choice-grid,
-  .vergleich-result-grid,
   .vergleich-profile-grid,
   .vergleich-pro-contra-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .vergleich-result-card { padding: 18px; }
   .vergleich-product-card__head { flex-wrap: wrap; }
   .vergleich-product-card__grid { grid-template-columns: minmax(0, 1fr); }
   .vergleich-primary { width: 100%; }

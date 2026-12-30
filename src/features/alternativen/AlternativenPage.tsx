@@ -51,13 +51,13 @@ export interface AlternativenHostProps extends AlternativenFlow {
   /** The return scenario both sides of every comparison are read on. */
   scenarioId: string
   /** SPA navigator for any deeper link the surface needs. */
-  navigate: (target: Route, search?: string) => void
+  navigate: (target: Route, search?: string, hash?: string) => void
   /** Leave the alternatives surface and go back to the plan. */
   onReturnToPlan: () => void
 }
 
 interface Props {
-  navigate: (target: Route, search?: string) => void
+  navigate: (target: Route, search?: string, hash?: string) => void
 }
 
 export function AlternativenPage({ navigate }: Props) {

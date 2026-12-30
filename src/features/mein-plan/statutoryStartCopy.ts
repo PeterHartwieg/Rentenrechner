@@ -6,25 +6,12 @@ type NotPayable = NonNullable<PlanSourceRow['notPayableAtRetirement']>
 
 const WARTEZEIT_EARLY = legalConstants.grvAltersrente.wartezeitLangjaehrigYears
 
-/** Short row text instead of "Lebenslang" (QA-08). */
-export function statutoryNotPayableRowText(info: NotPayable): string {
-  return `Frühestens ab ${info.earliestClaimAgeYears}, nur mit ${WARTEZEIT_EARLY} Jahren Wartezeit · hier nicht eingerechnet`
-}
-
 /** Bold lead of the plan note (QA-08): 63 is a conditional earliest age, never a start date. */
 export function statutoryNotPayableHeadline(info: NotPayable, retirementAge: number): string {
   // Review Sol-r4-1: the 35 years belong to the langjährig route, not to
   // every statutory pension.
   return `Arbeit endet mit ${Math.floor(retirementAge)}. Eine gesetzliche Altersrente gibt es frühestens mit ` +
     `${info.earliestClaimAgeYears}: die Altersrente für langjährig Versicherte, mit ${WARTEZEIT_EARLY} Jahren Wartezeit.`
-}
-
-/** One line for "Angaben & Annahmen prüfen" (QA-08). */
-export function statutoryNotPayableAssumption(info: NotPayable, retirementAge: number): string {
-  return `Gesetzliche Rente: mit ${WARTEZEIT_EARLY} Jahren Wartezeit frühestens ab ${info.earliestClaimAgeYears} ` +
-    'oder ab dem späteren Alter, in dem du sie erreichst. Die Regelaltersrente gibt es ab der Regelaltersgrenze, ' +
-    'nur wenn die allgemeine Wartezeit erfüllt ist. Ob und wann das bei dir zutrifft, können wir aus deinen Angaben nicht bestimmen. ' +
-    `Bei Rentenbeginn mit ${Math.floor(retirementAge)} ist sie nicht eingerechnet.`
 }
 
 /**

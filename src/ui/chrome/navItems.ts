@@ -38,7 +38,7 @@ export const METHOD_ITEM: NavItem = { id: 'method', label: 'Methode', route: ROU
 
 /**
  * Header and phone tab bar: the result, the comparison, the reading. The
- * inputs belong to the result and sit in its section row; the method is in
+ * inputs belong to the result and sit on its page; the method is in
  * the footer and the phone menu.
  */
 export const HEADER_ITEMS: readonly NavItem[] = [PLAN_ITEM, COMPARE_ITEM, ARTICLES_ITEM]

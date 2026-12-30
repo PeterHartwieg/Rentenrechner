@@ -45,8 +45,8 @@ describe('QA-06: "Angaben" → plan handoff', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Rente berechnen' }, { timeout: 8000 })
     expect(window.location.search).toBe('')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Angaben schließen' }))
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
-    expect(screen.queryByText('Noch kein Ergebnis')).not.toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), { timeout: 8000 })
+    expect(document.querySelector('.plan-page--start')).toBeNull()
     expect(screen.getAllByText(/Noch offen/).length).toBeGreaterThan(0)
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
@@ -88,29 +88,33 @@ describe('QA-06: "Angaben" → plan handoff', () => {
     fireEvent.change(within(dialog).getByLabelText('Berufsstart mit Alter'), { target: { value: '22' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ergebnis anzeigen' }))
 
-    await waitFor(() => expect(document.querySelector('.plan-overview__number')).not.toBeNull(), { timeout: 8000 })
-    expect(document.querySelector('.plan-overview__number')!.textContent).toMatch(/\d.*€/)
+    await waitFor(() => expect(screen.getByTestId('plan-total')).toBeInTheDocument(), { timeout: 8000 })
+    expect(screen.getByTestId('plan-total').textContent).toMatch(/\d.*€/)
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
     expect(saved.baseline.profile).toMatchObject({ age: 40, grossSalaryYear: 50000, taxClass: 4 })
     expect(saved.baseline.profile.childBirthYears).toHaveLength(2)
   })
 })
 
+const age = () => screen.getByRole('spinbutton', { name: 'Dein Alter' })
+const salary = () => screen.getByRole('spinbutton', { name: /^Brutto pro Jahr/ }) as HTMLInputElement
+
 describe('QA-06: Angaben values prefill the quick estimate', () => {
-  it('carries age, salary, Steuerklasse and children into the wizard and the plan', async () => {
+  it('carries age, salary, Steuerklasse and children into the start form and the plan', async () => {
     await fillAngaben()
     // Leave without the page's own button, through the header.
     cleanup()
     window.history.pushState(null, '', '/')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Rente berechnen' }, { timeout: 8000 }))
+    const submit = await screen.findByRole('button', { name: 'Rente berechnen' }, { timeout: 8000 })
 
-    expect(screen.getByLabelText('Dein Alter')).toHaveValue('40')
-    expect((screen.getByLabelText('Jahreseinkommen brutto (€)') as HTMLInputElement).value.replace(/\D/g, '')).toBe('50000')
-    fireEvent.click(screen.getByLabelText('Später ergänzen'))
-    fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
+    expect(age()).toHaveValue('40')
+    expect(salary().value.replace(/\D/g, '')).toBe('50000')
+    fireEvent.click(submit)
 
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
+    // Straight to the number: no dialog, and nothing has to be typed again.
+    await waitFor(() => expect(screen.getByTestId('plan-total').textContent).toMatch(/\d.*€/), { timeout: 8000 })
+    expect(screen.queryByRole('dialog')).toBeNull()
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
     expect(saved.baseline.profile).toMatchObject({ age: 40, grossSalaryYear: 50000, taxClass: 4 })
     expect(saved.baseline.profile.childBirthYears).toHaveLength(2)
@@ -175,10 +179,10 @@ describe('#506 review: Angaben edits answer what was open', () => {
     cleanup()
     window.history.pushState(null, '', '/')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Rente berechnen' }, { timeout: 8000 }))
-    expect(screen.getByLabelText('Dein Alter')).toHaveValue(String(defaultProfile.age))
+    await screen.findByRole('button', { name: 'Rente berechnen' }, { timeout: 8000 })
+    expect(age()).toHaveValue(String(defaultProfile.age))
     // The salary was never touched: it stays an unanswered default.
-    expect(screen.getByLabelText('Jahreseinkommen brutto (€)')).toHaveValue('')
+    expect(salary()).toHaveValue('')
   })
 })
 
@@ -212,8 +216,8 @@ describe('#506 review round 2', () => {
     cleanup()
     window.history.pushState(null, '', '/')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Rente berechnen' }, { timeout: 8000 }))
-    expect((screen.getByLabelText('Jahreseinkommen brutto (€)') as HTMLInputElement).value.replace(/\D/g, '')).toBe('75000')
+    await screen.findByRole('button', { name: 'Rente berechnen' }, { timeout: 8000 })
+    expect(salary().value.replace(/\D/g, '')).toBe('75000')
   })
 })
 
@@ -225,7 +229,7 @@ describe('QA-11: children entered by count only', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verträge bearbeiten' }))
     await screen.findByTestId('produkte-eingaben-panel', undefined, { timeout: 8000 })
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), { timeout: 8000 })
 
     // The form is already open on the pension question.
     const details = screen.getByText('Weitere Angaben').closest('details')!
@@ -242,7 +246,7 @@ describe('QA-11: children entered by count only', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verträge bearbeiten' }))
     await screen.findByTestId('produkte-eingaben-panel', undefined, { timeout: 8000 })
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), { timeout: 8000 })
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
     expect(saved.baseline.profile.childBirthYears).toEqual([2015, 2018])
     expect(saved.baseline.assumptions.inputStatus).toMatchObject({
@@ -272,7 +276,7 @@ describe('QA-11: children entered by count only', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verträge bearbeiten' }))
     await screen.findByTestId('produkte-eingaben-panel', undefined, { timeout: 8000 })
     fireEvent.click(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
+    await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), { timeout: 8000 })
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
     expect(saved.baseline.profile.childBirthYears).toEqual([2015, 2021])
