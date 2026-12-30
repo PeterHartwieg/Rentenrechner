@@ -11,13 +11,15 @@ export interface QuickStartFormProps {
   /** Answers already given elsewhere, such as on the Angaben pages. */
   initial?: Partial<QuickStartAnswers>
   lang?: CopyLang
+  /** The visitor started answering; the next page can already load. */
+  onStart?: () => void
 }
 
 const FIELDS = ['age', 'grossSalaryYear'] as const
 const LABEL_KEY = { age: 'landing.form.age', grossSalaryYear: 'landing.form.income' } as const
 
 /** The only two questions before the result. Everything else has a stated default. */
-export function QuickStartForm({ onSubmit, initial, lang = DEFAULT_LANG }: QuickStartFormProps) {
+export function QuickStartForm({ onSubmit, initial, lang = DEFAULT_LANG, onStart }: QuickStartFormProps) {
   const id = useId()
   const t = (key: string) => copy.text(key, lang)
   const formRef = useRef<HTMLFormElement>(null)
@@ -45,7 +47,7 @@ export function QuickStartForm({ onSubmit, initial, lang = DEFAULT_LANG }: Quick
   </div>
 
   return (
-    <form ref={formRef} className="quick-start" noValidate onSubmit={submit} aria-describedby={`${id}-note`}>
+    <form ref={formRef} className="quick-start" noValidate onFocus={onStart} onSubmit={submit} aria-describedby={`${id}-note`}>
       <div className="quick-start__fields">
         {field('age', age, setAge, '35')}
         {field('grossSalaryYear', grossSalaryYear, setGrossSalaryYear, '50.000')}

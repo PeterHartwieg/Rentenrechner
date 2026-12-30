@@ -1,131 +1,28 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useState, useTransition, ViewTransition, type ReactNode } from 'react'
 import type { AppView } from './app/useRoute'
 import { useRoute, detectSavedMode, appViewFromMode, appViewFromUrl, routeToPath, ROUTES } from './app/useRoute'
 import { useWorkspaceUiState } from './app/useWorkspaceUiState'
+import {
+  AlternativenPage, AltersvorsorgedepotAnbieterPage, AltersvorsorgedepotGesetzPage, AltersvorsorgedepotRechnerPage,
+  AltersvorsorgeproduktePage, AngabenPage, AngabenProduktePage, ArticleHubPage, BasisrenteRechnerPage, BavRechnerPage,
+  Calculator, DatenschutzPage, EtfVsBavPage, ImpressumPage, KapitalPage, LandingPage, MethodePage, PageNotFound,
+  PrivateRentenversicherungRechnerPage, RenteNettoBerechnePage, RentenluckeRechnerPage, RiesterRechnerPage,
+  RiesterVsAltersvorsorgedepotPage, VergleichDetailPage, VergleichJourneyPage, VertragBearbeitenPage, VertragDetailPage,
+} from './app/pages'
 import type { LandingChoice } from './features/landing/LandingPage'
 import { QaFeedbackProvider, QaModeIndicator } from './features/qa-feedback'
 import { AppShell } from './ui/chrome/AppShell'
+import { NavigationProgress, PageSkeleton } from './ui/loading/PageSkeleton'
 import { isEditorialChromeRoute } from './features/articles/articleResolver'
 import './ui/tokens.css'
 import './App.css'
 
-// ---------------------------------------------------------------------------
-// Code-splitting boundaries.
-// ---------------------------------------------------------------------------
-// `Calculator` (compare-mode + combine-mode dashboard, engine, charts,
-// Monte Carlo, recommender, inventory) is the heaviest chunk by far —
-// hidden behind the landing page on `/` for first-time visitors.
-//
-// Topic pages, legal pages and the 404 page each emit their own chunk so a
-// user landing on `/bav-rechner/` only fetches that page's JS plus the small
-// app shell.  The prerender step (scripts/prerender.mjs) renders the page
-// content statically into the HTML so first paint is unaffected by the lazy
-// boundary; the lazy chunk loads after the initial bundle and React hydrates
-// the prerendered DOM once it arrives.
-//
-// `LandingPage` is lazy too: route `/` has no `data-rentenwiki-prerendered`
-// marker (createRoot replaces the prerendered HTML on hydration regardless),
-// so paying the extra round-trip on the homepage is acceptable, and topic
-// pages don't have to ship LandingPage's icons + hub-cluster data.
-// ---------------------------------------------------------------------------
-const Calculator = lazy(() => import('./Calculator'))
-const LandingPage = lazy(() =>
-  import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })),
-)
-const ImpressumPage = lazy(() =>
-  import('./features/legal/ImpressumPage').then((m) => ({ default: m.ImpressumPage })),
-)
-const DatenschutzPage = lazy(() =>
-  import('./features/legal/DatenschutzPage').then((m) => ({ default: m.DatenschutzPage })),
-)
-const ArticleHubPage = lazy(() =>
-  import('./features/articles/ArticleHubPage').then((m) => ({ default: m.ArticleHubPage })),
-)
-const MethodePage = lazy(() =>
-  import('./features/methode/MethodePage').then((m) => ({ default: m.MethodePage })),
-)
-const AngabenPage = lazy(() =>
-  import('./features/inputs/AngabenPage').then((m) => ({ default: m.AngabenPage })),
-)
-const AngabenProduktePage = lazy(() =>
-  import('./features/inputs/AngabenProduktePage').then((m) => ({
-    default: m.AngabenProduktePage,
-  })),
-)
-const RentenluckeRechnerPage = lazy(() =>
-  import('./features/publicPages/RentenluckeRechnerPage').then((m) => ({ default: m.RentenluckeRechnerPage })),
-)
-const BavRechnerPage = lazy(() =>
-  import('./features/publicPages/BavRechnerPage').then((m) => ({ default: m.BavRechnerPage })),
-)
-const EtfVsBavPage = lazy(() =>
-  import('./features/publicPages/EtfVsBavPage').then((m) => ({ default: m.EtfVsBavPage })),
-)
-const RiesterRechnerPage = lazy(() =>
-  import('./features/publicPages/RiesterRechnerPage').then((m) => ({ default: m.RiesterRechnerPage })),
-)
-const AltersvorsorgedepotRechnerPage = lazy(() =>
-  import('./features/publicPages/AltersvorsorgedepotRechnerPage').then((m) => ({
-    default: m.AltersvorsorgedepotRechnerPage,
-  })),
-)
-const RiesterVsAltersvorsorgedepotPage = lazy(() =>
-  import('./features/publicPages/RiesterVsAltersvorsorgedepotPage').then((m) => ({
-    default: m.RiesterVsAltersvorsorgedepotPage,
-  })),
-)
-const AltersvorsorgedepotAnbieterPage = lazy(() =>
-  import('./features/publicPages/AltersvorsorgedepotAnbieterPage').then((m) => ({
-    default: m.AltersvorsorgedepotAnbieterPage,
-  })),
-)
-const AltersvorsorgedepotGesetzPage = lazy(() =>
-  import('./features/publicPages/AltersvorsorgedepotGesetzPage').then((m) => ({
-    default: m.AltersvorsorgedepotGesetzPage,
-  })),
-)
-const BasisrenteRechnerPage = lazy(() =>
-  import('./features/publicPages/BasisrenteRechnerPage').then((m) => ({ default: m.BasisrenteRechnerPage })),
-)
-const PrivateRentenversicherungRechnerPage = lazy(() =>
-  import('./features/publicPages/PrivateRentenversicherungRechnerPage').then((m) => ({
-    default: m.PrivateRentenversicherungRechnerPage,
-  })),
-)
-const RenteNettoBerechnePage = lazy(() =>
-  import('./features/publicPages/RenteNettoBerechnePage').then((m) => ({ default: m.RenteNettoBerechnePage })),
-)
-const AltersvorsorgeproduktePage = lazy(() =>
-  import('./features/publicPages/AltersvorsorgeproduktePage').then((m) => ({
-    default: m.AltersvorsorgeproduktePage,
-  })),
-)
-const PageNotFound = lazy(() =>
-  import('./features/publicPages/PageNotFound').then((m) => ({ default: m.PageNotFound })),
-)
-const VertragDetailPage = lazy(() =>
-  import('./features/vertrag-detail/VertragDetailPage').then((m) => ({ default: m.VertragDetailPage })),
-)
-const KapitalPage = lazy(() =>
-  import('./features/kapital/KapitalPage').then((m) => ({ default: m.KapitalPage })),
-)
-const VergleichDetailPage = lazy(() =>
-  import('./features/vergleich-detail/VergleichDetailPage').then((m) => ({ default: m.VergleichDetailPage })),
-)
-const VergleichJourneyPage = lazy(() =>
-  import('./features/vergleich/VergleichJourneyPage').then((m) => ({ default: m.VergleichJourneyPage })),
-)
-const VertragBearbeitenPage = lazy(() =>
-  import('./features/vertrag-detail/VertragBearbeitenPage').then((m) => ({
-    default: m.VertragBearbeitenPage,
-  })),
-)
-const AlternativenPage = lazy(() =>
-  import('./features/alternativen/AlternativenPage').then((m) => ({ default: m.AlternativenPage })),
-)
-
 function App() {
-  const { route, navigate } = useRoute()
+  const { route, navigate, isPending } = useRoute()
+  const [isStarting, startTransition] = useTransition()
+
+  // The page is about to paint: the outline from public/boot.js has done its job.
+  useLayoutEffect(() => { delete document.documentElement.dataset.boot }, [])
 
   // Landing-vs-dashboard decision for route `/`. Lifted into `App` (from the
   // pre-PR-2 `CalculatorRoute` wrapper) so the top-level `<AppShell>` can read
@@ -193,8 +90,8 @@ function App() {
     }
     // The choice's `visibleProducts` seed (topic preselection) rides along in
     // `pendingChoice`; each destination consumes it in its own mount effect.
-    setPendingChoice(choice)
     if (choice.kind === 'compare') {
+      setPendingChoice(choice)
       // The comparison is its own route now. `/` stays the plan, so picking
       // "Vergleich" must not flip the home view into a compare dashboard —
       // that is what used to make the two surfaces fight over one URL.
@@ -203,7 +100,11 @@ function App() {
     }
     // Combine: `/` hosts the plan. Calculator's pendingChoice effect sets the
     // workspace mode and turns the two answers into the plan.
-    setCalculatorView('combine')
+    // As a transition, so the form stays until the calculator is there.
+    startTransition(() => {
+      setPendingChoice(choice)
+      setCalculatorView('combine')
+    })
   }
 
   // `/vorsorge/neu[?produkt=x]` was the page for adding a contract. Adding
@@ -390,9 +291,12 @@ function App() {
   // surface so the overlay can target legal pages too. Inert when disabled
   // (?qa=1 / ?qa=0 controls activation; sessionStorage persists per session).
   //
-  // The single Suspense boundary covers every lazy route component above.
-  // For prerendered routes the lazy chunks load after initial paint; the
-  // prerendered HTML stays visible until React swaps in the hydrated tree.
+  // The single Suspense boundary covers every page. For prerendered routes the
+  // chunks load after initial paint and the prerendered HTML stays visible until
+  // it is hydrated. An in-app navigation is a transition, so the current page
+  // stays until the next is ready; the outline only shows where there is no
+  // current page to keep (browser back to a page not loaded yet).
+  // `src/seo/prerenderShell.tsx` renders the same wrappers.
   // Wrap every route in the shared chrome (PR 1). AppShell renders the
   // DisclaimerBanner above the StatusBar; individual pages must NOT render
   // their own DisclaimerBanner (PrintReport.tsx remains the only other
@@ -413,8 +317,12 @@ function App() {
         editorial={isEditorial}
         appView={calculatorView}
       >
-        <Suspense fallback={null}>{body}</Suspense>
+        <Suspense fallback={<PageSkeleton />}>
+          <ViewTransition key={isHome ? calculatorView === 'landing' ? 'landing' : 'plan' : routeToPath(route)}
+            enter="rw-page-in" exit="rw-page-out" default="none">{body}</ViewTransition>
+        </Suspense>
       </AppShell>
+      <NavigationProgress active={isPending || isStarting} />
       <QaModeIndicator />
     </QaFeedbackProvider>
   )

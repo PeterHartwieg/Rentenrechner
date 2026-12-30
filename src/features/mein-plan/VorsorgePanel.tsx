@@ -3,26 +3,21 @@ import { Plus } from 'lucide-react'
 import type { PlanSourceRow } from '../../app/planSummary'
 import type { PlanTotals } from '../../app/planChange'
 import type { ContractChange, MultiInstanceProductId } from '../../app/portfolioState'
-import { householdTotalNeedsCapitalBasis, listWorkspaceInstances, type AnyWorkspaceInstance } from '../../app/resultReadiness'
+import { scrollToElement } from '../../app/viewTransition'
+import { listWorkspaceInstances } from '../../app/resultReadiness'
 import type { Workspace } from '../../domain/workspace'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
-import { getProductMeta } from '../../app/productPresentation'
-import { ROUTES } from '../../app/useRoute'
-import { QUICK_CONTRACT_CONTRIBUTION_EUR } from '../../app/quickPlan'
 import { vorsorgeTypeCopy } from '../../content/vorsorgeTypes'
-import { contributionFieldId, draftFieldValue, draftFromInstance, visibleFieldSpecs, type ContractFieldSpec } from '../inventory/contractDraft'
-import { contractFieldHint, contractFieldLabel } from '../vertrag-detail/contractFieldCopy'
-import { LiveNumberField } from '../../ui/LiveNumberField'
-import { RouteLink, type Navigate } from '../../ui/chrome/RouteLink'
+import { ProductIcon } from '../../ui/ProductIcon'
+import type { Navigate } from '../../ui/chrome/RouteLink'
 import { formatCurrency } from '../../utils/format'
 import { useFeedbackTarget } from '../qa-feedback'
-import { PlanDurationText } from './PlanDurationText'
+import { ContractCard } from './ContractCard'
 import { contractCardId } from './contractCardId'
-import { sourceColor } from './planColors'
 
 /** The last change, with its undo and, for a contract, what it did to the result. */
 export interface PlanNotification {
-  /** Identity of the change, so its notice takes focus once and not on every visit. */
+  /** Identity of the change, so the page moves to it once and not on every visit. */
   id?: string
   message: string
   onUndo?: () => void
@@ -39,6 +34,14 @@ export interface VorsorgePanelProps {
   amountOf: (row: PlanSourceRow) => number | null
   /** Current net cost of all contributions per month; `null` when it is open. */
   monthlyCost: number | null
+  /** Return of the chosen scenario. */
+  annualReturn: number | null
+  /** The one opened contract. */
+  openContractId: string | null
+  onOpenContract: (instanceId: string | null) => void
+  /** Contracts whose missing answer an estimate can stand in for. */
+  estimableIds: readonly string[]
+  onEstimate: (instanceIds: readonly string[]) => void
   notification?: PlanNotification
   /** What the last change did to the total, ready to read. */
   changeText: string | null
@@ -52,130 +55,97 @@ export interface VorsorgePanelProps {
 
 const PRODUCTS = PRODUCT_REGISTRY.map(({ metadata }) => metadata)
 
-/** Survives remounts, so coming back to the result does not grab focus again. */
+/** Survives remounts, so coming back to the result does not move the page again. */
 let announcedNotificationId: string | undefined
 
-/** Every contract with its own live controls, and one button per type to add. */
+/** `true` the first time a change is asked about. */
+function isNewChange(id: string): boolean {
+  if (announcedNotificationId === id) return false
+  announcedNotificationId = id
+  return true
+}
+
+/** Every contract as one line that opens, and one button per type to add. */
 export function VorsorgePanel(props: VorsorgePanelProps) {
-  const { workspace, rows, notification, navigate } = props
+  const { workspace, rows, notification, onOpenContract } = props
   const { targetProps } = useFeedbackTarget({ id: 'results.vorsorge', label: 'Deine Vorsorge', precision: 'section' })
-  const noticeRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const noticeId = notification?.contract && notification.id
-  // The button that caused the change may be gone. Take focus, and with it the
-  // scroll position, to what happened.
-  useEffect(() => {
-    if (!noticeId || announcedNotificationId === noticeId) return
-    announcedNotificationId = noticeId
-    if (document.activeElement === null || document.activeElement === document.body) noticeRef.current?.focus()
-  }, [noticeId])
   const contracts = listWorkspaceInstances(workspace.baseline.assumptions).flatMap(({ productId, instance }) => {
     const row = rows.find((candidate) => candidate.instanceId === instance.instanceId)
     return row ? [{ productId: productId as MultiInstanceProductId, instance, row }] : []
   })
-  const hasChildren = workspace.baseline.profile.childBirthYears.length > 0
+  const changedId = notification?.contract?.kind === 'removed' ? undefined
+    : contracts.find(({ instance }) => instance.instanceId === notification?.contract?.instanceId)?.instance.instanceId
+  const noticeId = notification?.contract && notification.id
+  // The button that caused the change may be gone or far away. Take focus, and
+  // with it the window, to what happened: the new contract, opened, or the list.
+  useEffect(() => {
+    if (!noticeId || !isNewChange(noticeId)) return
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active.matches('input, textarea, select')) return
+    if (changedId) {
+      const card = document.getElementById(contractCardId(changedId))
+      card?.querySelector<HTMLElement>('h3 button')?.focus({ preventScroll: true })
+      card?.scrollIntoView?.({ block: 'center' })
+    } else {
+      headingRef.current?.focus({ preventScroll: true })
+      headingRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [noticeId, changedId])
+
+  const notice = notification && <div className="plan-notice plan-notice--change">
+    {(!changedId || !props.changeText) && <p><strong>{notification.message}</strong></p>}
+    {props.changeText && <p data-testid="plan-change-effect">{props.changeText}</p>}
+    {notification.onUndo && <button type="button" className="plan-link" onClick={() => {
+      notification.onUndo?.()
+      headingRef.current?.focus({ preventScroll: true })
+      scrollToElement(headingRef.current, 'nearest')
+    }}>Rückgängig</button>}
+  </div>
+
   return (
-    <section className="plan-card plan-vorsorge" id="vorsorge" aria-labelledby="plan-vorsorge-title" {...targetProps}>
+    <section className="plan-card plan-vorsorge" id="vorsorge" tabIndex={-1} aria-labelledby="plan-vorsorge-title" {...targetProps}>
       <header className="plan-card__head">
         <h2 id="plan-vorsorge-title" ref={headingRef} tabIndex={-1}>Deine Vorsorge</h2>
         {contracts.length > 0 && props.monthlyCost !== null
           && <p>Kostet dich netto {formatCurrency(props.monthlyCost)} im Monat.</p>}
       </header>
+      {/* Always mounted, so the change is announced; it is shown on the contract itself. */}
       <div role="status" className="plan-vorsorge__status">
-        {notification && <div className="plan-notice plan-notice--change" ref={noticeRef} tabIndex={-1}>
-          <p><strong>{notification.message}</strong></p>
-          {props.changeText && <p data-testid="plan-change-effect">{props.changeText}</p>}
-          {notification.onUndo && <button type="button" className="plan-link" onClick={() => {
-            notification.onUndo?.()
-            headingRef.current?.focus()
-          }}>Rückgängig</button>}
-        </div>}
+        {changedId ? <p className="plan-sr">{notification?.message} {props.changeText}</p> : notice}
       </div>
       {contracts.length > 0 && <ul className="plan-contracts" aria-label="Deine Verträge">
-        {contracts.map(({ productId, instance, row }) => <ContractCard key={instance.instanceId}
-          productId={productId} instance={instance} row={row} amount={props.amountOf(row)} hasChildren={hasChildren}
-          navigate={navigate}
-          onChange={(fieldId, value) => props.onChange(productId, instance.instanceId, fieldId, value)}
-          onRemove={() => props.onRemove(productId, instance.instanceId)} />)}
+        {contracts.map(({ productId, instance, row }) => {
+          const id = instance.instanceId
+          const open = props.openContractId === id
+          return <ContractCard key={id} workspace={workspace}
+            productId={productId} instance={instance} row={row} amount={props.amountOf(row)} annualReturn={props.annualReturn}
+            open={open} onToggle={() => onOpenContract(open ? null : id)}
+            notice={changedId === id ? notice : undefined}
+            onEstimate={props.estimableIds.includes(id) ? () => props.onEstimate([id]) : undefined}
+            navigate={props.navigate}
+            onChange={(fieldId, value) => props.onChange(productId, id, fieldId, value)}
+            onRemove={() => props.onRemove(productId, id)} />
+        })}
       </ul>}
-      <div className={`plan-add${contracts.length > 0 ? ' plan-add--compact' : ''}`} role="group" aria-labelledby="plan-add-title">
+      <div className={`plan-add${contracts.length > 0 ? ' plan-add--compact' : ''}`} role="group" aria-labelledby="plan-add-title" data-motion="add">
         <h3 id="plan-add-title">{contracts.length > 0 ? 'Noch etwas hinzufügen' : 'Was sparst du, oder was willst du ausprobieren?'}</h3>
+        {contracts.length === 0 && <p className="plan-muted">Ein Klick rechnet sofort mit üblichen Werten. Alles lässt sich ändern.</p>}
         <ul>
           {PRODUCTS.map((product) => <li key={product.id}>
             <button type="button" aria-label={`${product.label} hinzufügen`}
               data-suggested={props.suggestedProduct === product.id ? '' : undefined}
               onClick={() => props.onAdd(product.id)}>
-              <Plus size={18} aria-hidden="true" />
+              <ProductIcon kind={product.id} size={contracts.length > 0 ? 'sm' : 'md'} />
               <span>
                 <strong>{contracts.length > 0 ? product.shortLabel : product.label}</strong>
                 {contracts.length === 0 && <small>{vorsorgeTypeCopy[product.id]}</small>}
               </span>
+              <Plus size={18} aria-hidden="true" />
             </button>
           </li>)}
         </ul>
-        {contracts.length === 0 && <p className="plan-muted">Startet mit {formatCurrency(QUICK_CONTRACT_CONTRIBUTION_EUR)} im Monat. Den Betrag änderst du direkt hier.</p>}
       </div>
     </section>
-  )
-}
-
-/** The slider covers everyday amounts; a larger contribution widens it. */
-function contributionSliderMax(value: number | null): number {
-  return (value ?? 0) > 1000 ? 5000 : 1000
-}
-
-function ContractCard({ productId, instance, row, amount, hasChildren, navigate, onChange, onRemove }: {
-  productId: MultiInstanceProductId
-  instance: AnyWorkspaceInstance
-  row: PlanSourceRow
-  amount: number | null
-  hasChildren: boolean
-  navigate: Navigate
-  onChange: (fieldId: string, value: number) => void
-  onRemove: () => void
-}) {
-  const draft = draftFromInstance(productId, instance, hasChildren)
-  const contributionId = contributionFieldId(productId)
-  // Tax history only matters, and is only asked for, once there is a balance
-  // whose payout cannot be taxed without it.
-  const needsTaxHistory = householdTotalNeedsCapitalBasis(productId, instance, false)
-  const specs = visibleFieldSpecs(draft)
-  const taxHistory = needsTaxHistory ? specs.filter((spec) => spec.id.startsWith('historical')) : []
-  const contribution = specs.find((spec) => spec.id === contributionId)
-  const currentValue = specs.find((spec) => spec.id === 'currentValueEUR')
-  const productLabel = getProductMeta(productId)?.label ?? productId
-  const field = (spec: ContractFieldSpec, options: { slider?: boolean; hint?: string } = {}) => {
-    const raw = draftFieldValue(draft, spec.id)
-    const value = typeof raw === 'number' ? raw : null
-    const isContribution = spec.id === contributionId
-    return <LiveNumberField key={spec.id} label={contractFieldLabel(productId, spec)} value={value}
-      min={spec.min ?? 0} max={spec.max ?? 10_000_000} step={isContribution ? 5 : spec.step}
-      slider={options.slider ?? false} sliderMax={contributionSliderMax(value)}
-      groupingDot hint={options.hint} onChange={(next) => onChange(spec.id, next)} />
-  }
-  return (
-    <li className="plan-contract" id={contractCardId(instance.instanceId)}>
-      <header>
-        <i className="plan-swatch" style={{ background: sourceColor(row) }} aria-hidden="true" />
-        <h3>{row.label}</h3>
-        <strong>{amount === null ? 'Noch offen' : `Anteil ${formatCurrency(amount)}`}</strong>
-        <small>
-          {row.label !== productLabel && !productLabel.startsWith(row.label) && <>{productLabel} · </>}
-          <PlanDurationText duration={row.duration} />
-          {instance.status === 'paid_up' && <> · beitragsfrei</>}
-        </small>
-      </header>
-      {contribution && instance.status !== 'paid_up' && field(contribution, { slider: true })}
-      {currentValue && field(currentValue)}
-      {taxHistory.length > 0 && <div className="plan-contract__tax">
-        <p>Für die Steuer auf den heutigen Wert:</p>
-        {taxHistory.map((spec) => field(spec, { hint: contractFieldHint(productId, spec) }))}
-      </div>}
-      <footer>
-        <RouteLink to={ROUTES.vertragBearbeiten(instance.instanceId)} navigate={navigate}
-          aria-label={`Kosten, Auszahlung und mehr: ${row.label}`}>Kosten, Auszahlung, mehr</RouteLink>
-        <button type="button" className="plan-link plan-link--quiet" aria-label={`${row.label} entfernen`} onClick={onRemove}>Entfernen</button>
-      </footer>
-    </li>
   )
 }

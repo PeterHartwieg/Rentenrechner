@@ -30,6 +30,11 @@
 /favicon.ico
   Cache-Control: public, max-age=86400
 
+# Small script in the page head, before the first paint. Its address is stable,
+# so cache it for a day instead of asking again on every page.
+/boot.js
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # robots.txt and sitemap.xml — must be re-fetchable when the policy changes.
 # Keep the default short cache (no override here).
 

@@ -73,15 +73,20 @@ describe('Vorsorge on the result page', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     const added = await result()
     expect(added).not.toBe(before)
-    const notice = () => effect().closest('[role="status"]') as HTMLElement
+    // Announced once, and shown on the new contract, which is the open one.
+    const notice = () => screen.getByRole('status')
     expect(notice()).toHaveTextContent(`„${BAV}“ hinzugefügt`)
+    expect(notice()).toHaveTextContent(plain(`Deine Rente: ${before} → ${added} (+`))
+    expect(effect().closest('li')).toHaveAttribute('data-open')
     expect(effect()).toHaveTextContent(plain(`Deine Rente: ${before} → ${added} (+`))
     expect(within(contracts()!).getByRole('heading', { name: BAV })).toBeInTheDocument()
     expect(sources()).toHaveTextContent(BAV)
     const [stored] = loadSavedWorkspace()!.baseline.assumptions.bav
-    expect(stored).toMatchObject({ monthlyGrossConversion: 100, currentValueEUR: 0 })
-    // Nobody typed the start amount, so it is not stored as an answer.
+    // 3 % of 60.000 € gross. Nobody typed it, so it is labelled and stored as an assumption.
+    expect(stored).toMatchObject({ monthlyGrossConversion: 150, currentValueEUR: 0 })
     expect(stored.inputStatus?.monthlyGrossConversion).toBe('assumed')
+    const reason = /^Annahme Etwa 3 % vom Brutto/
+    expect(within(contracts()!).getByText((_, element) => element?.tagName === 'P' && reason.test(element.textContent ?? ''))).toBeVisible()
 
     type(/^Dein Monatsbeitrag, brutto/, '300')
     await waitFor(() => expect(total()).not.toBe(added))
@@ -89,6 +94,7 @@ describe('Vorsorge on the result page', () => {
     expect(loadSavedWorkspace()!.baseline.assumptions.bav[0]).toMatchObject({
       monthlyGrossConversion: 300, inputStatus: { monthlyGrossConversion: 'entered' },
     })
+    expect(within(contracts()!).queryByText((_, element) => element?.tagName === 'P' && reason.test(element.textContent ?? ''))).toBeNull()
 
     type(/^Aktueller Wert/, '8.000')
     await waitFor(() => expect(total()).not.toBe(edited))
@@ -108,6 +114,44 @@ describe('Vorsorge on the result page', () => {
     await waitFor(() => expect(total()).toBe(withBalance))
     expect(screen.getByRole('heading', { name: 'Deine Vorsorge' })).toHaveFocus()
     expect(loadSavedWorkspace()!.baseline.assumptions.bav[0].monthlyGrossConversion).toBe(300)
+  })
+
+  it.each([
+    ['ETF-Depot', 175], [BAV, 150], ['Private Rentenversicherung', 100], ['Rürup-Rente (Basisrente)', 200],
+    ['Altersvorsorgedepot (ab 2027)', 150], ['Riester-Rente', 165],
+  ])('shows %s with likely amounts at once and asks for nothing', async (product, contribution) => {
+    savePlan()
+    render(<App />)
+    const before = await result()
+    await add(product)
+    await waitFor(() => expect(total()).not.toBe(before), wait)
+    const card = within(contracts()!)
+    expect(card.getAllByRole('spinbutton')[0]).toHaveValue(String(contribution))
+    expect(card.getByText(/Anteil \d/)).toBeInTheDocument()
+    expect(card.queryByText(/fehlt|Noch offen/)).toBeNull()
+
+    // A balance keeps the result: the tax history behind it is estimated.
+    const withContract = total()
+    type(/^Aktueller Wert/, '10.000')
+    await waitFor(() => expect(total()).not.toBe(withContract), wait)
+    expect(total()).toMatch(/\d.*€/)
+    expect(screen.queryByTestId('plan-open')).toBeNull()
+  })
+
+  it('keeps one contract open, so the list stays short', async () => {
+    savePlan()
+    render(<App />)
+    await result()
+    await add('ETF-Depot')
+    await add(BAV)
+    const header = (name: string) => within(contracts()!).getByRole('button', { name })
+    expect(header(BAV)).toHaveAttribute('aria-expanded', 'true')
+    expect(header('ETF-Depot')).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(header('ETF-Depot'))
+    expect(header('ETF-Depot')).toHaveAttribute('aria-expanded', 'true')
+    expect(header(BAV)).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(header('ETF-Depot'))
+    expect(within(contracts()!).queryByRole('spinbutton')).toBeNull()
   })
 
   it('recalculates while the slider moves', async () => {
@@ -201,7 +245,7 @@ describe('plans saved before this form', () => {
     expect(screen.queryByText('Hast du das schon?')).toBeNull()
     type(/^Monatlicher Beitrag/, '130')
     click('Speichern')
-    await screen.findByText('„Alte Police“ geändert', undefined, wait)
+    await screen.findByText(/„Alte Police“ geändert/, undefined, wait)
 
     const [edited, neighbour] = loadSavedWorkspace()!.baseline.assumptions.insurance
     expect(edited).toMatchObject({ ...stored.baseline.assumptions.insurance[0], monthlyContribution: 130 })

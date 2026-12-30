@@ -1,6 +1,7 @@
 import './DetailComparisonTable.css'
 import './CombineDetailView.css'
 import { Download, Printer } from 'lucide-react'
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { ProductResult } from '../../domain/results'
 import type { Workspace } from '../../domain/workspace'
 import type { ProductId } from '../../domain'
@@ -222,8 +223,8 @@ function CombineDetailRowView({
         <div className="combine-detail-instance-label">{row.instanceLabel}</div>
       </td>
       <td>
-        <span className="combine-detail-product-pill" style={{ background: meta.color }}>
-          {meta.shortLabel}
+        <span className="combine-detail-product-pill">
+          <ProductIcon kind={row.productId} size="sm" />{meta.shortLabel}
         </span>
       </td>
       <td>

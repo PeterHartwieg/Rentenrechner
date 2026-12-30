@@ -52,13 +52,8 @@
 /* --- Product pill (background color set inline from meta.color) ------ */
 .combine-detail-product-pill {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--rw-radius-lg);
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
   font-size: var(--rw-text-xs);
-  font-weight: 400;
-  color: var(--rw-bg-paper);
+  color: var(--rw-ink);
   white-space: nowrap;
 }
 

@@ -1,6 +1,7 @@
 import type { AnchorHTMLAttributes } from 'react'
 import type { Route } from '../../app/useRoute'
 import { routeToHref } from '../../app/useRoute'
+import { preloadRoute } from '../../app/pages'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 
 export type Navigate = (target: Route, search?: string) => void
@@ -20,9 +21,14 @@ interface RouteLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, '
  * click to the in-app router.
  */
 export function RouteLink({ to, search, navigate, onNavigate, ...anchorProps }: RouteLinkProps) {
+  // Someone about to follow the link: fetch the page's code in the meantime.
+  const preload = () => { void preloadRoute(to) }
   return (
     <a
       {...anchorProps}
+      onPointerEnter={preload}
+      onTouchStart={preload}
+      onFocus={preload}
       href={routeToHref(to) + (search ?? '')}
       onClick={(event) => {
         if (!shouldUseSpaNavigation(event)) return

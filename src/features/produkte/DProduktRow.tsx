@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ProductIcon, type IncomeKind } from '../../ui/ProductIcon'
 
 export interface ProduktRowField {
   /** Display key (left column, label-soft colour). */
@@ -8,6 +9,8 @@ export interface ProduktRowField {
 }
 
 interface Props {
+  /** Type of income; its badge stands before the title. */
+  icon?: IncomeKind
   /** Type label above the title; omit it when the title already says it. */
   kind?: string
   /** Headline; omit it when the section heading already names the card. */
@@ -63,6 +66,7 @@ interface Props {
  * optional secondary CTA (destructive variant uses accent colour).
  */
 export function DProduktRow({
+  icon,
   kind,
   title,
   fields,
@@ -85,7 +89,7 @@ export function DProduktRow({
         <div className="d-produkt-row__topline">
           <div>
             {kind && <span className="d-produkt-row__kind">{kind}</span>}
-            {title && <div className="d-produkt-row__title">{title}</div>}
+            {title && <div className="d-produkt-row__title">{icon && <ProductIcon kind={icon} />}{title}</div>}
           </div>
           {status && <span className="d-produkt-row__status">{status}</span>}
         </div>

@@ -1,5 +1,6 @@
 import './LiveNumberField.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AssumedTag } from './AssumedTag'
 import { NumberField } from './NumberField'
 import { formatNumber } from '../utils/format'
 
@@ -25,6 +26,8 @@ export interface LiveNumberFieldProps {
   groupingDot?: boolean
   placeholder?: string
   hint?: string
+  /** Nobody gave this value; it is shown with the label "Annahme" until someone does. */
+  assumed?: boolean
   /**
    * Called while the visitor drags or types; never with a value out of range,
    * and never with a leftover once the text is no longer a usable number.
@@ -41,7 +44,7 @@ export interface LiveNumberFieldProps {
  */
 export function LiveNumberField({
   label, value, min, max, step = 1, suffix, sliderMin = min, sliderMax = max, slider = true,
-  groupingDot, placeholder, hint, onChange, feedbackTargetId,
+  groupingDot, placeholder, hint, assumed, onChange, feedbackTargetId,
 }: LiveNumberFieldProps) {
   const [pending, setPending] = useState<number | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -77,10 +80,11 @@ export function LiveNumberField({
   }
 
   const shown = pending ?? value
+  const isAssumed = assumed && pending === null
   const unit = suffix ? ` ${suffix}` : ''
   return (
     <div className="live-number-field">
-      <NumberField label={label} value={shown} min={min} max={max} step={step} suffix={suffix}
+      <NumberField label={label} labelSuffix={isAssumed && !hint ? <> <AssumedTag /></> : undefined} value={shown} min={min} max={max} step={step} suffix={suffix}
         groupingDot={groupingDot} placeholder={placeholder} feedbackTargetId={feedbackTargetId}
         allowEmpty onChange={(raw) => schedule(raw, TYPE_DELAY_MS)}
         onCommit={(raw) => {
@@ -94,7 +98,7 @@ export function LiveNumberField({
         aria-valuetext={shown === null ? 'nicht angegeben' : `${formatNumber(shown)}${unit}`}
         data-qa-sensitive="true"
         onChange={(event) => schedule(Number(event.target.value), DRAG_DELAY_MS)} />}
-      {hint && <p className="live-number-field__hint">{hint}</p>}
+      {hint && <p className="live-number-field__hint">{isAssumed && <AssumedTag />} {hint}</p>}
     </div>
   )
 }

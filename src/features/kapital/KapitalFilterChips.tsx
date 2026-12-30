@@ -42,9 +42,10 @@ export function KapitalFilterChips({ options, activeId, onSelect }: Props) {
             type="button"
             aria-pressed={isActive}
             className={`kapital-chip${isActive ? ' kapital-chip--active' : ''}`}
-            style={isActive ? { background: option.color, borderColor: option.color } : undefined}
+            style={isActive ? { borderColor: option.color, boxShadow: `inset 0 0 0 1px ${option.color}` } : undefined}
             onClick={() => onSelect(option.id)}
           >
+            <i className="kapital-chip__swatch" style={{ background: option.color }} aria-hidden="true" />
             {isPhone ? option.shortLabel : option.label}
           </button>
         )

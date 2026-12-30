@@ -209,7 +209,7 @@ describe('contract editor with real draft hook', () => {
     expect(screen.getByRole('spinbutton', { name: 'Fester Arbeitgeberbeitrag (€/Monat)' }))
       .toHaveAccessibleDescription(/Zusätzlich zum Zuschuss\. 0, wenn es keinen gibt\./)
     fireEvent.change(kind, { target: { value: '' } })
-    expect(kind.closest('[data-contract-field]')).toHaveTextContent('Angenommen')
+    expect(kind.closest('[data-contract-field]')).toHaveTextContent('Annahme')
   })
 
   it('shows conditional insurance classification and preserves the three payout modes', () => {
@@ -380,62 +380,75 @@ it('emptying a return after a typo still removes the override', () => {
   expect(onSave.mock.lastCall![0].patch).toHaveProperty('expectedReturn', undefined)
 })
 
-describe('ETF tax history before saving (QA-10)', () => {
+describe('tax history of a balance (QA-10)', () => {
   afterEach(cleanup)
-  it('announces the tax fields without unfolding them, opens them on request, and clears once they are entered', () => {
-    render(<Harness />)
-    const field = (id: string) => document.querySelector<HTMLElement>(`[data-contract-field="${id}"]`)!
-    expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
-    expect(field('historicalCostBasisEUR')).toBeNull()
+  const field = (id: string) => within(document.querySelector<HTMLElement>(`[data-contract-field="${id}"]`)!).getByRole('spinbutton')
+
+  it('is estimated from the balance, says so, and asks for nothing', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    expect(document.querySelector('[data-contract-field="historicalCostBasisEUR"]')).toBeNull()
     type(capital(), '10000')
     type(monthly(), '150')
-    const note = screen.getByTestId('contract-editor-tax-basis-note')
-    // The message sits in a live region that existed before the value was typed.
-    expect(note.closest('[role="status"]')).not.toBeNull()
-    expect(note).toHaveTextContent('Für die Steuer fehlen noch zwei Angaben.')
-    expect(note).toHaveTextContent('Speichern geht auch ohne, deine Gesamtrente bleibt dann offen.')
-    const fold = screen.getByTestId('contract-editor-tax-details')
-    expect(fold).toContainElement(field('historicalCostBasisEUR'))
-    expect(fold).toContainElement(field('historicalVorabpauschaleEUR'))
-    expect(fold).not.toHaveAttribute('open')
-    fireEvent.click(within(note).getByRole('button', { name: 'Jetzt ergänzen' }))
-    expect(fold).toHaveAttribute('open')
-    expect(within(field('historicalCostBasisEUR')).getByRole('spinbutton')).toHaveFocus()
-    // The long list of other details stays closed.
-    expect(screen.getByText('Mehr Details').closest('details')).not.toHaveAttribute('open')
-    type(within(field('historicalCostBasisEUR')).getByRole('spinbutton'), '8000')
-    expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent('Für die Steuer fehlt noch eine Angabe.')
-    type(within(field('historicalVorabpauschaleEUR')).getByRole('spinbutton'), '0')
     expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+    expect(screen.getByTestId('contract-editor-assumed').textContent!.replace(/\u00a0/g, ' ')).toContain('8.000 € vom heutigen Wert selbst eingezahlt')
+    const fold = screen.getByTestId('contract-editor-tax-details')
+    expect(fold).not.toHaveAttribute('open')
+    expect(fold).toContainElement(field('historicalCostBasisEUR'))
+    expect(within(fold).queryByRole('checkbox')).toBeNull()
+
+    // The estimate follows the balance until someone answers it.
+    type(capital(), '20000')
+    expect(field('historicalCostBasisEUR')).toHaveValue('16000')
+    submit()
+    const saved = onSave.mock.lastCall![0] as ContractDraftPatch
+    expect(saved.patch).toMatchObject({ historicalCostBasisEUR: 16_000, historicalVorabpauschaleEUR: 0 })
+    expect(saved.inputStatus).toMatchObject({ historicalCostBasisEUR: 'assumed', historicalVorabpauschaleEUR: 'assumed' })
   })
 
-  it('opens the tax fold right away for a saved contract with that gap', () => {
+  it('keeps an answer, also a zero, and returns to the estimate once it is cleared', () => {
+    const onSave = vi.fn()
+    render(<Harness onSave={onSave} />)
+    type(capital(), '10000'); type(monthly(), '150')
+    type(field('historicalCostBasisEUR'), '9500')
+    type(field('historicalVorabpauschaleEUR'), '')
+    type(field('historicalVorabpauschaleEUR'), '0')
+    type(capital(), '12000')
+    submit()
+    expect(onSave.mock.lastCall![0]).toMatchObject({
+      patch: { historicalCostBasisEUR: 9500, historicalVorabpauschaleEUR: 0 },
+      inputStatus: { historicalCostBasisEUR: 'entered', historicalVorabpauschaleEUR: 'entered' },
+    })
+    type(field('historicalCostBasisEUR'), '')
+    submit()
+    expect(onSave.mock.lastCall![0]).toMatchObject({
+      patch: { historicalCostBasisEUR: 9600 }, inputStatus: { historicalCostBasisEUR: 'assumed' },
+    })
+    // A typo is neither an answer nor a request for the estimate.
+    type(field('historicalCostBasisEUR'), 'abc')
+    onSave.mockClear()
+    submit()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('closes the gap of a contract saved without it in one click', () => {
     const workspace = structuredClone(defaultWorkspace)
     const base = INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-gap')
     workspace.baseline.assumptions.etf = [{ ...base, currentValueEUR: 8000 }]
     saveWorkspace(workspace)
     render(<VertragBearbeitenPage instanceId="etf-gap" navigate={vi.fn()} />)
-    expect(screen.getByTestId('contract-editor-tax-details')).toHaveAttribute('open')
-    expect(screen.getByText('Mehr Details').closest('details')).not.toHaveAttribute('open')
-  })
-
-  const totalStaysOpen = 'Speichern geht auch ohne, deine Gesamtrente bleibt dann offen.'
-  const onlyCapitalStaysOpen = 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'
-
-  it('does not tie the total to the paid-in amount while a new insurance pays a lifelong pension', () => {
-    render(<Harness productId="versicherung" />)
-    type(capital(), '10000')
     const note = screen.getByTestId('contract-editor-tax-basis-note')
-    expect(note).toHaveTextContent('Für die Steuer fehlt noch eine Angabe.')
-    expect(note).toHaveTextContent(onlyCapitalStaysOpen)
-    expect(note).not.toHaveTextContent('bleibt dann offen')
-    // The note follows the payout the user picks.
-    fireEvent.change(screen.getByLabelText('Auszahlungsform'), { target: { value: 'kapitalverzehr' } })
     expect(note).toHaveTextContent(totalStaysOpen)
-    expect(note).not.toHaveTextContent('nicht nötig')
-    fireEvent.change(screen.getByLabelText('Auszahlungsform'), { target: { value: 'leibrente' } })
-    expect(note).toHaveTextContent(onlyCapitalStaysOpen)
+    fireEvent.click(within(note).getByRole('button', { name: 'Mit Schätzung rechnen' }))
+    expect(screen.queryByTestId('contract-editor-tax-basis-note')).toBeNull()
+    submit()
+    expect(loadSavedWorkspace()!.baseline.assumptions.etf[0]).toMatchObject({
+      historicalCostBasisEUR: 6400, inputStatus: { historicalCostBasisEUR: 'assumed' },
+    })
   })
+
+  const totalStaysOpen = 'Ohne diese Angabe bleibt deine Gesamtrente offen.'
+  const onlyCapitalStaysOpen = 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'
 
   it.each([
     ['a lifelong pension', { payoutMode: 'leibrente' }, false, false],
@@ -460,34 +473,12 @@ describe('ETF tax history before saving (QA-10)', () => {
     render(<VertragBearbeitenPage instanceId="versicherung-gap" navigate={vi.fn()} />)
     expect(screen.getByTestId('contract-editor-tax-basis-note'))
       .toHaveTextContent(blocksTotal ? totalStaysOpen : onlyCapitalStaysOpen)
-  })
-
-  it('unticking "Weiß ich nicht" invents no zero: the field stays open until something is typed', () => {
-    const onSave = vi.fn()
-    render(<Harness onSave={onSave} />)
-    type(capital(), '8000'); type(monthly(), '150')
-    const basis = screen.getByRole('spinbutton', { name: 'Einstandswert deiner Anteile (€)' })
-    const vorab = screen.getByRole('spinbutton', { name: 'Bisherige Vorabpauschalen (€)' })
-    const unknown = (label: string) => screen.getByRole('checkbox', { name: `${label}: Weiß ich nicht` })
-    fireEvent.click(unknown('Einstandswert deiner Anteile (€)'))
-    fireEvent.click(unknown('Bisherige Vorabpauschalen (€)'))
-    expect(basis).toHaveValue('')
-    expect(vorab).toHaveValue('')
-    // An open answer blocks saving, so the note must not promise otherwise (#534).
-    expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent('Trag einen Betrag ein oder wähle „Weiß ich nicht“.')
-    expect(screen.getByTestId('contract-editor-tax-basis-note')).not.toHaveTextContent('Speichern geht auch ohne')
-    submit()
-    expect(onSave).not.toHaveBeenCalled()
-
-    // An explicit zero is an answer, a second tick declines again.
-    type(vorab, '0')
-    fireEvent.click(unknown('Einstandswert deiner Anteile (€)'))
-    submit()
-    const saved = onSave.mock.lastCall![0] as ContractDraftPatch
-    expect(saved.patch.historicalVorabpauschaleEUR).toBe(0)
-    expect(saved.inputStatus.historicalVorabpauschaleEUR).toBe('entered')
-    expect(saved.patch).not.toHaveProperty('historicalCostBasisEUR')
-    expect(saved.inputStatus.historicalCostBasisEUR).toBe('unknown')
+    // The note follows the payout the user picks.
+    if (surrendered) return
+    for (const [payoutMode, text] of [['kapitalverzehr', totalStaysOpen], ['leibrente', onlyCapitalStaysOpen]]) {
+      fireEvent.change(screen.getByLabelText('Auszahlungsform'), { target: { value: payoutMode } })
+      expect(screen.getByTestId('contract-editor-tax-basis-note')).toHaveTextContent(text)
+    }
   })
 
   it('ticking and unticking an unanswered core field leaves it unanswered', () => {

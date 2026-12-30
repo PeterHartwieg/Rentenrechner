@@ -8,7 +8,9 @@ import { selectResultReadiness, listWorkspaceInstances } from './resultReadiness
 import { runCombineSimulation } from './useCombineSimulation'
 import { selectPlanSummary } from './planSummary'
 import { INVENTORY_PRODUCT_REGISTRY } from '../features/inventory/inventoryProductRegistry'
-import { editScenario, QUICK_CONTRACT_CONTRIBUTION_EUR, quickContract, quickStartScenario } from './quickPlan'
+import { editScenario, quickContract, quickStartScenario } from './quickPlan'
+import { assumedContribution } from './assumedDefaults'
+import { contributionFieldId, newDraftFromWorkspace } from '../features/inventory/contractDraft'
 import { validateQuickStart } from './quickStart'
 import { setDraftFieldValue } from '../features/inventory/onboardingDraft'
 
@@ -66,7 +68,9 @@ describe('quickContract', () => {
     ;(next.baseline.assumptions[key] as unknown[]).push(instance)
     expect(validateWorkspace(JSON.parse(JSON.stringify(next)))).not.toBeNull()
     expect(listWorkspaceInstances(next.baseline.assumptions)).toHaveLength(1)
-    expect(Object.values(instance)).toContain(QUICK_CONTRACT_CONTRIBUTION_EUR)
+    const contributionId = contributionFieldId(productId)
+    expect(instance).toHaveProperty(contributionId, assumedContribution(productId, workspace, newDraftFromWorkspace(productId, workspace)))
+    expect(instance.inputStatus?.[contributionId]).toBe('assumed')
     // A new contract has no past: a balance of 0, so no tax history is asked for.
     expect(instance).toMatchObject({ currentValueEUR: 0 })
     expect(Object.values(instance.inputStatus ?? {})).not.toContain('entered')

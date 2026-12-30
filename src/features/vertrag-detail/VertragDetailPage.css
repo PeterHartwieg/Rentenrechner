@@ -79,30 +79,6 @@
   white-space: normal;
 }
 
-.vertrag-backline {
-  margin-top: -8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: baseline;
-  font-family: var(--rw-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--rw-text-sm);
-  color: var(--rw-ink-faint);
-}
-
-.vertrag-backlink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--rw-accent);
-  text-underline-offset: 3px;
-}
-
-.vertrag-backlink:hover {
-  color: var(--rw-accent);
-}
-
 /* --- KPI strip --------------------------------------------------------- */
 .vertrag-kpi-strip {
   display: grid;

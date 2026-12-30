@@ -76,14 +76,14 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
     setError(onEdit((p, q) => [setDraftFieldValue(p, key, value), q]))
   const age = profile.age.value
   return (
-    <section className="plan-card plan-profile" aria-labelledby="plan-profile-title" {...targetProps}>
+    <section className="plan-card plan-profile" id="angaben" tabIndex={-1} data-motion="profile" aria-labelledby="plan-profile-title" {...targetProps}>
       <header className="plan-card__head"><h2 id="plan-profile-title">Deine Angaben</h2></header>
       {error && <p className="plan-notice plan-notice--error" role="alert">{error}</p>}
       <div className="plan-fields">
         <LiveNumberField label="Wunschrente netto (€)" value={target?.monthly ?? null} min={0} max={100_000} step={50} groupingDot
           sliderMin={TARGET_SLIDER.min} sliderMax={TARGET_SLIDER.max} onChange={(value) => onSetTarget(value > 0 ? value : undefined)}
           hint={target?.suggested ? `Vorschlag: ${formatPercent(SUGGESTED_TARGET_SHARE, 0)} von deinem Netto heute.` : 'In heutigen Euro.'} />
-        <LiveNumberField label="Rente ab Alter" value={profile.retirementAge.value} min={MIN_AGE + 1} max={MAX_RETIREMENT_AGE}
+        <LiveNumberField label="Rente ab Alter" assumed={profile.retirementAge.status === 'assumed'} value={profile.retirementAge.value} min={MIN_AGE + 1} max={MAX_RETIREMENT_AGE}
           sliderMin={RETIREMENT_SLIDER.min} sliderMax={RETIREMENT_SLIDER.max} onChange={(value) => editProfile('retirementAge', Math.floor(value))} />
         <LiveNumberField label="Dein Alter" value={age} min={MIN_AGE} max={MAX_AGE} slider={false}
           onChange={(value) => editProfile('age', Math.floor(value))} />
@@ -111,7 +111,7 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
             onChange={setAmount} />
           : usesEntry
             ? <p className="plan-muted">Aus {pension.method === 'years' ? 'deinen Beitragsjahren' : 'deinen Entgeltpunkten'} berechnet. Änderbar unter „Weitere Angaben“.</p>
-            : <LiveNumberField label="Berufsstart mit" value={pension.method === 'career' ? pension.careerStartAge.value : null}
+            : <LiveNumberField label="Berufsstart mit" assumed={pension.method === 'career' && pension.careerStartAge.status === 'assumed'} value={pension.method === 'career' ? pension.careerStartAge.value : null}
               min={MIN_CAREER_START_AGE} max={age ?? MAX_AGE} sliderMin={MIN_CAREER_START_AGE} sliderMax={35} placeholder={`z. B. ${ASSUMED_CAREER_START_AGE}`}
               hint={`Bezahlte Ausbildung zählt mit. ${pauseText(pension.pauseYears.value)}`}
               onChange={(value) => setError(onEdit((p, q) => [p, { ...setDraftFieldValue(q, 'careerStartAge', Math.floor(value)), method: 'career' }]))} />}

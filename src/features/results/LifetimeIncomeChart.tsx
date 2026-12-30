@@ -36,7 +36,7 @@ function LifetimeTooltip({ active, payload, label, labelToName }: LifetimeToolti
       <div className="break-even-tooltip__label">Alter {label}</div>
       {payload.map((entry) => (
         <div key={String(entry.dataKey)} className="break-even-tooltip__row">
-          <span className="break-even-tooltip__name" style={{ color: entry.color }}>
+          <span className="break-even-tooltip__name" style={{ borderLeft: `4px solid ${entry.color}`, paddingLeft: 6 }}>
             {labelToName[String(entry.dataKey)] ?? String(entry.dataKey)}
           </span>
           <span className="break-even-tooltip__value">

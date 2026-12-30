@@ -8,6 +8,7 @@ import { usePortfolioState } from '../../app/portfolioState'
 import { useCombineSimulation } from '../../app/useCombineSimulation'
 import { de2026Rules } from '../../rules/de2026'
 import { realDeflator } from '../../app/planSummary'
+import { ProductIcon } from '../../ui/ProductIcon'
 import { getProductMeta } from '../../engine/productRegistry'
 import type { InstanceCommon } from '../../domain/instances'
 import type { ProductId } from '../../domain/products/common'
@@ -197,23 +198,10 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
       <div className="vertrag-main">
         <div className="vertrag-grid">
           <article className="vertrag-body">
-            <div className="vertrag-backline">
-              <a
-                href={routeToHref(ROUTES.home)}
-                className="vertrag-backlink"
-                onClick={(event) => {
-                  if (!shouldUseSpaNavigation(event)) return
-                  event.preventDefault()
-                  navigate(ROUTES.home)
-                }}
-              >
-                ← Ergebnis
-              </a>
-            </div>
             <div className="vertrag-kicker">
               Vertrag {headerContext.indexLabel}
             </div>
-            <h1 className="vertrag-headline">{h1}</h1>
+            <h1 className="vertrag-headline"><ProductIcon kind={slotInfo.slot} size="lg" />{h1}</h1>
             {subtitle && subtitle !== h1 && <div className="vertrag-subtitle">{subtitle}</div>}
 
             {missing.length > 0 && (

@@ -4,6 +4,7 @@ import type { PlanTarget } from '../../app/planTarget'
 import { formatCurrency } from '../../utils/format'
 import { statutoryNotCountedText } from './statutoryStartCopy'
 import type { MoneyBasis } from '../../ui/moneyBasis'
+import { ProductIcon } from '../../ui/ProductIcon'
 import { IncomeByAgeChart } from './IncomeByAgeChart'
 import { sourceColor } from './planColors'
 
@@ -72,9 +73,6 @@ export function PlanResults({
         </header>
         <IncomeByAgeChart income={income} moneyBasis={moneyBasis} netToday={netToday} target={targetMonthly} />
         <IncomeMix sources={shown} amounts={amounts} total={total} gap={gap} />
-        <p className="plan-card__foot">
-          Preise {moneyBasis === 'real' ? 'von heute' : 'zum Rentenbeginn'}; Preissteigerungen nach dem Rentenbeginn sind nicht eingerechnet.
-        </p>
       </section>
     </>
   )
@@ -99,7 +97,7 @@ function IncomeMix({ sources, amounts, total, gap }: {
       </div>
       <ul className="plan-legend plan-legend--amounts" aria-label="Deine Rentenquellen">
         {sources.map((source) => <li key={source.key}>
-          <i className="plan-swatch" style={{ background: sourceColor(source) }} aria-hidden="true" />
+          <ProductIcon kind={source.productId ?? 'grv'} size="sm" />
           <span>{source.label}</span><strong>{formatCurrency(amounts[source.key])}</strong>
         </li>)}
         {missing > 0 && <li>

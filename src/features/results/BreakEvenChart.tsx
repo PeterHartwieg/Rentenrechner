@@ -14,7 +14,7 @@ import {
 } from 'recharts'
 import type { TooltipContentProps } from 'recharts/types/component/Tooltip'
 import { Hourglass } from 'lucide-react'
-import { getProductMeta } from '../../app/productPresentation'
+import { getProductMeta, GRV_COLOR } from '../../app/productPresentation'
 import { formatCurrency, formatLifecycleAxisEuro } from '../../utils/format'
 import { useChartDensity } from '../../ui/charts/useChartDensity'
 import {
@@ -31,8 +31,7 @@ import type { PensionBaselineType } from '../../domain'
 
 const GRV_PAYOUT_KEY = 'grv__cumNetPayout'
 const GRV_CONTRIBUTION_KEY = 'grv__cumContribution'
-const GRV_COLOR = '#475569'
-const GRV_CONTRIBUTION_COLOR = '#475569'
+const GRV_CONTRIBUTION_COLOR = GRV_COLOR
 
 // QA-14: the baseline pension is a reference line, not part of the selected
 // product. Name it in full (no bare "GRV") and say it is only for comparison.
@@ -295,8 +294,7 @@ export function BreakEvenChart({
               onClick={() => togglePicked(r.productId)}
               style={{
                 borderColor: color,
-                background: isActive ? color : 'transparent',
-                color: isActive ? '#ffffff' : color,
+                boxShadow: isActive ? `inset 0 0 0 1px ${color}` : undefined,
               }}
               aria-pressed={isActive}
               {...qaTargetAttrs(qaEnabled, {
@@ -305,7 +303,7 @@ export function BreakEvenChart({
                 precision: 'exact',
               })}
             >
-              {lifecyclePickerLabel(r)}
+              <i className="lifecycle-chip__swatch" style={{ background: color }} aria-hidden="true" />{lifecyclePickerLabel(r)}
             </button>
           )
         })}
@@ -634,7 +632,7 @@ function BreakEvenTooltip({
       </div>
       {showGrvContribRow && (
         <div className="break-even-tooltip__row break-even-tooltip__benchmark">
-          <span className="break-even-tooltip__name" style={{ color: GRV_CONTRIBUTION_COLOR }}>
+          <span className="break-even-tooltip__name">
             {GRV_CONTRIBUTION_LABEL}
           </span>
           <span className="break-even-tooltip__value">{formatCurrency(grvCumContrib ?? 0, 0)}</span>
@@ -651,7 +649,7 @@ function BreakEvenTooltip({
             <div key={result.productId} className="break-even-tooltip__group">
               <div
                 className="break-even-tooltip__product"
-                style={{ color: productColors[result.productId] }}
+                style={{ borderLeftColor: productColors[result.productId] }}
               >
                 {meta?.shortLabel ?? result.label}
               </div>
@@ -670,7 +668,7 @@ function BreakEvenTooltip({
         })}
         {showGrvRow && (
           <div className="break-even-tooltip__group">
-            <div className="break-even-tooltip__product" style={{ color: GRV_COLOR }}>
+            <div className="break-even-tooltip__product" style={{ borderLeftColor: GRV_COLOR }}>
               {baselineLabel.tooltipGroup}
             </div>
             <div className="break-even-tooltip__row">

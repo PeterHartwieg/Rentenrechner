@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import './LandingPage.css'
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { ProductId } from '../../domain'
 import { detectSavedMode, hasSavedPlan } from '../../app/useRoute'
 import { JsonLd } from '../../seo/JsonLd'
@@ -22,6 +23,10 @@ import { copy, resolveLang, DEFAULT_LANG } from '../../content/copy'
 import type { CopyLang } from '../../content/copy'
 import { QuickStartForm } from '../inventory/QuickStartForm'
 import type { QuickStartAnswers } from '../../app/quickStart'
+import { preloadRoute } from '../../app/pages'
+import { ROUTES } from '../../app/useRoute'
+
+const loadCalculator = () => void preloadRoute(ROUTES.home, 'combine')
 
 /**
  * LandingChoice — payload fired by the form and the comparison link (and by the
@@ -70,9 +75,9 @@ const PHONE_CLUSTERS = 2
 
 /** The made-up example, top layer first. Each layer is drawn to scale. */
 const EXAMPLE_LAYERS = [
-  { id: 'bav', amount: 200 },
-  { id: 'etf', amount: 350 },
-  { id: 'pension', amount: 1900 },
+  { id: 'bav', kind: 'bav', amount: 200 },
+  { id: 'etf', kind: 'etf', amount: 350 },
+  { id: 'pension', kind: 'grv', amount: 1900 },
 ] as const
 
 const TRUST_KEYS = ['landing.trust.free', 'landing.trust.signup', 'landing.trust.ads'] as const
@@ -173,7 +178,7 @@ export function LandingPage({ onChoice }: Props) {
                 <ArrowRight size={20} aria-hidden="true" />
               </button>
             ) : (
-              <QuickStartForm lang={lang} onSubmit={(quickStart) => onChoice({ kind: 'combine', quickStart })} />
+              <QuickStartForm lang={lang} onStart={loadCalculator} onSubmit={(quickStart) => onChoice({ kind: 'combine', quickStart })} />
             )}
           </div>
 
@@ -195,9 +200,9 @@ export function LandingPage({ onChoice }: Props) {
             <span>{t('landing.example.basis')}</span>
           </p>
           <dl className="landing-example-stack">
-            {EXAMPLE_LAYERS.map(({ id, amount }) => (
+            {EXAMPLE_LAYERS.map(({ id, kind, amount }) => (
               <div key={id} className={`landing-example-layer landing-example-layer--${id}`} style={{ '--share': amount } as CSSProperties}>
-                <dt>{t(`landing.example.${id}`)}</dt>
+                <dt><ProductIcon kind={kind} size="sm" />{t(`landing.example.${id}`)}</dt>
                 <dd>{exampleCurrency.format(amount)}</dd>
               </div>
             ))}

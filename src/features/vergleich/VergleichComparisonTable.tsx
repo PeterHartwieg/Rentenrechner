@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../ui/ProductIcon'
 import { useViewport } from '../../ui/chrome/useViewport'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import { RIY_UNAVAILABLE, RIY_UNAVAILABLE_REASON } from '../results/riyAvailability'
@@ -97,7 +98,7 @@ export function VergleichComparisonTable({ rows, retirementAge, moneyBasis = 'no
           <tr key={row.productId}>
             <td>
               <div className="vergleich-cell-product">
-                <span className="vergleich-cell-product__name">{row.label}</span>
+                <span className="vergleich-cell-product__name"><ProductIcon kind={row.productId} size="sm" />{row.label}</span>
                 <span className="vergleich-cell-product__short">{row.shortLabel}</span>
               </div>
             </td>
@@ -146,7 +147,7 @@ function ProductCard({ row, maxNet, retirementAge }: CardProps) {
     <li className="vergleich-product-card" data-product={row.productId}>
       <div className="vergleich-product-card__head">
         <div>
-          <div className="vergleich-product-card__name">{row.label}</div>
+          <div className="vergleich-product-card__name"><ProductIcon kind={row.productId} size="sm" />{row.label}</div>
           <div className="vergleich-product-card__short">{row.shortLabel}</div>
         </div>
         <div>

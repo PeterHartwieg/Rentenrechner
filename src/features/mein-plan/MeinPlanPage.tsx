@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import type { GermanRules } from '../../domain'
 import type { Workspace } from '../../domain/workspace'
 import type { CombinedResult } from '../../engine/portfolioCombine'
@@ -10,6 +11,7 @@ import type { QuickStartAnswers } from '../../app/quickStart'
 import { selectIncomeByAge } from '../../app/incomeByAge'
 import { totalsWithoutContracts } from '../../app/planChange'
 import { selectNetIncomeToday, selectPlanTarget } from '../../app/planTarget'
+import { scrollToElement } from '../../app/viewTransition'
 import { countContractsWithOwnReturn, ownReturnAnnotation } from '../../app/contractReturns'
 import type { Route } from '../../app/useRoute'
 import { resolveInputStatus } from '../results/provenanceHelpers'
@@ -18,6 +20,7 @@ import { formatCurrency, formatPercent } from '../../utils/format'
 import { planMoneyBasisLabel, type MoneyBasis } from '../../ui/moneyBasis'
 import { CapitalChart } from './CapitalChart'
 import { PlanAdvanced } from './PlanAdvanced'
+import { PlanNav } from './PlanNav'
 import { PlanResults } from './PlanResults'
 import { ProfilePanel, type EditDrafts } from './ProfilePanel'
 import { contractCardId } from './contractCardId'
@@ -64,6 +67,8 @@ export interface MeinPlanPageProps {
   onAddContract: (productId: MultiInstanceProductId) => void
   onChangeContract: (productId: MultiInstanceProductId, instanceId: string, fieldId: string, value: number) => void
   onRemoveContract: (productId: MultiInstanceProductId, instanceId: string) => void
+  /** Answer what the result still waits for in these contracts with an estimate. */
+  onEstimateContracts: (instanceIds: readonly string[]) => void
   /** The complete form, for the person or the pension. */
   onEditProfile: () => void
   onEditPension: () => void
@@ -84,8 +89,9 @@ const FIELD_SELECTOR = 'input[data-number-input]'
 const PROFILE_REASONS: readonly ReadinessReason['code'][] = ['salary-unknown', 'age-unknown', 'pkv-premium-unknown']
 const PENSION_REASONS: readonly ReadinessReason['code'][] = ['pension-entry-skipped', 'statutory-pension-unknown']
 /** Reasons the contract's own card answers. */
-const CONTRACT_REASONS: readonly ReadinessReason['code'][] =
-  ['instance-capital-unknown', 'instance-contribution-unknown', 'instance-tax-basis-unknown']
+const CONTRACT_REASONS: readonly ReadinessReason['code'][] = ['instance-capital-unknown', 'instance-contribution-unknown']
+/** Reasons a likely value can stand in for, so nobody has to look anything up first. */
+const ESTIMABLE_REASONS: readonly ReadinessReason['code'][] = ['instance-contribution-unknown', 'instance-tax-basis-unknown']
 
 /** Computed on the rounded figures, so it matches the two totals next to it. */
 function shownDifference(before: number, after: number): number {
@@ -114,6 +120,21 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
   const [advancedOpen, setAdvancedOpen] = useState(() =>
     typeof window !== 'undefined' && window.location.hash === SENSITIVITY_HASH)
   const kpiRef = useRef<HTMLDivElement>(null)
+
+  // One contract is open at a time: the one that was just added or changed, or
+  // the only one there is.
+  const change = props.notification?.contract
+  const changedContractId = change && change.kind !== 'removed' ? change.instanceId : null
+  const [openContractId, setOpenContractId] = useState<string | null>(() => {
+    if (changedContractId) return changedContractId
+    const instances = summary.rows.flatMap(({ instanceId }) => instanceId ?? [])
+    return instances.length === 1 ? instances[0] : null
+  })
+  const [seenChangeId, setSeenChangeId] = useState(props.notification?.id)
+  if (props.notification?.id !== seenChangeId) {
+    setSeenChangeId(props.notification?.id)
+    if (changedContractId) setOpenContractId(changedContractId)
+  }
 
   useEffect(() => {
     function openFragment() {
@@ -169,6 +190,8 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
     if (PENSION_REASONS.includes(reason.code)) return props.onEditPension()
     if (PROFILE_REASONS.includes(reason.code)) return props.onEditProfile()
     if (CONTRACT_REASONS.includes(reason.code) && reason.instanceId) {
+      // The fields only exist in an open card.
+      flushSync(() => setOpenContractId(reason.instanceId!))
       const card = document.getElementById(contractCardId(reason.instanceId))
       const fields = Array.from(card?.querySelectorAll<HTMLInputElement>(FIELD_SELECTOR) ?? [])
       const field = fields.find((input) => input.value === '') ?? fields[0]
@@ -183,6 +206,8 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
       reason.target.anchor ? `#${reason.target.anchor}` : undefined)
   }
 
+  const estimableIds = [...new Set(readiness.blocking.flatMap(({ code, instanceId }) =>
+    instanceId && ESTIMABLE_REASONS.includes(code) ? instanceId : []))]
   const scenario = assumptions.returnScenarios.find(({ id }) => id === scenarioId)
   const retirementAgeAssumed = resolveInputStatus(assumptions.inputStatus, undefined, 'profile.retirementAge') === 'assumed'
   const facts = [
@@ -196,6 +221,7 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
     !!assumptions.statutoryPension.rentenwertGrowthRate
       && `Rentenwert ${formatPercent(assumptions.statutoryPension.rentenwertGrowthRate, 1)} pro Jahr über Inflation`,
     'nach Steuern und Krankenversicherung',
+    'ohne Preissteigerungen nach dem Rentenbeginn',
   ].filter(Boolean).join(' · ')
 
   return <div className="plan-page">
@@ -203,8 +229,10 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
       <h1>Dein Ergebnis</h1>
     </header>
     {props.topicIntent && <TopicBanner intent={props.topicIntent} />}
+    <PlanNav watch={kpiRef} onOpenAdvanced={() => setAdvancedOpen(true)} figures={income && startAmounts
+      ? { total, gap: target && inBasis(target.monthly) - total, sources: income.sources, amounts: startAmounts } : undefined} />
     <div className="plan-grid">
-      <div className="plan-grid__results">
+      <div className="plan-grid__results" id="ergebnis" tabIndex={-1}>
         {income ? <PlanResults
           retirementAge={profile.retirementAge} income={income} total={total} moneyBasis={moneyBasis}
           contractsMonthly={contractsMonthly}
@@ -212,7 +240,8 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
           target={target} targetMonthly={target && inBasis(target.monthly)}
           netToday={netTodayReal === null ? null : inBasis(netTodayReal)}
           basisLabel={planMoneyBasisLabel(hasInflation, moneyBasis)} kpiRef={kpiRef} />
-          : <OpenResult readiness={readiness} onAnswer={answerReason} />}
+          : <OpenResult readiness={readiness} onAnswer={answerReason}
+            onEstimate={estimableIds.length > 0 ? () => props.onEstimateContracts(estimableIds) : undefined} />}
         {partial && partialTotal !== undefined && Number.isFinite(partialTotal) && <div className="plan-notice" role="note" data-testid="plan-partial">
           <p><strong>Ohne {partial.excluded.map((entry) => `„${entry.label}“`).join(', ')}: {formatCurrency(partialTotal)}</strong> netto im Monat ab {profile.retirementAge}.</p>
         </div>}
@@ -226,23 +255,25 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
       </div>
       <div className="plan-grid__controls">
         <VorsorgePanel workspace={workspace} rows={contractRows} amountOf={amountOf} navigate={navigate}
-          monthlyCost={summary.monthlyNetSavingCost ?? null}
+          monthlyCost={summary.monthlyNetSavingCost ?? null} annualReturn={scenario?.annualReturn ?? null}
+          openContractId={openContractId} onOpenContract={setOpenContractId}
+          estimableIds={estimableIds} onEstimate={props.onEstimateContracts}
           notification={props.notification} changeText={changeText} suggestedProduct={props.suggestedProduct}
           onAdd={props.onAddContract} onChange={props.onChangeContract} onRemove={props.onRemoveContract} />
         <ProfilePanel key={baseline.id} scenario={baseline} target={target} onSetTarget={props.onSetTarget}
           onEdit={props.onEditDrafts} onOpenMore={props.onEditProfile} />
       </div>
-      <div className="plan-grid__more">
+    </div>
+    <div className="plan-more" data-motion="more">
         {income && contractRows.length > 0 && <CapitalChart workspace={workspace} perInstance={props.bundle.perInstance}
           scenarioId={scenarioId} moneyBasis={moneyBasis} />}
         <p className="plan-facts" data-testid="plan-assumption-line">
           <span>Gerechnet mit: {facts}.</span>{' '}
           <button type="button" className="plan-link" onClick={() => {
             setAdvancedOpen(true)
-            window.requestAnimationFrame(() => document.getElementById('erweitert')?.scrollIntoView?.({ block: 'start' }))
+            window.requestAnimationFrame(() => scrollToElement(document.getElementById('erweitert')))
           }}>Annahmen ändern</button>
         </p>
-      </div>
     </div>
     <PlanAdvanced open={advancedOpen} onToggle={setAdvancedOpen} workspace={workspace} summary={summary} canShow={canShow}
       income={income} combined={props.bundle.combinedByScenarioId[scenarioId] as CombinedResult | undefined}
@@ -250,11 +281,14 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
       rules={rules} scenarioId={scenarioId} moneyBasis={moneyBasis} onMoneyBasisChange={props.onMoneyBasisChange}
       navigate={navigate} assumptionControls={props.assumptionControls} recommendation={props.recommendation}
       onReviewOffer={props.onReviewOffer} onAnswer={answerReason} details={props.details} />
-    {income && <StickyTotal watch={kpiRef} total={total} gap={target && inBasis(target.monthly) - total} />}
   </div>
 }
 
-function OpenResult({ readiness, onAnswer }: { readiness: PlanSummary['readiness']; onAnswer: (reason: ReadinessReason) => void }) {
+function OpenResult({ readiness, onAnswer, onEstimate }: {
+  readiness: PlanSummary['readiness']
+  onAnswer: (reason: ReadinessReason) => void
+  onEstimate?: () => void
+}) {
   const isError = readiness.status === 'error'
   const [first] = readiness.blocking
   return (
@@ -268,9 +302,12 @@ function OpenResult({ readiness, onAnswer }: { readiness: PlanSummary['readiness
           </li>)}
         </ul>
       </> : <p>{first?.label ?? 'Für dein Ergebnis fehlen noch Angaben.'}</p>}
-      {first && <button type="button" className="plan-button plan-button--primary" onClick={() => onAnswer(first)}>
-        {isError ? 'Angaben prüfen' : 'Angabe ergänzen'}
-      </button>}
+      {first && <div className="plan-actions">
+        {onEstimate && !isError && <button type="button" className="plan-button plan-button--primary" onClick={onEstimate}>Mit Schätzung rechnen</button>}
+        <button type="button" className={onEstimate && !isError ? 'plan-link' : 'plan-button plan-button--primary'} onClick={() => onAnswer(first)}>
+          {isError ? 'Angaben prüfen' : 'Angabe ergänzen'}
+        </button>
+      </div>}
     </section>
   )
 }
@@ -284,34 +321,6 @@ function TopicBanner({ intent }: { intent: PlanTopicIntent }) {
         <button type="button" className="plan-button" onClick={intent.onCompareExample}>Beispiel vergleichen</button>
         <button type="button" className="plan-link" onClick={intent.onDismiss}>Ausblenden</button>
       </div>
-    </div>
-  )
-}
-
-/**
- * The controls reach further down than the figures they change. While the
- * figures are out of view, this bar repeats the two that matter.
- */
-function StickyTotal({ watch, total, gap }: {
-  watch: React.RefObject<HTMLDivElement | null>
-  total: number
-  gap: number | null
-}) {
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    const element = watch.current
-    if (!element || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) =>
-      setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [watch])
-  return (
-    // A repetition of figures already on the page, so it stays out of the
-    // accessibility tree.
-    <div className="plan-sticky" data-visible={visible ? '' : undefined} aria-hidden="true">
-      <span>Rente <strong>{formatCurrency(total)}</strong></span>
-      {gap !== null && <span>{gap > 0.5 ? 'Lücke' : 'Über Wunsch'} <strong>{formatCurrency(Math.abs(gap))}</strong></span>}
     </div>
   )
 }

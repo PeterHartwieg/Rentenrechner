@@ -27,7 +27,7 @@ export const metadata = {
   id: 'altersvorsorgedepot' as const,
   label: 'Altersvorsorgedepot (ab 2027)',
   shortLabel: 'AV-Depot',
-  color: '#0e7490',
+  color: '#0891b2',
   order: 4,
   lockedCapital: true,
   hasFees: true,

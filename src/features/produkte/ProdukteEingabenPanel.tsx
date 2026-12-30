@@ -71,9 +71,8 @@ import type { PensionEntryMethod } from '../../domain/inputStatus'
  * `MultiInstanceProductId`), wires "Bearbeiten" to the shared contract form,
  * "Entfernen" to the workspace `removeInstance` mutator, and adds a
  * "Weitere Optionen" kebab-button that opens the page-hosted
- * `<ContractDecisionMenu>` modal. Adding happens on `/vorsorge/neu` only
- * (`onAddContract`): a tile that dropped in a contract with model values put
- * money into the result that nobody had entered.
+ * `<ContractDecisionMenu>` modal. Adding happens on the result page only
+ * (`onAddContract`), where a new contract shows its assumed values at once.
  *
  * The props type is a discriminated union over `mode` so callers cannot mix
  * compare-mode singleton state with combine-mode workspace state on the same
@@ -332,6 +331,7 @@ function ComparePanel({
             return (
               <div key={productId} className="produkte-eingaben-panel__row-group">
                 <DProduktRow
+                  icon={productId}
                   title={label}
                   visibleFields={CONTRACT_VISIBLE_FIELDS}
                   fields={buildContractFieldsCompare(
@@ -411,6 +411,7 @@ function ComparePanel({
               return (
                 <DSparformOption
                   key={productId}
+                  icon={productId}
                   name={label}
                   sub={vorsorgeTypeCopy[productId]}
                   onClick={() => {
@@ -723,6 +724,7 @@ function CombinePanel({
                 data-product-id={productId}
               >
                 <DProduktRow
+                  icon={productId}
                   kind={titleLabel === fallbackLabel ? undefined : fallbackLabel}
                   title={titleLabel}
                   visibleFields={CONTRACT_VISIBLE_FIELDS}
@@ -1192,12 +1194,13 @@ function getInstanceArrayForProduct(
  * German label for an instance `status`. Mirrors the bundle's combine-mode
  * convention. Surrendered / offered are terminal states that the menu and
  * Bearbeiten flows cannot recover; we still render a label so the user can
- * see the row's lifecycle position at a glance.
+ * see the row's lifecycle position at a glance. Active is the normal case and
+ * gets no badge.
  */
-function statusLabel(status: 'active' | 'paid_up' | 'surrendered' | 'offered'): string {
+function statusLabel(status: 'active' | 'paid_up' | 'surrendered' | 'offered'): string | undefined {
   switch (status) {
     case 'active':
-      return 'aktiv'
+      return undefined
     case 'paid_up':
       return 'beitragsfrei'
     case 'surrendered':

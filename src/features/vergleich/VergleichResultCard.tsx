@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { PersonalProfile, ScenarioAssumptions } from '../../domain'
 import { durationOfInstance, type DurationDescriptor } from '../../app/planSummary'
 import type { AnyWorkspaceInstance } from '../../app/resultReadiness'
@@ -47,7 +48,7 @@ export function VergleichResultCard({ row, profile, assumptions, ownMoneyMonthly
     <article className="vergleich-result-card" data-testid={`vergleich-result-${row.productId}`}
       aria-labelledby={`vergleich-result-title-${row.productId}`}>
       <header>
-      <h2 id={`vergleich-result-title-${row.productId}`}>{row.label}</h2>
+      <h2 id={`vergleich-result-title-${row.productId}`}><ProductIcon kind={row.productId} />{row.label}</h2>
       <div className="vergleich-result-number" data-qa-sensitive="true">{formatCurrency(displayAtMoneyBasis(row.netMonthlyPayout, moneyBasis, deflator))}</div>
       <p className="vergleich-result-duration">{durationLabel(duration)}</p>
       <p className="vergleich-muted">Geschätzt · netto pro Monat</p>

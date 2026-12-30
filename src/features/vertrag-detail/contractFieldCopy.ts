@@ -114,10 +114,13 @@ export function assumedDetails(draft: ContractDraft): readonly string[] {
     contributionFee === null ? null : `${formatPercent(contributionFee, 2)} je Beitrag`,
     fixedFee === null ? null : `${formatCurrency(fixedFee)} pro Monat`,
   ].filter((entry) => entry !== null)
+  // Nothing was paid into an empty contract yet, so there is nothing to name.
+  const paidIn = assumedRate(draft, ['historicalCostBasisEUR'])
   return [
     assumedOption(draft, 'durchfuehrungsweg'),
     assumedOption(draft, 'subtype'),
     assumedOption(draft, 'payoutMode'),
     costs.length === 0 ? null : `Kosten ${costs.join(' + ')}`,
+    paidIn ? `${formatCurrency(paidIn)} vom heutigen Wert selbst eingezahlt` : null,
   ].filter((entry): entry is string => entry !== null)
 }

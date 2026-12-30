@@ -1,12 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { ContractEditorHostProps } from './VertragBearbeitenPage'
 import { draftFieldValue, draftToCandidateInstance, FORM_ERROR_KEY, type ContractFieldSpec } from '../inventory/contractDraft'
 import { capitalTaxReadinessForInstance } from '../../engine/capitalTaxReadiness'
 import { activeRules } from '../../rules'
 import type { PersonalProfile } from '../../domain'
 import { householdTotalNeedsCapitalBasis, type AnyWorkspaceInstance } from '../../app/resultReadiness'
+import { AssumedTag } from '../../ui/AssumedTag'
 import { useFocusOnArrival } from '../../ui/useFocusOnArrival'
 import { ContractEditorEvidence, ContractEditorField } from './ContractEditorField'
+import { isTaxHistoryField } from '../../app/assumedDefaults'
 import { assumedDetails, contractFieldLabel } from './contractFieldCopy'
 import './ContractEditor.css'
 
@@ -29,9 +32,6 @@ export interface ContractEditorProps extends Pick<ContractEditorHostProps,
   remove?: () => void
 }
 
-/** Questions about the past that decide the tax; grouped apart from the terms. */
-const TAX_HISTORY_FIELD_IDS: readonly string[] = ['historicalCostBasisEUR', 'historicalVorabpauschaleEUR']
-
 export function ContractEditor(props: ContractEditorProps) {
   const { draft, fieldSpecs, errors } = props
   const id = useId()
@@ -45,18 +45,16 @@ export function ContractEditor(props: ContractEditorProps) {
   const essential = fieldSpecs.filter((spec) => spec.section === 'minimum')
   const extra = fieldSpecs.filter((spec) => spec.section !== 'minimum')
   const costs = extra.filter((spec) => spec.section === 'fees' || spec.id === 'annualAssetFee')
-  const taxHistory = extra.filter((spec) => TAX_HISTORY_FIELD_IDS.includes(spec.id))
+  const taxHistory = extra.filter((spec) => isTaxHistoryField(spec.id))
   const sharedHorizon = draft.productId === 'etf' || draftFieldValue(draft, 'payoutMode') === 'kapitalverzehr'
-  // QA-10: say before saving that a contract with a current value lacks its tax
-  // history, and what stays open without it, by the rules of the plan readiness.
+  // A balance typed here brings an estimated tax history. Only a contract saved
+  // before that, or one answered with "unknown", can still have the gap (QA-10).
   const candidate = draftToCandidateInstance(draft) as unknown as AnyWorkspaceInstance
   const missingTaxFields = taxHistory.length > 0
     ? capitalTaxReadinessForInstance(draft.productId, candidate, props.profile, activeRules).missingFields
     : []
   const missingTaxSpecs = taxHistory.filter((spec) => missingTaxFields.includes(spec.id))
   const totalNeedsTaxHistory = householdTotalNeedsCapitalBasis(draft.productId, candidate, props.hasSurrenderTransfer ?? false)
-  // Someone who opens a saved contract with this gap came to close it.
-  const [taxOpen, setTaxOpen] = useState(missingTaxSpecs.length > 0)
   const assumed = assumedDetails(draft)
   /** Open the fold a field sits in, if it sits in one. */
   const reveal = (spec: ContractFieldSpec) => {
@@ -82,7 +80,7 @@ export function ContractEditor(props: ContractEditorProps) {
         ← {props.backLabel ?? 'Ergebnis'}
       </button>
       <header>
-        <h1 id={`${id}-title`} ref={heading} tabIndex={-1}>{props.productLabel}</h1>
+        <h1 id={`${id}-title`} ref={heading} tabIndex={-1}><ProductIcon kind={draft.productId} size="lg" />{props.productLabel}</h1>
         {props.onOpenDetail && (
           <button type="button" className="contract-editor__link contract-editor__detail-link" onClick={props.onOpenDetail}>
             Details ansehen →
@@ -112,25 +110,18 @@ export function ContractEditor(props: ContractEditorProps) {
         <fieldset>
           <legend className="contract-editor__sr">Das Wichtigste</legend>
           <div className="contract-editor__grid">{essential.map(renderField)}</div>
-          {/* Always mounted, so a screen reader announces the note when a balance
-              makes it appear. It asks for nothing: the fields stay folded. */}
-          <div role="status">
-            {missingTaxSpecs.length > 0 && <div className="contract-editor__note contract-editor__callout" data-testid="contract-editor-tax-basis-note">
-              <p>{missingTaxSpecs.length === 1 ? 'Für die Steuer fehlt noch eine Angabe' : 'Für die Steuer fehlen noch zwei Angaben'}. {draft.pending.some((key) => missingTaxFields.includes(key))
-                // An unticked "Weiß ich nicht" is unanswered and does block saving.
-                ? 'Trag einen Betrag ein oder wähle „Weiß ich nicht“.'
-                : totalNeedsTaxHistory
-                  ? 'Speichern geht auch ohne, deine Gesamtrente bleibt dann offen.'
-                  : 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'}</p>
-              {!taxOpen && <button type="button" className="contract-editor__link" onClick={() => focusField(missingTaxSpecs[0])}>Jetzt ergänzen</button>}
-            </div>}
-          </div>
+          {missingTaxSpecs.length > 0 && <div className="contract-editor__note contract-editor__callout" data-testid="contract-editor-tax-basis-note">
+            <p>Wie viel du schon eingezahlt hast, ist noch unbekannt. {totalNeedsTaxHistory
+              ? 'Ohne diese Angabe bleibt deine Gesamtrente offen.'
+              : 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'}</p>
+            <button type="button" className="contract-editor__link"
+              onClick={() => missingTaxSpecs.forEach((spec) => props.setFieldUnknown(spec.id))}>Mit Schätzung rechnen</button>
+          </div>}
         </fieldset>
         {assumed.length > 0 && <p className="contract-editor__assumed" data-testid="contract-editor-assumed">
-          Angenommen: {assumed.join(', ')}.
+          <AssumedTag /> {assumed.join(' · ')}
         </p>}
-        {taxHistory.length > 0 && <details ref={taxDetails} className="contract-editor__details" data-testid="contract-editor-tax-details" open={taxOpen}
-          onToggle={(event) => setTaxOpen(event.currentTarget.open)}>
+        {taxHistory.length > 0 && <details ref={taxDetails} className="contract-editor__details" data-testid="contract-editor-tax-details">
           <summary>Für die Steuer</summary>
           <div className="contract-editor__grid">{taxHistory.map(renderField)}</div>
         </details>}

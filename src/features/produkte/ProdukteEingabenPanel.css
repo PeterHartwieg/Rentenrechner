@@ -253,8 +253,13 @@
 
 .d-produkt-row__aside-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+/* Side by side under the summary, stacked in the narrow column beside it. */
+.d-produkt-row__aside-actions > * {
+  flex: 1 1 130px;
 }
 
 .d-produkt-row__btn {

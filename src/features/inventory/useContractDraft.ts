@@ -13,6 +13,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import type { Workspace } from '../../domain/workspace'
+import { isTaxHistoryField, withAssumedTaxHistory } from '../../app/assumedDefaults'
 import type { MultiInstanceProductId } from './inventoryProductRegistry'
 import type { FieldStatus } from './onboardingDraft'
 import {
@@ -104,13 +105,18 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
 
   const patchField = useCallback(
     (id: string, value: ContractFieldValue, status: FieldStatus = 'entered') => {
-      setDraft((current) => patchDraftField(current, id, value, status))
+      setDraft((current) => {
+        const next = patchDraftField(current, id, value, status)
+        return id === 'currentValueEUR' ? withAssumedTaxHistory(next) : next
+      })
     },
     [setDraft],
   )
 
   const setFieldUnknown = useCallback((id: string) => {
-    setDraft((current) => setDraftFieldUnknown(current, id))
+    // Not knowing the tax history means calculating with the estimate.
+    setDraft((current) => isTaxHistoryField(id)
+      ? withAssumedTaxHistory(setDraftFieldUnknown(current, id)) : setDraftFieldUnknown(current, id))
   }, [setDraft])
 
   const restoreField = useCallback((id: string) => {

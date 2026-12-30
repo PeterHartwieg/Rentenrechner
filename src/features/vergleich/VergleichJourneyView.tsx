@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { ProductId } from '../../domain'
 import { getProductMeta } from '../../engine/productRegistry'
 import { NumberField } from '../../ui/NumberField'
@@ -99,6 +100,7 @@ export function VergleichJourneyView({ controls, productIds, onToggleProduct, re
                       <input type="checkbox" checked={controls.selectedProducts.includes(id)}
                         aria-label={getProductMeta(id)?.label}
                         onChange={() => onToggleProduct(id)} />
+                      <ProductIcon kind={id} />
                       <span><strong>{getProductMeta(id)?.label}</strong><small>{productTaglines[id]}</small></span>
                     </label>
                   ))}

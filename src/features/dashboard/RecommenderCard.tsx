@@ -9,6 +9,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import './RecommenderCard.css'
+import { ProductIcon } from '../../ui/ProductIcon'
 import { useFeedbackTarget, qaTarget, useQaMode } from '../../features/qa-feedback'
 import type { PortfolioFunding, Workspace } from '../../domain/workspace'
 import type { CombinedResult } from '../../engine/portfolioCombine'
@@ -256,7 +257,7 @@ export function RecommenderCard({
                     scores against the criterion, without crowning a winner. */}
                 <div className="recommender-candidate-header">
                   <div className="recommender-candidate-title">
-                    <strong>{cand.label}</strong>
+                    <strong><ProductIcon kind={cand.productId} size="sm" />{cand.label}</strong>
                     {cand.isNewInstance && (
                       <span className="recommender-candidate-product">
                         Neue Sparform: {figures.productLabel}

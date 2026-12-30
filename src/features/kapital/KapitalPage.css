@@ -114,10 +114,17 @@
   outline-offset: 2px;
 }
 
+.kapital-chip__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 3px;
+}
+
 .kapital-chip--active {
-  background: var(--kapital-ink);
   border-color: var(--kapital-ink);
-  color: var(--rw-on-accent);
+  color: var(--kapital-ink);
   font-weight: 600;
 }
 

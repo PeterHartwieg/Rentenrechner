@@ -1,0 +1,47 @@
+/* The symbol is white on the product colour; every colour keeps 3:1 (WCAG 1.4.11). */
+.rw-product-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  border-radius: 7px;
+  color: #fff;
+  vertical-align: middle;
+}
+
+.rw-product-icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.rw-product-icon--sm {
+  width: 20px;
+  height: 20px;
+  margin-right: 7px;
+  border-radius: 5px;
+}
+
+.rw-product-icon--lg {
+  width: 40px;
+  height: 40px;
+  margin-right: 12px;
+  border-radius: 10px;
+}
+
+/* Inside a row that already spaces its children. */
+:is(.d-sparform-option, .vergleich-choice) > .rw-product-icon {
+  margin-right: 0;
+}
+
+.d-sparform-option > .d-sparform-option__body {
+  flex: 1 1 auto;
+}
+
+@media print {
+  .rw-product-icon {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

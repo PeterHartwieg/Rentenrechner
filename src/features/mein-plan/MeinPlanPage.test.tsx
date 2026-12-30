@@ -60,7 +60,7 @@ function buildProps(workspace = buildWorkspace(), overrides: Partial<MeinPlanPag
     summary: { ...summary, ...summaryPatch },
     navigate: vi.fn(), moneyBasis: 'real', onMoneyBasisChange: vi.fn(), planNotStarted: false,
     onQuickStart: vi.fn(), onEditDrafts: vi.fn(() => null), onSetTarget: vi.fn(),
-    onAddContract: vi.fn(), onChangeContract: vi.fn(), onRemoveContract: vi.fn(),
+    onAddContract: vi.fn(), onEstimateContracts: vi.fn(), onChangeContract: vi.fn(), onRemoveContract: vi.fn(),
     onEditProfile: vi.fn(), onEditPension: vi.fn(), onReviewOffer: vi.fn(),
     assumptionControls: <p>Annahmen-Felder</p>, recommendation: <p>Beitragsrat</p>, details: <p>Exporte</p>,
     ...overrides,
@@ -368,7 +368,7 @@ describe('MeinPlanPage: controls', () => {
 
   it('shows why an answer was not taken', () => {
     render(<MeinPlanPage {...buildProps(buildWorkspace(), { onEditDrafts: () => 'Dein Rentenbeginn liegt vor deinem Alter.' })} />)
-    const field = screen.getByRole('spinbutton', { name: 'Rente ab Alter' })
+    const field = screen.getByRole('spinbutton', { name: /^Rente ab Alter/ })
     fireEvent.change(field, { target: { value: '66' } })
     fireEvent.blur(field)
     expect(screen.getByRole('alert')).toHaveTextContent('Dein Rentenbeginn liegt vor deinem Alter.')
@@ -381,6 +381,7 @@ describe('MeinPlanPage: controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Riester.* hinzufügen$/ }))
     expect(props.onAddContract).toHaveBeenCalledWith('riester')
     const card = document.getElementById(`vertrag-${etf.instanceId}`) ?? screen.getByRole('heading', { name: etf.label! }).closest('li')!
+    fireEvent.click(within(card as HTMLElement).getByRole('button', { name: etf.label! }))
     const field = within(card as HTMLElement).getByRole('spinbutton', { name: /^Monatliche Sparrate/ })
     fireEvent.change(field, { target: { value: '275' } })
     fireEvent.blur(field)

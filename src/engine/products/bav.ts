@@ -18,7 +18,7 @@ export const metadata = {
   id: 'bav' as const,
   label: 'Betriebliche Altersvorsorge (bAV)',
   shortLabel: 'bAV',
-  color: '#0f766e',
+  color: '#15803d',
   order: 1,
   lockedCapital: true,
   hasFees: true,

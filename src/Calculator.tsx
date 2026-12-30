@@ -40,12 +40,15 @@ import {
   type AnyInstance, type MultiInstanceProductId,
 } from './app/portfolioState'
 import { totalsBeforeChange } from './app/planChange'
+import { withAssumedTaxHistory, withEstimates } from './app/assumedDefaults'
+import { preloadWhenIdle } from './app/pages'
+import { withViewTransition } from './app/viewTransition'
 import { editScenario, quickContract, quickStartScenario } from './app/quickPlan'
 import type { QuickStartAnswers } from './app/quickStart'
 import { listWorkspaceInstances } from './app/resultReadiness'
 import { PRODUCT_REGISTRY } from './engine/productRegistry'
 import type { Scenario } from './domain/workspace'
-import { draftFromInstance, draftToInstancePatch, patchDraftField } from './features/inventory/contractDraft'
+import { draftFromInstance, draftToInstancePatch, patchDraftField, type ContractDraft } from './features/inventory/contractDraft'
 import type { Route } from './app/useRoute'
 import { ROUTES } from './app/useRoute'
 import { CalculationWarnings } from './features/results/CalculationWarnings'
@@ -62,6 +65,7 @@ import { useCombineSimulation } from './app/useCombineSimulation'
 import { LueckeSchliessenModal } from './features/dashboard/LueckeSchliessenModal'
 import { buildOfferActivationWhatIf } from './app/whatIfPreview'
 import { buildWhatIfFromCandidate } from './app/recommender'
+import { PageSkeleton } from './ui/loading/PageSkeleton'
 import { ErrorStatePanel } from './ui/chrome/ErrorStatePanel'
 import {
   setQaWorkspaceContext,
@@ -235,17 +239,41 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
 
   /** Add a contract with stated defaults; its card on the page edits it. */
   function addContract(productId: MultiInstanceProductId): void {
-    portfolioState.addPopulatedInstance(productId, quickContract(productId, getWorkspaceSnapshot()))
+    const contract = quickContract(productId, getWorkspaceSnapshot())
     removeSearchParam('produkt')
-    setSuggestedProduct(undefined)
+    withViewTransition(() => {
+      portfolioState.addPopulatedInstance(productId, contract)
+      setSuggestedProduct(undefined)
+    })
+  }
+
+  function removeContract(productId: MultiInstanceProductId, instanceId: string): void {
+    withViewTransition(() => portfolioState.removeInstance(productId, instanceId))
   }
 
   /** One field of a contract, straight from its card. A moving slider records no undo. */
   function changeContract(productId: MultiInstanceProductId, instanceId: string, fieldId: string, value: number): void {
+    editContract(productId, instanceId, (draft) => {
+      const next = patchDraftField(draft, fieldId, value)
+      // A balance needs a tax history; assume one instead of asking for it.
+      return fieldId === 'currentValueEUR' ? withAssumedTaxHistory(next) : next
+    })
+  }
+
+  /** Answer with estimates what the result still waits for. */
+  function estimateContracts(instanceIds: readonly string[]): void {
+    const workspace = getWorkspaceSnapshot()
+    for (const { productId, instance } of listWorkspaceInstances(workspace.baseline.assumptions)) {
+      if (!instanceIds.includes(instance.instanceId)) continue
+      editContract(productId as MultiInstanceProductId, instance.instanceId, (draft) => withEstimates(draft, workspace))
+    }
+  }
+
+  function editContract(productId: MultiInstanceProductId, instanceId: string, edit: (draft: ContractDraft) => ContractDraft): void {
     const { profile: current, assumptions: live } = getWorkspaceSnapshot().baseline
     const instance = listWorkspaceInstances(live).find((entry) => entry.instance.instanceId === instanceId)?.instance
     if (!instance) return
-    const draft = patchDraftField(draftFromInstance(productId, instance, current.childBirthYears.length > 0), fieldId, value)
+    const draft = edit(draftFromInstance(productId, instance, current.childBirthYears.length > 0))
     const { patch, inputStatus, evidenceMap } = draftToInstancePatch(draft)
     portfolioState.updateInstance(productId, instanceId, { ...patch, evidenceMap } as Partial<AnyInstance>, inputStatus, { recordUndo: false })
   }
@@ -317,6 +345,9 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     onPendingChoiceConsumed?.()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingChoice])
+
+  // The pages people open from here, fetched once this one has settled.
+  useEffect(() => preloadWhenIdle([ROUTES.vertragBearbeiten(''), ROUTES.vergleich, ROUTES.kapital, ROUTES.artikel]), [])
 
   // Section-fallback targets for the two main workspace surfaces. The hook
   // gates the data-qa-* attributes behind QA mode so non-QA sessions render
@@ -629,7 +660,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
     return {
       id: lastUndo.id,
       message: undoNoticeText(lastUndo),
-      onUndo: () => undoWorkspace(lastUndo),
+      onUndo: () => withViewTransition(() => undoWorkspace(lastUndo)),
       contract: lastUndo.contract && {
         kind: lastUndo.contract.kind,
         instanceId: lastUndo.contract.instanceId,
@@ -766,7 +797,8 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
             })}
             onAddContract={addContract}
             onChangeContract={changeContract}
-            onRemoveContract={(productId, instanceId) => portfolioState.removeInstance(productId, instanceId)}
+            onRemoveContract={removeContract}
+            onEstimateContracts={estimateContracts}
             onEditProfile={handleEditProfile}
             onEditPension={handleEditPension}
             assumptionControls={assumptionControls}
@@ -838,6 +870,10 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
   // <main> is fine — it covers the dashboard whenever showInventoryWizard is
   // true (whether triggered by a landing-CTA pendingChoice or by a returning
   // user opening it via the sidebar in the future).
+  // The two answers from the homepage become the plan right after mounting.
+  // Until then this page would ask for them again.
+  if (planNotStarted && pendingChoice?.kind === 'combine' && pendingChoice.quickStart) return <PageSkeleton />
+
   return (
     <>
       {showInventoryWizard && (

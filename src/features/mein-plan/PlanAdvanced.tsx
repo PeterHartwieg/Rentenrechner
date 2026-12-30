@@ -51,7 +51,7 @@ export function PlanAdvanced(props: PlanAdvancedProps) {
   }, [open])
   const statutory = summary.rows.find((row) => row.key === 'statutory')
   return (
-    <details className="plan-advanced" id="erweitert" open={open} onToggle={(event) => props.onToggle(event.currentTarget.open)}>
+    <details className="plan-advanced" id="erweitert" data-motion="advanced" open={open} onToggle={(event) => props.onToggle(event.currentTarget.open)}>
       <summary>
         <strong>Erweitert</strong>
         <small>Annahmen, Was-wäre-wenn, Tabellen, Export</small>

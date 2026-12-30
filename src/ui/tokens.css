@@ -92,10 +92,20 @@
   --rw-negative-bg: #fdf0ee;
   --rw-negative-rule: #ecbdb8;
 
-  /* Charts. Products bring their own colour from the product registry; these two
-     neutrals are the statutory pension (the base of every plan) and today's
-     income. Both reach 3:1 on the page. */
-  --rw-chart-base: #5d5353;
+  /* One colour per type of retirement income, on every surface. The product
+     registry owns the values (charts and exports read them there); these mirror
+     it for stylesheets, pinned by src/ui/ProductIcon.test.ts. Each keeps 3:1 on
+     the page and stays apart from the others under protanopia, deuteranopia and
+     tritanopia. They fill bars, lines and symbols, never text. */
+  --rw-product-grv: #334155; /* 10.4 on page */
+  --rw-product-etf: #2563eb; /* 5.2 */
+  --rw-product-bav: #15803d; /* 5.0 */
+  --rw-product-versicherung: #c98500; /* 3.1 */
+  --rw-product-basisrente: #5b21b6; /* 9.0 */
+  --rw-product-altersvorsorgedepot: #0891b2; /* 3.7 */
+  --rw-product-riester: #e11d74; /* 4.5 */
+
+  /* Today's income: a neutral, because it is not part of the pension. */
   --rw-chart-today: #968b89;
 
   /* Type */

@@ -25,6 +25,7 @@ import {
   patchDraftField,
   setDraftOwnership,
 } from '../features/inventory/contractDraft'
+import { assumedContribution } from './assumedDefaults'
 import type { AnyInstance, MultiInstanceProductId } from './portfolioState'
 import { ASSUMED_CAREER_START_AGE, type QuickStartAnswers } from './quickStart'
 
@@ -81,13 +82,9 @@ export function quickStartScenario(
   })
 }
 
-/** Monthly contribution a one-click contract starts with. */
-export const QUICK_CONTRACT_CONTRIBUTION_EUR = 100
-
-/** A new contract that starts at 0 € with an assumed contribution. */
+/** A new contract that starts at 0 € with a likely contribution, both assumed. */
 export function quickContract(productId: MultiInstanceProductId, workspace: Workspace): AnyInstance {
-  const draft = patchDraftField(
-    setDraftOwnership(newDraftFromWorkspace(productId, workspace), 'new', 'assumed'),
-    contributionFieldId(productId), QUICK_CONTRACT_CONTRIBUTION_EUR, 'assumed')
-  return draftToNewInstance(draft) as unknown as AnyInstance
+  const draft = setDraftOwnership(newDraftFromWorkspace(productId, workspace), 'new', 'assumed')
+  return draftToNewInstance(patchDraftField(draft, contributionFieldId(productId),
+    assumedContribution(productId, workspace, draft), 'assumed')) as unknown as AnyInstance
 }

@@ -133,8 +133,7 @@
 /* --- Static example ---------------------------------------------------
    The result page's idea in one picture: monthly income as a stack of its
    sources, each layer as tall as its share. The pension is the light base, what
-   the visitor adds stands out. Ink tints only: figures are ink, and the accent
-   stays reserved for actions. */
+   the visitor adds stands out, each in the colour it keeps on the result page. */
 .landing-example {
   min-width: 0;
   padding: 28px;
@@ -200,14 +199,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.landing-example-layer--bav { background: var(--rw-ink); }
-.landing-example-layer--etf { background: var(--rw-ink-faint); }
+.landing-example-layer--bav { background: var(--rw-product-bav); }
+.landing-example-layer--etf { background: var(--rw-product-etf); }
 
 .landing-example-layer--pension {
   align-items: flex-end;
   padding-bottom: 14px;
-  background: var(--rw-rule-soft);
-  color: var(--rw-ink);
+  background: var(--rw-product-grv);
   font-size: var(--rw-text-base);
 }
 

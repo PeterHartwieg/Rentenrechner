@@ -1,4 +1,7 @@
+import { ProductIcon, type IncomeKind } from '../../ui/ProductIcon'
+
 interface Props {
+  icon: IncomeKind
   /** Product label (left-aligned headline, bold). */
   name: string
   /** Short subtitle / Schicht hint underneath. */
@@ -17,7 +20,7 @@ interface Props {
  * `aria-label` says where the product goes, so a screen reader cannot take the
  * tile for "Vorsorge hinzufügen", which adds an own contract.
  */
-export function DSparformOption({ name, sub, onClick }: Props) {
+export function DSparformOption({ icon, name, sub, onClick }: Props) {
   return (
     <button
       type="button"
@@ -25,6 +28,7 @@ export function DSparformOption({ name, sub, onClick }: Props) {
       onClick={onClick}
       aria-label={`${name} in den Vergleich aufnehmen`}
     >
+      <ProductIcon kind={icon} />
       <span className="d-sparform-option__body">
         <span className="d-sparform-option__name">{name}</span>
         <span className="d-sparform-option__sub">{sub}</span>

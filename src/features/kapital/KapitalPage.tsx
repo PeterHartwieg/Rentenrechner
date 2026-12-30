@@ -256,30 +256,25 @@ export function KapitalPage({ navigate, selectedScenarioId: sharedScenarioId = '
 
   const productColors = useMemo(() => buildChartColorMap(selectedResults), [selectedResults])
 
-  // The back-link returns to wherever the user came from: the comparison when
-  // it named itself, the plan otherwise.
-  const backTarget = fromVergleich
-    ? { route: ROUTES.vergleich, label: '← Vergleich' }
-    : { route: ROUTES.home, label: '← Ergebnis' }
-
   // ---- 6. Render. ---------------------------------------------------------
   return (
     <div className="kapital-shell">
       <div className="kapital-main">
         <article className="kapital-body">
-          <div className="kapital-backline">
+          {/* The way back to the result is part of the page frame (`PlanBackLink`). */}
+          {!isCombine && <div className="kapital-backline">
             <a
-              href={routeToHref(backTarget.route)}
+              href={routeToHref(ROUTES.vergleich)}
               className="kapital-backlink"
               onClick={(event) => {
                 if (!shouldUseSpaNavigation(event)) return
                 event.preventDefault()
-                navigate(backTarget.route)
+                navigate(ROUTES.vergleich)
               }}
             >
-              {backTarget.label}
+              ← Vergleich
             </a>
-          </div>
+          </div>}
           <h1 className="kapital-headline">Kapital im Verlauf</h1>
 
           {chipOptions.length === 0 ? (

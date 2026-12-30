@@ -1,10 +1,12 @@
 import { useId, useLayoutEffect, useRef } from 'react'
+import '../../ui/AssumedTag.css'
 import { NumberField } from '../../ui/NumberField'
 import { UnknownNumberField } from '../../ui/UnknownNumberField'
 import {
   draftFieldState, draftFieldValue,
   type ContractFieldSpec,
 } from '../inventory/contractDraft'
+import { isTaxHistoryField } from '../../app/assumedDefaults'
 import type { UseContractDraftApi } from '../inventory/useContractDraft'
 import { contractFieldHint, contractFieldLabel, unknownKeepsResultOpen } from './contractFieldCopy'
 
@@ -24,7 +26,9 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
   const hint = contractFieldHint(draft.productId, spec)
   const description = `${id}-status${hint ? ` ${id}-hint` : ''}${error ? ` ${id}-error` : ''}`
   const pending = state === 'empty'
-  const unknownNumber = spec.kind === 'number' && spec.supportsUnknown
+  // An empty tax history falls back to the estimate, so it needs no "Weiß ich nicht".
+  const estimated = isTaxHistoryField(spec.id)
+  const unknownNumber = spec.kind === 'number' && spec.supportsUnknown && !estimated
 
   // The shared number inputs own their IDs and have no description props.
   // Extend only the rendered input's accessibility attributes in this adapter.
@@ -40,14 +44,14 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
   }, [spec.kind, spec.core, state, description, error])
 
   const statusText = pending ? 'Noch nicht ausgefüllt'
-    : state === 'assumed' ? 'Angenommen' : state === 'document' ? 'lt. Beleg'
+    : state === 'assumed' ? 'Annahme' : state === 'document' ? 'lt. Beleg'
       // An empty optional override is not an unknown answer: the scenario applies.
       : state === 'unknown' ? spec.clearOnUnknown ? 'Szenariowert'
         : unknownKeepsResultOpen(draft, spec) ? 'Unbekannt. Deine Gesamtrente bleibt offen.' : 'Unbekannt'
         : 'von dir'
   // A blank or typed field speaks for itself; only the origins someone could
   // miss are printed. Screen readers get the line in every state.
-  // A name or provider is no modelled value, so "Angenommen" would mislead.
+  // A name or provider is no modelled value, so "Annahme" would mislead.
   const quietStatus = pending || state === 'entered' || spec.kind === 'text'
   const step = (spec.step ?? 1) * scale
   const isEuro = spec.unit === 'EUR' || spec.unit === 'EUR/Monat'
@@ -75,8 +79,8 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
           step={step} decimals={decimals} groupingDot={isEuro} allowEmpty
           onChange={(next, unreadable) => {
             if (next !== null) patchField(spec.id, next / scale)
-            // Only an empty field removes the override; a typo is an error.
-            else if (spec.clearOnUnknown && !unreadable) setFieldUnknown(spec.id)
+            // Only an empty field removes the answer; a typo is an error.
+            else if ((spec.clearOnUnknown || estimated) && !unreadable) setFieldUnknown(spec.id)
             else patchField(spec.id, Number.NaN)
           }} />
       ) : spec.kind === 'boolean' ? (
@@ -103,7 +107,7 @@ export function ContractEditorField({ draft, spec, patchField, setFieldUnknown, 
       )}
       {error && <p id={`${id}-error`} className="contract-editor__error">{error}</p>}
       {hint && <small id={`${id}-hint`}>{hint}</small>}
-      <small id={`${id}-status`} className={quietStatus ? 'contract-editor__sr' : state === 'assumed' ? 'contract-editor__assumed-tag' : undefined}>{statusText}</small>
+      <small id={`${id}-status`} className={quietStatus ? 'contract-editor__sr' : state === 'assumed' ? 'rw-assumed contract-editor__assumed-tag' : undefined}>{statusText}</small>
     </div>
   )
 }

@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const choose = (id: string) => screen.getByRole('checkbox', { name: getProductMeta(id)!.label })
-const edit = () => fireEvent.click(screen.getByRole('button', { name: 'Auswahl und Angaben ändern' }))
+const edit = () => fireEvent.click(screen.getByRole('button', { name: 'Auswahl ändern' }))
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Vergleich ansehen' }))
 
 function saveComparison(selected: typeof defaultAssumptions.visibleProducts) {

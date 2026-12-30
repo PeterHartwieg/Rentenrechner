@@ -19,11 +19,20 @@
   border: 1.5px solid;
   border-radius: 999px;
   background: transparent;
+  color: var(--rw-ink);
   font-size: var(--rw-text-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease, transform 80ms ease;
   font-variant-numeric: tabular-nums;
+}
+
+.lifecycle-chip__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border-radius: 3px;
 }
 
 .lifecycle-chip:hover {
@@ -125,6 +134,8 @@
 }
 
 .break-even-tooltip__product {
+  padding-left: 6px;
+  border-left: 4px solid transparent;
   font-weight: 600;
 }
 

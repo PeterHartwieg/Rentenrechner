@@ -1,6 +1,7 @@
 /* ==========================================================================
    The result page. Left: the answer and its charts. Right: what changes them.
-   Phone and tablet stack both. A bar at the top keeps the answer in view.
+   Phone and tablet stack both. The bar at the top jumps between the parts and
+   keeps the answer in view.
    Values come from src/ui/tokens.css. Oxblood marks actions, figures are ink.
    ========================================================================== */
 
@@ -15,6 +16,16 @@
   background: var(--rw-bg-page);
   font: 1rem/1.5 var(--rw-font-sans);
   overflow-wrap: break-word;
+  /* Not `hidden`: that would make the page a scroll container and unstick the bar. */
+  overflow-x: clip;
+  /* The site header is sticky from 640 px on; the jump bar sits below it. */
+  --plan-bar-height: 44px;
+  --plan-bar-top: var(--rw-header-height);
+  --plan-bar-bottom: calc(var(--plan-bar-top) + var(--plan-bar-height));
+}
+
+.plan-page :is(#ergebnis, #vorsorge, #angaben, #erweitert, #mein-plan-sensitivitaet) {
+  scroll-margin-top: calc(var(--plan-bar-bottom) + var(--rw-space-4));
 }
 
 .plan-page *,
@@ -26,7 +37,7 @@
 /* A one-column grid must not grow with a wide table inside it. */
 .plan-page,
 .plan-grid__results,
-.plan-grid__more,
+.plan-more,
 .plan-card,
 .plan-advanced__body,
 .plan-advanced__body > section {
@@ -98,21 +109,25 @@
 /* --- Frame -------------------------------------------------------------- */
 .plan-grid {
   display: grid;
-  grid-template: auto 1fr / minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 372px;
   gap: var(--rw-space-5) var(--rw-space-6);
   align-items: start;
 }
 
 .plan-grid__results,
-.plan-grid__more,
+.plan-more,
 .plan-grid__controls {
   display: grid;
   gap: var(--rw-space-5);
   min-width: 0;
 }
 
-.plan-grid__controls {
-  grid-area: 1 / 2 / span 2;
+/* The answer and its chart stay beside whatever is being changed. */
+@media (min-width: 1024px) and (min-height: 760px) {
+  .plan-grid__results {
+    position: sticky;
+    top: calc(var(--plan-bar-bottom) + var(--rw-space-4));
+  }
 }
 
 .plan-card {
@@ -130,8 +145,7 @@
   gap: 2px;
 }
 
-.plan-card__head p,
-.plan-card__foot {
+.plan-card__head p {
   color: var(--rw-ink-soft);
   font-size: var(--rw-text-sm);
 }
@@ -300,7 +314,19 @@
 }
 
 .plan-notice--change {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--rw-space-3);
+  padding-block: 4px;
   background: var(--rw-positive-bg);
+}
+
+.plan-notice--change > p {
+  grid-column: 1;
+}
+
+.plan-notice--change > .plan-link {
+  grid-area: 1 / 2 / span 2;
 }
 
 .plan-actions {
@@ -364,55 +390,118 @@
 }
 
 /* --- Vorsorge ----------------------------------------------------------- */
-.plan-vorsorge {
-  scroll-margin-top: calc(var(--rw-header-height) + var(--rw-space-4));
-}
-
 .plan-vorsorge__status:empty {
   display: none;
 }
 
-.plan-contracts {
-  display: grid;
-  gap: var(--rw-space-4);
+/* Announced only; it must not leave a gap in the layout. */
+.plan-vorsorge__status:has(> .plan-sr) {
+  position: absolute;
 }
 
+.plan-contracts {
+  display: grid;
+  gap: var(--rw-space-2);
+}
+
+/* The coloured edge is the same colour as the contract's share in the charts. */
 .plan-contract {
   display: grid;
   gap: var(--rw-space-2);
-  padding-bottom: var(--rw-space-2);
-  border-bottom: 1px solid var(--rw-rule-soft);
-  scroll-margin-top: calc(var(--rw-header-height) + var(--rw-space-4));
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--rw-rule-soft);
+  border-left: 4px solid;
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
+  scroll-margin-top: calc(var(--plan-bar-bottom) + var(--rw-space-4));
 }
 
 .plan-contract > header {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-content: center;
   align-items: center;
-  column-gap: var(--rw-space-2);
+  column-gap: 6px;
+  min-height: 52px;
+}
+
+.plan-contract .live-number-field .field {
+  grid-template-columns: minmax(0, 1fr) 6.25rem;
+}
+
+.plan-contract .rw-product-icon {
+  grid-row: 1 / span 2;
+  margin-right: 4px;
+}
+
+.plan-contract > header h3 {
+  grid-column: 2 / span 2;
+}
+
+.plan-contract h3 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* The whole line opens the contract; the button carries the name for it. */
+.plan-contract h3 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.plan-contract h3 button:focus-visible {
+  outline: none;
+}
+
+.plan-contract h3 button:focus-visible::after {
+  outline: 2px solid var(--rw-focus);
+  outline-offset: 2px;
+  border-radius: var(--rw-radius);
 }
 
 .plan-contract > header strong {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plan-contract > header > svg {
+  color: var(--rw-ink-soft);
+  transition: rotate 0.18s ease;
+}
+
+.plan-contract[data-open] > header > svg {
+  rotate: 180deg;
+}
+
+.plan-contract > header strong {
+  grid-column: 3 / -1;
 }
 
 .plan-contract > header small {
-  grid-column: 2 / -1;
   color: var(--rw-ink-soft);
   font-size: var(--rw-text-xs);
 }
 
-.plan-contract__tax {
+.plan-contract__details {
   display: grid;
   gap: var(--rw-space-2);
-  padding: 12px;
-  border-radius: var(--rw-radius);
-  background: var(--rw-bg-paper-soft);
-  font-size: var(--rw-text-sm);
+  padding-top: var(--rw-space-2);
+  border-top: 1px solid var(--rw-rule-soft);
 }
 
-.plan-contract > footer {
+.plan-contract__assumed {
+  color: var(--rw-ink-soft);
+  font-size: var(--rw-text-xs);
+}
+
+.plan-contract footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -420,7 +509,7 @@
   font-size: var(--rw-text-sm);
 }
 
-.plan-contract > footer a {
+.plan-contract footer a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -440,7 +529,7 @@
 .plan-add button {
   display: flex;
   align-items: center;
-  gap: var(--rw-space-3);
+  gap: var(--rw-space-2);
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
@@ -452,8 +541,9 @@
   text-align: left;
 }
 
-.plan-add button svg {
+.plan-add button > svg {
   flex: 0 0 auto;
+  margin-left: auto;
   color: var(--rw-accent);
 }
 
@@ -475,14 +565,13 @@
 }
 
 .plan-add--compact ul {
-  display: flex;
-  flex-wrap: wrap;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .plan-add--compact button {
-  gap: 6px;
+  gap: 0;
   min-height: 44px;
-  padding: 6px 12px 6px 8px;
+  padding: 6px 8px;
   font-size: var(--rw-text-sm);
 }
 
@@ -548,7 +637,6 @@
   border: 1px solid var(--rw-rule-soft);
   border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper);
-  scroll-margin-top: calc(var(--rw-header-height) + var(--rw-space-4));
 }
 
 .plan-advanced > summary {
@@ -667,47 +755,104 @@
   font-weight: 600;
 }
 
-/* --- The answer while its figures are out of view ------------------------ */
-.plan-sticky {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 31;
+/* --- Jump bar, with the answer while its figures are out of view -------- */
+.plan-nav {
+  position: sticky;
+  top: var(--plan-bar-top);
+  z-index: 29;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--rw-space-4);
-  min-height: 48px;
-  padding: 0 var(--rw-page-inset);
+  min-height: var(--plan-bar-height);
+  font-size: var(--rw-text-sm);
+}
+
+/* The surface runs across the window; the content keeps the page's edges. */
+.plan-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vw;
+  z-index: -1;
   border-bottom: 1px solid var(--rw-rule-soft);
-  background: var(--rw-bg-paper);
+  background: var(--rw-bg-page);
+}
+
+.plan-nav ul {
+  display: flex;
+  gap: var(--rw-space-5);
+}
+
+.plan-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--plan-bar-height);
+  color: var(--rw-ink-soft);
+  text-decoration: none;
+}
+
+.plan-nav a:hover {
+  color: var(--rw-accent);
+}
+
+.plan-nav a[aria-current] {
+  color: var(--rw-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -3px var(--rw-accent);
+}
+
+.plan-nav__figures {
+  display: flex;
+  align-items: baseline;
+  gap: var(--rw-space-4);
   font-variant-numeric: tabular-nums;
-  visibility: hidden;
-  transform: translateY(-100%);
-  transition: transform 0.15s ease, visibility 0.15s;
+  white-space: nowrap;
 }
 
-.plan-sticky[data-visible] {
-  visibility: visible;
-  transform: none;
+.plan-nav__figures strong {
+  font-size: var(--rw-text-md);
+  font-weight: 600;
 }
 
-@media (min-width: 640px) {
-  /* The header is sticky from here on, so the bar sits below it. */
-  .plan-sticky {
-    top: var(--rw-header-height);
-    z-index: 29;
-    justify-content: flex-start;
-    gap: var(--rw-space-6);
-  }
+/* The composition of the pension as a hairline: it moves with every change. */
+.plan-nav__mix {
+  position: absolute;
+  inset: auto 0 -4px;
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  background: var(--rw-rule-soft);
+}
+
+.plan-nav__mix i {
+  flex: 0 0 auto;
+}
+
+.plan-nav__figures,
+.plan-nav__mix {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.plan-nav[data-pinned] :is(.plan-nav__figures, .plan-nav__mix) {
+  opacity: 1;
+}
+
+.plan-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (max-width: 1023px) {
   .plan-grid {
-    grid-template: none / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .plan-grid__controls {
-    grid-area: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
@@ -721,8 +866,18 @@
 
 @media (max-width: 639px) {
   .plan-page {
+    --plan-bar-top: 0px;
     gap: var(--rw-space-4);
-    padding-block: var(--rw-space-5) var(--rw-space-7);
+    padding-block: var(--rw-space-4) var(--rw-space-7);
+  }
+
+  .plan-nav ul {
+    gap: var(--rw-space-4);
+  }
+
+  /* The total is enough next to four jump marks. */
+  .plan-nav__figures span {
+    display: none;
   }
 
   .plan-kpis {
@@ -762,7 +917,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan-sticky {
+  .plan-contract > header > svg,
+  .plan-nav__figures,
+  .plan-nav__mix {
     transition: none;
   }
 }

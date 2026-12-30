@@ -137,7 +137,7 @@ export function VergleichPage({
                 maxNetMonthlyPayout={rows[0].netMonthlyPayout}
                 moneyBasis={moneyBasis} deflator={deflator} />)}
             </div>
-            {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl und Angaben ändern</button>}
+            {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl ändern</button>}
             <details className="vergleich-disclosure vergleich-secondary">
               <summary>Kapital, Kosten, Pro und Contra</summary>
               <VergleichComparisonTable rows={rows} retirementAge={retirementAge} moneyBasis={hasInflation ? moneyBasis : 'nominal'} deflator={deflator} />

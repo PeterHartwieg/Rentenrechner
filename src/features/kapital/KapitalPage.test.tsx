@@ -141,15 +141,13 @@ describe('KapitalPage — source selection', () => {
     expect(backlink!.textContent ?? '').toContain('← Vergleich')
   })
 
-  it('keeps the plan as the source (and the plan back-link) without the param', () => {
+  it('keeps the plan as the source without the param, and leaves the way back to the page frame', () => {
     seedCombineMode()
     window.history.pushState(null, '', '/kapital')
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     // Plan source: the default combine workspace holds no contracts.
     expect(container.querySelector('.kapital-empty')).not.toBeNull()
-    const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
-    expect(backlink!.getAttribute('href')).toBe('/')
-    expect(backlink!.textContent).toContain('← Ergebnis')
+    expect(container.querySelector('.kapital-backlink')).toBeNull()
   })
 
   it('ignores an unknown ?quelle value', () => {
@@ -157,7 +155,7 @@ describe('KapitalPage — source selection', () => {
     window.history.pushState(null, '', '/kapital?quelle=irgendwas')
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     expect(container.querySelector('.kapital-empty')).not.toBeNull()
-    expect(container.querySelector<HTMLAnchorElement>('.kapital-backlink')!.getAttribute('href')).toBe('/')
+    expect(container.querySelector('.kapital-backlink')).toBeNull()
   })
 })
 
