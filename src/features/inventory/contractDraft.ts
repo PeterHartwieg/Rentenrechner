@@ -1239,6 +1239,21 @@ export function isDraftFieldUnknown(draft: ContractDraft, id: string): boolean {
   return field !== undefined && isUnknown(field) && !draft.pending.includes(id)
 }
 
+/** The fields a shallow instance patch answers, with their new values. */
+export function editedFields(
+  productId: MultiInstanceProductId,
+  before: ContractInstanceLike,
+  patch: ContractInstanceLike,
+): readonly { id: string; value: ContractFieldValue }[] {
+  const after = { ...before, ...patch } as InstanceLike
+  return CONTRACT_FIELD_SPECS[productId].flatMap(({ id, path }) => {
+    const value = getAtPath(after, path)
+    // A nested group (`fees`, `eligibility`) arrives complete: only what differs was edited.
+    const edited = path in patch || value !== getAtPath(before as InstanceLike, path)
+    return edited && isFieldValue(value) ? [{ id, value }] : []
+  })
+}
+
 // --- writes ----------------------------------------------------------------
 
 /**

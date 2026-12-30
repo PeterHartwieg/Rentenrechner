@@ -40,7 +40,7 @@ import {
   type AnyInstance, type MultiInstanceProductId,
 } from './app/portfolioState'
 import { totalsBeforeChange } from './app/planChange'
-import { withAssumedTaxHistory, withEstimates } from './app/assumedDefaults'
+import { answerDraftField, withEstimates } from './app/assumedDefaults'
 import { preloadWhenIdle } from './app/pages'
 import { withViewTransition } from './app/viewTransition'
 import { editScenario, quickContract, quickStartScenario } from './app/quickPlan'
@@ -48,7 +48,7 @@ import type { QuickStartAnswers } from './app/quickStart'
 import { listWorkspaceInstances } from './app/resultReadiness'
 import { PRODUCT_REGISTRY } from './engine/productRegistry'
 import type { Scenario } from './domain/workspace'
-import { draftFromInstance, draftToInstancePatch, patchDraftField, type ContractDraft } from './features/inventory/contractDraft'
+import { draftFromInstance, draftToInstancePatch, type ContractDraft } from './features/inventory/contractDraft'
 import type { Route } from './app/useRoute'
 import { ROUTES } from './app/useRoute'
 import { CalculationWarnings } from './features/results/CalculationWarnings'
@@ -253,11 +253,7 @@ function Calculator({ navigate, pendingChoice, onPendingChoiceConsumed, workspac
 
   /** One field of a contract, straight from its card. A moving slider records no undo. */
   function changeContract(productId: MultiInstanceProductId, instanceId: string, fieldId: string, value: number): void {
-    editContract(productId, instanceId, (draft) => {
-      const next = patchDraftField(draft, fieldId, value)
-      // A balance needs a tax history; assume one instead of asking for it.
-      return fieldId === 'currentValueEUR' ? withAssumedTaxHistory(next) : next
-    })
+    editContract(productId, instanceId, (draft) => answerDraftField(draft, fieldId, value))
   }
 
   /** Answer with estimates what the result still waits for. */

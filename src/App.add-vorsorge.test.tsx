@@ -138,6 +138,65 @@ describe('Vorsorge on the result page', () => {
     expect(screen.queryByTestId('plan-open')).toBeNull()
   })
 
+  it('drops a reason that the changed income made false, and keeps the amount', async () => {
+    savePlan((workspace) => { workspace.baseline.profile.grossSalaryYear = 20_000 })
+    render(<App />)
+    await result()
+    await add('Riester-Rente')
+    const card = within(contracts()!)
+    expect(card.getByText(/Bringt die vollen Zulagen/)).toBeVisible()
+    type(/^Brutto pro Jahr/, '60.000')
+    await waitFor(() => expect(card.queryByText(/Bringt die vollen Zulagen/)).toBeNull(), wait)
+    expect(card.getByRole('spinbutton', { name: /^Monatlicher Eigenbeitrag.*Annahme/ })).toHaveValue('55')
+    expect(loadSavedWorkspace()!.baseline.assumptions.riester[0]).toMatchObject({
+      monthlyOwnContribution: 55, inputStatus: { monthlyOwnContribution: 'assumed' } })
+  })
+
+  it('names the employer subsidy the calculation applies', async () => {
+    savePlan()
+    render(<App />)
+    await result()
+    await add(BAV)
+    const card = within(contracts()!)
+    expect(plain(card.getByText(/Zuschuss vom Arbeitgeber/).textContent!)).toContain('15 % Zuschuss')
+    type(/^Brutto pro Jahr/, '80.000')
+    await waitFor(() => expect(plain(card.getByText(/Zuschuss vom Arbeitgeber/).textContent!)).toMatch(/ 10,\d % Zuschuss/), wait)
+    type(/^Brutto pro Jahr/, '130.000')
+    await waitFor(() => expect(card.getByText(/kein gesetzlicher Zuschuss vom Arbeitgeber/)).toBeVisible(), wait)
+  })
+
+  it('treats an edit in "Alle Felder" like one on the card, also after a reload', async () => {
+    savePlan()
+    const first = render(<App />)
+    await result()
+    await add('ETF-Depot')
+    type(/^Aktueller Wert/, '10.000')
+    const saved = () => loadSavedWorkspace()!.baseline.assumptions.etf[0]
+    await waitFor(() => expect(saved().historicalCostBasisEUR).toBe(8000), wait)
+    first.unmount()
+
+    window.history.pushState(null, '', '/eingaben/produkte')
+    const second = render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Alle Felder für/ }, wait))
+    type('Monatliche Sparrate', '300')
+    type('Aktueller Depotwert', '20000')
+    const edited = { monthlyContribution: 300, currentValueEUR: 20_000, historicalCostBasisEUR: 16_000,
+      inputStatus: { monthlyContribution: 'entered', currentValueEUR: 'entered', historicalCostBasisEUR: 'assumed' } }
+    await waitFor(() => expect(saved()).toMatchObject(edited), wait)
+    second.unmount()
+
+    resetPortfolioStore()
+    window.history.pushState(null, '', '/')
+    render(<App />)
+    await result()
+    expect(saved()).toMatchObject(edited)
+    const header = within(contracts()!).getByRole('button', { name: 'ETF-Depot' })
+    if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header)
+    const contribution = within(contracts()!).getByRole('spinbutton', { name: /^Monatliche Sparrate/ })
+    expect(contribution).toHaveValue('300')
+    expect(contribution).not.toHaveAccessibleName(/Annahme/)
+  })
+
   it('keeps one contract open, so the list stays short', async () => {
     savePlan()
     render(<App />)

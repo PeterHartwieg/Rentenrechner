@@ -1,4 +1,5 @@
 import { getCurrentYear } from '../../rules/currentYear'
+import { applyInstanceEdit } from '../../app/assumedDefaults'
 import { isStatutoryPensionOpen } from '../../app/resultReadiness'
 import { useEffect, useRef, useState } from 'react'
 import type React from 'react'
@@ -504,7 +505,9 @@ function CombinePanel({
    * Build a per-instance patch dispatcher. Replaces the targeted instance
    * inside the workspace baseline's per-product array and dispatches the
    * resulting patch through `onPatchBaseline` so the storage / migration
-   * pipeline is preserved (P1 storage invariant).
+   * pipeline is preserved (P1 storage invariant). `applyInstanceEdit` marks
+   * the edited fields as answered and keeps an estimated tax history in step
+   * with the balance, as the result card and the contract form do.
    *
    * No-op when the panel mounts without `onPatchBaseline` (e.g. test
    * fixtures that exercise only read-only rendering); the editor cards
@@ -517,7 +520,8 @@ function CombinePanel({
     if (!onPatchBaseline) return
     const arr = getInstanceArrayForProduct(assumptions, productId)
     const nextArr = arr.map((inst) =>
-      inst.instanceId === instanceId ? { ...inst, ...patch } : inst,
+      inst.instanceId === instanceId
+        ? applyInstanceEdit(productId, inst, patch, baseline.profile.childBirthYears.length > 0) : inst,
     )
     // The workspace baseline assumptions slot for this product receives the
     // mapped array. Spreading existing assumptions then overwriting the

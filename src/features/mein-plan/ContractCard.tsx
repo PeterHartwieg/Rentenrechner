@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { assumedContributionReason } from '../../app/assumedDefaults'
+import { assumedContributionReason, effectiveEmployerSubsidyShare } from '../../app/assumedDefaults'
 import type { DurationDescriptor, PlanSourceRow } from '../../app/planSummary'
 import type { MultiInstanceProductId } from '../../app/portfolioState'
 import { getProductMeta } from '../../app/productPresentation'
 import type { AnyWorkspaceInstance } from '../../app/resultReadiness'
 import { ROUTES } from '../../app/useRoute'
-import type { Workspace } from '../../domain/workspace'
-import { activeRules } from '../../rules'
+import type { PortfolioFunding, Workspace } from '../../domain/workspace'
 import { AssumedTag } from '../../ui/AssumedTag'
 import { LiveNumberField } from '../../ui/LiveNumberField'
 import { ProductIcon } from '../../ui/ProductIcon'
@@ -26,6 +25,8 @@ export interface ContractCardProps {
   productId: MultiInstanceProductId
   instance: AnyWorkspaceInstance
   row: PlanSourceRow
+  /** What the calculation grants each contract; every claim about funding comes from here. */
+  funding: PortfolioFunding
   /** The contract's share of the net total; `null` while the total is open. */
   amount: number | null
   /** Return of the chosen scenario, used unless the contract has its own. */
@@ -50,15 +51,21 @@ function durationText(duration: DurationDescriptor): string {
   return duration.kind === 'lifelong' ? 'lebenslang' : `bis ${duration.endAge}`
 }
 
+/** The assumed subsidy as the calculation applies it, not the statutory rate. */
+function subsidyText(draft: ContractDraft, funding: PortfolioFunding): string | null {
+  if (draft.productId !== 'bav' || draftFieldState(draft, 'statutoryMinimumSubsidyEnabled') !== 'assumed'
+    || draftFieldValue(draft, 'statutoryMinimumSubsidyEnabled') !== true) return null
+  const share = effectiveEmployerSubsidyShare(draft.instanceId ?? '', funding)
+  if (share === null) return null
+  return share < 0.0005 ? 'kein gesetzlicher Zuschuss vom Arbeitgeber' : `${formatPercent(share, 1)} Zuschuss vom Arbeitgeber`
+}
+
 /** Everything the calculation takes for granted about this contract, in one sentence. */
-function assumptionsText(draft: ContractDraft, annualReturn: number | null): string {
-  const subsidyAssumed = draftFieldState(draft, 'statutoryMinimumSubsidyEnabled') === 'assumed'
-    && draftFieldValue(draft, 'statutoryMinimumSubsidyEnabled') === true
+function assumptionsText(draft: ContractDraft, annualReturn: number | null, funding: PortfolioFunding): string {
   return [
     annualReturn !== null && draftFieldValue(draft, 'expectedReturn') === null
       && `${formatPercent(annualReturn, 1)} Rendite vor Kosten`,
-    draft.productId === 'bav' && subsidyAssumed
-      && `${formatPercent(activeRules.bav.statutoryEmployerSubsidyPct, 0)} Zuschuss vom Arbeitgeber`,
+    subsidyText(draft, funding),
     ...assumedDetails(draft),
   ].filter(Boolean).join(' · ')
 }
@@ -68,7 +75,7 @@ function assumptionsText(draft: ContractDraft, annualReturn: number | null): str
  * opened. Everything else has a likely value, named underneath.
  */
 export function ContractCard({
-  workspace, productId, instance, row, amount, annualReturn, open, onToggle, notice, onEstimate, navigate, onChange, onRemove,
+  workspace, productId, instance, row, funding, amount, annualReturn, open, onToggle, notice, onEstimate, navigate, onChange, onRemove,
 }: ContractCardProps) {
   const draft = draftFromInstance(productId, instance, workspace.baseline.profile.childBirthYears.length > 0)
   const contributionId = contributionFieldId(productId)
@@ -79,7 +86,7 @@ export function ContractCard({
   const productLabel = getProductMeta(productId)?.label ?? productId
   const showsProduct = row.label !== productLabel && !productLabel.startsWith(row.label)
   const cardId = contractCardId(instance.instanceId)
-  const assumptions = assumptionsText(draft, annualReturn)
+  const assumptions = assumptionsText(draft, annualReturn, funding)
 
   const field = (spec: ContractFieldSpec, slider: boolean) => {
     const raw = draftFieldValue(draft, spec.id)
@@ -90,7 +97,7 @@ export function ContractCard({
     return <LiveNumberField key={spec.id} label={contractFieldLabel(productId, spec)} value={value}
       min={spec.min ?? 0} max={spec.max ?? 10_000_000} step={isContribution ? 5 : spec.step}
       slider={slider} sliderMax={contributionSliderMax(value)} groupingDot assumed={assumed}
-      hint={isContribution && assumed ? assumedContributionReason(productId, workspace, draft) : undefined}
+      hint={isContribution && assumed ? assumedContributionReason(productId, workspace, draft, funding) : undefined}
       onChange={(next) => onChange(spec.id, next)} />
   }
 

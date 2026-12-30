@@ -5,7 +5,7 @@ import type { PlanTotals } from '../../app/planChange'
 import type { ContractChange, MultiInstanceProductId } from '../../app/portfolioState'
 import { scrollToElement } from '../../app/viewTransition'
 import { listWorkspaceInstances } from '../../app/resultReadiness'
-import type { Workspace } from '../../domain/workspace'
+import type { PortfolioFunding, Workspace } from '../../domain/workspace'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
 import { vorsorgeTypeCopy } from '../../content/vorsorgeTypes'
 import { ProductIcon } from '../../ui/ProductIcon'
@@ -32,6 +32,8 @@ export interface VorsorgePanelProps {
   rows: readonly PlanSourceRow[]
   /** A contract's share of the net total in the chosen money basis; `null` while the total is open. */
   amountOf: (row: PlanSourceRow) => number | null
+  /** What the calculation grants each contract. */
+  funding: PortfolioFunding
   /** Current net cost of all contributions per month; `null` when it is open. */
   monthlyCost: number | null
   /** Return of the chosen scenario. */
@@ -119,7 +121,7 @@ export function VorsorgePanel(props: VorsorgePanelProps) {
           const id = instance.instanceId
           const open = props.openContractId === id
           return <ContractCard key={id} workspace={workspace}
-            productId={productId} instance={instance} row={row} amount={props.amountOf(row)} annualReturn={props.annualReturn}
+            productId={productId} instance={instance} row={row} funding={props.funding} amount={props.amountOf(row)} annualReturn={props.annualReturn}
             open={open} onToggle={() => onOpenContract(open ? null : id)}
             notice={changedId === id ? notice : undefined}
             onEstimate={props.estimableIds.includes(id) ? () => props.onEstimate([id]) : undefined}

@@ -13,7 +13,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import type { Workspace } from '../../domain/workspace'
-import { isTaxHistoryField, withAssumedTaxHistory } from '../../app/assumedDefaults'
+import { answerDraftField, isTaxHistoryField, withAssumedTaxHistory } from '../../app/assumedDefaults'
 import type { MultiInstanceProductId } from './inventoryProductRegistry'
 import type { FieldStatus } from './onboardingDraft'
 import {
@@ -23,7 +23,6 @@ import {
   fieldSpecs,
   isDraftValid,
   newDraftFromWorkspace,
-  patchDraftField,
   restoreDraftField,
   setDraftFieldUnknown,
   validateDraft,
@@ -105,10 +104,7 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
 
   const patchField = useCallback(
     (id: string, value: ContractFieldValue, status: FieldStatus = 'entered') => {
-      setDraft((current) => {
-        const next = patchDraftField(current, id, value, status)
-        return id === 'currentValueEUR' ? withAssumedTaxHistory(next) : next
-      })
+      setDraft((current) => answerDraftField(current, id, value, status))
     },
     [setDraft],
   )

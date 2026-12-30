@@ -9,7 +9,7 @@
  */
 
 import type { RiesterAssumptions } from '../domain'
-import type { Workspace } from '../domain/workspace'
+import type { PortfolioFunding, Workspace } from '../domain/workspace'
 import { affordableContributionCopy, assumedContributionCopy, taxFreeLimitCopy } from '../content/assumedContributionCopy'
 import { computeFullRiesterAllowances } from '../engine/riester'
 import { activeRules } from '../rules'
@@ -17,10 +17,15 @@ import {
   contributionFieldId,
   draftFieldState,
   draftFieldValue,
+  draftFromInstance,
+  draftToInstancePatch,
+  editedFields,
   fieldSpecs,
   patchDraftField,
   type ContractDraft,
+  type ContractFieldValue,
 } from '../features/inventory/contractDraft'
+import type { FieldStatus } from '../features/inventory/onboardingDraft'
 import type { MultiInstanceProductId } from './portfolioState'
 
 /** Average German ETF savings plan 2025/26: 165 to 181 € a month (extraETF, biallo). */
@@ -77,13 +82,63 @@ export function assumedContribution(productId: MultiInstanceProductId, workspace
   return inSteps(Math.min(typical, Math.max(MIN_CONTRIBUTION_EUR, grossYear / 12 * AFFORDABLE_SHARE_OF_GROSS)))
 }
 
-/** Says where an assumed contribution comes from. */
-export function assumedContributionReason(productId: MultiInstanceProductId, workspace: Workspace, draft: ContractDraft): string {
-  const cappedByIncome = productId !== 'riester'
-    && assumedContribution(productId, workspace, draft) < typicalContribution(productId, workspace, draft)
-  if (cappedByIncome) return affordableContributionCopy
-  if (productId === 'bav' && workspace.baseline.profile.grossSalaryYear / 12 * TYPICAL_BAV_SHARE_OF_GROSS > bavFreeMonthly()) return taxFreeLimitCopy
-  return assumedContributionCopy[productId]
+/** Whether the calculation pays this contract the full allowance its reason names. */
+function drawsFullAllowance(productId: 'altersvorsorgedepot' | 'riester', instanceId: string, funding: PortfolioFunding): boolean {
+  if (productId === 'altersvorsorgedepot') {
+    const basic = funding.altersvorsorgedepotByInstanceId[instanceId]?.basicAllowanceAnnual ?? 0
+    return basic >= activeRules.altersvorsorgedepot.basicAllowanceMax - 0.005
+  }
+  const riester = funding.riesterByInstanceId[instanceId]
+  const context = funding.riesterFundingContext
+  const owner = context?.activeRiester.find((contract) => contract.instanceId === instanceId)?.ownedBy ?? 'self'
+  // A saver who moves to the new law draws other allowances from then on.
+  return context?.switchYears[owner] === undefined
+    && riester?.prorationFactor === 1 && riester.totalAllowanceAnnual > 0
+}
+
+/**
+ * Says where an assumed contribution comes from, as long as that is true. The
+ * amount is stored once, while income, children and other contracts go on
+ * changing: when it no longer is what we would assume today, or the calculation
+ * does not grant what the reason names, there is no reason to give.
+ */
+export function assumedContributionReason(
+  productId: MultiInstanceProductId, workspace: Workspace, draft: ContractDraft, funding: PortfolioFunding,
+): string | undefined {
+  const stored = draftFieldValue(draft, contributionFieldId(productId))
+  if (typeof stored !== 'number' || stored !== assumedContribution(productId, workspace, draft)) return undefined
+  const grossMonthly = workspace.baseline.profile.grossSalaryYear / 12
+  // Whole steps and the smallest contribution can be far from the share on a tiny income.
+  const isShareOfGross = (share: number) => Math.abs(stored - grossMonthly * share) <= STEP_EUR
+  const instanceId = draft.instanceId ?? ''
+
+  if (productId === 'riester') return drawsFullAllowance(productId, instanceId, funding) ? assumedContributionCopy.riester : undefined
+  if (stored < typicalContribution(productId, workspace, draft)) {
+    return isShareOfGross(AFFORDABLE_SHARE_OF_GROSS) ? affordableContributionCopy : undefined
+  }
+  if (productId === 'altersvorsorgedepot') {
+    return drawsFullAllowance(productId, instanceId, funding) ? assumedContributionCopy.altersvorsorgedepot : undefined
+  }
+  if (productId !== 'bav') return assumedContributionCopy[productId]
+  if (grossMonthly * TYPICAL_BAV_SHARE_OF_GROSS <= bavFreeMonthly()) {
+    return isShareOfGross(TYPICAL_BAV_SHARE_OF_GROSS) ? assumedContributionCopy.bav : undefined
+  }
+  const bav = funding.bavByInstanceId[instanceId]
+  // Contracts under § 40b EStG a.F. are taxed on the way in.
+  const free = bav !== undefined && bav.taxableOverflowAnnual < 0.005 && bav.svLiableOverflowAnnual < 0.005
+    && draftFieldValue(draft, 'durchfuehrungsweg') !== 'direktversicherung_40b_alt'
+  return free ? taxFreeLimitCopy : undefined
+}
+
+/**
+ * The statutory employer subsidy the calculation adds to this bAV, as a share
+ * of the saver's contribution. The employer passes on no more than it saves in
+ * social contributions, so it can be below the statutory rate or zero.
+ * `null` when nothing is paid in.
+ */
+export function effectiveEmployerSubsidyShare(instanceId: string, funding: PortfolioFunding): number | null {
+  const bav = funding.bavByInstanceId[instanceId]
+  return bav && bav.monthlyGrossConversion > 0 ? bav.monthlyStatutoryEmployerSubsidy / bav.monthlyGrossConversion : null
 }
 
 const TAX_HISTORY_SHARE: Readonly<Record<string, number>> = {
@@ -110,6 +165,30 @@ export function withAssumedTaxHistory(draft: ContractDraft): ContractDraft {
     if (state === 'entered' || state === 'document') return next
     return patchDraftField(next, id, Math.round(balance * TAX_HISTORY_SHARE[id]), 'assumed')
   }, draft)
+}
+
+/** Set one field the way every editor does: a balance brings its estimated tax history along. */
+export function answerDraftField(
+  draft: ContractDraft, fieldId: string, value: ContractFieldValue, status: FieldStatus = 'entered',
+): ContractDraft {
+  const next = patchDraftField(draft, fieldId, value, status)
+  return fieldId === 'currentValueEUR' ? withAssumedTaxHistory(next) : next
+}
+
+/**
+ * Apply a shallow patch from "Alle Felder" to a stored contract. What was
+ * edited becomes an answer, and an estimated tax history follows the balance,
+ * exactly as on the result card. Fields without a spec are written as they come.
+ */
+export function applyInstanceEdit<T extends object>(
+  productId: MultiInstanceProductId, instance: T, patch: Partial<T>, hasChildren: boolean,
+): T {
+  const merged = { ...instance, ...patch }
+  const draft = editedFields(productId, instance, patch)
+    .reduce((next, { id, value }) => answerDraftField(next, id, value), draftFromInstance(productId, merged, hasChildren))
+  const { patch: fields, inputStatus, evidenceMap } = draftToInstancePatch(draft)
+  const taxHistory = Object.fromEntries(Object.entries(fields).filter(([id]) => isTaxHistoryField(id)))
+  return { ...merged, ...taxHistory, inputStatus, evidenceMap }
 }
 
 /** Everything the result still waits for in one contract, answered with an estimate. */

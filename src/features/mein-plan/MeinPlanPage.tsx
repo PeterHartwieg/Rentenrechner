@@ -254,7 +254,7 @@ export function MeinPlanPage(props: MeinPlanPageProps) {
         </p>}
       </div>
       <div className="plan-grid__controls">
-        <VorsorgePanel workspace={workspace} rows={contractRows} amountOf={amountOf} navigate={navigate}
+        <VorsorgePanel workspace={workspace} rows={contractRows} amountOf={amountOf} funding={props.bundle.portfolioFunding} navigate={navigate}
           monthlyCost={summary.monthlyNetSavingCost ?? null} annualReturn={scenario?.annualReturn ?? null}
           openContractId={openContractId} onOpenContract={setOpenContractId}
           estimableIds={estimableIds} onEstimate={props.onEstimateContracts}
