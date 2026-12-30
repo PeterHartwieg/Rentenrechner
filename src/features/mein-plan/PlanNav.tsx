@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { IncomeByAge } from '../../app/incomeByAge'
 import { scrollToElement } from '../../app/viewTransition'
 import { formatCurrency } from '../../utils/format'
@@ -11,6 +11,16 @@ const SECTIONS = [
   { id: 'angaben', label: 'Angaben' },
   { id: 'erweitert', label: 'Mehr' },
 ] as const
+
+/** The last section that has reached the upper part of the window. */
+function sectionInView(): string {
+  if (window.scrollY < 80) return SECTIONS[0].id
+  const line = window.innerHeight * 0.3
+  return SECTIONS.findLast(({ id }) => {
+    const section = document.getElementById(id)
+    return section !== null && section.getBoundingClientRect().top <= line
+  })?.id ?? SECTIONS[0].id
+}
 
 export interface PlanNavProps {
   /** The figures at the top; while they are out of view the bar repeats them. */
@@ -44,18 +54,19 @@ export function PlanNav({ watch, onOpenAdvanced, figures }: PlanNavProps) {
     return () => observer.disconnect()
   }, [watch, hasFigures])
 
+  // Someone who picked a section stays on it until they scroll on their own: next
+  // to each other, or at the end of the page, its position alone would not tell.
+  const picked = useRef(false)
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    // A band in the upper part of the window: the section crossing it is the current one.
-    const observer = new IntersectionObserver((entries) => {
-      const entered = entries.filter((entry) => entry.isIntersecting).at(-1)
-      if (entered) setCurrent(entered.target.id)
-    }, { rootMargin: '-25% 0px -70% 0px' })
-    for (const { id } of SECTIONS) {
-      const section = document.getElementById(id)
-      if (section) observer.observe(section)
+    const update = () => { if (!picked.current) setCurrent(sectionInView()) }
+    const release = () => { picked.current = false }
+    const own = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+    window.addEventListener('scroll', update, { passive: true })
+    for (const type of own) window.addEventListener(type, release, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', update)
+      for (const type of own) window.removeEventListener(type, release)
     }
-    return () => observer.disconnect()
   }, [])
 
   const missing = figures?.gap && figures.gap > 0.5 ? figures.gap : 0
@@ -66,6 +77,8 @@ export function PlanNav({ watch, onOpenAdvanced, figures }: PlanNavProps) {
         {SECTIONS.map(({ id, label }) => <li key={id}>
           <a href={`#${id}`} aria-current={current === id ? 'location' : undefined} onClick={(event) => {
             event.preventDefault()
+            picked.current = true
+            setCurrent(id)
             if (id === 'erweitert') onOpenAdvanced()
             const section = document.getElementById(id)
             // The section takes the focus, so the keyboard continues there.

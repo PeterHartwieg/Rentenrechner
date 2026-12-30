@@ -315,9 +315,10 @@ The design is intentionally utilitarian and dashboard-like:
 - white panels.
 - restrained borders.
 - product colors:
-  - ETF: blue
-  - bAV: teal
-  - private insurance: amber
+  - one per product type, the same on every page: ETF blue `#2563eb`, bAV green `#15803d`,
+    private insurance ochre `#c98500`, Basisrente violet `#5b21b6`, Altersvorsorgedepot cyan
+    `#0891b2`, Riester pink `#e11d74`, statutory pension slate `#334155`
+  - always with an icon and a name (`ProductIcon`), never as the only sign; text stays in ink
 - cards are used only for metrics and contained dashboard panels.
 
 Decision: avoid marketing-page styling. This is a work-focused calculator.

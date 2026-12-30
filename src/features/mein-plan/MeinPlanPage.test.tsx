@@ -303,6 +303,19 @@ describe('MeinPlanPage: an open answer', () => {
     expect(props.navigate).not.toHaveBeenCalled()
   })
 
+  it('offers an estimate for what a contract lacks, on the result and on the contract', () => {
+    const workspace = buildWorkspace()
+    const etf = workspace.baseline.assumptions.etf[0]
+    const props = buildProps(workspace, {}, blockedBy({ ...PENSION_REASON, code: 'instance-tax-basis-unknown', instanceId: etf.instanceId }))
+    render(<MeinPlanPage {...props} />)
+    fireEvent.click(within(screen.getByTestId('plan-open')).getByRole('button', { name: 'Mit Schätzung rechnen' }))
+    expect(props.onEstimateContracts).toHaveBeenLastCalledWith([etf.instanceId])
+    const card = screen.getByRole('heading', { name: etf.label! }).closest('li')!
+    fireEvent.click(within(card).getByRole('button', { name: etf.label! }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Mit Schätzung rechnen' }))
+    expect(props.onEstimateContracts).toHaveBeenCalledTimes(2)
+  })
+
   it('links every missing answer to where it can be given', () => {
     const age: ReadinessReason = { ...PENSION_REASON, code: 'age-unknown', label: 'Dein Alter fehlt' }
     const other: ReadinessReason = { ...PENSION_REASON, code: 'assumed-fees', label: 'Anderes', target: { route: ROUTES.eingaben, anchor: 'renteneintritt' } }
@@ -411,6 +424,31 @@ describe('MeinPlanPage: controls', () => {
     cleanup()
     render(<MeinPlanPage {...buildProps(buildWorkspace(), { topicIntent: { onCompareExample: vi.fn(), onDismiss: vi.fn() } })} />)
     expect(within(screen.getByTestId('plan-topic-intent')).queryByRole('button', { name: /hinzufügen$/ })).toBeNull()
+  })
+})
+
+describe('MeinPlanPage: jump bar', () => {
+  it('leads to every part of the page, marks it and moves the focus there', async () => {
+    render(<MeinPlanPage {...buildProps()} />)
+    const bar = within(screen.getByRole('navigation', { name: 'Auf dieser Seite' }))
+    const links = bar.getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['#ergebnis', '#vorsorge', '#angaben', '#erweitert'])
+    for (const link of links) expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
+    expect(bar.getByRole('link', { name: 'Ergebnis' })).toHaveAttribute('aria-current', 'location')
+
+    fireEvent.click(bar.getByRole('link', { name: 'Angaben' }))
+    expect(bar.getByRole('link', { name: 'Angaben' })).toHaveAttribute('aria-current', 'location')
+    expect(bar.getByRole('link', { name: 'Ergebnis' })).not.toHaveAttribute('aria-current')
+    expect(document.getElementById('angaben')).toHaveFocus()
+    // Scrolling the page there does not change the choice; scrolling by hand does.
+    fireEvent.scroll(window)
+    expect(bar.getByRole('link', { name: 'Angaben' })).toHaveAttribute('aria-current', 'location')
+    fireEvent.wheel(window)
+    fireEvent.scroll(window)
+    expect(bar.getByRole('link', { name: 'Ergebnis' })).toHaveAttribute('aria-current', 'location')
+
+    fireEvent.click(bar.getByRole('link', { name: 'Mehr' }))
+    await waitFor(() => expect(advanced().open).toBe(true))
   })
 })
 

@@ -51,8 +51,9 @@ Calculator
 │   └── VergleichPage           (linear six-product comparison + actions)
 ├── combine mode
 │   └── MeinPlanPage            (no plan yet: QuickStartForm, two fields)
+│       ├── PlanNav             (sticky jump bar with the total)
 │       ├── PlanResults         (figures, income by age, sources)
-│       ├── VorsorgePanel       (one live card per contract, add buttons)
+│       ├── VorsorgePanel       (one ContractCard per contract, one open; add buttons)
 │       ├── ProfilePanel        (Wunschrente, age, income, pension; live)
 │       ├── CapitalChart        (only with a contract)
 │       └── PlanAdvanced        ("Erweitert", closed, mounts on open:
