@@ -213,7 +213,9 @@ async function main() {
         font: {
           // Allow system fonts (no external loading) and fall back deterministically.
           loadSystemFonts: true,
-          defaultFontFamily: 'Arial',
+          // resvg uses only this family once the stack's first names are missing.
+          // Linux has no Arial; Liberation Sans is its metric-compatible stand-in.
+          defaultFontFamily: process.platform === 'linux' ? 'Liberation Sans' : 'Arial',
         },
       })
       const png = resvg.render().asPng()
