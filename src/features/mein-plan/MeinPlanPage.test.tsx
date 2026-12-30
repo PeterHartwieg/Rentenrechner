@@ -167,6 +167,27 @@ describe('MeinPlanPage: the result', () => {
     }
   })
 
+  it('keeps a monthly deficit in the table when the statutory pension is not counted', async () => {
+    const workspace = structuredClone(defaultWorkspace)
+    workspace.mode = 'combine'
+    Object.assign(workspace.baseline.profile, { age: 35, retirementAge: 62, grossSalaryYear: 60_000,
+      publicHealthInsurance: false, pkvMonthlyPremium: 600, pPVMonthlyPremium: 80 })
+    workspace.baseline.assumptions.inflationRate = 0.02
+    const props = buildProps(structuredClone(addInstanceToWorkspace(workspace, 'etf')))
+    expect(props.summary.netMonthlyTotalReal).toBeLessThan(-1)
+    render(<MeinPlanPage {...props} />)
+    await openAdvanced()
+    const rows = within(screen.getByTestId('plan-income-table')).getAllByRole('row').slice(1)
+    const totals = rows.map((row) => plain(row.querySelector('td:last-child')!.textContent!))
+    expect(totals[0]).toBe(money(props.summary.netMonthlyTotalReal))
+    // The ETF pays less every year, so the deficit grows, also after it ends.
+    const deficits = totals.map(euros)
+    expect(deficits.length).toBeGreaterThan(2)
+    expect(totals.every((text) => /^[-−]\d/.test(text))).toBe(true)
+    expect(deficits).toEqual([...deficits].sort((a, b) => a - b))
+    for (const row of rows) expect(row.querySelector('td')).toHaveTextContent('nicht eingerechnet')
+  })
+
   it('keeps figures, target and gap on one money basis', () => {
     const workspace = buildWorkspace((ws) => { ws.baseline.profile.desiredNetMonthlyPension = 9000 })
     const props = buildProps(workspace)

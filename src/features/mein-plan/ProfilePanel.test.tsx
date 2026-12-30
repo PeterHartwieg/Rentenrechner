@@ -120,4 +120,37 @@ describe('the pressed source after the complete form saved another one', () => {
     fireEvent.click(segment('Renteninformation'))
     expect(plan.current.assumptions.statutoryPension.manualMonthlyGross).toBe(1300)
   })
+
+  it.each(['versorgungswerk', 'beamtenpension'] as const)('never offers an amount from another pension system: %s', (system) => {
+    const plan = setup(planWith((pension) => ({
+      ...setDraftFieldValue(pension, 'monthlyGrossEUR', 2300), system, method: 'projected-gross' })))
+    expect(amount()).toHaveValue('2300')
+    act(() => plan.save((pension) => ({ ...career(26)(pension), system: 'grv' })))
+    const estimated = plan.current.assumptions.statutoryPension
+    fireEvent.click(segment('Renteninformation'))
+    expect(amount()).toHaveValue('')
+    // The estimate counts until a new amount is entered.
+    expect(plan.current.assumptions.statutoryPension).toEqual(estimated)
+    expect(estimated).toMatchObject({ manualMonthlyGross: null, pensionEntryMethod: { kind: 'career', careerStartAge: 26 } })
+    typeAmount('1.100')
+    expect(plan.current.assumptions.statutoryPension).toMatchObject({ manualMonthlyGross: 1100, pensionEntryMethod: { kind: 'document' } })
+  })
+
+  it('forgets a statutory amount once the plan has another pension system', () => {
+    const plan = setup(planWith(document_(1100)))
+    act(() => plan.save((pension) => ({
+      ...setDraftFieldValue(pension, 'monthlyGrossEUR', 2300), system: 'versorgungswerk', method: 'projected-gross' })))
+    act(() => plan.save((pension) => ({ ...career(26)(pension), system: 'grv' })))
+    fireEvent.click(segment('Renteninformation'))
+    expect(amount()).toHaveValue('')
+  })
+
+  it('brings an own projection back as one, not as a Renteninformation', () => {
+    const plan = setup(planWith((pension) => ({ ...setDraftFieldValue(pension, 'monthlyGrossEUR', 1400), method: 'projected-gross' })))
+    fireEvent.click(segment('Geschätzt'))
+    fireEvent.click(segment('Renteninformation'))
+    const { statutoryPension, inputStatus } = plan.current.assumptions
+    expect(statutoryPension).toMatchObject({ manualMonthlyGross: 1400, pensionEntryMethod: { kind: 'projected-gross' } })
+    expect(inputStatus?.['statutoryPension.manualMonthlyGross']).toBe('entered')
+  })
 })

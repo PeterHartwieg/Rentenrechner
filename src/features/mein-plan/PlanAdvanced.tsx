@@ -128,8 +128,9 @@ function IncomeTable({ income, moneyBasis }: { income: IncomeByAge; moneyBasis: 
     const cells = [
       ...sources.map(({ key }) => key === 'statutory' && statutoryNotCounted ? 'nicht eingerechnet'
         : by[key] === undefined ? '–' : formatCurrency(by[key])),
-      // Nothing left but a pension that is not counted: no figure, not 0 €.
-      statutoryNotCounted && total < 0.5 ? '–' : formatCurrency(total),
+      // Nothing left but a pension that is not counted: no figure, not 0 €. A
+      // cost without income (private health insurance) is a figure and stays.
+      statutoryNotCounted && Math.abs(total) < 0.5 ? '–' : formatCurrency(total),
     ]
     const last = rows.at(-1)
     if (last && last.cells.every((cell, index) => cell === cells[index])) last.to = year.age

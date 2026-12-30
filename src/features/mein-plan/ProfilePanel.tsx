@@ -53,10 +53,16 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
   const { pensionEntryMethod } = scenario.assumptions.statutoryPension
   const storedEntry = JSON.stringify(pensionEntryMethod ?? null)
   const [amountOpenedOver, setAmountOpenedOver] = useState<string | null>(null)
-  // The last amount the plan held, so switching back does not ask again.
-  const planAmount = usesAmount ? pension.monthlyGrossEUR.value : null
-  const [keptAmount, setKeptAmount] = useState(planAmount)
-  if (planAmount !== null && planAmount !== keptAmount) setKeptAmount(planAmount)
+  // The last statutory amount the plan held, with its source, so switching back
+  // does not ask again. An amount from another pension system never counts here.
+  const { monthlyGrossEUR } = pension
+  const [keptAmount, setKeptAmount] = useState<Pick<PensionDraft, 'method' | 'monthlyGrossEUR'> | null>(null)
+  if (!isGrv) {
+    if (keptAmount) setKeptAmount(null)
+  } else if (usesAmount && monthlyGrossEUR.value !== null && (keptAmount?.method !== pension.method
+    || keptAmount.monthlyGrossEUR.value !== monthlyGrossEUR.value || keptAmount.monthlyGrossEUR.status !== monthlyGrossEUR.status)) {
+    setKeptAmount({ method: pension.method, monthlyGrossEUR })
+  }
   const showAmount = pension.system !== 'none' && (!isGrv || usesAmount || amountOpenedOver === storedEntry)
   // The estimate the amount replaced, with its own answers still in the draft.
   const estimateMethod = pensionEstimateOf(pensionEntryMethod)?.kind
@@ -96,7 +102,7 @@ export function ProfilePanel({ scenario, target, onSetTarget, onEdit, onOpenMore
           <button type="button" aria-pressed={showAmount} onClick={() => {
             if (usesAmount) return
             setAmountOpenedOver(storedEntry)
-            if (keptAmount !== null) setAmount(keptAmount)
+            if (keptAmount) setError(onEdit((p, q) => [p, { ...q, ...keptAmount }]))
           }}>Renteninformation</button>
         </div>}
         {showAmount
