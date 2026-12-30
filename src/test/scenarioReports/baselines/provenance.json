@@ -1,20 +1,20 @@
 {
   "label": "INTERNAL REGRESSION",
-  "baseSha": "364e1dc6dfb1a1ac9295cf3019ba28cdd5cdc527",
-  "baseShaCapturedAt": "2026-12-01T01:28:16.944Z",
+  "baseSha": "948f672bee122214bccbdde9b25246d210add5b2",
+  "baseShaCapturedAt": "2026-12-30T17:05:52.531Z",
   "engineSources": {
-    "digestSha": "8d446c184ae2ea66",
+    "digestSha": "6cc0c644d8f255c8",
     "dirty": false,
     "paths": []
   },
   "rulesIdentity": {
     "ruleSet": {
-      "ruleSetId": "de2026",
-      "ruleYear": 2026,
-      "revision": 4,
-      "contentFingerprint": "8e53106c17bdd49d"
+      "ruleSetId": "de2027",
+      "ruleYear": 2027,
+      "revision": 2,
+      "contentFingerprint": "ba0454090d88afb6"
     },
-    "snapshotSha": "f16c7ae424613f46",
+    "snapshotSha": "522174879c0d5617",
     "cohortSchedules": {
       "besteuerungsanteilGrvByRetirementYear": {
         "2005": 0.5,
@@ -424,7 +424,7 @@
       }
     },
     "activeRules": {
-      "year": 2026,
+      "year": 2027,
       "employeeAllowance": 1230,
       "specialExpensesAllowance": 36,
       "entlastungsbetragAlleinerziehende": 4260,
@@ -488,9 +488,9 @@
         "solidarityFreeTaxMarried": 40700
       },
       "socialSecurity": {
-        "pensionCapYear": 101400,
-        "healthCareCapYear": 69750,
-        "careCapYear": 69750,
+        "pensionCapYear": 106200,
+        "healthCareCapYear": 76500,
+        "careCapYear": 76500,
         "pensionEmployeeRate": 0.093,
         "pensionEmployerRate": 0.093,
         "unemploymentEmployeeRate": 0.013,
@@ -499,14 +499,14 @@
         "healthAverageAdditionalRate": 0.029,
         "healthReducedRate": 0.14,
         "careEmployeeBaseRate": 0.018,
-        "careEmployeeChildlessRate": 0.024,
+        "careEmployeeChildlessRate": 0.027,
         "careEmployerRate": 0.018,
-        "careRetirementChildlessRate": 0.042,
-        "kvFreibetragVersorgungMonthly": 197.75,
-        "healthAndCareCapMonth": 5812.5,
-        "careCapMonth": 5812.5,
-        "bezugsgroesseMonthly": 3955,
-        "durchschnittsentgelt": 51944,
+        "careRetirementChildlessRate": 0.045,
+        "kvFreibetragVersorgungMonthly": 206.5,
+        "healthAndCareCapMonth": 6375,
+        "careCapMonth": 6375,
+        "bezugsgroesseMonthly": 4130,
+        "durchschnittsentgelt": 53452,
         "aktuellerRentenwert": 42.52
       },
       "bav": {
@@ -515,7 +515,7 @@
         "statutoryEmployerSubsidyPct": 0.15
       },
       "basisrente": {
-        "schicht1CapSingle": 30826,
+        "schicht1CapSingle": 32308,
         "deductibleFraction": 1
       },
       "riester": {
@@ -870,5 +870,5 @@
       ]
     }
   },
-  "notes": "Erfasst mit: npm run scenario:update -- --reason \"#498 review: per-installment Unterschiedsbetrag for the first payout year, known split carried by certified transfers, and the §22 Nr. 5 split for Riester payments above the 2 100 EUR ceiling\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: bda06f7ccffd23d3. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
+  "notes": "Erfasst mit: npm run scenario:update -- --reason \"Annual de2027 rate update (#563): SVBezGrV 2027 (BGBl. 2026 I Nr. 387), PNOG Pflege rates and ceiling (BGBl. 2026 I Nr. 438); active year 2026 -> 2027\". rulesIdentity friert die RuleSetIdentity aus src/rules/ruleMetadata.ts (ruleSetId, Revision, Content-Fingerprint über Jahresregeln UND legalRuleData-Katalog), den Snapshot-Sha des kanonischen Regel-Snapshots, die evaluierten Kohortentabellen (Code, den kein JSON-Snapshot sehen kann) und die vollen Jahresregeln als kanonisches JSON ein; engineSources.digestSha identifiziert den Rechenwerkscode der Basis-Revision (sha256-Präfix). Rules-Identität dieser Erfassung: 762df03a04b05650. Alle Werte sind INTERNE REGRESSIONSANKER, keine Rechtsnachweise."
 }
