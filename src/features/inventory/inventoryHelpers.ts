@@ -28,7 +28,7 @@ import type {
   StatutoryPensionAssumptions,
 } from '../../domain'
 import type { Workspace, Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import {
   legacyEpSeedDurchschnittsentgelt,
   legacyEpSeedPensionCapYear,
@@ -76,7 +76,7 @@ import type {
  * Statutory values come from the active rule set (`rules.socialSecurity`), the
  * same denominator `projectStatutoryPension` uses (`engine/grv.ts`). Until the
  * simplification project this helper hardcoded `durchschnittsentgelt = 47_079`
- * while the active 2026 value is `51_944`, so the wizard seeded
+ * while the 2026 value was `51_944`, so the wizard seeded
  * `currentEntgeltpunkte` about 10.3 % too high before simulation. Reading the
  * rules corrects the estimate downward by 9.37 %.
  *
@@ -87,7 +87,7 @@ import type {
 export function estimateEpFromYears(
   years: number,
   grossSalaryYear: number,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): number {
   if (!Number.isFinite(years) || years <= 0) return 0
   if (!Number.isFinite(grossSalaryYear) || grossSalaryYear <= 0) return 0
@@ -261,7 +261,7 @@ const MIN_CAREER_START_AGE = 14
  */
 export function estimateCareerPension(
   input: CareerEstimateInput,
-  rules: GermanRules = de2026Rules,
+  rules: GermanRules = activeRules,
 ): CareerEstimateResult {
   const { currentAge, careerStartAge, grossSalaryYear } = input
   const pauseYears = input.pauseYears ?? 0

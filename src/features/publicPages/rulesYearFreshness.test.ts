@@ -26,10 +26,23 @@ describe('public freshness stamps', () => {
       ...publicPageSources,
     ]
 
-    const hardcodedFreshnessYear = /Werte(?:\s+f[üu]r\s+Deutschland|\s+Stand)?\s+2026/
+    const hardcodedFreshnessYear = /Werte(?:\s+f[üu]r\s+Deutschland|\s+Stand)?\s+20\d{2}/
     const offenders = filesToScan
       .filter((filePath) => hardcodedFreshnessYear.test(readFileSync(filePath, 'utf8')))
       .map((filePath) => filePath.replace(`${root}\\`, '').replaceAll('\\', '/'))
+
+    expect(offenders).toEqual([])
+  })
+
+  it('quotes no superseded 2026 statutory values in public pages or product copy', () => {
+    // Literals of the 2026 values that changed for 2027 (see de2026.ts / de2027.ts).
+    const superseded = /101\.400|69\.750|5\.812,50|51\.944|3\.955|197,75|30\.826|61\.652|8\.112|4\.056|\b676&nbsp;€|\b338&nbsp;€|SVBezGrV 2026|2025 I Nr\. 278/
+    const dirs = ['src/features', 'src/content', 'src/seo', 'src/utils']
+    const offenders = dirs.flatMap((dir) =>
+      readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.(tsx?|mdx|json)$/.test(file) && !/\.test\.|test(Helpers|Fixtures)/.test(file))
+        .map((file) => join(dir, file)),
+    ).filter((file) => superseded.test(readFileSync(join(root, file), 'utf8')))
 
     expect(offenders).toEqual([])
   })

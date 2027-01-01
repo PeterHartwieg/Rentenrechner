@@ -7,7 +7,7 @@ import { AppShell } from '../../ui/chrome/AppShell'
 import { pathToRoute, ROUTES, detectSavedMode } from '../../app/useRoute'
 import { AngabenPage } from './AngabenPage'
 import { RULES_YEAR } from '../../rules'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { buildStateJson, defaultWorkspace, STORAGE_KEY_V1, STORAGE_KEY_V2 } from '../../storage'
 import { addInstanceToWorkspace } from '../../features/inventory/inventoryHelpers'
@@ -311,7 +311,7 @@ describe('AngabenPage — compare-mode state wiring (useCalculatorState)', () =>
     const simulation = simulateRetirementComparison(
       comparison.result.current.profile,
       comparison.result.current.assumptions,
-      de2026Rules,
+      activeRules,
     )
     expect(simulation.bavFunding.monthlyNetCost).toBeCloseTo(500, 2)
   })
@@ -1069,7 +1069,7 @@ describe('useAngabenState — pinned AVD Eigenbeitrag', () => {
     const simulation = simulateRetirementComparison(
       result.current.profile,
       result.current.assumptions,
-      de2026Rules,
+      activeRules,
     )
     const basisRows = simulation.products.filter((row) => row.scenarioId === 'basis')
     const avd = basisRows.find((row) => row.productId === 'altersvorsorgedepot')
@@ -1127,13 +1127,13 @@ describe('AngabenPage — bAV-Brutto ownership (input-followups plan 2)', () => 
     const target = resolveNettoBelastungTarget(
       parsed.profile,
       parsed.assumptions,
-      de2026Rules,
+      activeRules,
     )
     return syncMonthlyContributions(
       target,
       parsed.assumptions,
       parsed.profile,
-      de2026Rules,
+      activeRules,
     ).bav.monthlyGrossConversion
   }
 
@@ -1167,7 +1167,7 @@ describe('AngabenPage — bAV-Brutto ownership (input-followups plan 2)', () => 
     const simulation = simulateRetirementComparison(
       parsed.profile,
       parsed.assumptions,
-      de2026Rules,
+      activeRules,
     )
     expect(simulation.bavFunding.monthlyNetCost).toBeCloseTo(500, 2)
   })
@@ -1198,11 +1198,11 @@ describe('AngabenPage — bAV-Brutto ownership (input-followups plan 2)', () => 
       resolveNettoBelastungTarget(
         comparison.result.current.profile,
         comparison.result.current.assumptions,
-        de2026Rules,
+        activeRules,
       ),
       comparison.result.current.assumptions,
       comparison.result.current.profile,
-      de2026Rules,
+      activeRules,
     ).bav.monthlyGrossConversion
     comparison.unmount()
 
@@ -1253,7 +1253,7 @@ describe('AngabenPage — bAV-Brutto ownership (input-followups plan 2)', () => 
       0,
       assumptions,
       defaultProfile,
-      de2026Rules,
+      activeRules,
     ).bav.monthlyGrossConversion
     expect(expected).not.toBe(999)
     localStorage.setItem(STORAGE_KEY_V1, buildStateJson(defaultProfile, assumptions))
@@ -1510,7 +1510,7 @@ describe('AngabenPage — § 1 Steuerklasse + unsupported controls removed (inpu
       const simulation = simulateRetirementComparison(
         comparison.result.current.profile,
         comparison.result.current.assumptions,
-        de2026Rules,
+        activeRules,
       )
       comparison.unmount()
       return simulation

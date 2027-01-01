@@ -6,7 +6,7 @@ import { ROUTES, routeToHref } from '../../app/useRoute'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 import { usePortfolioState } from '../../app/portfolioState'
 import { useCombineSimulation } from '../../app/useCombineSimulation'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { realDeflator } from '../../app/planSummary'
 import { getProductMeta } from '../../engine/productRegistry'
 import type { InstanceCommon } from '../../domain/instances'
@@ -92,7 +92,7 @@ export function VertragDetailPage({ instanceId, navigate }: Props) {
   const portfolioState = usePortfolioState()
   const workspace = portfolioState.workspace
   const simulation = useCombineSimulation(workspace)
-  const rules = de2026Rules
+  const rules = activeRules
 
   // Default scenario selection: prefer 'basis', else fall back to the
   // workspace's first scenario id (matches the recommender + Mein Plan

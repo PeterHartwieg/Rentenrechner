@@ -136,9 +136,9 @@ describe('deterministic seeded Monte Carlo', () => {
 
 describe('external golden anchoring', () => {
   it('anchors the §3 Nr. 63 cap case to the fixture constant', () => {
-    const fixtureId = 'bav-tax-free-limit-annual'
+    const fixtureId = 'bav-tax-free-limit-annual-2027'
     const expected = resolveExternalAnchorExpected(fixtureId)
-    expect(expected).toBe(8_112)
+    expect(expected).toBe(8_496)
     const stages = extractStages(
       caseById('combine-cap-thresholds/bav-single-at-tax-free-cap').input,
       activeRules,

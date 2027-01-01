@@ -249,7 +249,7 @@ export const TERMS_LIST: Term[] = [
     plainLabel: 'Schicht-1-Höchstbetrag',
     expertLabel: 'Schicht-1-Höchstbetrag',
     shortHelp:
-      '2026 max. 30.826 EUR/Jahr (Single) bzw. 61.652 EUR (zusammen­veranlagt). GRV-/VW-Beiträge zählen darauf an. Nur Beiträge unterhalb der Grenze sind als Sonder­ausgaben absetzbar.',
+      `${RULES_YEAR} max. ${formatGermanNumber(activeRules.basisrente.schicht1CapSingle)} EUR/Jahr (Single) bzw. ${formatGermanNumber(activeRules.basisrente.schicht1CapSingle * 2)} EUR (zusammen­veranlagt). GRV-/VW-Beiträge zählen darauf an. Nur Beiträge unterhalb der Grenze sind als Sonder­ausgaben absetzbar.`,
     legalReference: '§10 Abs. 3 EStG',
     category: 'basisrente',
   },

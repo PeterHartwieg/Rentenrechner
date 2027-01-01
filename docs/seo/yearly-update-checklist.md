@@ -33,8 +33,8 @@ The engine swap point is documented in `src/rules/index.ts` itself
 - [ ] Copy `src/rules/de2026.ts` to `src/rules/deYYYY.ts` (template) and
       update changed values (BBG, GKV Zusatzbeitrag, Rentenwert, Basiszins,
       cohort tables, etc.).
-- [ ] Update the single re-export line in `src/rules/index.ts`:
-      `export { deYYYYRules as activeRules } from './deYYYY'`.
+- [ ] Update the `activeRules` / `activeMetadata` import in
+      `src/rules/index.ts` to `./deYYYY`.
 - [ ] Run `npx vitest run`. Goldens that depend on annual rates may need
       updates — review oracle-validated tests (`simulate.integration.test.ts`,
       payroll/retirement-tax/bAV-funding oracles) carefully before bumping
@@ -72,8 +72,8 @@ of them produces a stale public site even though the engine is current.
       grep "dateModified" src/seo/publicRouteRegistry.ts | grep "2026"
       ```
 
-      Must return empty after the update (no entry should still point at
-      the old year).
+      Entries still dated in the old year must be pages whose content did
+      not change, or pages reviewed for the new values just before the switch.
 
 - [ ] **`llms.txt` purpose statement.** Open `src/seo/llmsTxt.ts` and
       check the header purpose-statement string for "Stand 2026" or other
@@ -86,10 +86,9 @@ of them produces a stale public site even though the engine is current.
       (e.g. `dist/rentenluecke-rechner/index.html`) and confirm the
       embedded JSON-LD `dateModified` reflects the new year. Repeat for
       one additional route to catch registry-drift bugs.
-- [ ] **OG cards: no action needed.** Per the issue #08 design decision,
-      OG cards render the page H1 + `RentenWiki.de` brand wordmark and do
-      not contain the year. They do not need yearly regeneration. (If
-      that design ever changes, this checklist must be updated.)
+- [ ] **OG cards: regenerate and commit.** The card footer shows
+      "Stand <rules year>" (derived from `RULES_YEAR`). `npm run build`
+      rewrites `public/og/*.png`; commit them with the year switch.
 
 ## 4. Post-deploy validation
 

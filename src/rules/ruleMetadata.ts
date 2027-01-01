@@ -10,7 +10,7 @@
  * historical outputs — inputs are stored and recalculated under the current
  * rules. Reproducing an old number needs the exact engine revision plus a
  * complete rule snapshot; see `REPLAY_LIMITATIONS`. Per-rule-set provenance
- * lives in the year file (`de2026.ts` → `de2026RulesMetadata`) so provenance
+ * lives in the year file (e.g. `de2027.ts` → `de2027RulesMetadata`) so provenance
  * moves in the same commit as the values it describes.
  */
 

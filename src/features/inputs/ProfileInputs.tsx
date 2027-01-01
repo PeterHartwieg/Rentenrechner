@@ -3,7 +3,7 @@ import type React from 'react'
 import type { PersonalProfile } from '../../domain'
 import { NumberField } from '../../ui/NumberField'
 import { clampNumber, updateNumber } from '../../ui/formatting'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { formatCurrency } from '../../utils/format'
 import { qaTargetAttrs } from '../qa-feedback'
 import { useQaMode } from '../qa-feedback/useQaMode'
@@ -17,7 +17,7 @@ type Props = {
 
 export function ProfileInputs({ profile, onProfileChange, pkv257SubsidyMonthly, pkvNetMonthlyCost }: Props) {
   const { enabled: qaEnabled } = useQaMode()
-  const maxPlannedChildYear = de2026Rules.year + 20
+  const maxPlannedChildYear = activeRules.year + 20
 
   return (
     <>
@@ -113,7 +113,7 @@ export function ProfileInputs({ profile, onProfileChange, pkv257SubsidyMonthly, 
       <div className="field">
         <span>Kinder (Geburtsjahr)</span>
         {profile.childBirthYears.map((year, i) => {
-          const isFuture = year > de2026Rules.year
+          const isFuture = year > activeRules.year
           return (
             <div key={i} className="child-row">
               <span className="child-label">
@@ -160,7 +160,7 @@ export function ProfileInputs({ profile, onProfileChange, pkv257SubsidyMonthly, 
             onClick={() =>
               onProfileChange((cur) => ({
                 ...cur,
-                childBirthYears: [...cur.childBirthYears, de2026Rules.year - 5],
+                childBirthYears: [...cur.childBirthYears, activeRules.year - 5],
               }))
             }
           >

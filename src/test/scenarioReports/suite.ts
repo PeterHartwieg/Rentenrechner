@@ -28,6 +28,7 @@ import {
 import type { LegalRuleData, RuleSetIdentity } from '../../rules'
 import {
   bavContributionLimitGoldenValues,
+  derivedLimits2027GoldenValues,
 } from '../externalGoldenFixtures'
 import { cohortScheduleFingerprint } from './rulesFingerprint'
 import type { CohortScheduleFingerprint } from './rulesFingerprint'
@@ -218,7 +219,7 @@ const CASE_META: CaseMeta[] = [
     familyLabel: 'C · Vergleich — Vertragsalter',
     caseId: 'leibrente-ertragsanteil',
     purpose:
-      '2026-vintage contract paid as Leibrente: runtime (2026→2053) ≥ 12 years and payout at 67, so the capital-payout mode for this vintage would be Halbeinkünfte — this case pins the §22 Nr. 1 Ertragsanteil annuity override instead. NOT an Abgeltungsteuer case (see the sibling below).',
+      '2026-vintage contract paid as Leibrente: runtime (2026→2054) ≥ 12 years and payout at 67, so the capital-payout mode for this vintage would be Halbeinkünfte — this case pins the §22 Nr. 1 Ertragsanteil annuity override instead. NOT an Abgeltungsteuer case (see the sibling below).',
     provenance: 'internal-regression',
   },
   {
@@ -226,7 +227,7 @@ const CASE_META: CaseMeta[] = [
     familyLabel: 'C · Vergleich — Vertragsalter',
     caseId: 'abgeltungsteuer-kapitalverzehr',
     purpose:
-      'Current contract (start 2026) with early retirement at 60: runtime 20 ≥ 12 years but the payout lands below the Halbeinkünfte minimum age (62 for ≥2012 contracts), so the full gain is taxed at §20 Abs. 2 EStG Abgeltungsteuer — pins the third leg of the vintage triangle (pre2005 / halbeinkuenfte / abgeltungsteuer).',
+      'Recent contract (start 2026) with early retirement at 60: runtime 21 ≥ 12 years but the payout lands below the Halbeinkünfte minimum age (62 for ≥2012 contracts), so the full gain is taxed at §20 Abs. 2 EStG Abgeltungsteuer — pins the third leg of the vintage triangle (pre2005 / halbeinkuenfte / abgeltungsteuer).',
     provenance: 'internal-regression',
   },
   // D — horizons and returns
@@ -297,11 +298,11 @@ const CASE_META: CaseMeta[] = [
     familyLabel: 'H · Kombination — Freibetrags-Grenzen',
     caseId: 'bav-single-at-tax-free-cap',
     purpose:
-      'Single bAV conversion exactly at the §3 Nr. 63 tax-free limit (676 EUR/month): the funded amount, overflow and headroom stages sit precisely on the statutory boundary.',
+      'Single bAV conversion exactly at the §3 Nr. 63 tax-free limit (2027: 708 EUR/month): the funded amount, overflow and headroom stages sit precisely on the statutory boundary.',
     provenance: 'external-golden-anchored',
     anchor: {
       stagePath: 'funding.headroom.bav.capAnnual',
-      fixtureId: 'bav-tax-free-limit-annual',
+      fixtureId: 'bav-tax-free-limit-annual-2027',
       tolerance: 0.01,
     },
   },
@@ -474,7 +475,9 @@ export function buildRegistryEntries(
  * here, so an engine change cannot silently move an independent anchor.
  */
 export function resolveExternalAnchorExpected(fixtureId: string): number {
-  const entry = bavContributionLimitGoldenValues.find((v) => v.id === fixtureId)
+  const entry = [...bavContributionLimitGoldenValues, ...derivedLimits2027GoldenValues].find(
+    (v) => v.id === fixtureId,
+  )
   if (!entry) {
     throw new Error(`Unknown external golden anchor fixture id: ${fixtureId}`)
   }

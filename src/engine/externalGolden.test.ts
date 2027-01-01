@@ -133,8 +133,7 @@ describe('external golden: 2026 statutory constants', () => {
   })
 })
 
-// de2027Rules is compiled but not active before 2027-01-01 (#488); these pin
-// its officially published 2027 values directly against the year file.
+// These pin the officially published 2027 values directly against the year file.
 describe('external golden: 2027 statutory constants (de2027Rules)', () => {
   it.each(socialSecurity2027GoldenValues)('$id', (fixture) => {
     expect(de2027Rules.socialSecurity[fixture.field]).toBe(fixture.expected)
@@ -150,18 +149,16 @@ describe('external golden: 2027 statutory constants (de2027Rules)', () => {
     expectCloseToGolden(actual, fixture.expected, 1e-9)
   })
 
-  it('keeps 2026 law for items still draft or unpublished at the 2026-11-29 cut-off', () => {
+  it('keeps 2026 law for items unchanged, still draft or unpublished on 2026-12-30', () => {
     // ESt-Reformgesetz 2027 (draft), Basiszins 2027 (published in January),
-    // Rentenwert 2027 (July ordinance), PNOG Pflege rates (draft), ALV.
+    // Rentenwert 2027 (July ordinance); RV, ALV and Pflege base rates are unchanged.
     expect(de2027Rules.incomeTax).toEqual(de2026Rules.incomeTax)
     expect(de2027Rules.employeeAllowance).toBe(de2026Rules.employeeAllowance)
     expect(de2027Rules.capitalGains.basiszins).toBe(de2026Rules.capitalGains.basiszins)
     expect(de2027Rules.socialSecurity.aktuellerRentenwert).toBe(de2026Rules.socialSecurity.aktuellerRentenwert)
     for (const field of [
       'careEmployeeBaseRate',
-      'careEmployeeChildlessRate',
       'careEmployerRate',
-      'careRetirementChildlessRate',
       'unemploymentEmployeeRate',
       'unemploymentEmployerRate',
       'pensionEmployeeRate',
@@ -171,8 +168,18 @@ describe('external golden: 2027 statutory constants (de2027Rules)', () => {
     }
   })
 
-  it('does not put the 2027 KV ceiling on Pflege (§55 Abs. 2 SGB XI)', () => {
-    expect(de2027Rules.socialSecurity.careCapYear).toBeLessThan(de2027Rules.socialSecurity.healthCareCapYear)
+  it('raises the childless Pflege supplement from 0.6 to 0.9 points for 2027 only (PNOG)', () => {
+    const supplements = (rules: typeof de2027Rules) => [
+      rules.socialSecurity.careEmployeeChildlessRate - rules.socialSecurity.careEmployeeBaseRate,
+      rules.socialSecurity.careRetirementChildlessRate -
+        rules.socialSecurity.careEmployeeBaseRate - rules.socialSecurity.careEmployerRate,
+    ]
+    for (const points of supplements(de2027Rules)) expect(points).toBeCloseTo(0.009, 12)
+    for (const points of supplements(de2026Rules)) expect(points).toBeCloseTo(0.006, 12)
+  })
+
+  it('puts the 2027 KV ceiling on Pflege (§55 Abs. 2 SGB XI as amended by the PNOG)', () => {
+    expect(de2027Rules.socialSecurity.careCapYear).toBe(de2027Rules.socialSecurity.healthCareCapYear)
     expect(de2027Rules.socialSecurity.careCapMonth * 12).toBe(de2027Rules.socialSecurity.careCapYear)
     expect(de2027Rules.socialSecurity.healthAndCareCapMonth * 12).toBe(de2027Rules.socialSecurity.healthCareCapYear)
   })

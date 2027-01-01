@@ -34,9 +34,16 @@ import {
   DEFAULT_BAV_OFFER,
   buildAnnaWorkspace,
   buildBerndWorkspace,
-  buildGeneratorContext,
+  buildGeneratorContext as buildContextForRules,
 } from './testHelpers'
 import type { BavInstance } from '../../domain/instances'
+
+/** This file pins 2026-rule behaviour, including the 2026 → 2027 switch year. */
+const buildGeneratorContext = (
+  workspace: Parameters<typeof buildContextForRules>[0],
+  marginalMonthlyEUR: number,
+  bavOffer?: Parameters<typeof buildContextForRules>[2],
+) => buildContextForRules(workspace, marginalMonthlyEUR, bavOffer, de2026Rules)
 
 describe('monthlyEmployerContributionForOffer', () => {
   it('returns 0 when monthlyGrossConversion is 0 (no own contribution to match)', () => {

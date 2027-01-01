@@ -33,7 +33,6 @@ import {
   PRIMARY_PRODUCT_IDS,
   SECONDARY_PRODUCT_IDS,
 } from '../../content/triggers'
-import { de2026Rules } from '../../rules/de2026'
 import { computeBavMinimumEntitlement } from '../../engine/bavWarnings'
 import {
   GRV_CARD_ACCENT,
@@ -250,10 +249,10 @@ function ComparePanel({
   const disabledOrdered = ALL_COMPARABLE_PRODUCT_IDS.filter((id) => !visibleSet.has(id))
 
   const { annualMin: bavMinAnnual, monthlyMin: bavMinMonthly } =
-    computeBavMinimumEntitlement(de2026Rules)
+    computeBavMinimumEntitlement(activeRules)
   const bavEntitlementMax =
-    (de2026Rules.socialSecurity.pensionCapYear *
-      de2026Rules.bav.socialSecurityFreePctOfPensionCap) /
+    (activeRules.socialSecurity.pensionCapYear *
+      activeRules.bav.socialSecurityFreePctOfPensionCap) /
     12
 
   return (
@@ -368,7 +367,7 @@ function ComparePanel({
                       profile,
                       simulation,
                       selectedResults,
-                      rules: de2026Rules,
+                      rules: activeRules,
                       kvdrMember,
                       bavLumpSumTaxMode,
                       insuranceTaxMode,
