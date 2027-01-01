@@ -4,9 +4,10 @@ import type { PersonalProfile, ScenarioAssumptions } from '../domain'
  * Version of the defaults new share links are compacted against. Older
  * versions stay in the map so existing links keep decoding.
  */
-export const COMPACT_STATE_DEFAULTS_VERSION = 'de2026-2026-12-01'
+export const COMPACT_STATE_DEFAULTS_VERSION = 'de2027-2027-01-01'
 const COMPACT_STATE_DEFAULTS_VERSION_2026_05_27 = 'de2026-2026-05-27'
 const COMPACT_STATE_DEFAULTS_VERSION_2026_11_30 = 'de2026-2026-11-30'
+const COMPACT_STATE_DEFAULTS_VERSION_2026_12_01 = 'de2026-2026-12-01'
 
 interface CompactShareDefaults {
   profile: PersonalProfile
@@ -218,8 +219,24 @@ const DEFAULTS_2026_12_01: CompactShareDefaults = {
   },
 }
 
+/**
+ * #576: the private Rentenversicherung default has no Abschlusskosten, like the
+ * net tariff it is modelled on. Older links keep the 2.5 % they were created with.
+ */
+const DEFAULTS_2027_01_01: CompactShareDefaults = {
+  profile: DEFAULTS_2026_12_01.profile,
+  assumptions: {
+    ...DEFAULTS_2026_12_01.assumptions,
+    insurance: {
+      ...DEFAULTS_2026_12_01.assumptions.insurance,
+      fees: { ...DEFAULTS_2026_12_01.assumptions.insurance.fees, acquisitionCostPct: 0 },
+    },
+  },
+}
+
 export const COMPACT_SHARE_DEFAULTS_BY_VERSION: Record<string, CompactShareDefaults> = {
   [COMPACT_STATE_DEFAULTS_VERSION_2026_05_27]: DEFAULTS_2026_05_27,
   [COMPACT_STATE_DEFAULTS_VERSION_2026_11_30]: DEFAULTS_2026_11_30,
-  [COMPACT_STATE_DEFAULTS_VERSION]: DEFAULTS_2026_12_01,
+  [COMPACT_STATE_DEFAULTS_VERSION_2026_12_01]: DEFAULTS_2026_12_01,
+  [COMPACT_STATE_DEFAULTS_VERSION]: DEFAULTS_2027_01_01,
 }

@@ -183,6 +183,23 @@ describe('readUrlState — valid', () => {
     }
   })
 
+  it('keeps the 2.5 % insurance Abschlusskosten of links created before the 2027 default', () => {
+    const payload = JSON.stringify({
+      version: 1,
+      encoding: 'sparse-defaults-v1',
+      defaultsVersion: 'de2026-2026-12-01',
+      profile: {},
+      assumptions: {},
+    })
+    setSearch(`/?s=${toBase64Url(payload)}`)
+
+    const result = readUrlState()
+    expect(result.kind).toBe('valid')
+    if (result.kind === 'valid') {
+      expect(result.state.assumptions.insurance.fees.acquisitionCostPct).toBe(0.025)
+    }
+  })
+
   it('rejects compact links with an unknown default snapshot', () => {
     const payload = JSON.stringify({
       version: 1,

@@ -10,7 +10,7 @@ describe('glossary statutory figures', () => {
   it('shows the active Rentenwert', () => {
     const help = getTerm('aktueller-rentenwert')?.shortHelp ?? ''
     expect(help).toContain(`${de(activeRules.socialSecurity.aktuellerRentenwert, 2)} EUR/EP`)
-    expect(help).toContain(`Rechenstand ${RULES_YEAR}`)
+    expect(help).toContain('Stand 01.01.2027')
     expect(help).not.toContain('40,79')
   })
 

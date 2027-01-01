@@ -9,6 +9,7 @@ import {
 import type { Route } from '../../app/useRoute'
 import { pathToRoute } from '../../app/useRoute'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
+import { germanDate } from '../../utils/format'
 import { slugify } from '../../utils/slugify'
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
  * across all articles is shown in the kicker (no hardcoded "47 Beiträge").
  *
  * Posture (per PR 3 handoff): no fictional authors. Each card surfaces the
- * route's `h1`, `summary`, and a "Stand: <dateModified>" line — that's the
+ * route's `h1`, `summary`, and a "Stand: <dateModified as DD.MM.YYYY>" line — that's the
  * only by-line we can stand behind for a single-maintainer project.
  *
  * JSON-LD: emitted into the document head by the SSG `renderRouteHeadHtml`
@@ -89,7 +90,7 @@ export function ArticleHubPage({ navigate }: Props) {
                     </h3>
                     <p className="hub-card-dek">{entry.route.summary}</p>
                     <div className="hub-card-meta">
-                      Stand: {entry.route.dateModified}
+                      Stand: {germanDate(entry.route.dateModified)}
                     </div>
                   </article>
                 ))}

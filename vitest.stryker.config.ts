@@ -7,7 +7,6 @@ import { defineConfig } from 'vitest/config'
  * mutant's test run fast. Regular test runs use the main `vite.config.ts`.
  */
 export default defineConfig({
-  define: { __RW_BUILD_DATE__: JSON.stringify('stryker-pilot') },
   test: {
     include: [
       'src/engine/tax.test.ts',

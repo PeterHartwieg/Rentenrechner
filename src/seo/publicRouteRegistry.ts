@@ -176,7 +176,7 @@ export const publicRouteRegistry = {
       `Modellrechner für die deutsche Altersvorsorge mit Werten ${RULES_YEAR}. Vergleicht alle ` +
       'Schicht-1- bis Schicht-3-Wege unter denselben Annahmen, ermittelt Rentenlücke und ' +
       'Nettoauszahlung.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -218,7 +218,7 @@ export const publicRouteRegistry = {
     summary:
       'Übersicht aller Themen rund um die deutsche Altersvorsorge. Jede Seite ' +
       'ist quelloffen und kann auf GitHub kommentiert oder verbessert werden.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-19',
     robots: 'index,follow',
     inSitemap: true,
@@ -251,7 +251,7 @@ export const publicRouteRegistry = {
     summary:
       'Berechnet die Rentenlücke aus Wunschrente, gesetzlicher Rente und privater Vorsorge. ' +
       'Zeigt, welche Werte aus deiner Renteninformation der Rechner braucht.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -279,7 +279,7 @@ export const publicRouteRegistry = {
       'Zeigt, wie sich Entgeltumwandlung mit Steuer- und SV-Vorteil, Arbeitgeberzuschuss und ' +
       'nachgelagerter Besteuerung rechnet und wo bAV gegenüber einem ETF-Sparplan profitiert ' +
       'oder zurückfällt.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -304,7 +304,7 @@ export const publicRouteRegistry = {
     summary:
       'Vergleicht ETF-Sparplan und bAV bei identischer Nettokostenbasis: Steuervorteil, ' +
       'Arbeitgeberzuschuss, GRV-Reduktion, Kosten sowie Steuer und KV/PV in der Auszahlphase.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -332,7 +332,7 @@ export const publicRouteRegistry = {
     summary:
       'Modelliert Riester-Förderung (Zulagen plus Sonderausgabenabzug § 10a EStG mit ' +
       `Günstigerprüfung) und die Auszahlung nach § 22 Nr. 5 EStG. Werte ${RULES_YEAR}.`,
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -365,7 +365,7 @@ export const publicRouteRegistry = {
       'Modelliert das Altersvorsorgedepot (AVD), das neue Schicht-2-Depotprodukt ohne ' +
       'Versicherungsmantel: Anlage, eigener Förderpfad nach Altersvorsorgereformgesetz, ' +
       'nachgelagerte Auszahlung.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -397,7 +397,7 @@ export const publicRouteRegistry = {
     summary:
       'Stellt Riester und Altersvorsorgedepot (AVD) gegenüber: Förderstruktur, Produktform ' +
       '(Versicherung oder Depot), Übertragungsmöglichkeiten und nachgelagerte Auszahlung.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -425,7 +425,7 @@ export const publicRouteRegistry = {
     canonical: '/altersvorsorgedepot-anbieter',
     ...AVD_ANBIETER_PAGE_COPY,
     // BZSt certificate list of 23.12.2026; provider pages and Frühstart-Rente of 24.12.2026.
-    dateModified: '2026-12-24',
+    dateModified: '2027-01-01',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,
@@ -446,7 +446,7 @@ export const publicRouteRegistry = {
     canonical: '/altersvorsorgedepot-gesetz',
     ...AVD_GESETZ_PAGE_COPY,
     // BZSt certificate list of 23.12.2026; provider pages and Frühstart-Rente of 24.12.2026.
-    dateModified: '2026-12-24',
+    dateModified: '2027-01-01',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,
@@ -483,7 +483,7 @@ export const publicRouteRegistry = {
       'Erklärt die Basisrente (Rürup): Sonderausgabenabzug nach § 10 Abs. 3 EStG, ' +
       'kohortenbezogener Besteuerungsanteil und gesetzliche Auszahlungsbeschränkung ' +
       '(keine Kapitalauszahlung).',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -514,7 +514,7 @@ export const publicRouteRegistry = {
       'Modelliert die private Rentenversicherung: Mantel- und Fondskosten, Steuerregime ' +
       'je nach Vertragsbeginn (vor 2005, Halbeinkünfte, Abgeltungsteuer) und Leibrente ' +
       'vs. Kapitalverzehr.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -547,7 +547,7 @@ export const publicRouteRegistry = {
     summary:
       'Rechnet die gesetzliche Rente netto: nachgelagerte Besteuerung nach § 22 EStG, KVdR ' +
       '(§ 226 SGB V) oder freiwillige GKV (§ 240 SGB V) und Pflegeversicherung.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -574,7 +574,7 @@ export const publicRouteRegistry = {
     summary:
       'Portfolio-Modus für mehrere Vorsorgeverträge gleichzeitig (ETF, bAV, Riester, ' +
       'Basisrente, AVD, private Rente) mit Transfer-Ereignissen und Haushaltsperspektive.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: true,
@@ -612,7 +612,7 @@ export const publicRouteRegistry = {
     summary:
       'Diese Seite dokumentiert alle Berechnungsmodelle, Annahmen und Datenquellen, die ' +
       'RentenWiki.de verwendet. Sämtliche Algorithmen sind quelloffen auf GitHub einsehbar.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-19',
     robots: 'index,follow',
     inSitemap: true,
@@ -651,7 +651,7 @@ export const publicRouteRegistry = {
       'Vergleicht die gewählten Sparformen bei gleichem eigenem Monatsbeitrag und zeigt ' +
       'für jede, was nach Kosten, Steuern und Krankenversicherung im Alter übrig bleibt. ' +
       'Der Vergleich ist eigenständig — dein persönlicher Plan bleibt unverändert.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-09-09',
     robots: 'index,follow',
     inSitemap: true,
@@ -680,7 +680,7 @@ export const publicRouteRegistry = {
       'Pro-Produkt-Aufschlüsselung der sechs Sparformen entlang dreier Phasen — Ansparphase, ' +
       `Rentenbeginn und laufender Bezug. Modell-Werte ${RULES_YEAR} mit Beispielannahmen, wenn noch ` +
       'kein eigener Vergleich angelegt ist.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-21',
     robots: 'index,follow',
     inSitemap: true,
@@ -713,7 +713,7 @@ export const publicRouteRegistry = {
     summary:
       'Person, Einkommen, geplanter Renteneintritt und wirtschaftliche Annahmen. ' +
       'Die Rechnerwerte bleiben lokal in deinem Browser; nichts wird an Server übertragen.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-19',
     robots: 'index,follow',
     inSitemap: true,
@@ -744,7 +744,7 @@ export const publicRouteRegistry = {
     summary:
       'Schritt 2 des RentenWiki-Eingabe-Flows: trage deine bestehenden Verträge ein. ' +
       'Du kannst Einträge jederzeit ergänzen oder entfernen.',
-    dateModified: '2026-12-30',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-28',
     robots: 'noindex,follow',
     inSitemap: false,
@@ -769,7 +769,7 @@ export const publicRouteRegistry = {
     summary:
       'Anbieterangaben gemäß § 5 TMG, Kontakt, Hinweis zur beruflichen Stellung ' +
       'sowie Haftungs- und Lizenzhinweise für RentenWiki.de.',
-    dateModified: '2026-12-25',
+    dateModified: '2027-01-01',
     datePublished: '2026-05-05',
     robots: 'index,follow',
     inSitemap: false,
@@ -809,7 +809,7 @@ export const publicRouteRegistry = {
     h1: 'Seite nicht gefunden',
     summary:
       'Die angeforderte URL existiert nicht. Über den Link unten gelangst du zurück zum Rechner.',
-    dateModified: '2026-05-06',
+    dateModified: '2027-01-01',
     robots: 'noindex,follow',
     inSitemap: false,
     jsonLdType: 'WebSite',

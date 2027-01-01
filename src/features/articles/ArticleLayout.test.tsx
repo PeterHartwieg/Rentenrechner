@@ -39,7 +39,7 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
       </ArticleLayout>,
     )
     expect(container.textContent).toContain(
-      `Stand: ${publicRouteRegistry['/bav-rechner'].dateModified}`,
+      'Stand: 01.01.2027',
     )
   })
 

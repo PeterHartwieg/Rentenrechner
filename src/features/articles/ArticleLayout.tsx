@@ -8,6 +8,7 @@ import {
 } from '../../seo/publicRouteRegistry'
 import { findArticleByPath } from './articleResolver'
 import { RULES_YEAR } from '../../rules'
+import { germanDate } from '../../utils/format'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
@@ -335,7 +336,7 @@ export function ArticleLayout({
               </span>
               <span className="article-meta-sep" aria-hidden="true">·</span>
               <span className="article-meta-item">
-                Stand: {route.dateModified}
+                Stand: {germanDate(route.dateModified)}
               </span>
               <span className="article-meta-sep" aria-hidden="true">·</span>
               <span className="article-meta-item">
@@ -424,7 +425,7 @@ export function ArticleLayout({
       </div>
 
       <p className="article-stand">
-        Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
+        Stand: {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
       </p>
 
 

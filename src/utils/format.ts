@@ -19,6 +19,11 @@ export function formatNumber(value: number, maximumFractionDigits = 0): string {
   }).format(value)
 }
 
+/** ISO date (`2027-01-01`) as a German date (`01.01.2027`). */
+export function germanDate(iso: string): string {
+  return iso.split('-').reverse().join('.')
+}
+
 /**
  * German-localised relative-time formatter for the workspace
  * "zuletzt geändert vor X" receipt strip on `/eingaben/produkte`.

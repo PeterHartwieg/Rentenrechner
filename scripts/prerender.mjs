@@ -69,6 +69,7 @@ async function loadSourceModules() {
     const sitemapMod = await server.ssrLoadModule('/src/seo/sitemap.ts')
     const robotsMod = await server.ssrLoadModule('/src/seo/robots.ts')
     const llmsTxtMod = await server.ssrLoadModule('/src/seo/llmsTxt.ts')
+    const formatMod = await server.ssrLoadModule('/src/utils/format.ts')
     // React + react-dom/server load via Node's native ESM resolution. Their
     // CJS interop is handled by the package's "exports" map.
     const reactMod = await import('react')
@@ -98,6 +99,7 @@ async function loadSourceModules() {
       sitemapMod,
       robotsMod,
       llmsTxtMod,
+      formatMod,
       reactMod,
       reactDomServer,
       prerenderShellMod,
@@ -221,7 +223,7 @@ async function ensureDir(filePath) {
 //   # <title>
 //
 //   URL: <absolute-canonical-url>
-//   Stand: <dateModified>
+//   Stand: <dateModified as DD.MM.YYYY>
 //
 //   <stripped-text-of-prerendered-HTML>
 //
@@ -258,7 +260,7 @@ function htmlPathForRoute(routeId) {
   return join(distDir, routeId.replace(/^\//, ''), 'index.html')
 }
 
-async function generateLlmsFullTxt({ PUBLIC_ROUTE_IDS, publicRouteRegistry, buildCanonicalUrl }) {
+async function generateLlmsFullTxt({ PUBLIC_ROUTE_IDS, publicRouteRegistry, buildCanonicalUrl, germanDate }) {
   const sections = []
   for (const routeId of PUBLIC_ROUTE_IDS) {
     const entry = publicRouteRegistry[routeId]
@@ -277,7 +279,7 @@ async function generateLlmsFullTxt({ PUBLIC_ROUTE_IDS, publicRouteRegistry, buil
     const section =
       `# ${entry.title}\n\n` +
       `URL: ${url}\n` +
-      `Stand: ${entry.dateModified}\n\n` +
+      `Stand: ${germanDate(entry.dateModified)}\n\n` +
       `${text}\n`
     sections.push(section)
   }
@@ -315,6 +317,7 @@ async function main() {
     const { generateSitemap } = modules.sitemapMod
     const { generateRobots } = modules.robotsMod
     const { generateLlmsTxt } = modules.llmsTxtMod
+    const { germanDate } = modules.formatMod
     const { buildCanonicalUrl } = modules.seoMod
 
     // Build the component map once and validate all PUBLIC_ROUTE_IDS up front
@@ -438,7 +441,7 @@ async function main() {
     await writeFile(join(distDir, 'llms.txt'), generateLlmsTxt(), 'utf8')
     await writeFile(
       join(distDir, 'llms-full.txt'),
-      await generateLlmsFullTxt({ PUBLIC_ROUTE_IDS, publicRouteRegistry, buildCanonicalUrl }),
+      await generateLlmsFullTxt({ PUBLIC_ROUTE_IDS, publicRouteRegistry, buildCanonicalUrl, germanDate }),
       'utf8',
     )
 
