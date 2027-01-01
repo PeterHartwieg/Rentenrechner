@@ -251,7 +251,7 @@ export function MethodePage({ navigate }: Props) {
                 <strong className="methode-meta-label">Wartung:</strong> Peter Hartwieg
               </span>
               <span className="methode-meta-sep" aria-hidden="true">·</span>
-              <span className="methode-meta-item">Stand: {germanDate(route.dateModified)}</span>
+              <span className="methode-meta-item">Stand {germanDate(route.dateModified)}</span>
               <span className="methode-meta-sep" aria-hidden="true">·</span>
               <span className="methode-meta-item">Werte für Deutschland {RULES_YEAR}</span>
             </div>
@@ -763,7 +763,7 @@ export function MethodePage({ navigate }: Props) {
       </div>
 
       <p className="methode-stand">
-        Stand: {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
+        Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
       </p>
 
     </div>

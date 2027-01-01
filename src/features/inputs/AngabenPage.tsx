@@ -426,7 +426,7 @@ export function AngabenPage({ navigate }: Props) {
       </div>
 
       <p className="angaben-stand">
-        Stand: {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
+        Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
       </p>
 
     </div>

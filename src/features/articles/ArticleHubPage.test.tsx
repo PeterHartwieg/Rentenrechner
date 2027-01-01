@@ -19,6 +19,14 @@ describe('ArticleHubPage — /artikel route content', () => {
     )
   })
 
+  it('shows German dates in the header and on the cards', () => {
+    const { container } = render(<ArticleHubPage />)
+    expect(container.querySelector('.hub-kicker')!.textContent).toContain(
+      'zuletzt aktualisiert 01.01.2027',
+    )
+    expect(container.querySelector('.hub-card')!.textContent).toContain('Stand 01.01.2027')
+  })
+
   it('links to every clustered route in the registry', () => {
     const { container } = render(<ArticleHubPage />)
     const links = Array.from(container.querySelectorAll('.hub-card-link')).map(

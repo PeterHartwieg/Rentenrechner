@@ -251,7 +251,7 @@ export function LandingPage({ onChoice }: Props) {
           {/* Visible "Stand" line for JSON-LD `dateModified` (Google structured-data
               guideline: every JSON-LD field must have a visible counterpart). */}
           <p className="landing-stand">
-            Stand: {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
+            Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
           </p>
           {/* Runtime language pilot (Slice 6): display-only DE/EN switch. Exports
               and legal text stay German; this only re-renders catalog strings. */}

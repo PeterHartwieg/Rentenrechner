@@ -25,7 +25,7 @@ interface Props {
  * across all articles is shown in the kicker (no hardcoded "47 Beiträge").
  *
  * Posture (per PR 3 handoff): no fictional authors. Each card surfaces the
- * route's `h1`, `summary`, and a "Stand: <dateModified as DD.MM.YYYY>" line — that's the
+ * route's `h1`, `summary`, and a "Stand <dateModified as DD.MM.YYYY>" line — that's the
  * only by-line we can stand behind for a single-maintainer project.
  *
  * JSON-LD: emitted into the document head by the SSG `renderRouteHeadHtml`
@@ -46,7 +46,7 @@ export function ArticleHubPage({ navigate }: Props) {
       <div className="hub-main">
         <header className="hub-lead">
           <div className="hub-kicker">
-            Artikel · {total} Beiträge · zuletzt aktualisiert {latest}
+            Artikel · {total} Beiträge · zuletzt aktualisiert {germanDate(latest)}
           </div>
           <h1 className="hub-headline">{route.h1}</h1>
           {/* Visible lead is sourced from `publicRouteRegistry['/artikel'].summary`
@@ -90,7 +90,7 @@ export function ArticleHubPage({ navigate }: Props) {
                     </h3>
                     <p className="hub-card-dek">{entry.route.summary}</p>
                     <div className="hub-card-meta">
-                      Stand: {germanDate(entry.route.dateModified)}
+                      Stand {germanDate(entry.route.dateModified)}
                     </div>
                   </article>
                 ))}

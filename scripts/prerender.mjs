@@ -223,7 +223,7 @@ async function ensureDir(filePath) {
 //   # <title>
 //
 //   URL: <absolute-canonical-url>
-//   Stand: <dateModified as DD.MM.YYYY>
+//   Stand <dateModified as DD.MM.YYYY>
 //
 //   <stripped-text-of-prerendered-HTML>
 //
@@ -279,7 +279,7 @@ async function generateLlmsFullTxt({ PUBLIC_ROUTE_IDS, publicRouteRegistry, buil
     const section =
       `# ${entry.title}\n\n` +
       `URL: ${url}\n` +
-      `Stand: ${germanDate(entry.dateModified)}\n\n` +
+      `Stand ${germanDate(entry.dateModified)}\n\n` +
       `${text}\n`
     sections.push(section)
   }

@@ -4,7 +4,7 @@
 //
 // PR 3. Used by:
 //   - ArticleHubPage to render the cream/serif `/artikel` index.
-//   - ArticleLayout to render the breadcrumb cluster + "Stand:" line.
+//   - ArticleLayout to render the breadcrumb cluster + "Stand" line.
 //
 // Fails fast: any drift between the two sources of truth
 // throws at module-evaluation time so a missing entry can never silently

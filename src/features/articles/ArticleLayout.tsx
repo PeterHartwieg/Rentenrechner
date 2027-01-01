@@ -35,7 +35,7 @@ function defaultGithubEditHref(routeId: PublicRouteId): string {
 interface Props {
   /**
    * Canonical registry path for the article (e.g. `/etf-vs-bav`). Drives
-   * the H1, summary, "Stand:" line, breadcrumb cluster, and JSON-LD block.
+   * the H1, summary, "Stand" line, breadcrumb cluster, and JSON-LD block.
    */
   routeId: PublicRouteId
   /**
@@ -336,7 +336,7 @@ export function ArticleLayout({
               </span>
               <span className="article-meta-sep" aria-hidden="true">·</span>
               <span className="article-meta-item">
-                Stand: {germanDate(route.dateModified)}
+                Stand {germanDate(route.dateModified)}
               </span>
               <span className="article-meta-sep" aria-hidden="true">·</span>
               <span className="article-meta-item">
@@ -425,7 +425,7 @@ export function ArticleLayout({
       </div>
 
       <p className="article-stand">
-        Stand: {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
+        Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
       </p>
 
 
