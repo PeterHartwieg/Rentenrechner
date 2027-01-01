@@ -20,13 +20,18 @@ function clone(): Record<string, unknown> & { rows: Record<string, unknown>[] } 
   return JSON.parse(JSON.stringify(rawTable))
 }
 
-describe('anbieter table data (refresh 2026-12-24, BZSt list 23.12.2026)', () => {
+describe('anbieter table data (refresh 2027-01-01, BZSt list 23.12.2026)', () => {
   it('is an object with 104 rows and the handoff metadata', () => {
     expect(Array.isArray(rawTable)).toBe(false)
     expect(table.rows).toHaveLength(104)
-    expect(table.stand).toBe('2026-12-24')
+    expect(table.stand).toBe('2027-01-01')
     const counts = Object.fromEntries(table.statusOrder.map((s) => [s, table.rows.filter((r) => r.status === s).length]))
-    expect(counts).toEqual({ live: 0, waitlist: 35, announced: 64, rumoured: 5 })
+    expect(counts).toEqual({ live: 12, waitlist: 28, announced: 59, rumoured: 5 })
+    expect(table.rows.filter((r) => r.status === 'live').map((r) => r.slug).sort()).toEqual([
+      'allianz', 'apobank', 'comdirect', 'consorsbank', 'dkb', 'finanzguru', 'raisin', 'ruv', 'scalable-capital',
+      'trade-republic', 'trading-212', 'wuerttembergische',
+    ])
+    expect(table.rows.filter((r) => r.stand === '2027-01-01').every((r) => r.status === 'live')).toBe(true)
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
     expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(15)
@@ -127,7 +132,7 @@ describe('default order', () => {
       if (base[i].status !== base[i - 1].status) continue
       expect(alphaKey(base[i - 1].anbieter) <= alphaKey(base[i].anbieter), base[i].slug).toBe(true)
     }
-    expect(base[0].slug).toBe('apobank')
+    expect(base[0].slug).toBe('allianz')
   })
 
   it('sorts Ö as Oe', () => {
@@ -212,7 +217,7 @@ describe('groupRows', () => {
   it('heads the default order with the status and keeps every row and its position', () => {
     const groups = groupRows(table, base, null)
     expect(groups.map((g) => g.titel)).toEqual([
-      'Warteliste / Vormerkung', 'Angekündigt', 'Unbestätigt (nur allgemeine Info oder Medienbericht)',
+      'Abschließbar', 'Warteliste / Vormerkung', 'Angekündigt', 'Unbestätigt (nur allgemeine Info oder Medienbericht)',
     ])
     expect(groups.flatMap((g) => g.rows)).toEqual(base)
   })

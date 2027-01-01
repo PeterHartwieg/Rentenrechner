@@ -97,6 +97,7 @@ describe('literals outside the page bodies quote the same numbers', () => {
   it('page summaries', () => {
     expect(AVD_ANBIETER_PAGE_COPY.summary).toContain(certificates)
     expect(AVD_ANBIETER_PAGE_COPY.summary).toContain(`Zum Stand ${stats.TABLE_DATE}`)
+    expect(AVD_ANBIETER_PAGE_COPY.summary).toContain(`führen wir ${stats.ANBIETER_LIVE} Anbieter als abschließbar`)
     expect(AVD_ANBIETER_PAGE_COPY.summary).toContain(`${stats.ANBIETER_TOTAL} Anbieter`)
     expect(AVD_GESETZ_PAGE_COPY.summary)
       .toContain(`zum ${stats.BZST_LIST_DATE} bereits ${stats.BZST_CERTIFICATES} Altersvorsorgeprodukte`)
@@ -106,6 +107,8 @@ describe('literals outside the page bodies quote the same numbers', () => {
     const text = anbieterFaq.map((f) => f.a).join(' ')
     expect(text).toContain(certificates)
     expect(text).toContain(`zum Stand ${stats.TABLE_DATE} ${stats.ANBIETER_TOTAL} Anbieter`)
+    expect(text).toContain(`Zum Stand ${stats.TABLE_DATE} führen wir ${stats.ANBIETER_LIVE} Anbieter als abschließbar`)
+    expect(text).toContain(`${stats.ANBIETER_TOTAL} Anbieter: ${stats.ANBIETER_LIVE} abschließbare`)
     expect(text).toContain(`${stats.ANBIETER_WAITLIST} mit Warteliste oder Vormerkung`)
     expect(text).toContain(`${stats.ANBIETER_ANNOUNCED} mit angekündigtem Angebot oder Zertifikat`)
     expect(text).toContain(`${stats.ANBIETER_RUMOURED} unbestätigte Einträge`)

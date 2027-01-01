@@ -24,6 +24,7 @@ const countStatus = (status: AnbieterStatus) => table.rows.filter((r) => r.statu
 const countMatch = (match: AnbieterZertifizierung) => table.rows.filter((r) => r.zertifizierung === match).length
 
 export const ANBIETER_TOTAL = table.rows.length
+export const ANBIETER_LIVE = countStatus('live')
 export const ANBIETER_WAITLIST = countStatus('waitlist')
 export const ANBIETER_ANNOUNCED = countStatus('announced')
 export const ANBIETER_RUMOURED = countStatus('rumoured')

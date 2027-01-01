@@ -19,14 +19,15 @@ export const AVD_ANBIETER_PAGE_COPY = {
     'Trade Republic, ING, Scalable, Deka u. a. Ohne Ranking. Mit Quellen.',
   h1: 'Altersvorsorgedepot-Anbieter 2027 im Vergleich: Kosten, Status, Quellen',
   summary:
-    'Ab dem 1. Januar 2027 kannst du ein gefördertes Altersvorsorgedepot (AV-Depot) abschließen. ' +
-    'Zum Stand 24.12.2026 ist noch kein Angebot abschließbar. Nach der Liste des ' +
+    'Seit dem 1. Januar 2027 kannst du ein gefördertes Altersvorsorgedepot (AV-Depot) ' +
+    'abschließen. Zum Stand 01.01.2027 führen wir 12 Anbieter als abschließbar: Ihre eigene ' +
+    'Seite sagt, dass du dort jetzt eröffnen oder beantragen kannst. Bei den übrigen ' +
+    'Anbietern haben wir das nicht auf deren eigener Seite bestätigt. Nach der Liste des ' +
     'Bundeszentralamts für Steuern (BZSt) vom 23.12.2026 sind 262 Altersvorsorgeprodukte ' +
     'zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem ' +
-    '10.12.2026 wirksam. Unsere Übersicht zeigt 104 Anbieter, die eine Warteliste führen, ein Angebot angekündigt haben, als möglicher ' +
-    'Anbieter genannt werden oder ein Zertifikat haben, und nennt für jeden den ' +
-    'Zertifizierungsstatus laut BZSt. Für jeden Anbieter nennen wir außerdem den Stand, die ' +
-    'Kosten laut Anbieter und die Quelle. Wir bewerten und rangieren keine Anbieter.',
+    '10.12.2026 wirksam. Unsere Übersicht zeigt 104 Anbieter und nennt für jeden den Status, ' +
+    'den Zertifizierungsstatus laut BZSt, den Stand, die Kosten laut Anbieter und die Quelle. ' +
+    'Wir bewerten und rangieren keine Anbieter.',
 } as const
 
 export const AVD_GESETZ_PAGE_COPY = {
