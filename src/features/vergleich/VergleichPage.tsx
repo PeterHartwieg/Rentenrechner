@@ -77,7 +77,7 @@ export function VergleichPage({
 
     // R1: sort by `netMonthlyPayout` desc; ties broken by PRODUCT_REGISTRY
     // order so the table is stable when payouts coincide. NOT a "winner"
-    // ranking — the bar in the Netto cell is the only visualization; no row
+    // ranking — the bars, one per row on a shared scale, are the only visualization; no row
     // highlight, no badge. The top row's bar reaches the right edge as a
     // natural consequence of bar scaling, not a special case.
     const orderById = new Map(PRODUCT_REGISTRY.map((entry) => [entry.metadata.id, entry.metadata.order]))
@@ -111,39 +111,36 @@ export function VergleichPage({
     <section className="vergleich-shell" aria-label="Vergleich">
       <div className="vergleich-main">
         <article className="vergleich-body">
-          <div className="vergleich-kicker">Sparformen vergleichen</div>
           <h1 className="vergleich-headline" tabIndex={-1}>Sparformen im Vergleich</h1>
           {profileNote}
           {rows.length === 0 ? (
             <div className="vergleich-empty">
               <h2>Noch keine Sparform ausgewählt</h2>
-              <p>Wähle eine oder mehrere Sparformen für deinen Vergleich.</p>
+              <p>Wähle mindestens eine.</p>
               {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Sparformen auswählen</button>}
             </div>
           ) : <>
-            <p className="vergleich-lead">Je {formatCurrency(monthlyContribution)} aus deinem eigenen Geld im Monat.</p>
+            <p className="vergleich-lead">Je {formatCurrency(monthlyContribution)} im Monat aus eigenem Geld.</p>
+            <div className="vergleich-rendite">
+              <span aria-hidden="true">Rendite pro Jahr, vor Kosten</span>
+              <VergleichRenditeStrip scenarios={assumptions.returnScenarios}
+                selectedId={effectiveScenarioId} onSelect={onSelectScenario} />
+            </div>
             {hasInflation && <MoneyBasisSelector value={moneyBasis} onChange={setMoneyBasis} />}
             <p className="vergleich-muted vergleich-result-note">
-              Gezeigt wird die Auszahlung je Sparform ab {retirementAge}, keine Gesamtrente. {hasInflation && moneyBasis === 'real' ? 'Auszahlungen in heutiger Kaufkraft.' : 'Beträge zum Rentenbeginn (nominal).'}
+              Auszahlung je Sparform ab {retirementAge}, keine Gesamtrente. {hasInflation && moneyBasis === 'real' ? 'In heutiger Kaufkraft.' : 'Zum Rentenbeginn (nominal).'}
             </p>
             <div className="vergleich-result-grid">
               {rows.map((row) => <VergleichResultCard key={row.productId} row={row}
                 profile={profile} assumptions={assumptions} ownMoneyMonthly={monthlyContribution}
                 effectiveNetCost={allProductsResult.bavFunding.monthlyNetCost} scenarioId={effectiveScenarioId}
+                maxNetMonthlyPayout={rows[0].netMonthlyPayout}
                 moneyBasis={moneyBasis} deflator={deflator} />)}
             </div>
-            {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl oder Betrag ändern</button>}
+            {onEditSetup && <button type="button" className="vergleich-primary" onClick={onEditSetup}>Auswahl ändern</button>}
             <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Rendite-Annahme ändern</summary>
-              <VergleichRenditeStrip scenarios={assumptions.returnScenarios}
-                selectedId={effectiveScenarioId} onSelect={onSelectScenario} />
-            </details>
-            <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Kapital, Kosten und Abzüge vergleichen</summary>
+              <summary>Kapital, Kosten, Pro und Contra</summary>
               <VergleichComparisonTable rows={rows} retirementAge={retirementAge} moneyBasis={hasInflation ? moneyBasis : 'nominal'} deflator={deflator} />
-            </details>
-            <details className="vergleich-disclosure vergleich-secondary">
-              <summary>Wofür welche Sparform spricht — und wogegen</summary>
               <VergleichProContraGrid products={productsForProContra} />
             </details>
           </>}
@@ -159,7 +156,7 @@ export function VergleichPage({
                 navigate(ROUTES.vergleichDetail, scenarioQuery)
               }}
             >
-              Wohin geht das Geld? Aufschlüsselung pro Produkt →
+              Wohin geht das Geld? →
             </a>
             <a
               className="vergleich-drilldown__link"

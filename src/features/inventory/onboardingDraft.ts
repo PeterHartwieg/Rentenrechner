@@ -27,10 +27,11 @@
  */
 
 import type { GermanRules } from '../../domain'
+import { ASSUMED_RETIREMENT_AGE, MAX_AGE, MIN_AGE } from '../../app/quickStart'
 import type { PersonalProfile } from '../../domain/profile'
 import type { Scenario, WorkspaceAssumptionsV2 } from '../../domain/workspace'
 import type { StatutoryPensionAssumptions, PensionBaselineType } from '../../domain/products/grv'
-import { assumedChildBirthYearIndices, type InputStatus, type InputStatusMap, type PensionEntryMethod } from '../../domain/inputStatus'
+import { assumedChildBirthYearIndices, pensionEstimateOf, type InputStatus, type InputStatusMap, type PensionEntryMethod, type PensionEstimateMethod } from '../../domain/inputStatus'
 import { resolveInputStatus } from '../results/provenanceHelpers'
 import { activeRules } from '../../rules'
 import { defaultProfile, defaultAssumptions } from '../../data/defaultScenario'
@@ -56,7 +57,13 @@ export type FieldStatus = Exclude<InputStatus, 'unknown'>
  */
 export type Field<T> =
   | { value: T; status: FieldStatus }
-  | { value: null; status: 'unknown'; previousValue?: T }
+  | {
+      value: null
+      status: 'unknown'
+      previousValue?: T
+      /** `previousValue` is a model default, so it may only come back as `assumed`. */
+      previousAssumed?: true
+    }
 
 /** The user typed this value. `entered(0)` is a real, meaningful 0. */
 export function entered<T>(value: T): Field<T> {
@@ -120,7 +127,9 @@ export function previousFieldValue<T>(field: Field<T>): T | undefined {
  * untouched because the caller replaces exactly one key.
  */
 export function setUnknown<T>(field: Field<T>): Field<T> {
-  return unknownField(previousFieldValue(field))
+  const next = unknownField(previousFieldValue(field))
+  const fromDefault = isUnknown(field) ? field.previousAssumed : field.status === 'assumed'
+  return fromDefault ? { ...next, previousAssumed: true } as Field<T> : next
 }
 
 /**
@@ -350,8 +359,7 @@ export type PensionDraftErrors = Partial<Record<PensionFieldKey | 'method' | 'sy
 
 /** Youngest plausible age for a first contribution year (Ausbildungsbeginn). */
 export const MIN_CAREER_START_AGE = 14
-export const MIN_AGE = 18
-export const MAX_AGE = 80
+export { MIN_AGE, MAX_AGE }
 /** Upper bound for a planned retirement age. `scenarioSchema` allows 120; the onboarding form is stricter. */
 export const MAX_RETIREMENT_AGE = 90
 
@@ -514,7 +522,7 @@ const DECLINABLE_PROFILE_FIELDS: ReadonlySet<ProfileFieldKey> = new Set(['age', 
  * field and an explicit "Weiß ich nicht" both mean this stated default. It is
  * committed as `assumed` and shown to the user before they continue.
  */
-export const ASSUMED_RETIREMENT_AGE = defaultProfile.retirementAge
+export { ASSUMED_RETIREMENT_AGE }
 
 /**
  * The Rentenbeginn a profile draft commits: the given value, or
@@ -917,6 +925,15 @@ function statusOf(map: InputStatusMap | undefined, key: string): InputStatus {
   return resolveInputStatus(map, undefined, key)
 }
 
+/**
+ * A stored amount whose model default is 0. Under an unknown, 0 is that default
+ * and is forgotten. A positive amount can only have been given by the user, so
+ * it is remembered and offered again.
+ */
+function zeroDefaultField(value: number, status: InputStatus): Field<number> {
+  return status === 'unknown' && !(value > 0) ? unknownField<number>() : fieldFromStatus(value, status)
+}
+
 /** Build the profile draft from a scenario. Values are preserved verbatim. */
 export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
   const p = scenario.profile
@@ -943,8 +960,8 @@ export function profileDraftFromScenario(scenario: Scenario): ProfileDraft {
       p.publicHealthInsurance,
       statusOf(map, KEY_PUBLIC_HEALTH),
     ),
-    pkvMonthlyPremium: fieldFromStatus(p.pkvMonthlyPremium, statusOf(map, KEY_PKV)),
-    pPVMonthlyPremium: fieldFromStatus(p.pPVMonthlyPremium, statusOf(map, KEY_PPV)),
+    pkvMonthlyPremium: zeroDefaultField(p.pkvMonthlyPremium, statusOf(map, KEY_PKV)),
+    pPVMonthlyPremium: zeroDefaultField(p.pPVMonthlyPremium, statusOf(map, KEY_PPV)),
     retirementAge: fieldFromStatus(p.retirementAge, statusOf(map, KEY_RETIREMENT_AGE)),
     desiredNetMonthlyPension: fieldFromStatus(
       p.desiredNetMonthlyPension ?? 0,
@@ -997,17 +1014,19 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
   else if (manualGross !== null && manualGross !== undefined) resolvedMethod = 'projected-gross'
   else resolvedMethod = 'points'
 
+  // An amount keeps the estimate it replaced, so its answers are still here.
+  const estimate = pensionEstimateOf(method)
   const careerStart =
-    method?.kind === 'career'
-      ? fieldFromStatus(method.careerStartAge, 'entered')
+    estimate?.kind === 'career'
+      ? fieldFromStatus(estimate.careerStartAge, 'entered')
       : assumed(DEFAULT_CAREER_START_AGE)
   const pauseYears =
-    method?.kind === 'career' ? fieldFromStatus(method.pauseYears, 'entered') : assumed(0)
+    estimate?.kind === 'career' ? fieldFromStatus(estimate.pauseYears, 'entered') : assumed(0)
   const contributionYears =
-    method?.kind === 'career'
-      ? assumed(Math.max(0, scenario.profile.age - method.careerStartAge - method.pauseYears))
-      : method?.kind === 'years'
-        ? fieldFromStatus(method.contributionYears, 'entered')
+    estimate?.kind === 'career'
+      ? assumed(Math.max(0, scenario.profile.age - estimate.careerStartAge - estimate.pauseYears))
+      : estimate?.kind === 'years'
+        ? fieldFromStatus(estimate.contributionYears, 'entered')
         : assumed(0)
   const grossSeed =
     manualGross ??
@@ -1018,11 +1037,15 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
   return {
     system,
     method: resolvedMethod,
-    monthlyGrossEUR: fieldFromStatus(grossSeed, grossStatus),
+    monthlyGrossEUR: zeroDefaultField(grossSeed, grossStatus),
+    // Under a stored unknown the Entgeltpunkte are a default or an old
+    // estimate, so they never come back as the user's answer.
     careerStartAge: careerStart,
     pauseYears,
     contributionYears,
-    entgeltpunkte: fieldFromStatus(sp.currentEntgeltpunkte, epStatus),
+    entgeltpunkte: epStatus === 'unknown'
+      ? unknownField<number>()
+      : fieldFromStatus(sp.currentEntgeltpunkte, epStatus),
     // No reserved scenario-level status key exists for these three, so they are
     // always read back as 'assumed'. (`sanitizeInputStatusMap` drops
     // non-reserved scenario-level keys, so persisting one would not survive.)
@@ -1042,6 +1065,11 @@ export function pensionDraftFromScenario(scenario: Scenario): PensionDraft {
  * An explicit unknown leaves the engine value exactly as it was (never 0) and
  * records `'unknown'` in the status map. Everything else writes the value and
  * the field's own status.
+ *
+ * An emptied number input holds `NaN`. Validation rejects it while the field is
+ * on screen, but a field hidden by another answer (private premiums after a
+ * switch to public insurance) is not validated. It answers nothing, so both the
+ * stored value and its stored status stay as they were.
  */
 function applyField<T>(
   field: Field<T>,
@@ -1053,8 +1081,24 @@ function applyField<T>(
     status[key] = 'unknown'
     return current
   }
+  if (typeof field.value === 'number' && !Number.isFinite(field.value)) return current
   status[key] = field.status
   return field.value
+}
+
+/**
+ * A premium the form no longer shows (public insurance) skipped its range
+ * check. An implausible one would make the saved plan unloadable, so it answers
+ * nothing: the stored amount and status stay.
+ */
+function applyHiddenPremium(
+  field: Field<number>,
+  current: number,
+  key: string,
+  status: InputStatusMap,
+): number {
+  if (!isUnknown(field) && Number.isFinite(field.value) && outOfRange(field.value, 0, MAX_PKV_PREMIUM)) return current
+  return applyField(field, current, key, status)
 }
 
 /**
@@ -1111,13 +1155,13 @@ export function applyOnboardingToScenario(
       KEY_PUBLIC_HEALTH,
       status,
     ),
-    pkvMonthlyPremium: applyField(
+    pkvMonthlyPremium: applyHiddenPremium(
       profileDraft.pkvMonthlyPremium,
       prev.pkvMonthlyPremium,
       KEY_PKV,
       status,
     ),
-    pPVMonthlyPremium: applyField(
+    pPVMonthlyPremium: applyHiddenPremium(
       profileDraft.pPVMonthlyPremium,
       prev.pPVMonthlyPremium,
       KEY_PPV,
@@ -1234,7 +1278,10 @@ function applyPensionDraft(
         delete next.manualMonthlyGrossClaimAge
       }
       next.manualMonthlyGross = gross
-      next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross }
+      const estimate = replacedEstimate(prev, draft.system, prevEpStatus)
+      next.pensionEntryMethod = { kind: method, monthlyGrossEUR: gross, ...(estimate && { estimate }) }
+      // Points the user gave keep their status for the way back.
+      if (estimate?.kind === 'points' && prevEpStatus !== undefined && prevEpStatus !== 'unknown') status[KEY_EP] = prevEpStatus
       status[KEY_MANUAL_GROSS] =
         method === 'document' ? 'document' : statusOfField(draft.monthlyGrossEUR)
       // #506 review: saving an already-active override (unchanged or edited
@@ -1296,6 +1343,22 @@ function applyPensionDraft(
       return points
     }
   }
+}
+
+/**
+ * The estimate an amount takes the place of. Points given before the entry
+ * method was recorded count as one; default points nobody gave do not.
+ */
+function replacedEstimate(
+  prev: StatutoryPensionAssumptions,
+  system: PensionSystem,
+  epStatus: InputStatus | undefined,
+): PensionEstimateMethod | undefined {
+  if ((prev.pensionBaselineType ?? 'grv') !== system) return undefined
+  const estimate = pensionEstimateOf(prev.pensionEntryMethod)
+  if (estimate) return estimate
+  return epStatus === 'entered' || epStatus === 'document'
+    ? { kind: 'points', entgeltpunkte: prev.currentEntgeltpunkte } : undefined
 }
 
 function statusOfField<T>(field: Field<T>): InputStatus {

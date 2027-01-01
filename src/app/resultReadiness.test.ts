@@ -109,7 +109,7 @@ describe('selectResultReadiness', () => {
     expect(readiness.blocking.map((r) => r.code)).toContain('salary-unknown')
     expect(readiness.canShowHouseholdTotal).toBe(false)
     const reason = readiness.blocking.find((r) => r.code === 'salary-unknown')!
-    expect(reason.label).toContain('Bruttoeinkommen')
+    expect(reason.label).toBe('Dein Einkommen ist noch offen.')
     expect(reason.target.route).toEqual(ROUTES.eingaben)
   })
 

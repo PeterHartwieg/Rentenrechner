@@ -14,7 +14,7 @@ import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import type { Workspace } from './domain/workspace'
 import { formatCurrency } from './utils/format'
 
-const SALARY_REASON = 'Dein Bruttoeinkommen ist als „weiß ich nicht" markiert.'
+const SALARY_REASON = 'Dein Einkommen ist noch offen.'
 
 afterEach(() => {
   cleanup()
@@ -48,19 +48,33 @@ function saveSalaryUnknownPlan(): Workspace {
 
 async function renderPlan(): Promise<HTMLElement> {
   render(<App />)
-  await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
-  return document.querySelector('.plan-overview') as HTMLElement
+  await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), { timeout: 8000 })
+  return document.querySelector('.plan-page') as HTMLElement
+}
+
+/** The open result names what is missing; its button leads to an editor for it. */
+function answerOpenSalary(page: HTMLElement): void {
+  const open = within(page).getByTestId('plan-open')
+  expect(open).toHaveTextContent(SALARY_REASON)
+  fireEvent.click(within(open).getByRole('button', { name: 'Angabe ergänzen' }))
+}
+
+async function openAdvanced(): Promise<void> {
+  fireEvent.click(screen.getByText('Erweitert'))
+  await screen.findByRole('heading', { name: 'Annahmen' })
 }
 
 describe('Mein Plan with a declined salary (#504)', () => {
-  it('never presents the fallback salary as income (plan disclosure + PDF)', async () => {
+  it('never presents the fallback salary as income (plan page + PDF)', async () => {
     const workspace = saveSalaryUnknownPlan()
     const fallback = formatCurrency(workspace.baseline.profile.grossSalaryYear)
-    const overview = await renderPlan()
+    const page = await renderPlan()
 
-    const disclosure = within(overview).getByText('Angaben & Annahmen prüfen').closest('details')!
-    expect(disclosure.textContent).toContain('Jahreseinkommen vor Steuern: unbekannt')
-    expect(disclosure.textContent).not.toContain(fallback)
+    expect(within(page).getByRole('spinbutton', { name: /^Brutto pro Jahr/ })).toHaveValue('')
+    await openAdvanced()
+    expect(page.textContent).not.toContain(fallback)
+    // Neither may anything derived from it: no Wunschrente is suggested.
+    expect(within(page).getByRole('spinbutton', { name: /^Wunschrente netto/ })).toHaveValue('')
 
     const report = document.querySelector('#print-report') as HTMLElement
     const row = Array.from(report.querySelectorAll('.pr-kv tr'))
@@ -72,6 +86,7 @@ describe('Mein Plan with a declined salary (#504)', () => {
   it('withholds the contribution recommender until the salary is known', async () => {
     saveSalaryUnknownPlan()
     await renderPlan()
+    await openAdvanced()
     expect(screen.queryByText('Beiträge anpassen')).not.toBeInTheDocument()
     const notice = screen.getByTestId('recommender-salary-unknown')
     expect(notice.textContent).toContain('brauchen wir dein Jahreseinkommen')
@@ -82,7 +97,7 @@ describe('Mein Plan with a declined salary (#504)', () => {
   it('unticking "Weiß ich nicht" without typing cannot save the fallback as entered', async () => {
     saveSalaryUnknownPlan()
     const overview = await renderPlan()
-    fireEvent.click(within(overview).getByRole('button', { name: SALARY_REASON }))
+    answerOpenSalary(overview)
 
     const salaryLabel = 'Jahreseinkommen brutto (€)'
     fireEvent.click(await screen.findByLabelText(`${salaryLabel}: Weiß ich nicht`))
@@ -96,16 +111,17 @@ describe('Mein Plan with a declined salary (#504)', () => {
     expect(saved.baseline.assumptions.inputStatus?.['profile.grossSalaryYear']).toBe('unknown')
     expect(saved.baseline.assumptions.inputStatus?.['statutoryPension.currentEntgeltpunkte']).toBe('unknown')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Plan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Ergebnis' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Angaben übernehmen' })).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: SALARY_REASON })).toBeInTheDocument()
+    expect(screen.getByTestId('plan-open')).toHaveTextContent(SALARY_REASON)
+    await openAdvanced()
     expect(screen.queryByText('Beiträge anpassen')).not.toBeInTheDocument()
   })
 
   it('the missing-income prompt opens the profile editor and entering a salary unblocks the plan', async () => {
     saveSalaryUnknownPlan()
     const overview = await renderPlan()
-    fireEvent.click(within(overview).getByRole('button', { name: SALARY_REASON }))
+    answerOpenSalary(overview)
 
     const salaryLabel = 'Jahreseinkommen brutto (€)'
     fireEvent.click(await screen.findByLabelText(`${salaryLabel}: Weiß ich nicht`))
@@ -120,7 +136,9 @@ describe('Mein Plan with a declined salary (#504)', () => {
       // The career estimate re-ran with the new salary: an estimate, not missing.
       'statutoryPension.currentEntgeltpunkte': 'assumed',
     })
-    expect(screen.queryByRole('button', { name: SALARY_REASON })).not.toBeInTheDocument()
+    expect(screen.queryByText(SALARY_REASON)).not.toBeInTheDocument()
+    expect(screen.getByTestId('plan-total').textContent).toMatch(/\d.*€/)
+    await openAdvanced()
     expect(screen.getByText('Beiträge anpassen')).toBeInTheDocument()
   })
 })

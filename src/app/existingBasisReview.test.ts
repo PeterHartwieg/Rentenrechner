@@ -59,7 +59,7 @@ it('blocks decision deltas for unrelated unknown inputs rather than substituting
   const decision = generateContractDecisions(w, w.baseline.assumptions.insurance[0].instanceId)[0]
   const result = simulateContractDecision(w, decision, rules, bundle.combinedByScenarioId.basis, 'basis')
   expect(result.deltaMonthlyNetEUR).toBeNull()
-  expect(result.unavailableReason).toMatch(/Bruttoeinkommen/)
+  expect(result.unavailableReason).toMatch(/Dein Einkommen ist noch offen/)
 })
 
 it.each([50000, 100000])('disposes gross capital and basis once for %i while charging the haircut only to proceeds', (disposed) => {

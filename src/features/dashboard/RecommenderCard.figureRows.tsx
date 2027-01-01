@@ -7,7 +7,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { PlanDurationText } from '../mein-plan/PlanDurationSummary'
+import { PlanDurationText } from '../mein-plan/PlanDurationText'
 import { InfoTip } from '../../ui/InfoTip'
 import { formatCurrency, formatPercent } from '../../utils/format'
 import { ownReturnAnnotation } from '../../app/contractReturns'

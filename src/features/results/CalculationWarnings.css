@@ -1,6 +1,6 @@
 .warnings-panel {
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 18px;
 }
@@ -20,16 +20,14 @@
 
 .warnings-group-heading {
   margin: 0 0 8px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   color: var(--rw-ink-faint);
 }
 
 .warnings-group-empty {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-style: italic;
 }
@@ -46,7 +44,7 @@
   gap: 4px;
   padding: 10px 12px;
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
 }
 
 .warning-item-header {
@@ -57,40 +55,40 @@
 }
 
 .warning-item-category {
-  font-weight: 700;
-  font-size: 0.87rem;
+  font-weight: 600;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
 }
 
 .warning-item-note {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .badge {
   flex: 0 0 auto;
   padding: 2px 8px;
-  border-radius: 2px;
-  font-size: 0.72rem;
-  font-weight: 700;
+  border-radius: var(--rw-radius);
+  font-size: var(--rw-text-xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .badge-implementiert {
   /* semantic status: success-green — intentionally not tokenised */
-  color: #065f46;
-  background: #d1fae5;
+  color: var(--rw-positive);
+  background: var(--rw-positive-bg);
 }
 
 .badge-vereinfacht {
   /* semantic status: warning-amber — intentionally not tokenised */
-  color: #92400e;
-  background: #fef3c7;
+  color: var(--rw-warning);
+  background: var(--rw-warning-bg);
 }
 
 .badge-nicht-modelliert {
   /* semantic status: error-red — intentionally not tokenised */
-  color: #991b1b;
-  background: #fee2e2;
+  color: var(--rw-negative);
+  background: var(--rw-negative-bg);
 }

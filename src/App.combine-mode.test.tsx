@@ -30,7 +30,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
   // PR 2 of the Direction D /eingaben redesign migration split the page in
   // two. PR 4 (this PR) retires `<CombineDashboardSidebar>` from Schritt 2 —
   // the page now hosts only the per-contract Produkte panel. Personal-profile
-  // editing (Bruttogehalt / Renteneintrittsalter) lives on Schritt 1
+  // editing (Bruttogehalt / Rente ab) lives on Schritt 1
   // (`/eingaben`) via the `<AngabenEinkommenSection>` /
   // `<AngabenRenteneintrittSection>` Sober D sections. The behaviour-level
   // guarantee — edits to those fields persist to STORAGE_KEY_V2 — still
@@ -40,24 +40,20 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
   // SAME hook so a Schritt-1 profile edit and a Schritt-2 contract edit
   // round-trip through one store.
 
-  /** Schritt 1's hero kicker is "Mein Plan · Schritt 1 von 2". */
+  /** The H1 comes from the route registry. */
   async function waitForAngabenPage(): Promise<void> {
     await waitFor(
       () =>
-        expect(document.body.textContent ?? '').toContain(
-          'Schritt 1 von 2',
-        ),
+        expect(document.querySelector('h1')?.textContent).toBe('Deine Angaben'),
       { timeout: 8000 },
     )
   }
 
-  /** Schritt 2's hero kicker is "Mein Plan · Schritt 2 von 2". */
+  /** The H1 comes from the route registry. */
   async function waitForAngabenProduktePage(): Promise<void> {
     await waitFor(
       () =>
-        expect(document.body.textContent ?? '').toContain(
-          'Schritt 2 von 2',
-        ),
+        expect(document.querySelector('h1')?.textContent).toBe('Deine Verträge und Sparformen'),
       { timeout: 8000 },
     )
   }
@@ -112,7 +108,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
         document.querySelectorAll<HTMLSpanElement>('label.field > span'),
       )
       const hit = labelSpans.find((span) =>
-        (span.textContent ?? '').includes('Renteneintrittsalter'),
+        (span.textContent ?? '').includes('Rente ab'),
       )
       expect(hit).not.toBeUndefined()
     })
@@ -120,7 +116,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
       document.querySelectorAll<HTMLSpanElement>('label.field > span'),
     )
     const renteneintrittSpan = labelSpans.find((span) =>
-      (span.textContent ?? '').includes('Renteneintrittsalter'),
+      (span.textContent ?? '').includes('Rente ab'),
     )!
     const renteneintrittLabel = renteneintrittSpan.closest('label.field') as HTMLLabelElement
     const renteneintrittInput = renteneintrittLabel.querySelector<HTMLInputElement>('input[type="number"], input[data-number-input]')!
@@ -147,7 +143,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
   // pass even if persistence regressed. Both now drive the actual save path:
   // CR4-1 edits Bruttogehalt on /eingaben Schritt 1 + blur (triggers the
   // reactive STORAGE_KEY_V1 write through `useAngabenState`); CR4-2 clicks
-  // the "Speichern und Plan ansehen" button on /eingaben/produkte Schritt 2
+  // the "Ergebnis anzeigen" button on /eingaben/produkte Schritt 2
   // (calls `angabenState.persistNow()` → `saveWorkspace` → STORAGE_KEY_V2).
 
   it('CR4-1: compare-mode singleton — editing Bruttogehalt on /eingaben Schritt 1 persists the new value to STORAGE_KEY_V1', async () => {
@@ -161,7 +157,7 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
 
     // Wait for Schritt 1 shell to appear.
     await waitFor(
-      () => expect(document.body.textContent ?? '').toContain('Schritt 1 von 2'),
+      () => expect(document.querySelector('h1')?.textContent).toBe('Deine Angaben'),
       { timeout: 8000 },
     )
 
@@ -219,19 +215,19 @@ describe('App — combine-mode profile editing lives on /eingaben Schritt 1 (PR 
     await waitForAngabenProduktePage()
 
     // CR-R2-1: drive the real save path so the test would fail if persistence regressed.
-    // Click the "Speichern und Plan ansehen" CTA. It calls
+    // Click the "Ergebnis anzeigen" CTA. It calls
     // `angabenState.persistNow()` (R1 wiring), which serialises the workspace
     // to STORAGE_KEY_V2 via `saveWorkspace`. If a regression dropped instances
     // during the singleton-view projection round-trip, the post-click write
     // would show fewer than 2 bAV entries.
     await waitFor(() => {
       const speichern = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
-        (btn) => (btn.textContent ?? '').includes('Speichern und Plan ansehen'),
+        (btn) => (btn.textContent ?? '').includes('Ergebnis anzeigen'),
       )
       expect(speichern).not.toBeUndefined()
     })
     const speichern = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
-      (btn) => (btn.textContent ?? '').includes('Speichern und Plan ansehen'),
+      (btn) => (btn.textContent ?? '').includes('Ergebnis anzeigen'),
     )!
     fireEvent.click(speichern)
 

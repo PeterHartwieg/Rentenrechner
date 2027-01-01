@@ -129,6 +129,18 @@
     text-align: right !important;
   }
 
+  /* App.css right-aligns every cell and forbids wrapping. In the report only
+   * number cells want that; text cells lined up with nothing above them, and
+   * the header note ran off the page. */
+  #print-report td:not(.pr-num, .pr-header-right) {
+    text-align: left;
+    white-space: normal;
+  }
+
+  #print-report .pr-header-right {
+    white-space: normal;
+  }
+
   /* ───── Shared fixed-layout tables ───────────────────────────────── */
 
   .pr-layout-fixed {
@@ -202,6 +214,7 @@
    * a small monospace eyebrow style above a thin rule. We keep it
    * single-line in print to save vertical space. */
   .pr-section-title {
+    break-after: avoid;
     font-family: var(--rw-font-mono);
     font-size: 9pt;
     font-weight: 600;
@@ -249,6 +262,10 @@
    * `.pr-vertrag-block` still keeps `break-inside: avoid` per-block. */
   .pr-section-allow-break {
     break-inside: auto;
+  }
+
+  .pr-section-allow-break tr {
+    break-inside: avoid;
   }
 
   /* Section-boundary page-break hint for combine-mode multi-section runs.

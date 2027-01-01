@@ -1,80 +1,35 @@
-/* ==========================================================================
-   AngabenPage — `/eingaben` route. Sober D visual treatment (PR 5).
-   Form-receipt look: mono values, dotted-underline hint context, dark rules.
-   Mirrors `MethodePage.css` structure so the chrome reads as one system.
-
-   Visual fidelity reference: direction-d-pages.jsx `DirectionDAngaben`.
-   Tokens come from src/App.css.
-   ========================================================================== */
+/* AngabenPage: `/eingaben`. Tokens: src/ui/tokens.css. */
 
 .angaben-shell {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--rw-bg-cream);
+  background: var(--rw-bg-page);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
 }
 
 .angaben-main {
   flex: 1;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 36px 56px 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 /* --- Breadcrumb ------------------------------------------------------ */
-.angaben-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
-  color: var(--rw-ink-soft);
-}
-
-.angaben-breadcrumb-back {
-  color: var(--rw-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.angaben-breadcrumb-back:hover {
-  color: var(--rw-accent);
-}
-
-.angaben-breadcrumb-sep {
-  color: var(--rw-ink-faint);
-}
-
-.angaben-breadcrumb-cluster {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--rw-ink-faint);
-}
-
-/* --- Grid ------------------------------------------------------------ */
+/* Birth years, two per row. */
 .angaben-grid {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 280px;
-  gap: 40px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
   align-items: start;
-}
-
-.angaben-step-header {
-  width: 100%;
-  min-width: 0;
 }
 
 .angaben-field-detail {
   margin-top: 8px;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-soft);
 }
 
@@ -94,93 +49,28 @@
   align-items: flex-start;
 }
 
-/* --- Left rail (TOC) ------------------------------------------------- */
-.angaben-toc {
-  position: sticky;
-  top: 24px;
-  align-self: start;
-  font-family: var(--rw-font-sans);
-  font-size: 0.82rem;
-  color: var(--rw-ink-soft);
-}
-
-.angaben-toc-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--rw-ink-faint);
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-
-.angaben-toc-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.angaben-toc-item {
-  padding: 6px 0 6px 10px;
-  border-left: 2px solid transparent;
-  line-height: 1.4;
-}
-
-.angaben-toc-item--active {
-  color: var(--rw-ink);
-  border-left-color: var(--rw-accent);
-  font-weight: 600;
-}
-
-.angaben-toc-link {
-  color: inherit;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.angaben-toc-link:hover {
-  color: var(--rw-accent);
-}
-
-.angaben-toc-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.4px;
-  color: var(--rw-ink-faint);
-  font-weight: 600;
-}
-
 /* --- Center (body) --------------------------------------------------- */
 .angaben-body {
   min-width: 0;
   max-width: 760px;
 }
 
-.angaben-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  color: var(--rw-ink-faint);
-}
-
 .angaben-headline {
   margin: 6px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: clamp(1.8rem, 3.2vw, 2.4rem);
-  letter-spacing: -0.4px;
-  line-height: 1.1;
+  font-size: var(--rw-text-3xl);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
   color: var(--rw-ink);
+  text-wrap: balance;
 }
 
 .angaben-summary {
   margin: 14px 0 0;
   font-family: var(--rw-font-sans);
   font-weight: 400;
-  font-size: 0.98rem;
+  font-size: var(--rw-text-base);
   line-height: 1.55;
   color: var(--rw-ink-soft);
   max-width: 640px;
@@ -195,31 +85,22 @@
   display: flex;
   align-items: baseline;
   gap: 14px;
-  padding-bottom: 8px;
   margin-bottom: 14px;
-  border-bottom: 2px solid var(--rw-rule);
-}
-
-.angaben-section-num {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.6px;
-  color: var(--rw-ink-faint);
-  text-transform: uppercase;
 }
 
 .angaben-section-title {
   margin: 0;
   font-family: var(--rw-font-sans);
   font-weight: 600;
-  font-size: 1.2rem;
-  letter-spacing: -0.2px;
+  font-size: var(--rw-text-xl);
+  letter-spacing: -0.01em;
   color: var(--rw-ink);
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--rw-header-height) + 24px);
+  line-height: 1.25;
 }
 
 /* PR 3 — Aside container for the compare-mode `<NettoBelastungControl>` host
-   that sits inside § 4 Annahmen on Schritt 1. Keeps the control visually
+   that sits inside § 4 Annahmen on `/eingaben`. Keeps the control visually
    separated from the renditeannahme-fields above it. */
 .angaben-section-aside {
   margin-top: 18px;
@@ -238,10 +119,10 @@
 .angaben-section-disclosure__summary {
   cursor: pointer;
   font-family: var(--rw-font-sans);
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   color: var(--rw-ink);
-  padding: 4px 0;
+  padding: 12px 0;
 }
 
 .angaben-section-disclosure__body {
@@ -250,9 +131,10 @@
 
 .angaben-section-lead {
   margin: 0 0 14px;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-base);
   line-height: 1.55;
   color: var(--rw-ink-soft);
+  max-width: var(--rw-measure);
 }
 
 /* --- Form-receipt fields --------------------------------------------- */
@@ -271,10 +153,9 @@
 
 .angaben-field-label {
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
   color: var(--rw-ink-soft);
-  letter-spacing: 0.1px;
 }
 
 .angaben-field-shell {
@@ -285,7 +166,8 @@
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   /* Match the input's tap target on phone — 44 px including padding. */
-  min-height: 40px;
+  min-height: 44px;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-field-shell select,
@@ -296,8 +178,9 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  font-family: var(--rw-font-mono);
-  font-size: 0.88rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-base);
   font-weight: 500;
   color: var(--rw-ink);
   padding: 0;
@@ -311,32 +194,30 @@
 }
 
 .angaben-field-shell:focus-within {
-  border-color: var(--rw-ink);
+  border-color: var(--rw-focus);
+  outline: 1px solid var(--rw-focus);
 }
 
 .angaben-field-suffix {
   flex: 0 0 auto;
-  font-family: var(--rw-font-mono);
-  font-size: 0.78rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }
 
 .angaben-field-caret {
   flex: 0 0 auto;
   color: var(--rw-ink-faint);
-  font-size: 0.72rem;
+  font-size: var(--rw-text-xs);
 }
 
 .angaben-field-hint {
-  display: inline;
+  display: block;
   color: var(--rw-ink-faint);
   font-family: var(--rw-font-sans);
-  font-size: 0.76rem;
+  font-size: var(--rw-text-xs);
   line-height: 1.4;
-  /* Dotted-underline pattern hinted in the mock — same accent rules
-     the body uses but tied to a `<span>` so it does not navigate. */
-  border-bottom: 1px dotted var(--rw-rule);
-  padding-bottom: 1px;
 }
 
 .angaben-field-meta {
@@ -344,7 +225,7 @@
   flex-wrap: wrap;
   gap: 8px;
   font-family: var(--rw-font-sans);
-  font-size: 0.76rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   line-height: 1.4;
 }
@@ -359,10 +240,11 @@
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-check input[type='checkbox'] {
@@ -386,10 +268,11 @@
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   cursor: pointer;
   min-height: 40px;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-radio input[type='radio'] {
@@ -398,69 +281,29 @@
   accent-color: var(--rw-ink);
 }
 
-/* --- Right rail ------------------------------------------------------ */
+/* --- Folded notes below the form ------------------------------------- */
 .angaben-aside {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-self: start;
+  border-top: 1px solid var(--rw-rule-soft);
+  padding: 8px 0;
 }
 
-.angaben-aside-card {
-  border: 1px solid var(--rw-rule-soft);
-  padding: 14px 18px;
-  background: var(--rw-bg-paper-soft);
+.angaben-footer + .angaben-aside {
+  margin-top: 24px;
 }
 
-/* Aside-card toggle button (kicker becomes a button on phone for the
-   accordion disclosure pattern). On desktop + tablet the button is
-   `disabled` so it renders as a label-only with no clickable affordance;
-   we reset every interactive default so it visually matches the legacy
-   `<div class="angaben-aside-kicker">` it replaces. */
-.angaben-aside-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 0;
-  margin: 0 0 10px;
-  background: transparent;
-  border: 0;
-  text-align: left;
-  cursor: default;
-  color: inherit;
-  font: inherit;
-}
-
-.angaben-aside-toggle:disabled {
-  cursor: default;
-}
-
-/* Chevron is decorative on desktop + tablet (kicker is label-only).
-   Phone CSS below overrides this to show the chevron + a pointer cursor. */
-.angaben-aside-chevron {
-  display: none;
-  color: var(--rw-ink-faint);
-  font-size: 0.72rem;
-  flex: 0 0 auto;
-}
-
-.angaben-aside-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--rw-ink-faint);
-  margin-bottom: 0;
+.angaben-aside > summary {
+  width: fit-content;
+  padding: 12px 0;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
+  cursor: pointer;
 }
 
 .angaben-aside-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.5;
   color: var(--rw-ink-soft);
 }
@@ -479,10 +322,9 @@
   font-weight: 600;
   color: var(--rw-ink);
   display: block;
-  font-family: var(--rw-font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   margin-bottom: 4px;
 }
 
@@ -492,7 +334,7 @@
 
 .angaben-aside-body {
   margin: 0 0 8px;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
@@ -507,7 +349,7 @@
 }
 
 /* --- Footer button row (PR 2) ----------------------------------------
-   Schritt-1 → Schritt-2 navigation + JSON export. Border-top mirrors the
+   Result, contracts, JSON export. Border-top mirrors the
    bundle's footer pattern; export button right-aligned via margin-left:auto.
    Buttons keep Sober D treatment: paper-bg, dark rule, mono-leaning label.
    ----------------------------------------------------------------------- */
@@ -518,21 +360,20 @@
   flex-wrap: wrap;
   margin-top: 36px;
   padding-top: 18px;
-  border-top: 2px solid var(--rw-rule);
+  border-top: 1px solid var(--rw-rule-soft);
 }
 
 .angaben-footer__btn {
   font-family: var(--rw-font-sans);
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
-  letter-spacing: 0.1px;
   padding: 10px 16px;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid var(--rw-rule);
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
   cursor: pointer;
-  border-radius: 0;
+  border-radius: var(--rw-radius);
 }
 
 .angaben-footer__btn:hover {
@@ -540,26 +381,30 @@
 }
 
 .angaben-footer__btn:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
 .angaben-footer__btn--primary {
-  background: var(--rw-ink);
-  color: var(--rw-bg-paper);
-  border-color: var(--rw-ink);
+  background: var(--rw-accent);
+  color: var(--rw-on-accent);
+  border: 1px solid var(--rw-accent);
+  border-radius: var(--rw-radius);
+  font-weight: 600;
+  min-height: 44px;
 }
 
 .angaben-footer__btn--primary:hover {
-  background: var(--rw-ink-soft);
-  color: var(--rw-bg-paper);
+  background: var(--rw-accent-strong);
+  color: var(--rw-on-accent);
+  border-color: var(--rw-accent-strong);
 }
 
 .angaben-footer__btn--export {
   margin-left: auto;
-  font-family: var(--rw-font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.5px;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
 }
 
 @media (max-width: 639px) {
@@ -578,72 +423,43 @@
 
 /* --- Stand line ------------------------------------------------------ */
 .angaben-stand {
-  text-align: center;
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
+  width: 100%;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   margin: 0 0 16px;
-  padding: 0 24px;
+  padding: 0 var(--rw-page-inset);
 }
 
 /* ==========================================================================
-   Tablet — 640–1023 px. TOC hides; right rail narrows.
+   Tablet — 640–1023 px. 
    ========================================================================== */
 @media (max-width: 1023px) {
   .angaben-main {
-    padding: 28px 32px 28px;
     gap: 20px;
   }
 
-  .angaben-grid {
-    grid-template-columns: minmax(0, 1fr) 240px;
-    gap: 28px;
-  }
-
-  .angaben-toc {
-    display: none;
-  }
-
-  .angaben-headline {
-    font-size: clamp(1.6rem, 3vw, 2.1rem);
-    letter-spacing: -0.3px;
-  }
-
   .angaben-summary {
-    font-size: 0.95rem;
+    font-size: var(--rw-text-base);
   }
 }
 
 /* ==========================================================================
-   Phone — <640 px. Right rail folds below body. Form grid collapses to 1-up.
+   Phone — <640 px. Form grid collapses to 1-up.
    NumberField tap targets are bumped via forms.css; the receipt rows match.
    ========================================================================== */
 @media (max-width: 639px) {
   .angaben-main {
-    padding: 22px 16px 28px;
     gap: 18px;
   }
 
   .angaben-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  .angaben-aside {
-    order: 2;
-  }
-
-  .angaben-headline {
-    font-size: 1.5rem;
-    letter-spacing: -0.3px;
   }
 
   .angaben-summary {
-    font-size: 0.95rem;
-  }
-
-  .angaben-section-title {
-    font-size: 1.1rem;
+    font-size: var(--rw-text-base);
   }
 
   .angaben-fields {
@@ -659,22 +475,6 @@
     min-height: 44px;
   }
 
-  /* Phone-only accordion (round-1 review finding 5). The kicker becomes
-     a real button — cursor pointer, chevron visible, padding bumped to
-     match the 44 px tap target. The body wrap is hidden via the `hidden`
-     attribute when collapsed; this rule keeps the visual chrome aligned
-     when expanded. */
-  .angaben-aside-toggle {
-    cursor: pointer;
-    min-height: 44px;
-    /* Inset so the tap target reaches into the card padding without
-       visually shifting the kicker. */
-    padding: 4px 0;
-  }
-
-  .angaben-aside-chevron {
-    display: inline-flex;
-  }
 }
 
 /* ==========================================================================
@@ -699,10 +499,9 @@
 
 .angaben-fields .field > span {
   font-family: var(--rw-font-sans);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
   color: var(--rw-ink-soft);
-  letter-spacing: 0.1px;
 }
 
 .angaben-fields .field .input-shell {
@@ -710,7 +509,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid var(--rw-rule);
-  border-radius: 0;
+  border-radius: var(--rw-radius);
   background: var(--rw-bg-paper);
   padding: 8px 12px;
   min-height: 40px;
@@ -723,8 +522,9 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  font-family: var(--rw-font-mono);
-  font-size: 0.88rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   color: var(--rw-ink);
   padding: 0;
@@ -746,8 +546,9 @@
 .angaben-fields .field .input-shell em {
   flex: 0 0 auto;
   padding-right: 0;
-  font-family: var(--rw-font-mono);
-  font-size: 0.78rem;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
   font-style: normal;
   font-weight: 500;
   color: var(--rw-ink-faint);

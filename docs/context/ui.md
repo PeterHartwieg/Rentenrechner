@@ -12,12 +12,12 @@ and a dynamic contract-detail route:
 
 ```text
 App.tsx  (route detector + lazy boundaries)
-├── /                         → LandingPage (fresh) or Calculator → the plan
+├── /                         → LandingPage (fresh) or Calculator → "Dein Ergebnis"
 ├── /vergleich                → VergleichJourneyPage (public, prerendered)
 ├── /vergleich/details        → VergleichDetailPage
-├── /eingaben[/produkte]      → two-step input flow
-├── /vorsorge/neu             → VorsorgeNeuPage (contract picker; ?produkt=<id>
-│                               opens the editor for a new instance)
+├── /eingaben[/produkte]      → Angaben / Verträge; both save and open the result at /
+├── /vorsorge/neu             → redirect to /#vorsorge (?produkt=<id> is kept
+│                               and highlights that type; nothing is added)
 ├── /vertrag/:instanceId      → VertragDetailPage (dynamic, not prerendered)
 ├── /vertrag/:id/bearbeiten   → VertragBearbeitenPage (contract editor)
 ├── /alternativen             → AlternativenPage (?id=<whatIfId>)
@@ -50,18 +50,60 @@ Calculator
 ├── compare mode
 │   └── VergleichPage           (linear six-product comparison + actions)
 ├── combine mode
-│   ├── MeinPlanPage            (PlanOverview when a `summary` prop is passed,
-│   │                            otherwise the legacy linear portfolio view)
-│   └── three closed disclosures below it:
-│       ├── Annahmen & Risiko   (ScenarioToolbar, AssumptionsPanel, warnings)
-│       ├── Empfehlung          (contribution recommender modal trigger)
-│       └── Details & Export    (CombineDetailView: CSV + Drucken, no copy-link —
-│                                the share URL encodes compare inputs only)
-├── InventoryWizard             (fixed overlay when starting a portfolio)
+│   └── MeinPlanPage            (no plan yet: QuickStartForm, two fields)
+│       ├── PlanNav             (sticky jump bar with the total)
+│       ├── PlanResults         (figures, income by age, sources)
+│       ├── VorsorgePanel       (one ContractCard per contract, one open; add buttons)
+│       ├── ProfilePanel        (Wunschrente, age, income, pension; live)
+│       ├── CapitalChart        (only with a contract)
+│       └── PlanAdvanced        ("Erweitert", closed, mounts on open:
+│                                assumptions, what-if, offers, tables, CSV +
+│                                Drucken; no copy-link, the share URL encodes
+│                                compare inputs only)
+├── InventoryWizard             (complete form behind "Weitere Angaben")
 ├── PrintReport                 (display:none on screen; first child = disclaimer block)
-├── LegalFooter                 (Impressum / Datenschutzerklärung / Lizenz)
 └── inputs/details/capital      (separate routes, not workspace tabs)
 ```
+
+## Page frame and design tokens
+
+`AppShell` (`src/ui/chrome/`) frames every route, in this order: disclaimer,
+`AppHeader`, `PlanBackLink`, `<main>`, `LegalFooter`, `MobileNav` (phone). Pages
+render neither their own `<main>` nor a footer.
+
+| File | Role |
+|------|------|
+| `navItems.ts` | Every navigation destination and its label. Header, tab bar, phone menu and footer read from it; topic links come from `hubClusters.ts`. |
+| `AppHeader.tsx` | Brand (home link), main navigation, topic menu; on phone the brand and the menu button. |
+| `TopicMenu.tsx` | Button beside "Artikel" that lists every topic page. |
+| `PlanBackLink.tsx` | "← Mein Ergebnis" on the pages behind a saved plan. Client-only, because the plan lives in localStorage. |
+| `MobileNav.tsx`, `MobileSheet.tsx` | Phone tab bar (three destinations) and full menu. |
+| `RouteLink.tsx` | `<a href>` with in-app navigation on a plain click. |
+
+`src/ui/tokens.css` defines colour, type, spacing, radius and the page gutter
+(`--rw-page-inset`). Component CSS uses these tokens, not raw values:
+
+- Oxblood `--rw-accent` marks things you can act on (links, primary buttons,
+  the current entry). Figures and headings use `--rw-ink`.
+- `--rw-rule` borders controls (at least 3:1 on every surface),
+  `--rw-rule-soft` separates content.
+- `--rw-ink-faint` is the lightest text colour. It passes WCAG AA on all three
+  surfaces, so do not add a lighter one.
+- One typeface, IBM Plex Sans, with tabular figures. JetBrains Mono is for code
+  and the printed report. Text is 13px or larger.
+
+Product colours come from the registry's `metadata.color` and the matching
+`--rw-product-*` token in `src/ui/tokens.css`; `ProductIcon.test.ts` pins both,
+plus contrast and uniqueness. Icons live in `src/ui/ProductIcon.tsx`, the
+statutory-pension colour is `GRV_COLOR` in `src/app/productPresentation.ts`.
+
+Page loading and transitions: `src/app/pages.ts` (every lazy page + preload),
+`src/app/lazyPage.tsx`, `src/app/viewTransition.ts`, `src/ui/loading/`. The
+first paint for a saved plan is `public/boot.js`. `src/seo/prerenderShell.tsx`
+must mirror the wrappers in `App.tsx`.
+
+Markdown tables in `*.body.mdx` are wrapped in a labelled, focusable scroll
+region at build time by `scripts/rehypeArticleTables.ts`. Write plain tables.
 
 ## Component map
 
@@ -95,7 +137,7 @@ Calculator
 
 ### Chart conventions
 
-`BreakEvenChart.tsx` uses one neutral dotted line for cumulative net paid in because it is the shared comparison benchmark. Product colors are reserved for product-specific lines and markers: solid = remaining contract/depot capital, dashed = cumulative net payouts after tax and KV/PV, dot marker = first age where net payouts reach the paid-in benchmark. Keep its custom legend as a compact top-right overlay inside the chart frame, matching the `FeeDragChart` overlay style; do not re-enable Recharts' generated legend.
+`BreakEvenChart.tsx` uses one neutral dotted line for cumulative net paid in because it is the shared comparison benchmark. Product colors are reserved for product-specific lines and markers: solid = remaining contract/depot capital, dashed = cumulative net payouts after tax and KV/PV, dot marker = first age where net payouts reach the paid-in benchmark. Its custom legend sits below the plot, where it cannot cover the lines; do not re-enable Recharts' generated legend.
 
 `FeeDragChart.tsx` must use the same payout horizon as the lifecycle chart via `LIFECYCLE_HORIZON_AGE`. The blue + green stack should equal the lifecycle chart's maximum cumulative `Netto ausgezahlt`; green `Netto-Rendite` is only the surplus above recovered net user cost. Do not add `afterTaxLumpSum` to this chart, because lump sums are alternative payout views rather than additional monthly payout cashflow.
 
@@ -138,11 +180,11 @@ the same components plug into per-instance combine-mode state without changes.
 
 | File | Role |
 |------|------|
-| `LegalLayout.tsx` | Shared chrome for legal pages: header with "Zurück zum Rechner" back-link, article body slot, page footer with cross-links. Uses `navigate('/')` instead of full reload. |
+| `LegalLayout.tsx` | Shared layout for legal pages: "Zurück zum Rechner" back-link, H1, article body slot. Uses `navigate('/')` instead of full reload. |
 | `ImpressumPage.tsx` | Static §5 TMG content. Update address/email here when the licensor's contact changes. |
 | `DatenschutzPage.tsx` | Static GDPR content describing the current "no PII collection" posture, the localStorage / sessionStorage keys we use, and planned extensions when a backend / analytics arrive. |
-| `LegalFooter.tsx` | Renders below `PrintReport` on the calculator page. Disclaimer microcopy + links to `/impressum`, `/datenschutz`, plus a non-link "Lizenz: PolyForm Noncommercial 1.0.0" pill. |
-| `legal.css` | All layout/typography for the four components above + the home-page footer. |
+| `LegalFooter.tsx` | The site footer, rendered once by `AppShell` on every route: not-advice line, directory of all public pages, legal links, support block, build date. |
+| `legal.css` | All layout/typography for the four components above. |
 
 ## Provenance primitives (`src/features/results/`)
 
@@ -180,12 +222,13 @@ but `App.tsx` consumes the three hooks directly.
 
 | Surface | File | Notes |
 |---------|------|-------|
-| Plan overview | `src/features/mein-plan/PlanOverview.tsx` | Default plan surface. Selected by `MeinPlanPage` whenever a `summary` prop is supplied; callers without one keep the legacy layout. Owns the household total, source rows, the target gap, and a `notification` slot (`role="status"`) for the one-level undo. |
-| Plan duration view | `src/features/mein-plan/PlanDurationSummary.tsx` | Separate view with its own H1, reached from the overview; also exports `PlanDurationText` for overview rows. |
-| Onboarding / profile edit | `src/features/inventory/InventoryWizard.tsx` | Two steps only (`profile`, `pension`). Props: `scenario`, `mode: 'onboarding' \| 'edit'`, optional `initialStep`, `onComplete(scenario)`, `onDismiss`. The old contract-checklist step is gone — contracts are added from the plan via `/vorsorge/neu`. Profile/pension editing reuses the same component with `mode: 'edit'` and an initial step. |
-| Contract picker | `src/features/vorsorge/ContractPicker.tsx` (host `VorsorgeNeuPage.tsx`) | Registry-ordered product list; a chosen product mounts the editor. The host resets the draft whenever the selection changes, because `'etf'` doubles as the placeholder product while nothing is picked. |
-| Contract editor | `src/features/vertrag-detail/ContractEditor{,Field,Host}.tsx` | Draft state is component-local (`useContractDraft`); cancel discards. Saving goes through `addPopulatedInstance` / `updateInstance` only. |
-| Alternatives | `src/features/alternativen/AlternativenPage.tsx` | What-if before/after flow; the plan's "Änderung ausprobieren" and "Gespeicherte Alternativen (n)" both navigate here. |
+| Result page | `src/features/mein-plan/MeinPlanPage.tsx` | "Dein Ergebnis". Reports edits through callbacks; `Calculator.tsx` applies them through `editScenario` / `updateInstance(…, { recordUndo: false })`, so every change recalculates at once. A blocked total shows `OpenResult` and no amount anywhere. All figures use one money basis; the contract cards, the bar and the chart read the same `selectIncomeByAge` amounts. |
+| Income chart | `src/app/incomeByAge.ts`, `IncomeByAgeChart.tsx` | One `combinePortfolio` run per year over the contracts that still pay, with the context from `buildCombineContext` and the ETF amount of that year from `etfPayoutRows`. "Vorsorge bringt" is the total minus `totalsWithoutContracts` (`src/app/planChange.ts`), not the sum of the shares. Never subtract a contract row from the total. |
+| Live number | `src/ui/LiveNumberField.tsx` | Number plus optional slider that reports while it changes (30 ms while dragging, 450 ms while typing) and never a value out of range. For cheap recalculations only; the comparison with its Monte Carlo keeps `RangeNumberField`. |
+| Onboarding / profile edit | `src/features/inventory/InventoryWizard.tsx` | One screen with both parts, profile and pension. Props: `scenario`, `mode: 'onboarding' \| 'edit'`, optional `section` (which part gets focus on open; both stay on screen), `onComplete(scenario)`, `onDismiss`. The first visit does not open it: `QuickStartForm` asks for age and income, and the live fields in `ProfilePanel` cover the common edits. It opens from "Weitere Angaben", for an open answer, and when the quick-start answers contradict earlier ones. Profile/pension editing reuses the same component with `mode: 'edit'`. `/eingaben` and `/eingaben/produkte` have no pension question, so they open the result with `?rentenangabe=offen` (`angabenPlanHandoff.ts`), which shows the pension part when the answer is still missing. |
+| Vorsorge hinzufügen | `src/features/mein-plan/VorsorgePanel.tsx` | The one entry for a new contract; `/eingaben/produkte` (both modes) and `/alternativen` link to `/#vorsorge`. Registry-ordered buttons; a click adds a contract with a 0 € balance and an `assumed` 100 € contribution (`quickContract`), and its card edits it. Tax-history fields appear in the card only when a balance needs them. After a contract was added or removed the notice names it, shows the total before and after (`src/app/planChange.ts`) and offers the one-level undo; moving a live field replaces that undo. |
+| Contract editor | `src/features/vertrag-detail/ContractEditor{,Field,Host}.tsx` | Fields with `section: 'minimum'` are on the first screen, everything else sits under "Mehr Details". Labels and hints come from `contractFieldCopy.ts`, shared by the field and the error summary. It edits saved contracts only; new ones start on the result page. Draft state is component-local (`useContractDraft`); cancel discards. Saving goes through `addPopulatedInstance` / `updateInstance`, removing through `removeContract`, only. |
+| Alternatives | `src/features/alternativen/AlternativenPage.tsx` | What-if before/after flow; linked from "Erweitert" as "Größere Änderung ausprobieren" or "Gespeicherte Alternativen (n)". |
 
 `UnknownNumberField` (`src/ui/UnknownNumberField.tsx`) is the numeric input for
 every field that can be explicitly unknown: `value: number | null` plus an

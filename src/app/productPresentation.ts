@@ -3,8 +3,8 @@ export { getProductMeta, PRODUCT_MANIFEST } from '../engine/productManifest'
 // Fee presets live in the sections package; re-export for backward-compat callers.
 export { BAV_FEE_PRESETS, PAV_FEE_PRESETS } from '../features/inputs/sections/feePresets'
 
-/** GRV has no product module — keep its colour here as a standalone constant. */
-export const GRV_COLOR = '#16a34a'
+/** The statutory pension has no product module; this is its colour on every surface. */
+export const GRV_COLOR = '#334155'
 
 /**
  * §1a Abs. 1a BetrAVG statutory minimum AG-Zuschuss in percent of converted salary.

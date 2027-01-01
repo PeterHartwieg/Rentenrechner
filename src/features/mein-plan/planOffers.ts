@@ -2,7 +2,15 @@ import type { Workspace } from '../../domain/workspace'
 import { getProductMeta } from '../../app/productPresentation'
 import { CONTRIBUTION_LABEL_BY_PRODUCT } from '../../app/planSummary'
 import { CONTRIBUTION_FIELD_BY_PRODUCT, listWorkspaceInstances } from '../../app/resultReadiness'
-import type { PlanOfferRow } from './PlanOverview'
+
+export interface PlanOfferRow {
+  instanceId: string
+  label: string
+  productLabel: string
+  /** Quoted monthly contribution; `null` when unset. */
+  contributionMonthly: number | null
+  contributionLabel: string
+}
 
 /**
  * Unsigned offers (`status: 'offered'`) in registry order, shaped for the

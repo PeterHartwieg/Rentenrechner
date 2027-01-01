@@ -5,7 +5,7 @@ import { appViewFromUrl } from '../../app/useRoute'
  * Chrome nav tab ids.
  *
  * Simplification 2D splits the old shared dashboard tab in two. `plan`
- * ("Mein Plan", `/`) and `compare` ("Vergleich", `/vergleich`) are now
+ * ("Mein Ergebnis", `/`) and `compare` ("Vergleich", `/vergleich`) are now
  * separate, always-distinct destinations with fixed labels; the previous
  * mode-dependent relabelling of one shared tab is gone, because a single tab
  * whose destination changed with saved mode is exactly what let the two
@@ -40,7 +40,7 @@ export function routeToNavId(route: Route): ChromeNavId | null {
       // Plan drill-ins: the read-only contract detail, its editable sibling,
       // the add-contract picker, the saved-alternatives surface, and the
       // full-page Kapital & Auszahlungen lifecycle view. All are reached from
-      // Mein Plan, so the plan tab stays lit and the chrome reads as "I'm
+      // the result page, so the plan tab stays lit and the chrome reads as "I'm
       // still on my plan".
       return 'plan'
     case 'vergleich':

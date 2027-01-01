@@ -31,19 +31,14 @@ import { besteuerungsanteilGrv } from '../../rules/legalConstants'
  *    it reads like a document date the tool never saw.
  */
 
-/** Kicker label above the card title (both modes). */
-export const GRV_CARD_KIND = 'DRV · Schicht 1 · Pflicht'
+/** Section heading. It names the card, so the card carries no title of its own. */
+export const GRV_SECTION_TITLE = 'Gesetzliche Rente'
 
-/** Card headline. Neutral product label — no "Rentenauskunft" import claim. */
-export const GRV_CARD_TITLE = 'Gesetzliche Rentenversicherung'
+/** Line below the field grid: true for typed values as well. */
+export const GRV_CARD_ACCENT = 'Die Prognose bleibt eine Schätzung.'
 
-/** § 1 section note, rendered under the section legend. */
-export const GRV_SECTION_NOTE =
-  'Pflicht für die meisten Angestellten. Ausgangswerte sind deine Eingaben oder eine modellbasierte Schätzung.'
-
-/** Italic accent line below the field grid. */
-export const GRV_CARD_ACCENT =
-  'Manuelle Eingaben überschreiben die Schätzung. Die Prognose bleibt eine Schätzung.'
+/** The amount and the point it rests on stay in view; the rest is folded. */
+export const GRV_CARD_VISIBLE_FIELDS = 2
 
 /** Status-badge label for the two supported input modes. */
 export type GrvProvenanceLabel = 'Manuell eingegeben' | 'Schätzung'
@@ -98,25 +93,8 @@ export function buildGrvCardFields(
   const retirementYear = activeRules.year + (input.retirementAge - input.age)
   const besteuerungsanteil = besteuerungsanteilGrv(retirementYear)
 
-  return [
-    { key: 'Berechnungsstand', value: `Wertejahr ${activeRules.year}` },
-    {
-      key: 'Bisherige Entgeltpunkte',
-      value: input.pensionOpen ? 'Noch offen' : `${formatNumber(input.currentEntgeltpunkte, 2)} EP`,
-    },
-    {
-      key: `Voraussichtlich mit ${input.retirementAge}`,
-      value:
-        input.pensionOpen ? 'Noch offen'
-        : input.projectedEntgeltpunkte !== undefined
-          ? `${formatNumber(input.projectedEntgeltpunkte, 2)} EP`
-          : '—',
-    },
-    {
-      key: 'Heutiger Rentenwert (West)',
-      value: formatCurrency(rentenwert, 2),
-    },
-    ...(input.zugangsfaktor !== undefined && !input.pensionOpen
+  const zugangsfaktorRow: readonly ProduktRowField[] =
+    input.zugangsfaktor !== undefined && !input.pensionOpen
       ? [
           {
             key: 'Zugangsfaktor',
@@ -132,7 +110,12 @@ export function buildGrvCardFields(
                   : `${formatNumber(input.zugangsfaktor, 3)} (${input.zugangsfaktor < 1 ? '−' : '+'}${formatPercent(Math.abs(input.zugangsfaktor - 1), 1)})`,
           },
         ]
-      : []),
+      : []
+  // A missing amount or a claim before the earliest age explains the shown
+  // pension, so that row must not sit in the fold.
+  const zugangsfaktorInView = Boolean(input.statementNeedsUpdate) || input.zugangsfaktor === 0
+
+  return [
     {
       key: 'Brutto-Rente, geschätzt',
       value:
@@ -141,9 +124,28 @@ export function buildGrvCardFields(
           ? `${formatCurrency(input.grossMonthlyPension, 0)}/Mon.`
           : '—',
     },
+    ...(zugangsfaktorInView ? zugangsfaktorRow : []),
+    {
+      key: 'Bisherige Entgeltpunkte',
+      value: input.pensionOpen ? 'Noch offen' : `${formatNumber(input.currentEntgeltpunkte, 2)} EP`,
+    },
+    {
+      key: `Voraussichtlich mit ${input.retirementAge}`,
+      value:
+        input.pensionOpen ? 'Noch offen'
+        : input.projectedEntgeltpunkte !== undefined
+          ? `${formatNumber(input.projectedEntgeltpunkte, 2)} EP`
+          : '—',
+    },
+    ...(zugangsfaktorInView ? [] : zugangsfaktorRow),
+    {
+      key: 'Heutiger Rentenwert (West)',
+      value: formatCurrency(rentenwert, 2),
+    },
     {
       key: 'Steuerlich erfasst ab',
       value: `${retirementYear} (${formatPercent(besteuerungsanteil, 0)})`,
     },
+    { key: 'Berechnungsstand', value: `Wertejahr ${activeRules.year}` },
   ]
 }

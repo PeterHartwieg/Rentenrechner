@@ -36,7 +36,7 @@ describe('selectPartialPlanSummary (QA-10)', () => {
     const partial = partialOf(ws)!
     expect(partial).not.toBeNull()
     expect(partial.excluded).toEqual([expect.objectContaining({ label: 'ETF-Depot' })])
-    expect(partial.excluded[0].reasons[0]).toMatch(/Anschaffungskosten/)
+    expect(partial.excluded[0].reasons[0]).toMatch(/Einstandswert/)
     // The partial view is the plan without the ETF, number for number.
     const withoutEtf = summaryOf(planWithEtf(null))
     expect(partial.summary.netMonthlyTotalReal).toBeCloseTo(withoutEtf.netMonthlyTotalReal, 8)

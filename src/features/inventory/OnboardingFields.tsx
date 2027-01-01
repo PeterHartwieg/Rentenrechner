@@ -1,13 +1,16 @@
 import { useId, useState, type ReactNode } from 'react'
 import { UnknownNumberField } from '../../ui/UnknownNumberField'
 import { NumberField } from '../../ui/NumberField'
-import { previousFieldValue, type Field } from './onboardingDraft'
+import { previousFieldValue, type Field, type FieldStatus } from './onboardingDraft'
 
-/** Closed disclosures have no hidden tab stops; the hook retains their values. */
-export function OnboardingDisclosure({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Closed disclosures have no hidden tab stops; the hook retains their values.
+ * `fields` names what is inside, so the error summary can open the right one.
+ */
+export function OnboardingDisclosure({ title, fields, children }: { title: string; fields?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
-    <details className="onboarding-disclosure" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="onboarding-disclosure" data-onboarding-fields={fields} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary tabIndex={0}>{title}</summary>
       {open && <div className="onboarding-disclosure__body">{children}</div>}
     </details>
@@ -15,11 +18,13 @@ export function OnboardingDisclosure({ title, children }: { title: string; child
 }
 
 export function OnboardingNumberField({
-  label, field, onValue, onUnknown, error, showErrors, hint, step = 1, hideAssumed = false, placeholder, groupingDot = false,
+  name, label, field, onValue, onUnknown, error, showErrors, hint, step = 1, hideAssumed = false, placeholder, groupingDot = false,
 }: {
+  /** Draft key, unique across the form; the error summary focuses it by this. */
+  name?: string
   label: string
   field: Field<number>
-  onValue: (value: number) => void
+  onValue: (value: number, status?: FieldStatus) => void
   onUnknown: () => void
   error?: string
   showErrors: boolean
@@ -41,7 +46,7 @@ export function OnboardingNumberField({
     : undefined
   const description = [shownError && `${id}-error`, hideAssumed && provenance && `${id}-provenance`].filter(Boolean).join(' ') || undefined
   return (
-    <div className="onboarding-field" role="group" aria-label={`Angabe: ${label}`}
+    <div className="onboarding-field" data-onboarding-field={name} role="group" aria-label={`Angabe: ${label}`}
       onBlur={(event) => {
         // Unknown toggles and empty inputs do not reveal a pristine field's errors.
         if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-number-input') && event.target.value.trim() !== '') {
@@ -57,11 +62,14 @@ export function OnboardingNumberField({
             aria-label={`${label}: Weiß ich nicht`} aria-describedby={provenance ? `${id}-provenance` : undefined}
             onChange={(event) => {
               if (event.target.checked) onUnknown()
+              // Unticking returns to the state before: a model default nobody
+              // entered goes back to an empty, unanswered field.
+              else if (field.status === 'unknown' && field.previousAssumed && value !== undefined) onValue(value, 'assumed')
               else onValue(value ?? Number.NaN)
             }} />
           Weiß ich nicht
         </label>
-        {provenance && <small id={`${id}-provenance`} className={`unknown-number-field__hint${unknown ? ' pec-prov--unknown' : ''}`}>{provenance}</small>}
+        {provenance && <small id={`${id}-provenance`} className={`unknown-number-field__hint${unknown ? ' pec-prov--unknown' : provenance === 'Von dir angegeben' ? ' onboarding-provenance-entered' : ''}`}>{provenance}</small>}
       </div> : <UnknownNumberField
         label={label}
         value={hideAssumed && field.status === 'assumed' ? null : previousFieldValue(field) ?? null}
@@ -69,6 +77,12 @@ export function OnboardingNumberField({
         status={field.status}
         step={step}
         groupingDot={groupingDot}
+        // Unticking "Weiß ich nicht" must not turn a model default into an answer.
+        onUnknownCleared={() => {
+          const previous = previousFieldValue(field)
+          if (field.status === 'unknown' && field.previousAssumed && previous !== undefined) onValue(previous, 'assumed')
+          else onValue(previous ?? Number.NaN)
+        }}
         onChange={(value, status) => {
           if (status === 'unknown') onUnknown()
           // An empty input stays invalid and editable. It is never confirmed as zero.

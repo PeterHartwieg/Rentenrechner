@@ -1,4 +1,5 @@
 import type { PersonalProfile, ScenarioAssumptions } from '../../domain'
+import { pensionEstimateOf } from '../../domain/inputStatus'
 import { refreshEstimatedEntgeltpunkte } from '../inventory/pensionEstimate'
 
 /**
@@ -28,9 +29,12 @@ export function answerManualMonthlyGross(current: ScenarioAssumptions): Scenario
   if (inputStatus['statutoryPension.currentEntgeltpunkte'] === 'unknown') {
     delete inputStatus['statutoryPension.currentEntgeltpunkte']
   }
+  // Changing an amount keeps the estimate stored with it.
+  const prior = sp.pensionEntryMethod
+  const estimate = prior?.kind === 'document' || prior?.kind === 'projected-gross' ? prior.estimate : undefined
   return {
     ...current,
-    statutoryPension: { ...sp, pensionEntryMethod: { kind, monthlyGrossEUR: gross } },
+    statutoryPension: { ...sp, pensionEntryMethod: { kind, monthlyGrossEUR: gross, ...(estimate && { estimate }) } },
     inputStatus,
   }
 }
@@ -44,7 +48,9 @@ export function leaveManualMonthlyGross(
   current: ScenarioAssumptions,
   profile?: Pick<PersonalProfile, 'age' | 'grossSalaryYear'>,
 ): ScenarioAssumptions {
-  const sp = current.statutoryPension
+  // An amount that replaced an estimate gives it back.
+  const estimate = pensionEstimateOf(current.statutoryPension.pensionEntryMethod)
+  const sp = estimate ? { ...current.statutoryPension, pensionEntryMethod: estimate } : current.statutoryPension
   const kind = sp.pensionEntryMethod?.kind
   const inputStatus = { ...(current.inputStatus ?? {}) }
   delete inputStatus['statutoryPension.manualMonthlyGross']
@@ -54,7 +60,7 @@ export function leaveManualMonthlyGross(
   // shared estimator; points the user typed stay as saved.
   if (kind !== 'document' && kind !== 'projected-gross') {
     if (kind === undefined || kind === 'skipped') return current
-    if (!profile) return { ...current, inputStatus }
+    if (!profile) return { ...current, statutoryPension: sp, inputStatus }
     const refreshed = refreshEstimatedEntgeltpunkte(sp, profile, inputStatus)
     return { ...current, statutoryPension: refreshed.statutoryPension, inputStatus: refreshed.inputStatus ?? inputStatus }
   }

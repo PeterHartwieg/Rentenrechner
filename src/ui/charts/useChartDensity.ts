@@ -80,9 +80,9 @@ export function resolveChartDensity(width: number | undefined): ChartDensityToke
         calloutLabelsVisible: false,
         yAxisWidth: 48,
         margins: { top: 12, right: 12, bottom: 24, left: 4 },
-        axisLabelFontSize: 11,
-        calloutLabelFontSize: 10,
-        tooltipFontSize: 11,
+        axisLabelFontSize: 12,
+        calloutLabelFontSize: 12,
+        tooltipFontSize: 13,
       }
     case 'tablet':
       return {
@@ -91,9 +91,9 @@ export function resolveChartDensity(width: number | undefined): ChartDensityToke
         calloutLabelsVisible: true,
         yAxisWidth: 58,
         margins: { top: 14, right: 14, bottom: 40, left: 6 },
-        axisLabelFontSize: 11,
-        calloutLabelFontSize: 11,
-        tooltipFontSize: 12,
+        axisLabelFontSize: 12,
+        calloutLabelFontSize: 12,
+        tooltipFontSize: 13,
       }
     case 'desktop':
       return {
@@ -102,9 +102,9 @@ export function resolveChartDensity(width: number | undefined): ChartDensityToke
         calloutLabelsVisible: true,
         yAxisWidth: 68,
         margins: { top: 16, right: 16, bottom: 56, left: 8 },
-        axisLabelFontSize: 12,
-        calloutLabelFontSize: 11,
-        tooltipFontSize: 12,
+        axisLabelFontSize: 13,
+        calloutLabelFontSize: 13,
+        tooltipFontSize: 13,
       }
     default: {
       const _exhaustive: never = tier

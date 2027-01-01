@@ -85,9 +85,8 @@ describe('VertragDetailPage — combine-mode drill-in surface', () => {
     )
     const note = container.querySelector('.vertrag-missing-note')
     expect(note).not.toBeNull()
-    expect(note!.textContent).toContain('Für diesen Vertrag fehlen Angaben')
     expect(note!.textContent).toContain('Aktueller Vertragswert: unbekannt')
-    expect(note!.textContent).toContain('rechnen mit dem Modellwert')
+    expect(note!.textContent).toContain('Vorläufig mit Modellwerten')
     const link = note!.querySelector<HTMLAnchorElement>('.vertrag-missing-note-link')
     expect(link!.getAttribute('href')).toBe(`/vertrag/${bavId}/bearbeiten`)
 
@@ -141,7 +140,7 @@ describe('VertragDetailPage — combine-mode drill-in surface', () => {
       <VertragDetailPage instanceId="bav-any" navigate={() => {}} />,
     )
     expect(container.querySelector('.vertrag-empty')).not.toBeNull()
-    expect(container.textContent ?? '').toContain('Plan-Modus')
+    expect(container.textContent ?? '').toContain('Kein Vertrag im Vergleich')
   })
 
   it('contains no "Rentenrechner" public-copy regression (brand P0 guardrail)', () => {
@@ -176,14 +175,13 @@ describe('units and scope on the contract detail page (audit F06 / F19)', () => 
     }))
     const { container } = render(<VertragDetailPage instanceId={etfId} navigate={() => {}} />)
     const tiles = Array.from(container.querySelectorAll('.vertrag-kpi-sublabel')).map((el) => el.textContent)
-    expect(tiles).toContain('pro Monat · nominal · nur dieser Vertrag')
-    expect(tiles.some((t) => t?.endsWith('· nominal'))).toBe(true)
+    expect(tiles).toContain('pro Monat, nur dieser Vertrag')
     const kpiScope = container.querySelector('[data-testid="vertrag-kpi-scope"]')
-    expect(kpiScope?.textContent).toContain('für sich allein versteuert')
-    expect(kpiScope?.textContent).toContain('In deinem Plan, gemeinsam mit allen Einkünften versteuert')
+    expect(kpiScope?.textContent).toContain('Zum Rentenbeginn (nominal), dieser Vertrag einzeln versteuert.')
+    expect(kpiScope?.textContent).toContain('In deinem Ergebnis, mit allen Einkünften versteuert')
     expect(kpiScope?.textContent).toContain('in heutigen Euro')
     const tableScope = container.querySelector('[data-testid="vertrag-scenario-scope"]')
-    expect(tableScope?.textContent).toContain('dein ganzer Plan')
+    expect(tableScope?.textContent).toContain('aus allen Quellen')
     expect(container.querySelector('.vertrag-scenario-table thead')?.textContent).toContain('Netto-Rente gesamt')
     // Phone rendering repeats the column heading per cell via data-label.
     expect(container.querySelector('.vertrag-scenario-row td[data-label="Netto-Rente gesamt"]')).not.toBeNull()

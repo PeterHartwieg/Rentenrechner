@@ -14,7 +14,7 @@ import {
 } from 'recharts'
 import type { TooltipContentProps } from 'recharts/types/component/Tooltip'
 import { Hourglass } from 'lucide-react'
-import { getProductMeta } from '../../app/productPresentation'
+import { getProductMeta, GRV_COLOR } from '../../app/productPresentation'
 import { formatCurrency, formatLifecycleAxisEuro } from '../../utils/format'
 import { useChartDensity } from '../../ui/charts/useChartDensity'
 import {
@@ -31,8 +31,7 @@ import type { PensionBaselineType } from '../../domain'
 
 const GRV_PAYOUT_KEY = 'grv__cumNetPayout'
 const GRV_CONTRIBUTION_KEY = 'grv__cumContribution'
-const GRV_COLOR = '#475569'
-const GRV_CONTRIBUTION_COLOR = '#475569'
+const GRV_CONTRIBUTION_COLOR = GRV_COLOR
 
 // QA-14: the baseline pension is a reference line, not part of the selected
 // product. Name it in full (no bare "GRV") and say it is only for comparison.
@@ -44,27 +43,27 @@ const BASELINE_PENSION_LABELS: Record<Exclude<PensionBaselineType, 'none'>, {
   noteName: string
 }> = {
   grv: {
-    legend: 'Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert',
-    tooltipName: 'Gesetzliche Rente (zum Vergleich): Netto-Auszahlung kumuliert',
+    legend: 'Zum Vergleich: gesetzliche Rente, ausgezahlt',
+    tooltipName: 'Zum Vergleich: gesetzliche Rente, ausgezahlt',
     tooltipGroup: 'Gesetzliche Rente (zum Vergleich)',
     noteName: 'deiner gesetzlichen Rente',
   },
   versorgungswerk: {
-    legend: 'Versorgungswerk (zum Vergleich): Netto-Auszahlung kumuliert',
-    tooltipName: 'Versorgungswerk (zum Vergleich): Netto-Auszahlung kumuliert',
+    legend: 'Zum Vergleich: Versorgungswerk, ausgezahlt',
+    tooltipName: 'Zum Vergleich: Versorgungswerk, ausgezahlt',
     tooltipGroup: 'Versorgungswerk (zum Vergleich)',
     noteName: 'deiner Versorgungswerk-Rente',
   },
   beamtenpension: {
-    legend: 'Beamtenpension (zum Vergleich): Netto-Auszahlung kumuliert',
-    tooltipName: 'Beamtenpension (zum Vergleich): Netto-Auszahlung kumuliert',
+    legend: 'Zum Vergleich: Beamtenpension, ausgezahlt',
+    tooltipName: 'Zum Vergleich: Beamtenpension, ausgezahlt',
     tooltipGroup: 'Beamtenpension (zum Vergleich)',
     noteName: 'deiner Beamtenpension',
   },
 }
 
 /** Legend / tooltip name of the statutory-pension contribution reference line. */
-export const GRV_CONTRIBUTION_LABEL = 'Gesetzliche Rente (zum Vergleich): eigene Beiträge kumuliert'
+export const GRV_CONTRIBUTION_LABEL = 'Zum Vergleich: gesetzliche Rente, eingezahlt'
 
 function baselineLabels(type: PensionBaselineType | undefined) {
   if (!type || type === 'none') return BASELINE_PENSION_LABELS.grv
@@ -278,7 +277,7 @@ export function BreakEvenChart({
         <Hourglass size={18} aria-hidden="true" />
         <div>
           <h2>{title}</h2>
-          <p>{description}</p>
+          {description && <p>{description}</p>}
         </div>
       </div>
 
@@ -295,8 +294,7 @@ export function BreakEvenChart({
               onClick={() => togglePicked(r.productId)}
               style={{
                 borderColor: color,
-                background: isActive ? color : 'transparent',
-                color: isActive ? '#ffffff' : color,
+                boxShadow: isActive ? `inset 0 0 0 1px ${color}` : undefined,
               }}
               aria-pressed={isActive}
               {...qaTargetAttrs(qaEnabled, {
@@ -305,7 +303,7 @@ export function BreakEvenChart({
                 precision: 'exact',
               })}
             >
-              {lifecyclePickerLabel(r)}
+              <i className="lifecycle-chip__swatch" style={{ background: color }} aria-hidden="true" />{lifecyclePickerLabel(r)}
             </button>
           )
         })}
@@ -320,6 +318,8 @@ export function BreakEvenChart({
               <XAxis
                 dataKey="age"
                 tickLine={false}
+                minTickGap={density.tier === 'phone' ? 18 : 12}
+                tick={{ fontSize: density.axisLabelFontSize, fill: '#475569' }}
                 label={density.axisLabelsVisible ? {
                   value: 'Alter (Jahre)',
                   position: 'insideBottom',
@@ -514,7 +514,12 @@ export function BreakEvenChart({
             <span className="lifecycle-legend__item lifecycle-legend__item--baseline">
               <span
                 className="lifecycle-legend__line"
-                style={{ borderTopStyle: 'dashed', borderTopColor: GRV_COLOR }}
+                style={{
+                  // Dash-dot like the line itself, so it differs from the next entry.
+                  borderTop: 0,
+                  height: 2,
+                  backgroundImage: `repeating-linear-gradient(90deg, ${GRV_COLOR} 0 8px, transparent 8px 11px, ${GRV_COLOR} 11px 13px, transparent 13px 16px)`,
+                }}
               />
               {baselineLabel.legend}
             </span>
@@ -551,9 +556,10 @@ export function BreakEvenChart({
         </div>
       </div>
       {(showGrv || showGrvContribution) && (
-        <p className="lifecycle-baseline-note" data-testid="lifecycle-baseline-note">
-          {baselineNote(showGrv ? baselineLabel.noteName : null, showGrvContribution)}
-        </p>
+        <details className="lifecycle-baseline-note" data-testid="lifecycle-baseline-note">
+          <summary>Was die Vergleichslinien zeigen</summary>
+          <p>{baselineNote(showGrv ? baselineLabel.noteName : null, showGrvContribution)}</p>
+        </details>
       )}
       {leibrenteCrossovers.length > 0 && (
         <ul className="lifecycle-crossovers" aria-label="Leibrente überholt Kapitalverzehr">
@@ -626,7 +632,7 @@ function BreakEvenTooltip({
       </div>
       {showGrvContribRow && (
         <div className="break-even-tooltip__row break-even-tooltip__benchmark">
-          <span className="break-even-tooltip__name" style={{ color: GRV_CONTRIBUTION_COLOR }}>
+          <span className="break-even-tooltip__name">
             {GRV_CONTRIBUTION_LABEL}
           </span>
           <span className="break-even-tooltip__value">{formatCurrency(grvCumContrib ?? 0, 0)}</span>
@@ -643,7 +649,7 @@ function BreakEvenTooltip({
             <div key={result.productId} className="break-even-tooltip__group">
               <div
                 className="break-even-tooltip__product"
-                style={{ color: productColors[result.productId] }}
+                style={{ borderLeftColor: productColors[result.productId] }}
               >
                 {meta?.shortLabel ?? result.label}
               </div>
@@ -662,7 +668,7 @@ function BreakEvenTooltip({
         })}
         {showGrvRow && (
           <div className="break-even-tooltip__group">
-            <div className="break-even-tooltip__product" style={{ color: GRV_COLOR }}>
+            <div className="break-even-tooltip__product" style={{ borderLeftColor: GRV_COLOR }}>
               {baselineLabel.tooltipGroup}
             </div>
             <div className="break-even-tooltip__row">

@@ -7,12 +7,12 @@ import { ONBOARDING_LAUNCHER_PROPS } from './onboardingLauncher'
 
 afterEach(cleanup)
 describe('onboarding dialog keyboard behavior', () => {
-  it.each(['profile', 'pension'] as const)('uses ModalSlot for %s and Escape restores focus to the opener', (initialStep) => {
+  it.each(['profile', 'pension'] as const)('uses ModalSlot for %s and Escape restores focus to the opener', (section) => {
     const opener = document.createElement('button')
     document.body.append(opener)
     opener.focus()
     const onDismiss = vi.fn()
-    const { unmount } = render(<InventoryWizard scenario={createFreshOnboardingScenario()} mode="onboarding" initialStep={initialStep} onComplete={vi.fn()} onDismiss={onDismiss} />)
+    const { unmount } = render(<InventoryWizard scenario={createFreshOnboardingScenario()} mode="onboarding" section={section} onComplete={vi.fn()} onDismiss={onDismiss} />)
     const dialog = screen.getByRole('dialog')
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(dialog.classList.contains('rw-modal-slot__panel')).toBe(true)
@@ -28,7 +28,7 @@ describe('onboarding dialog keyboard behavior', () => {
   it('wraps Tab and Shift+Tab; closed disclosures do not contain hidden inputs', () => {
     const { container } = render(<InventoryWizard scenario={createFreshOnboardingScenario()} mode="onboarding" onComplete={vi.fn()} onDismiss={vi.fn()} />)
     expect(screen.queryByLabelText('Rentenbeginn mit')).toBeNull()
-    const last = screen.getByRole('button', { name: 'Weiter' })
+    const last = screen.getByRole('button', { name: 'Ergebnis anzeigen' })
     const first = screen.getByRole('button', { name: 'Angaben schließen' })
     expect(container.querySelector('.rw-modal-slot__backdrop')?.tagName).toBe('DIV')
     last.focus()
@@ -41,15 +41,9 @@ describe('onboarding dialog keyboard behavior', () => {
   describe('QA-05: focus stays with the dialog', () => {
     const wizard = (onDismiss = vi.fn()) => <InventoryWizard scenario={createFreshOnboardingScenario()} mode="onboarding" onComplete={vi.fn()} onDismiss={onDismiss} />
 
-    it('focuses the first field on open and after "Weiter"', () => {
+    it('focuses the first field on open', () => {
       render(wizard())
       expect(document.activeElement).toBe(screen.getByLabelText('Dein Alter'))
-      fireEvent.change(screen.getByLabelText('Dein Alter'), { target: { value: '45' } })
-      fireEvent.change(screen.getByLabelText('Jahreseinkommen brutto (€)'), { target: { value: '50000' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Weiter' }))
-      const active = document.activeElement as HTMLElement
-      expect(screen.getByRole('dialog').contains(active)).toBe(true)
-      expect(active.tagName).toMatch(/INPUT|SELECT/)
     })
 
     it('moves Tab from the page behind (or <body>) into the dialog', () => {
@@ -65,7 +59,7 @@ describe('onboarding dialog keyboard behavior', () => {
       expect(dialog.contains(document.activeElement)).toBe(true)
       background.focus()
       fireEvent.keyDown(background, { key: 'Tab', shiftKey: true })
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Weiter' }))
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ergebnis anzeigen' }))
       background.remove()
     })
 

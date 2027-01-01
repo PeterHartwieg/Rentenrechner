@@ -6,7 +6,7 @@
 // not give is shown as the stated assumption.
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import App from './App'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import type { Workspace } from './domain/workspace'
@@ -43,21 +43,23 @@ describe('Mein Plan with a declined age (QA-02)', () => {
   it('keeps the total open and never shows the fallback age', async () => {
     saveAgeUnknownPlan()
     render(<App />)
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), { timeout: 8000 })
-    const overview = document.querySelector('.plan-overview') as HTMLElement
+    const open = await screen.findByTestId('plan-open', undefined, { timeout: 8000 })
 
-    expect(within(overview).getByRole('button', { name: 'Dein Alter ist als „weiß ich nicht" markiert.' })).toBeInTheDocument()
-    const disclosure = within(overview).getByText('Angaben & Annahmen prüfen').closest('details')!
-    expect(disclosure.textContent).toContain('Alter: unbekannt')
-    expect(disclosure.textContent).not.toContain('31 Jahre')
-    expect(disclosure.textContent).toContain('Rente ab 67 (angenommen, nicht von dir angegeben)')
+    expect(within(open).getByText('Dein Alter ist noch offen.')).toBeInTheDocument()
+    expect(within(open).getByRole('button', { name: 'Angabe ergänzen' })).toBeInTheDocument()
+    expect(screen.queryByTestId('plan-total')).not.toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Dein Alter' })).toHaveValue('')
+    // The Rentenbeginn is a default here, so the page says what it used.
+    expect(screen.getByTestId('plan-assumption-line')).toHaveTextContent('Rente ab 67')
 
     const report = document.querySelector('#print-report') as HTMLElement
     const row = Array.from(report.querySelectorAll('.pr-kv tr')).find((tr) => tr.textContent?.startsWith('Alter'))
     expect(row?.textContent).toContain('Unbekannt')
     expect(row?.textContent).not.toMatch(/\d/)
 
+    fireEvent.click(screen.getByText('Erweitert'))
+    await screen.findByTestId('recommender-age-unknown')
     expect(screen.queryByText('Beiträge anpassen')).not.toBeInTheDocument()
-    expect(screen.getByTestId('recommender-age-unknown')).toBeInTheDocument()
+    expect(document.querySelector('.plan-page')!.textContent).not.toMatch(/\b31\b/)
   })
 })

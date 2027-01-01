@@ -236,7 +236,7 @@ describe('RecommenderCard — audit F02: today\'s euros, scope labels, same figu
     const insurance = cards.find((c) => c.textContent?.includes('Versicherung'))
     expect(etf && insurance).toBeTruthy()
     expect(rowValue(etf!, 'Auszahlung')).toContain(
-      `Entnahme geplant bis Alter ${workspace.baseline.assumptions.retirementEndAge}`,
+      `Entnahme bis Alter ${workspace.baseline.assumptions.retirementEndAge}`,
     )
     expect(rowValue(insurance!, 'Auszahlung')).toBe('Lebenslang')
   })

@@ -25,9 +25,9 @@ import { grvClaimHint } from '../grvClaimHint'
  */
 
 const RETIREMENT_HEALTH_OPTIONS = [
-  { value: 'kvdr', label: 'Krankenversicherung der Rentner (KVdR)' },
-  { value: 'freiwillig_gkv', label: 'Freiwillige gesetzliche Krankenversicherung' },
-  { value: 'pkv', label: 'PKV in der Rente' },
+  { value: 'kvdr', label: 'Gesetzlich pflichtversichert (KVdR)' },
+  { value: 'freiwillig_gkv', label: 'Gesetzlich freiwillig' },
+  { value: 'pkv', label: 'Privat' },
 ] as const
 
 type RetirementHealthStatus = 'kvdr' | 'freiwillig_gkv' | 'pkv'
@@ -39,7 +39,6 @@ interface Props {
   setAssumptions: Dispatch<SetStateAction<ScenarioAssumptions>>
   retirementHealthStatus: RetirementHealthStatus
   setRetirementHealthStatus: Dispatch<SetStateAction<RetirementHealthStatus>>
-  num: string
   id: string
   title: string
 }
@@ -51,7 +50,6 @@ export function AngabenRenteneintrittSection({
   setAssumptions,
   retirementHealthStatus,
   setRetirementHealthStatus,
-  num,
   id,
   title,
 }: Props) {
@@ -67,20 +65,14 @@ export function AngabenRenteneintrittSection({
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
-        <span className="angaben-section-num">{num}</span>
         <h2 id={id} className="angaben-section-title">
           {title}
         </h2>
       </div>
-      <p className="angaben-section-lead">
-        Wann möchtest du in Rente gehen, und wie bist du dann krankenversichert?
-        Diese Angaben beeinflussen die Dauer deiner Auszahlung und dein Netto.
-      </p>
-
       <div className="angaben-fields">
         <div className="angaben-field">
           <NumberField
-            label="Renteneintrittsalter"
+            label="Rente ab"
             value={profile.retirementAge}
             min={Math.max(55, profile.age + 1)}
             max={75}
@@ -96,11 +88,6 @@ export function AngabenRenteneintrittSection({
               }))
             }
           />
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Ab diesem Alter beginnt die Auszahlung in unserem Modell.
-            </span>
-          </span>
           {claimHint && (
             <span className="angaben-field-meta">
               <span className="angaben-field-hint" data-testid="angaben-grv-claim-hint">
@@ -112,7 +99,7 @@ export function AngabenRenteneintrittSection({
 
         <div className="angaben-field">
           <NumberField
-            label="Kapital aufgebraucht bis"
+            label="Geld reicht bis"
             value={assumptions.retirementEndAge}
             min={profile.retirementAge + 1}
             max={110}
@@ -136,13 +123,13 @@ export function AngabenRenteneintrittSection({
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Nur für Kapitalverzehr (ETF, bAV/pAV in „selbstgesteuert"-Modus)
+              Gilt für Geld, das du selbst entnimmst, etwa aus einem ETF-Depot.
             </span>
           </span>
         </div>
 
         <div className="angaben-field">
-          <span className="angaben-field-label">Status KV in der Rente</span>
+          <span className="angaben-field-label">Krankenversicherung in der Rente</span>
           <div className="angaben-radio-group">
             {RETIREMENT_HEALTH_OPTIONS.map((opt) => (
               <label key={opt.value} className="angaben-radio">
@@ -160,14 +147,15 @@ export function AngabenRenteneintrittSection({
 
         <div className="angaben-field">
           <NumberField
-            label="Wunsch-Nettorente pro Monat"
+            label="Wunschrente pro Monat, netto"
             // `PersonalProfile.desiredNetMonthlyPension` is optional — render 0
             // as the "no target" sentinel so the field never shows an empty
             // value while keeping the engine type intact.
             value={profile.desiredNetMonthlyPension ?? 0}
             min={0}
             step={50}
-            suffix="EUR mtl."
+            groupingDot
+            suffix="€"
             onChange={(value) =>
               setProfile((p) => ({
                 ...p,
@@ -177,7 +165,7 @@ export function AngabenRenteneintrittSection({
           />
           <span className="angaben-field-meta">
             <span className="angaben-field-hint">
-              Optional — leeren oder 0 setzen, falls keine Zielmarke gesetzt
+              0 = kein Ziel
             </span>
           </span>
         </div>

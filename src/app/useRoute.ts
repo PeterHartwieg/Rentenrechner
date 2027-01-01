@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState, useTransition } from 'react'
 import { STORAGE_KEY_V1, STORAGE_KEY_V2 } from '../storageKeys'
 import { hasShareStateInUrl } from '../utils/urlShareDetect'
 import { publicRouteRegistry } from '../seo/publicRouteRegistry'
@@ -235,6 +235,25 @@ export function pathToRoute(pathname: string): Route {
   }
 }
 
+/**
+ * Whether the browser holds a plan with a result to go back to. Opening the
+ * form already stores combine mode, so the mode alone does not say that. Light
+ * mirror of `portfolioState.hasStartedPlan`, readable without that module.
+ */
+export function hasSavedPlan(): boolean {
+  if (detectSavedMode() !== 'combine') return false
+  try {
+    const { baseline } = JSON.parse(localStorage.getItem(STORAGE_KEY_V2) ?? '{}') as {
+      baseline?: { lastEditedAt?: number; assumptions?: Record<string, unknown> }
+    }
+    if (baseline?.lastEditedAt !== undefined) return true
+    return Object.values(baseline?.assumptions ?? {}).some((value) =>
+      Array.isArray(value) && value.some((entry) => typeof entry?.instanceId === 'string'))
+  } catch {
+    return false
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Landing vs dashboard decision (Group G issue 04 — M2.1 + M2.2)
 // ---------------------------------------------------------------------------
@@ -335,6 +354,8 @@ export function appViewFromUrl(search: string): AppView | null {
 export interface UseRouteResult {
   route: Route
   navigate: (target: Route, search?: string, hash?: string) => void
+  /** The next page is still loading; the current one stays on screen. */
+  isPending: boolean
 }
 
 export function useRoute(): UseRouteResult {
@@ -342,6 +363,14 @@ export function useRoute(): UseRouteResult {
     if (typeof window === 'undefined') return ROUTES.home
     return pathToRoute(window.location.pathname)
   })
+  const [isPending, startTransition] = useTransition()
+  // Counts in-app navigations, so the page scrolls to its top in the same frame
+  // it appears in. Scrolling when the link is clicked would move the old page.
+  const [visit, setVisit] = useState(0)
+  useLayoutEffect(() => {
+    // The page a fragment belongs to scrolls to it; it knows when it is there.
+    if (visit > 0 && window.location.hash === '') window.scrollTo(0, 0)
+  }, [visit])
 
   useEffect(() => {
     function onPopState() {
@@ -406,10 +435,14 @@ export function useRoute(): UseRouteResult {
     if (window.location.pathname + window.location.search + window.location.hash !== url) {
       window.history.pushState(null, '', url)
     }
-    setRoute(target)
-    window.scrollTo(0, 0)
-    window.dispatchEvent(new Event('rentenwiki:navigated'))
+    // One transition for the route and everything the event updates: React keeps
+    // the current page until the next one is ready, then swaps both together.
+    startTransition(() => {
+      setRoute(target)
+      setVisit((count) => count + 1)
+      window.dispatchEvent(new Event('rentenwiki:navigated'))
+    })
   }
 
-  return { route, navigate }
+  return { route, navigate, isPending }
 }

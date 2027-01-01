@@ -53,18 +53,14 @@ export function VertragProvenanceList({ instance, productId }: Props) {
   return (
     <section className="vertrag-section" aria-labelledby="vertrag-section-provenance">
       <div className="vertrag-section-head">
-        <span className="vertrag-section-num">§ 2</span>
         <h2 id="vertrag-section-provenance" className="vertrag-section-title">
-          Wie wir das berechnen
+          Womit wir rechnen
         </h2>
       </div>
 
       <p className="vertrag-provenance-intro">
-        Die folgenden Eingaben fließen in die Hochrechnung dieses Vertrags. <em>Angenommen</em>{' '}
-        sind Standard&shy;annahmen, die du noch prüfen kannst; <em>Von dir angegeben</em> hast du
-        selbst eingetragen; <em>lt. Beleg</em> stammt aus einem Dokument. <em>Unbekannt</em> heißt,
-        dass du hier „weiß ich nicht“ angegeben hast; wir rechnen an dieser Stelle mit der Annahme.
-        Dieselben Begriffe stehen auf der Planseite und im Bearbeiten-Formular.
+        <em>Angenommen</em>: Standardwert, den du prüfen kannst. <em>Unbekannt</em>: „Weiß ich
+        nicht“, wir rechnen mit der Annahme.
       </p>
 
       <ul className="vertrag-provenance-list">

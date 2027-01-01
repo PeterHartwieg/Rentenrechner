@@ -13,6 +13,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import type { Workspace } from '../../domain/workspace'
+import { answerDraftField, isTaxHistoryField, withAssumedTaxHistory } from '../../app/assumedDefaults'
 import type { MultiInstanceProductId } from './inventoryProductRegistry'
 import type { FieldStatus } from './onboardingDraft'
 import {
@@ -22,7 +23,7 @@ import {
   fieldSpecs,
   isDraftValid,
   newDraftFromWorkspace,
-  patchDraftField,
+  restoreDraftField,
   setDraftFieldUnknown,
   validateDraft,
   visibleFieldSpecs,
@@ -51,6 +52,8 @@ export interface UseContractDraftApi {
   visibleSpecs: readonly ContractFieldSpec[]
   patchField: (id: string, value: ContractFieldValue, status?: FieldStatus) => void
   setFieldUnknown: (id: string) => void
+  /** Untick "Weiß ich nicht"; an answer nobody gave stays unanswered. */
+  restoreField: (id: string) => void
   errors: ContractDraftErrors
   /** `true` when every visible field passes validation. */
   valid: boolean
@@ -101,13 +104,19 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
 
   const patchField = useCallback(
     (id: string, value: ContractFieldValue, status: FieldStatus = 'entered') => {
-      setDraft((current) => patchDraftField(current, id, value, status))
+      setDraft((current) => answerDraftField(current, id, value, status))
     },
     [setDraft],
   )
 
   const setFieldUnknown = useCallback((id: string) => {
-    setDraft((current) => setDraftFieldUnknown(current, id))
+    // Not knowing the tax history means calculating with the estimate.
+    setDraft((current) => isTaxHistoryField(id)
+      ? withAssumedTaxHistory(setDraftFieldUnknown(current, id)) : setDraftFieldUnknown(current, id))
+  }, [setDraft])
+
+  const restoreField = useCallback((id: string) => {
+    setDraft((current) => restoreDraftField(current, id))
   }, [setDraft])
 
   const reset = useCallback(() => {
@@ -123,6 +132,7 @@ export function useContractDraft(options: UseContractDraftOptions): UseContractD
     visibleSpecs: visibleFieldSpecs(draft),
     patchField,
     setFieldUnknown,
+    restoreField,
     errors,
     valid: isDraftValid(errors),
     dirty: contractDraftDirty(draft, initial),

@@ -1,24 +1,9 @@
-/* ───────────────────────────────────────────────────────────────────────────
-   ErrorStatePanel — Sober D / Hybrid recovery + empty-state primitive.
+/* ErrorStatePanel: shared panel for recovery and empty states.
 
-   Sits in src/ui/chrome/ alongside ModalSlot / AppHeader / AppShell so the
-   recovery surfaces share the same token vocabulary as the rest of the
-   chrome:
-
-     --rw-bg-paper         #ffffff      panel fill (empty tone)
-     --rw-bg-paper-soft    #f6f4ef      panel fill (error tone, warm paper)
-     --rw-ink              #111111      title + body
-     --rw-ink-soft         #4a4a4a      body fallback ink
-     --rw-rule             #1a1a1a      Sober D 1px border
-     --rw-rule-soft        #d8d2c7      hairline interior dividers
-     --rw-accent           #8a2e2e      icon + CTA hover (sparing use)
-     --rw-font-sans        IBM Plex Sans
-
-   The primitive owns: layout grid (icon · content · dismiss), tone-driven
-   background + border, CTA + dismiss-button visuals. Per-consumer layout
-   overrides (e.g. centred + max-width for the VertragDetail empty state)
-   come in via the `className` prop and the page's own CSS.
-   --------------------------------------------------------------------- */
+   Owns the layout grid (icon, content, dismiss), the tone-driven background
+   and border, and the button styles. Per-page layout overrides (e.g. the
+   centred VertragDetail empty state) come in via `className` and the page's
+   own CSS. Tokens: src/ui/tokens.css. */
 
 .rw-error-state {
   display: grid;
@@ -28,7 +13,7 @@
   align-items: start;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid var(--rw-rule);
+  border: 1px solid var(--rw-rule-soft);
   background: var(--rw-bg-paper);
   font-family: var(--rw-font-sans);
   color: var(--rw-ink);
@@ -60,7 +45,7 @@
 
 .rw-error-state__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--rw-text-base);
   font-weight: 600;
   line-height: 1.3;
   color: var(--rw-ink);
@@ -68,7 +53,7 @@
 
 .rw-error-state__message {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--rw-text-sm);
   line-height: 1.55;
   color: var(--rw-ink-soft);
 }
@@ -89,7 +74,7 @@
   background: var(--rw-bg-paper);
   color: var(--rw-ink);
   font-family: var(--rw-font-sans);
-  font-size: 0.875rem;
+  font-size: var(--rw-text-sm);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -103,7 +88,7 @@
 }
 
 .rw-error-state__cta:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -129,7 +114,7 @@
 }
 
 .rw-error-state__dismiss:focus-visible {
-  outline: 2px solid var(--rw-accent);
+  outline: 2px solid var(--rw-focus);
   outline-offset: 2px;
 }
 
@@ -159,16 +144,16 @@
 }
 
 .rw-error-state--centered .rw-error-state__title {
-  font-size: 1.2rem;
+  font-size: var(--rw-text-md);
 }
 
 .rw-error-state--centered .rw-error-state__message {
-  font-size: 0.96rem;
+  font-size: var(--rw-text-base);
 }
 
 .rw-error-state--centered .rw-error-state__cta {
   padding: 8px 18px;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
 }
 
 /* ───── Page-banner variant ───────────────────────────────────────────
@@ -185,11 +170,11 @@
 }
 
 .rw-error-state--banner .rw-error-state__title {
-  font-size: 0.95rem;
+  font-size: var(--rw-text-base);
 }
 
 .rw-error-state--banner .rw-error-state__message {
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
 }
 
 /* ───── Phone variant ──────────────────────────────────────────────── */

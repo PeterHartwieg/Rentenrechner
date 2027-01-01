@@ -1,0 +1,63 @@
+/* What one changed assumption does to the total: condition left, change right. */
+.mein-plan-sens-intro {
+  margin: 0;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
+  line-height: 1.55;
+  color: var(--rw-ink-soft);
+}
+
+.mein-plan-sens-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--rw-font-sans);
+  font-size: var(--rw-text-sm);
+  line-height: 1.55;
+  color: var(--rw-ink);
+}
+
+.mein-plan-sens-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  border-bottom: 1px solid var(--rw-rule-soft);
+  padding: 10px 0;
+}
+
+.mein-plan-sens-row:last-child {
+  border-bottom: none;
+}
+
+.mein-plan-sens-cond {
+  flex: 1;
+  min-width: 0;
+}
+
+.mein-plan-sens-cond-note {
+  display: block;
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-faint);
+  margin-top: 2px;
+}
+
+.mein-plan-sens-delta {
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: var(--rw-text-base);
+  white-space: nowrap;
+}
+
+.mein-plan-sens-delta--neg {
+  color: var(--rw-negative);
+}
+
+.mein-plan-sens-delta--pos {
+  color: var(--rw-ink);
+}
+
+.mein-plan-sens-delta--neutral {
+  color: var(--rw-ink-faint);
+}

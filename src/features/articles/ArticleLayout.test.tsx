@@ -2,12 +2,23 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, act, fireEvent } from '@testing-library/react'
+import { createElement, type ReactElement } from 'react'
+import { AppShell } from '../../ui/chrome/AppShell'
+import { pathToRoute } from '../../app/useRoute'
 import { ArticleLayout } from './ArticleLayout'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 
 afterEach(() => {
   cleanup()
 })
+
+function inShell(node: ReactElement, path: string) {
+  return createElement(AppShell, {
+    route: pathToRoute(path),
+    navigate: () => {},
+    children: node,
+  })
+}
 
 describe('ArticleLayout — chrome and metadata invariants', () => {
   it('renders the registry h1 + summary for the given routeId', () => {
@@ -81,11 +92,14 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
     expect(links).toContain('/altersvorsorgedepot-rechner/')
   })
 
-  it('renders the LegalFooter inline (so /impressum and /datenschutz survive in-isolation renders)', () => {
+  it('reaches /impressum and /datenschutz through the site footer', () => {
     const { container } = render(
-      <ArticleLayout routeId="/rente-netto-berechnen">
-        <p>body</p>
-      </ArticleLayout>,
+      inShell(
+        <ArticleLayout routeId="/rente-netto-berechnen">
+          <p>body</p>
+        </ArticleLayout>,
+        '/rente-netto-berechnen',
+      ),
     )
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) =>
       a.getAttribute('href'),

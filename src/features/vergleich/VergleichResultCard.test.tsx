@@ -26,22 +26,21 @@ function renderResult(assumptions: ScenarioAssumptions) {
 }
 
 describe('comparison card duration and real figures', () => {
-  const cases: [ProductId, Partial<ScenarioAssumptions>, string, boolean][] = [
-    ['basisrente', {}, 'Lebenslang', true],
-    ['bav', { bav: { ...defaultAssumptions.bav, payoutMode: 'leibrente' } }, 'Lebenslang', true],
-    ['versicherung', { insurance: { ...defaultAssumptions.insurance, payoutMode: 'zeitrente', zeitrenteYears: 12 } }, `Für 12 Jahre · bis Alter ${defaultProfile.retirementAge + 12}`, false],
-    ['riester', { riester: { ...defaultAssumptions.riester, payoutMode: 'zeitrente', zeitrenteYears: 18 } }, `Für 18 Jahre · bis Alter ${defaultProfile.retirementAge + 18}`, false],
-    ['etf', { retirementEndAge: 94 }, 'Entnahme geplant bis Alter 94 · gemeinsame Annahme', false],
-    ['bav', { bav: { ...defaultAssumptions.bav, payoutMode: 'kapitalverzehr' }, retirementEndAge: 92 }, 'Entnahme geplant bis Alter 92 · gemeinsame Annahme', false],
-    ['altersvorsorgedepot', { altersvorsorgedepot: { ...defaultAssumptions.altersvorsorgedepot, payoutMode: 'certified_payout_plan', payoutPlanEndAge: 91 } }, 'Auszahlplan bis Alter 91', false],
-    ['altersvorsorgedepot', { altersvorsorgedepot: { ...defaultAssumptions.altersvorsorgedepot, payoutMode: 'lifelong_annuity' } }, 'Lebenslang', true],
+  const cases: [ProductId, Partial<ScenarioAssumptions>, string][] = [
+    ['basisrente', {}, 'Lebenslang'],
+    ['bav', { bav: { ...defaultAssumptions.bav, payoutMode: 'leibrente' } }, 'Lebenslang'],
+    ['versicherung', { insurance: { ...defaultAssumptions.insurance, payoutMode: 'zeitrente', zeitrenteYears: 12 } }, `Bis Alter ${defaultProfile.retirementAge + 12} (12 Jahre)`],
+    ['riester', { riester: { ...defaultAssumptions.riester, payoutMode: 'zeitrente', zeitrenteYears: 18 } }, `Bis Alter ${defaultProfile.retirementAge + 18} (18 Jahre)`],
+    ['etf', { retirementEndAge: 94 }, 'Bis Alter 94'],
+    ['bav', { bav: { ...defaultAssumptions.bav, payoutMode: 'kapitalverzehr' }, retirementEndAge: 92 }, 'Bis Alter 92'],
+    ['altersvorsorgedepot', { altersvorsorgedepot: { ...defaultAssumptions.altersvorsorgedepot, payoutMode: 'certified_payout_plan', payoutPlanEndAge: 91 } }, 'Bis Alter 91'],
+    ['altersvorsorgedepot', { altersvorsorgedepot: { ...defaultAssumptions.altersvorsorgedepot, payoutMode: 'lifelong_annuity' } }, 'Lebenslang'],
   ]
 
-  it.each(cases)('%s displays its actual payout duration (%s)', (id, overrides, label, lifelong) => {
+  it.each(cases)('%s displays its actual payout duration (%s)', (id, overrides, label) => {
     renderResult({ ...defaultAssumptions, ...overrides, visibleProducts: [id] })
     const card = within(screen.getByTestId(`vergleich-result-${id}`))
     expect(card.getByText(label)).toBeInTheDocument()
-    expect(card.getByText(lifelong ? 'Auch wenn du älter wirst.' : 'Danach endet diese Auszahlung.')).toBeInTheDocument()
   })
 
   it('deflates the supplied nominal net while retaining fee and contribution assumptions', () => {
@@ -52,15 +51,15 @@ describe('comparison card duration and real figures', () => {
     const card = within(screen.getByTestId('vergleich-result-etf'))
     const deflator = realDeflator(assumptions.inflationRate, defaultProfile.retirementAge - defaultProfile.age)
     expect(card.getByText(formatCurrency(product.netMonthlyPayout * deflator).replaceAll('\u00a0', ' '))).toBeInTheDocument()
-    fireEvent.click(card.getByText('Annahmen ansehen'))
+    fireEvent.click(card.getByText('Annahmen'))
     expect(card.getByText('Fondskosten 0,37 % p. a.')).toBeInTheDocument()
     expect(card.getByText(`${formatCurrency(simulation.bavFunding.monthlyNetCost, 2).replaceAll('\u00a0', ' ')} / Monat`)).toBeInTheDocument()
-    expect(document.querySelector('.vergleich-result-note')).toHaveTextContent('Auszahlungen in heutiger Kaufkraft.')
+    expect(document.querySelector('.vergleich-result-note')).toHaveTextContent('In heutiger Kaufkraft.')
     const nominalButton = screen.getByRole('button', { name: 'Zum Rentenbeginn' })
     expect(nominalButton).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(nominalButton)
     expect(nominalButton).toHaveAttribute('aria-pressed', 'true')
     expect(card.getByText(formatCurrency(product.netMonthlyPayout).replaceAll('\u00a0', ' '))).toBeInTheDocument()
-    expect(document.querySelector('.vergleich-result-note')).toHaveTextContent('Beträge zum Rentenbeginn (nominal).')
+    expect(document.querySelector('.vergleich-result-note')).toHaveTextContent('Zum Rentenbeginn (nominal).')
   })
 })

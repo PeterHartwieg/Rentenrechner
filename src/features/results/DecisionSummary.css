@@ -3,17 +3,15 @@
   flex-direction: column;
   gap: 14px;
   padding: 18px 20px;
-  border: 1px solid #d6dce5;
-  border-radius: 10px;
-  background: #fafbfd;
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: var(--rw-radius-lg);
+  background: var(--rw-bg-paper-soft);
 }
 
 .decision-summary h3 {
   margin: 0;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #667085;
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-faint);
 }
 
 .decision-headline {
@@ -27,28 +25,28 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #e3e8ef;
+  border-radius: var(--rw-radius-lg);
+  background: var(--rw-bg-paper);
+  border: 1px solid var(--rw-rule-soft);
   border-left-width: 4px;
 }
 
 .decision-headline-card .decision-headline-label {
-  font-size: 0.78rem;
-  color: #667085;
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-faint);
 }
 
 .decision-headline-card .decision-headline-value {
-  font-size: clamp(1.25rem, 1.8vw, 1.7rem);
-  font-weight: 700;
-  color: #172033;
+  font-size: var(--rw-text-xl);
+  font-weight: 600;
+  color: var(--rw-ink);
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
 }
 
 .decision-headline-card .decision-headline-product {
-  font-size: 0.92rem;
-  color: #344054;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-soft);
 }
 
 .decision-reasons {
@@ -62,10 +60,10 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  background: #ffffff;
-  border: 1px solid #e3e8ef;
-  border-radius: 8px;
-  font-size: 0.88rem;
+  background: var(--rw-bg-paper);
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: var(--rw-radius-lg);
+  font-size: var(--rw-text-sm);
   line-height: 1.35;
 }
 
@@ -79,13 +77,13 @@
 
 .decision-reason-card .reason-body strong {
   display: block;
-  color: #172033;
-  font-weight: 700;
+  color: var(--rw-ink);
+  font-weight: 600;
   margin-bottom: 2px;
 }
 
 .decision-reason-card .reason-body span {
-  color: #475467;
+  color: var(--rw-ink-soft);
 }
 
 @media (max-width: 760px) {

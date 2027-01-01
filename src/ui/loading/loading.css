@@ -1,0 +1,145 @@
+/* ==========================================================================
+   Loading and page changes. One file, so every way a page can appear looks the
+   same: the skeleton (nothing there yet), the progress line (the old page stays
+   until the new one is ready) and the short cross-fade between two pages.
+   ========================================================================== */
+
+.rw-skeleton {
+  display: grid;
+  align-content: start;
+  gap: var(--rw-space-5);
+  box-sizing: border-box;
+  min-height: 80vh;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
+  /* A page that is there within a blink shows no outline first. */
+  animation: rw-skeleton-in 0.2s ease 0.08s both;
+}
+
+.rw-skeleton__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rw-skeleton__bar {
+  display: block;
+  border-radius: var(--rw-radius);
+  background: linear-gradient(90deg, #efebea 25%, #f9f7f6 50%, #efebea 75%) 0 0 / 200% 100%;
+  animation: rw-skeleton-shine 1.4s linear infinite;
+}
+
+.rw-skeleton__bar--title { width: min(20rem, 70%); height: 2.25rem; }
+.rw-skeleton__bar--figure { width: min(13rem, 50%); height: 3.25rem; }
+.rw-skeleton__bar--block { height: 15rem; border-radius: var(--rw-radius-lg); }
+
+@keyframes rw-skeleton-in {
+  from { opacity: 0; }
+}
+
+@keyframes rw-skeleton-shine {
+  to { background-position: -200% 0; }
+}
+
+/* A saved plan is known before any page code has loaded (public/boot.js). Until
+   the app takes over, the prerendered homepage gives way to the outline of the
+   result, instead of flashing up first. App.tsx removes the attribute. */
+html[data-boot='plan'] .rw-app-shell__body > * {
+  display: none;
+}
+
+html[data-boot='plan'] .rw-app-shell__body::before {
+  content: '';
+  display: block;
+  min-height: 80vh;
+  margin: var(--rw-space-6) var(--rw-page-inset);
+  background:
+    linear-gradient(#efebea, #efebea) 0 0 / min(20rem, 70%) 2.25rem no-repeat,
+    linear-gradient(#efebea, #efebea) 0 3.75rem / min(13rem, 50%) 3.25rem no-repeat,
+    linear-gradient(#efebea, #efebea) 0 8.5rem / 100% 15rem no-repeat,
+    linear-gradient(#efebea, #efebea) 0 25rem / 100% 15rem no-repeat;
+  animation: rw-skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes rw-skeleton-pulse {
+  to { opacity: 0.55; }
+}
+
+.rw-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--rw-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Only a wait someone notices gets an indicator. */
+.rw-progress[data-active] {
+  opacity: 1;
+  transform: scaleX(0.9);
+  transition: transform 6s cubic-bezier(0.1, 0.7, 0.2, 1) 0.15s, opacity 0.1s linear 0.15s;
+}
+
+/* --- Changes between and within pages (View Transitions API) -------------
+   Browsers without it swap directly. The frame has names of its own, so it
+   stays in place and above the moving parts. */
+.rw-app-header { view-transition-name: rw-header; }
+.rw-mobile-nav { view-transition-name: rw-tabs; }
+.plan-nav { view-transition-name: rw-plan-nav; }
+
+::view-transition-group(*) {
+  animation-duration: 0.24s;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.18s;
+}
+
+::view-transition-group(rw-plan-nav) { z-index: 1; }
+::view-transition-group(rw-header),
+::view-transition-group(rw-tabs) { z-index: 2; }
+
+/* The old page leaves slowly and the new one arrives fast, so the two overlap
+   and the screen is never empty in between. */
+::view-transition-old(.rw-page-out) {
+  animation: rw-page-out 0.2s cubic-bezier(0.7, 0, 1, 1) both;
+}
+
+::view-transition-new(.rw-page-in) {
+  animation: rw-page-in 0.22s cubic-bezier(0, 0, 0.2, 1) both;
+}
+
+@keyframes rw-page-out {
+  to { opacity: 0; }
+}
+
+@keyframes rw-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .rw-skeleton,
+  .rw-skeleton__bar,
+  html[data-boot='plan'] .rw-app-shell__body::before {
+    animation: none;
+  }
+
+  .rw-progress[data-active] {
+    transform: none;
+    transition: opacity 0s linear 0.15s;
+  }
+}

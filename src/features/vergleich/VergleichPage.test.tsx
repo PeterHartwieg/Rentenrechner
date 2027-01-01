@@ -72,12 +72,12 @@ describe('VergleichPage — R1 layout', () => {
     const lead = container.querySelector('.vergleich-lead')
     expect(lead).not.toBeNull()
     const text = lead!.textContent ?? ''
-    expect(text).toContain('aus deinem eigenen Geld im Monat')
+    expect(text).toContain('im Monat aus eigenem Geld')
     const note = container.querySelector('.vergleich-result-note')!.textContent
     expect(note).toContain(`ab ${defaultProfile.retirementAge}, keine Gesamtrente`)
-    expect(note).toContain('Beträge zum Rentenbeginn (nominal).')
+    expect(note).toContain('Zum Rentenbeginn (nominal).')
     expect(container.textContent).not.toContain('Beträge in heutigen Euro.')
-    expect(container.textContent?.match(/Beträge zum Rentenbeginn \(nominal\)\./g)).toHaveLength(2)
+    expect(container.textContent?.match(/[Zz]um Rentenbeginn \(nominal\)\./g)).toHaveLength(2)
     // Beitrag should appear with the Euro currency sign.
     expect(text).toMatch(/€/)
   })

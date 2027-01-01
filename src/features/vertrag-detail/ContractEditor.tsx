@@ -1,69 +1,89 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { ContractEditorHostProps } from './VertragBearbeitenPage'
-import { draftFieldValue, draftToCandidateInstance } from '../inventory/contractDraft'
+import { draftFieldValue, draftToCandidateInstance, FORM_ERROR_KEY, type ContractFieldSpec } from '../inventory/contractDraft'
 import { capitalTaxReadinessForInstance } from '../../engine/capitalTaxReadiness'
 import { activeRules } from '../../rules'
-import type { InstanceCommon } from '../../domain/instances'
+import type { PersonalProfile } from '../../domain'
+import { householdTotalNeedsCapitalBasis, type AnyWorkspaceInstance } from '../../app/resultReadiness'
+import { AssumedTag } from '../../ui/AssumedTag'
+import { useFocusOnArrival } from '../../ui/useFocusOnArrival'
 import { ContractEditorEvidence, ContractEditorField } from './ContractEditorField'
+import { isTaxHistoryField } from '../../app/assumedDefaults'
+import { assumedDetails, contractFieldLabel } from './contractFieldCopy'
 import './ContractEditor.css'
 
 export interface ContractEditorProps extends Pick<ContractEditorHostProps,
-  'draft' | 'fieldSpecs' | 'patchField' | 'setFieldUnknown' | 'errors' | 'save'> {
-  mode: 'new' | 'edit'
+  'draft' | 'fieldSpecs' | 'patchField' | 'setFieldUnknown' | 'restoreField' | 'errors' | 'save'> {
   productLabel: string
+  productHint?: string
   retirementEndAge: number
+  /** Decides which tax rule an insurance pays out under, and so what is missing. */
+  profile?: Pick<PersonalProfile, 'age' | 'retirementAge'>
+  /** The plan surrenders this contract into another one, which needs its tax history. */
+  hasSurrenderTransfer?: boolean
+  /** Name of the page `back` leads to; the result by default. */
+  backLabel?: string
   cancel: () => void
   back: () => void
   onEditSharedHorizon: () => void
   onOpenFurtherInputs: () => void
   onOpenDetail?: () => void
   remove?: () => void
-  productHint?: string
 }
 
 export function ContractEditor(props: ContractEditorProps) {
   const { draft, fieldSpecs, errors } = props
   const id = useId()
+  const heading = useFocusOnArrival<HTMLHeadingElement>()
   const summary = useRef<HTMLDivElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const details = useRef<HTMLDetailsElement>(null)
+  const taxDetails = useRef<HTMLDetailsElement>(null)
   const [attempt, setAttempt] = useState(0)
   useLayoutEffect(() => { if (attempt > 0) summary.current?.focus() }, [attempt])
-  const minimum = fieldSpecs.filter((spec) => spec.section === 'minimum' || spec.id === 'oldContractTaxFreeEligible')
-  const extra = fieldSpecs.filter((spec) => !minimum.includes(spec))
+  const essential = fieldSpecs.filter((spec) => spec.section === 'minimum')
+  const extra = fieldSpecs.filter((spec) => spec.section !== 'minimum')
   const costs = extra.filter((spec) => spec.section === 'fees' || spec.id === 'annualAssetFee')
+  const taxHistory = extra.filter((spec) => isTaxHistoryField(spec.id))
   const sharedHorizon = draft.productId === 'etf' || draftFieldValue(draft, 'payoutMode') === 'kapitalverzehr'
-  // QA-10: say before saving that an ETF with a current value needs its tax
-  // history for a net estimate, using the same rule as the plan readiness.
-  const missingTaxFields = draft.productId === 'etf'
-    ? capitalTaxReadinessForInstance('etf', draftToCandidateInstance(draft) as unknown as InstanceCommon, undefined, activeRules)
-      .missingFields.filter((key) => key !== 'currentValueEUR')
+  // A balance typed here brings an estimated tax history. Only a contract saved
+  // before that, or one answered with "unknown", can still have the gap (QA-10).
+  const candidate = draftToCandidateInstance(draft) as unknown as AnyWorkspaceInstance
+  const missingTaxFields = taxHistory.length > 0
+    ? capitalTaxReadinessForInstance(draft.productId, candidate, props.profile, activeRules).missingFields
     : []
-  const missingTaxSpecs = fieldSpecs.filter((spec) => missingTaxFields.includes(spec.id))
-  const focusField = (specId: string) => {
-    if (details.current) details.current.open = true
+  const missingTaxSpecs = taxHistory.filter((spec) => missingTaxFields.includes(spec.id))
+  const totalNeedsTaxHistory = householdTotalNeedsCapitalBasis(draft.productId, candidate, props.hasSurrenderTransfer ?? false)
+  const assumed = assumedDetails(draft)
+  /** Open the fold a field sits in, if it sits in one. */
+  const reveal = (spec: ContractFieldSpec) => {
+    if (!extra.includes(spec)) return
+    const fold = (taxHistory.includes(spec) ? taxDetails : details).current
+    if (fold) fold.open = true
+  }
+  const focusField = (spec: ContractFieldSpec) => {
+    reveal(spec)
     const field = Array.from(form.current?.querySelectorAll<HTMLElement>('[data-contract-field]') ?? [])
-      .find((element) => element.dataset.contractField === specId)
+      .find((element) => element.dataset.contractField === spec.id)
     field?.querySelector<HTMLElement>('input, select')?.focus()
   }
-  const renderField = (spec: (typeof fieldSpecs)[number]) => (
+  const renderField = (spec: ContractFieldSpec) => (
     <ContractEditorField key={spec.id} draft={draft} spec={spec}
-      patchField={props.patchField} setFieldUnknown={props.setFieldUnknown}
+      patchField={props.patchField} setFieldUnknown={props.setFieldUnknown} restoreField={props.restoreField}
       error={attempt > 0 ? errors[spec.id] : undefined} />
   )
 
   return (
     <section className="contract-editor" data-testid="contract-editor" aria-labelledby={`${id}-title`}>
       <button type="button" className="contract-editor__link" onClick={props.back}>
-        ← {props.mode === 'new' ? 'Andere Sparform' : 'Zurück zum Plan'}
+        ← {props.backLabel ?? 'Ergebnis'}
       </button>
       <header>
-        <p className="contract-editor__kicker">{props.mode === 'new' ? 'Vorsorge ergänzen' : 'Vorsorge bearbeiten'}</p>
-        <h1 id={`${id}-title`}>{props.productLabel}</h1>
-        <p>Trage ein, was du weißt. Unbekannte Werte bleiben offen.</p>
-        {props.mode === 'edit' && props.onOpenDetail && (
+        <h1 id={`${id}-title`} ref={heading} tabIndex={-1}><ProductIcon kind={draft.productId} size="lg" />{props.productLabel}</h1>
+        {props.onOpenDetail && (
           <button type="button" className="contract-editor__link contract-editor__detail-link" onClick={props.onOpenDetail}>
-            Ergebnis im Detail ansehen →
+            Details ansehen →
           </button>
         )}
         {props.productHint && <p className="contract-editor__note">{props.productHint}</p>}
@@ -71,63 +91,66 @@ export function ContractEditor(props: ContractEditorProps) {
       <form ref={form} noValidate onSubmit={(event) => {
         event.preventDefault()
         if (!props.save()) {
-          if (details.current && extra.some((spec) => errors[spec.id])) details.current.open = true
+          extra.filter((spec) => errors[spec.id]).forEach(reveal)
           setAttempt((current) => current + 1)
         }
       }}>
         {attempt > 0 && Object.keys(errors).length > 0 && (
           <div ref={summary} tabIndex={-1} role="alert" className="contract-editor__errors">
-            <strong>Bitte prüfe deine Angaben.</strong>
-            <ul>{fieldSpecs.filter((spec) => errors[spec.id]).map((spec) => (
-              <li key={spec.id}><button type="button" className="contract-editor__link" onClick={() => {
-                if (details.current && extra.includes(spec)) details.current.open = true
-                const field = Array.from(form.current?.querySelectorAll<HTMLElement>('[data-contract-field]') ?? [])
-                  .find((element) => element.dataset.contractField === spec.id)
-                field?.querySelector<HTMLElement>('input, select')?.focus()
-              }}>{spec.label}: {errors[spec.id]}</button></li>
-            ))}</ul>
+            <strong>Noch nicht gespeichert. Bitte prüfen:</strong>
+            <ul>
+              {fieldSpecs.filter((spec) => errors[spec.id]).map((spec) => (
+                <li key={spec.id}><button type="button" className="contract-editor__link"
+                  onClick={() => focusField(spec)}>{contractFieldLabel(draft.productId, spec)}</button></li>
+              ))}
+              {errors[FORM_ERROR_KEY] && <li>{errors[FORM_ERROR_KEY]}</li>}
+            </ul>
           </div>
         )}
         <fieldset>
-          <legend>Dein Vertrag</legend>
-          <div className="contract-editor__grid">{minimum.map(renderField)}</div>
+          <legend className="contract-editor__sr">Das Wichtigste</legend>
+          <div className="contract-editor__grid">{essential.map(renderField)}</div>
+          {missingTaxSpecs.length > 0 && <div className="contract-editor__note contract-editor__callout" data-testid="contract-editor-tax-basis-note">
+            <p>Wie viel du schon eingezahlt hast, ist noch unbekannt. {totalNeedsTaxHistory
+              ? 'Ohne diese Angabe bleibt deine Gesamtrente offen.'
+              : 'Für deine Gesamtrente nicht nötig, nur für den Betrag bei Kapitalauszahlung oder Kündigung.'}</p>
+            <button type="button" className="contract-editor__link"
+              onClick={() => missingTaxSpecs.forEach((spec) => props.setFieldUnknown(spec.id))}>Mit Schätzung rechnen</button>
+          </div>}
         </fieldset>
+        {assumed.length > 0 && <p className="contract-editor__assumed" data-testid="contract-editor-assumed">
+          <AssumedTag /> {assumed.join(' · ')}
+        </p>}
+        {taxHistory.length > 0 && <details ref={taxDetails} className="contract-editor__details" data-testid="contract-editor-tax-details">
+          <summary>Für die Steuer</summary>
+          <div className="contract-editor__grid">{taxHistory.map(renderField)}</div>
+        </details>}
         <details ref={details} className="contract-editor__details">
-          <summary>Kosten & Auszahlung</summary>
+          <summary>Mehr Details</summary>
           <fieldset>
-            <legend>Vertragsdetails</legend>
-            <div className="contract-editor__grid">{extra.filter((spec) => !costs.includes(spec)).map(renderField)}</div>
+            <legend>Vertrag und Auszahlung</legend>
+            <div className="contract-editor__grid">{extra.filter((spec) => !costs.includes(spec) && !taxHistory.includes(spec)).map(renderField)}</div>
+            {sharedHorizon && <p className="contract-editor__note">
+              Entnahme bis Alter {props.retirementEndAge}, gemeinsam für alle Depots und Kapitalentnahmen.{' '}
+              <a href="/eingaben/" onClick={(event) => { event.preventDefault(); props.onEditSharedHorizon() }}>Ändern</a>
+            </p>}
           </fieldset>
           <fieldset>
             <legend>Kosten</legend>
-            <p className="contract-editor__note">Unbekannt ist nicht kostenlos. Der Wert bleibt als offen markiert.</p>
-            <p className="contract-editor__note">Nicht bestätigte Kosten sind Annahmen. Die angezeigten Werte werden vorläufig für die Berechnung verwendet.</p>
-            <details className="contract-editor__help">
-              <summary>Wo finde ich die Kosten?</summary>
-              <p>Im Kostenblatt deines Depots oder Vertrags. Bei Versicherungen können mehrere Kostenarten genannt sein. Übernimm die einzelnen Angaben aus deinen Unterlagen; bestätige nur Werte, die du kennst.</p>
-            </details>
+            <p className="contract-editor__note">Stehen im Kostenblatt oder in den Vertragsunterlagen.</p>
             <div className="contract-editor__grid">{costs.map(renderField)}</div>
           </fieldset>
-          <fieldset>
-            <legend>Angaben aus Belegen</legend>
+          <details className="contract-editor__help">
+            <summary>Werte aus Belegen bestätigen</summary>
             {fieldSpecs.map((spec) => <ContractEditorEvidence key={spec.id} draft={draft} spec={spec} patchField={props.patchField} />)}
-          </fieldset>
-          {sharedHorizon && <p className="contract-editor__note">
-            Die gemeinsame Entnahmedauer bis Alter {props.retirementEndAge} gilt für alle Depots und Kapitalverzehr-Verträge.{' '}
-            <a href="/eingaben/" onClick={(event) => { event.preventDefault(); props.onEditSharedHorizon() }}>Gemeinsame Entnahmedauer ändern</a>
-          </p>}
-          <button type="button" className="contract-editor__link" onClick={props.onOpenFurtherInputs}>Weitere Angaben & Produktdetails</button>
+          </details>
+          <button type="button" className="contract-editor__link" onClick={props.onOpenFurtherInputs}>Weitere Felder →</button>
         </details>
-        {missingTaxSpecs.length > 0 && <div className="contract-editor__note" role="note" data-testid="contract-editor-tax-basis-note">
-          <p>Für eine Netto-Schätzung dieses Depots fehlen noch: {missingTaxSpecs.map((spec) => `„${spec.label}“`).join(' und ')} (unter „Kosten &amp; Auszahlung“ → „Vertragsdetails“).</p>
-          <p>Du kannst das Depot trotzdem hinzufügen. Dann bleibt deine Gesamtrente „Noch offen“. Deine übrigen Renten zeigt der Plan weiter, als Teilergebnis ohne dieses Depot. Wir schätzen die fehlenden Steuerdaten nicht.</p>
-          <button type="button" className="contract-editor__link" onClick={() => focusField(missingTaxSpecs[0].id)}>Jetzt ergänzen</button>
-        </div>}
         <div className="contract-editor__actions">
-          <button className="contract-editor__primary" type="submit">{props.mode === 'new' ? 'Zum Plan hinzufügen' : 'Änderungen übernehmen'}</button>
+          <button className="contract-editor__primary" type="submit">Speichern</button>
           <button className="contract-editor__secondary" type="button" onClick={props.cancel}>Abbrechen</button>
         </div>
-        {props.mode === 'edit' && props.remove && <button type="button" className="contract-editor__link" onClick={props.remove}>Vorsorge entfernen</button>}
+        {props.remove && <button type="button" className="contract-editor__link" onClick={props.remove}>Vorsorge entfernen</button>}
       </form>
     </section>
   )

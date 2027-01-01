@@ -67,7 +67,7 @@ export function GlossaryPanel() {
       <div className="glossary-groups">
         {grouped.map(({ cat, terms }) => (
           <section key={cat} className="glossary-group">
-            <h4 className="glossary-group-title">{CATEGORY_LABELS[cat]}</h4>
+            <h2 className="glossary-group-title">{CATEGORY_LABELS[cat]}</h2>
             <dl className="glossary-list">
               {terms.map((t) => (
                 <div key={t.id} className="glossary-entry">

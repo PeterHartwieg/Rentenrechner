@@ -66,6 +66,8 @@ interface MockProduktePanelProps {
   mode?: 'compare' | 'combine'
   selectedResults?: ProductResult[]
   baseline?: { profile?: { age?: number } }
+  onAddContract?: () => void
+  onEditContract?: (instanceId: string) => void
 }
 const produkteEingabenPanelSpy = vi.fn<(props: MockProduktePanelProps) => null>(
   () => null,
@@ -99,6 +101,7 @@ vi.mock('../../app/downloadJsonBlob', () => ({
   },
 }))
 
+import { PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 // Lazy import AFTER the mocks register.
 import { AngabenProduktePage } from './AngabenProduktePage'
 import { useNowSnapshot } from './useNowSnapshot'
@@ -116,10 +119,28 @@ afterEach(() => {
 })
 
 // ---------------------------------------------------------------------------
-// Page shell — kicker / H1 / DStepIndicator / lead.
+// Page shell — H1 / lead.
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
+  it('sends "Vorsorge hinzufügen" and "Bearbeiten" to the shared form in both modes', () => {
+    const navigate = vi.fn()
+    const view = render(<AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />)
+    act(() => produkteEingabenPanelSpy.mock.lastCall![0].onAddContract!())
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.home, undefined, '#vorsorge')
+    view.unmount()
+
+    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({ ...defaultWorkspace, mode: 'combine' }))
+    render(<AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />)
+    const panel = produkteEingabenPanelSpy.mock.lastCall![0]
+    expect(panel.mode).toBe('combine')
+    navigate.mockClear()
+    act(() => panel.onAddContract!())
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.home, undefined, '#vorsorge')
+    act(() => panel.onEditContract!('etf-1'))
+    expect(navigate).toHaveBeenLastCalledWith(ROUTES.vertragBearbeiten('etf-1'), '?von=vertraege')
+  })
+
   it('contains no "Rentenrechner" public copy (P0 brand guardrail)', () => {
     const { container } = render(
       <AngabenProduktePage workspaceUi={mockWorkspaceUiState} />,
@@ -129,21 +150,21 @@ describe('AngabenProduktePage — /eingaben/produkte page shell', () => {
 })
 
 // ---------------------------------------------------------------------------
-// Footer navigation — Schritt 1 ↔ Schritt 2 ↔ Plan transitions.
+// Footer navigation — Angaben ↔ Verträge ↔ Ergebnis.
 // ---------------------------------------------------------------------------
 
 describe('AngabenProduktePage — footer navigation', () => {
-  it('navigates to /eingaben when "← Zurück zu Schritt 1" is clicked', () => {
+  it('navigates to /eingaben when "← Deine Angaben" is clicked', () => {
     const navigate = vi.fn()
     const { getByRole } = render(
       <AngabenProduktePage navigate={navigate} workspaceUi={mockWorkspaceUiState} />,
     )
-    const btn = getByRole('button', { name: '← Zurück zu Schritt 1' })
+    const btn = getByRole('button', { name: '← Deine Angaben' })
     fireEvent.click(btn)
     expect(navigate).toHaveBeenCalledWith(ROUTES.eingaben)
   })
 
-  it('persists compare-mode state on "Speichern und Plan ansehen" so a first-time visitor lands on the dashboard, not the landing page (Codex P2)', () => {
+  it('persists compare-mode state on "Ergebnis anzeigen" so a first-time visitor lands on the dashboard, not the landing page (Codex P2)', () => {
     // First-time visitor: no localStorage at all.
     localStorage.clear()
     const navigate = vi.fn()
@@ -153,12 +174,12 @@ describe('AngabenProduktePage — footer navigation', () => {
     // Precondition: nothing persisted yet → detectSavedMode would return null.
     expect(localStorage.getItem(STORAGE_KEY_V1)).toBeNull()
 
-    fireEvent.click(getByRole('button', { name: 'Speichern und Plan ansehen' }))
+    fireEvent.click(getByRole('button', { name: 'Ergebnis anzeigen' }))
 
     // After the CTA: STORAGE_KEY_V1 now holds the compare snapshot, so the next
     // detectSavedMode() returns 'compare' and App renders the dashboard.
     expect(localStorage.getItem(STORAGE_KEY_V1)).not.toBeNull()
-    expect(navigate).toHaveBeenCalledWith(ROUTES.home)
+    expect(navigate).toHaveBeenCalledWith(ROUTES.home, PENSION_PROMPT_SEARCH)
     // Strongest assertion: detectSavedMode now resolves to a non-null mode.
     // QA-06: with no plan yet, "Speichern" also starts the plan from these
     // Angaben, so `/` opens it (combine) instead of the empty start screen.

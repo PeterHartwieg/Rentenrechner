@@ -22,7 +22,7 @@ it('shows unavailable applied surrender values while the annuity baseline remain
   const cells = row.querySelectorAll('td')
   expect(cells[2].textContent).toBe('—')
   expect(cells[3].textContent).toBe('—')
-  expect(cells[1].textContent).toMatch(/Historische Steuerdaten/)
+  expect(cells[1].textContent).toMatch(/fehlen/)
   const baseline = document.querySelector('.vertrag-scenario-row--current')!
   expect(baseline.querySelectorAll('td')[2].textContent).toMatch(/€/)
 })

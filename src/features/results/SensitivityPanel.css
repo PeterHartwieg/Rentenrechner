@@ -1,6 +1,6 @@
 .sensitivity-panel {
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 10px;
+  border-radius: var(--rw-radius-lg);
   background: var(--rw-bg-paper);
   padding: 16px 18px;
   display: flex;
@@ -10,13 +10,13 @@
 
 .sensitivity-panel > header h3 {
   margin: 0 0 4px;
-  font-size: 0.92rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
 }
 
 .sensitivity-panel > header p {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink-faint);
 }
 
@@ -25,13 +25,11 @@
   grid-template-columns: 1fr auto auto;
   gap: 4px 16px;
   align-items: center;
-  font-size: 0.86rem;
+  font-size: var(--rw-text-sm);
 }
 
 .sensitivity-grid > .sg-head {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   border-bottom: 1px solid var(--rw-rule-soft);
   padding-bottom: 4px;
@@ -44,7 +42,7 @@
 .sensitivity-grid > .sg-row-label small {
   display: block;
   color: var(--rw-ink-faint);
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
 }
 
 .sensitivity-grid > .sg-cell {
@@ -59,7 +57,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--rw-bg-paper-soft);
-  font-size: 0.8rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink);
 }
 
@@ -71,7 +69,7 @@
 
 .sensitivity-grid > .sg-cell .product-pill.changed {
   background: var(--rw-accent-bg);
-  border: 1px solid var(--rw-accent-soft);
+  border: 1px solid var(--rw-accent);
   color: var(--rw-accent);
 }
 
@@ -88,7 +86,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: var(--rw-text-sm);
   font-weight: 600;
   border: 1px solid transparent;
 }
@@ -103,21 +101,21 @@
    communicate result stability. Kept as raw hex with comments per CLAUDE.md
    guideline for action-destructive and semantic-positive palettes. */
 .robustness-pill.robust {
-  background: #ecfdf5; /* semantic positive */
-  border-color: #a7f3d0; /* semantic positive */
-  color: #065f46; /* semantic positive */
+  background: var(--rw-positive-bg); /* semantic positive */
+  border-color: var(--rw-positive-rule); /* semantic positive */
+  color: var(--rw-positive); /* semantic positive */
 }
 
 .robustness-pill.knapp {
-  background: #fffbeb; /* semantic warning amber */
-  border-color: #fde68a; /* semantic warning amber */
-  color: #92400e; /* semantic warning amber */
+  background: var(--rw-warning-bg); /* semantic warning amber */
+  border-color: var(--rw-warning-rule); /* semantic warning amber */
+  color: var(--rw-warning); /* semantic warning amber */
 }
 
 .robustness-pill.annahmenabhaengig {
-  background: #fef2f2; /* action-destructive */
-  border-color: #fecaca; /* action-destructive */
-  color: #991b1b; /* action-destructive */
+  background: var(--rw-negative-bg); /* action-destructive */
+  border-color: var(--rw-negative-rule); /* action-destructive */
+  color: var(--rw-negative); /* action-destructive */
 }
 
 @media (max-width: 480px) {
@@ -134,7 +132,7 @@
     border-top: 1px solid var(--rw-rule-soft);
     padding-top: 8px;
     margin-top: 4px;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .sensitivity-grid > .sg-row-label:first-of-type {
@@ -153,11 +151,9 @@
   .sensitivity-grid > .sg-cell::before {
     content: attr(data-label);
     flex: 0 0 auto;
-    font-size: 0.76rem;
-    font-weight: 700;
+    font-size: var(--rw-text-xs);
+    font-weight: 600;
     color: var(--rw-ink-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     min-width: 90px;
   }
 }

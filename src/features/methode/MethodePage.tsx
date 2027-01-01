@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import './MethodePage.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import { RULES_YEAR, activeRules, legalConstants, ruleAreaValueYear } from '../../rules'
 import {
@@ -90,9 +89,8 @@ const RESOLVED_RENDITEN: Readonly<Record<(typeof REQUIRED_SCENARIO_IDS)[number],
 /**
  * `/methode` — Methode & Quellen reference page (PR 4).
  *
- * Sober D visual treatment (white background, IBM Plex Sans body, mono section
- * labels) — deliberately NOT editorial cream, so `MethodePage` does NOT route
- * through `ArticleLayout`. Layout pattern mirrors `ArticleHubPage`:
+ * A reference page that brings its own layout instead of `ArticleLayout`. The
+ * pattern mirrors `ArticleHubPage`:
  *   - left rail: auto-derived TOC of `<h2 id>` anchors, with `aria-current`
  *     reflecting the active section and a post-hydration scroll-to-hash retry
  *     so `/methode#steuermodell` actually lands at the section.
@@ -109,7 +107,6 @@ const RESOLVED_RENDITEN: Readonly<Record<(typeof REQUIRED_SCENARIO_IDS)[number],
  */
 export function MethodePage({ navigate }: Props) {
   const route = publicRouteRegistry['/methode']
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
 
   // Active-anchor state for the TOC `aria-current="location"` highlight.
   // IntersectionObserver tracks which `<h2 id>` is in the reading area.
@@ -326,7 +323,7 @@ export function MethodePage({ navigate }: Props) {
                 Vertragsobergrenze begrenzt.
                 So siehst du innerhalb dieser Grenzen, welcher Mantel bei gleichem
                 Nettoaufwand und gleichem Markt im Modell mehr übrig lässt.
-                In Mein Plan kannst du in den Vertragsdetails unter „Erwartete Marktrendite vor Kosten“
+                In Mein Ergebnis kannst du in den Vertragsdetails unter „Erwartete Marktrendite vor Kosten“
                 eine eigene Marktrendite festlegen, die den Szenariowert für diesen
                 Vertrag in allen drei Szenarien ersetzt.
                 Diese vertragsspezifische Rendite wird in den Vertragsdetails, im
@@ -768,7 +765,6 @@ export function MethodePage({ navigate }: Props) {
         Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
       </p>
 
-      <LegalFooter navigate={navigateOrNoop} />
     </div>
   )
 }

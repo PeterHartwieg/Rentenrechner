@@ -57,23 +57,23 @@ function BaselineStaleBadge({
 
   return (
     <div className="produkte-stale-badge" role="alert">
-      <span className="produkte-stale-badge__label">Baseline hat sich geändert</span>
+      <span className="produkte-stale-badge__label">Dein Plan hat sich geändert</span>
       <div className="produkte-stale-badge__actions">
         <button
           type="button"
           className="produkte-stale-badge__action produkte-stale-badge__action--rebase"
           onClick={onRebase}
-          title="Auf aktuellen Stand re-basen"
+          title="Auf aktuellen Stand bringen"
         >
-          Auf aktuellen Stand re-basen
+          Auf aktuellen Stand bringen
         </button>
         <button
           type="button"
           className="produkte-stale-badge__action"
           onClick={onFreeze}
-          title="Snapshot beibehalten"
+          title="Alten Stand behalten"
         >
-          Snapshot beibehalten
+          Alten Stand behalten
         </button>
       </div>
     </div>
@@ -130,8 +130,7 @@ export function CombineWhatIfSection({
           {/* Inline trade-off hint — visible before the click so the user
               understands the data loss before deciding. */}
           <p className="produkte-archive__hint">
-            Mehrere Verträge pro Produkttyp werden im Archiv zu einem
-            zusammengefasst.
+            Im Archiv wird aus mehreren Verträgen einer Art ein einziger.
           </p>
           <button
             type="button"
@@ -141,8 +140,8 @@ export function CombineWhatIfSection({
               // Prevent double-clicks from writing two library entries.
               if (archiving) return
               const ok = window.confirm(
-                'Aktuellen Stand als Baseline speichern und neu starten?\n\n' +
-                  '• Verträge mit mehreren Instanzen werden in der Archiv-Vorschau auf je einen pro Produkttyp zusammengefasst.\n' +
+                'Aktuellen Stand archivieren und neu starten?\n\n' +
+                  '• Mehrere Verträge einer Art werden im Archiv zu einem zusammengefasst.\n' +
                   '• Alle aktuellen Was-wäre-wenn-Szenarien werden gelöscht.\n\n' +
                   'Fortfahren?',
               )
@@ -154,9 +153,9 @@ export function CombineWhatIfSection({
                 setArchiving(false)
               }
             }}
-            title="Aktuellen Stand speichern und What-Ifs zurücksetzen"
+            title="Speichert den aktuellen Stand und löscht die Was-wäre-wenn-Pläne"
           >
-            Aktuellen Stand als Baseline speichern und neu starten
+            Stand archivieren und neu starten
           </button>
         </div>
       )}

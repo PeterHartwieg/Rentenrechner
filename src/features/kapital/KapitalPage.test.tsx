@@ -130,7 +130,6 @@ describe('KapitalPage — source selection', () => {
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     expect(container.querySelector('.kapital-empty')).toBeNull()
     expect(container.querySelector('.kapital-chart-wrap')).not.toBeNull()
-    expect(container.querySelector('.kapital-kicker')?.textContent ?? '').toContain('Vergleich')
   })
 
   it('back-link returns to /vergleich when the comparison is the source', () => {
@@ -139,18 +138,16 @@ describe('KapitalPage — source selection', () => {
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
     expect(backlink!.getAttribute('href')).toBe('/vergleich/')
-    expect(backlink!.textContent ?? '').toContain('Zurück zum Vergleich')
+    expect(backlink!.textContent ?? '').toContain('← Vergleich')
   })
 
-  it('keeps the plan as the source (and the plan back-link) without the param', () => {
+  it('keeps the plan as the source without the param, and leaves the way back to the page frame', () => {
     seedCombineMode()
     window.history.pushState(null, '', '/kapital')
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     // Plan source: the default combine workspace holds no contracts.
     expect(container.querySelector('.kapital-empty')).not.toBeNull()
-    const backlink = container.querySelector<HTMLAnchorElement>('.kapital-backlink')
-    expect(backlink!.getAttribute('href')).toBe('/')
-    expect(container.querySelector('.kapital-kicker')?.textContent ?? '').toContain('Mein Plan')
+    expect(container.querySelector('.kapital-backlink')).toBeNull()
   })
 
   it('ignores an unknown ?quelle value', () => {
@@ -158,10 +155,16 @@ describe('KapitalPage — source selection', () => {
     window.history.pushState(null, '', '/kapital?quelle=irgendwas')
     const { container } = render(inShell(<KapitalPage navigate={() => {}} />))
     expect(container.querySelector('.kapital-empty')).not.toBeNull()
-    expect(container.querySelector<HTMLAnchorElement>('.kapital-backlink')!.getAttribute('href')).toBe('/')
+    expect(container.querySelector('.kapital-backlink')).toBeNull()
   })
 })
 
+
+/** The scenario picker only shows once there is a contract to chart. */
+function seedCombineModeWithEtf() {
+  const ws = addInstanceToWorkspace({ ...structuredClone(defaultWorkspace), mode: 'combine' }, 'etf')
+  localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(ws))
+}
 
 describe('KapitalPage — scenario query and picker', () => {
   function expectRetirementCapital(container: HTMLElement, capital: number) {
@@ -221,7 +224,7 @@ describe('KapitalPage — scenario query and picker', () => {
   })
 
   it('falls back to basis for an unknown combine scenario', () => {
-    seedCombineMode()
+    seedCombineModeWithEtf()
     window.history.replaceState(null, '', '/kapital?scenario=unknown')
     render(inShell(<KapitalPage navigate={() => {}} />))
     expect(screen.getByRole('button', { name: /Rendite-Annahme: Basis/ })).toHaveAttribute('aria-pressed', 'true')
@@ -231,7 +234,7 @@ describe('KapitalPage — scenario query and picker', () => {
 describe('KapitalPage ? shared selection (#420)', () => {
   it.each(['compare', 'combine'] as const)('syncs incoming and picked scenarios in %s mode', (mode) => {
     if (mode === 'compare') seedCompareMode()
-    else seedCombineMode()
+    else seedCombineModeWithEtf()
     window.history.replaceState(null, '', '/kapital?scenario=konservativ')
     const onSelectScenario = vi.fn()
     render(<KapitalPage navigate={() => {}} selectedScenarioId="basis" onSelectScenario={onSelectScenario} />)

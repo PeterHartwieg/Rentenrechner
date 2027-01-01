@@ -50,7 +50,7 @@ export function CombineHaushaltSection({
         <CombineField
           label="Ehegattensplitting"
           labelSuffix={
-            <InfoTip label="Ehegattensplitting erklären" text="Bei aktiviertem Splitting wird das gemeinsam zu versteuernde Einkommen nach §32a Abs. 5 EStG halbiert besteuert. Eine Steuerklassen-Auswahl ist bei Zusammenveranlagung nicht erforderlich. Die Auswirkungen erscheinen automatisch in den Ergebnissen unten." />
+            <InfoTip label="Ehegattensplitting erklären" text="Bei gemeinsamer Veranlagung wird die Steuer auf die Hälfte eures gemeinsamen Einkommens berechnet und verdoppelt (§ 32a Abs. 5 EStG)." />
           }
         >
           <label className="combine-checkbox-field">
@@ -90,7 +90,7 @@ export function CombineHaushaltSection({
             <CombineNativeInput type="checkbox" checked={baseline.riesterJointAssessment ?? true}
               onChange={(e) => onPatchBaseline({ riesterJointAssessment: e.target.checked })} />
           </CombineField>
-          <p className="field-hint">Die Riester-Auswahl bestimmt die Günstigerprüfung unabhängig von der Steuerklasse. Die übrigen Produkte und die Rentenphase verwenden weiterhin die Haushaltseinstellung. Die übrigen Lohndaten der zweiten Person werden aus dem bestehenden Partnerprofil übernommen.</p>
+          <p className="field-hint">Die Riester-Auswahl gilt nur für die Günstigerprüfung. Alles andere folgt „gemeinsam veranlagen“. Übrige Lohndaten der zweiten Person kommen aus dem gespeicherten Profil.</p>
         </>}
       </div>
     </section>

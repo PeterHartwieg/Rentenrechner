@@ -14,7 +14,7 @@ export const metadata = {
   id: 'basisrente' as const,
   label: 'Rürup-Rente (Basisrente)',
   shortLabel: 'Rürup',
-  color: '#7c3aed',
+  color: '#5b21b6',
   order: 3,
   lockedCapital: true,
   hasFees: true,

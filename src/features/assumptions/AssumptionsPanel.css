@@ -26,10 +26,8 @@
 
 .assumptions-group h3 {
   margin: 0 0 10px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--rw-text-sm);
+  font-weight: 600;
   color: var(--rw-ink-faint);
 }
 
@@ -47,14 +45,14 @@
 }
 
 .assumptions-group dt {
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   font-weight: 600;
 }
 
 .assumptions-group dd {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--rw-text-sm);
   color: var(--rw-ink);
   font-weight: 600;
 }
@@ -62,7 +60,7 @@
 .assumptions-group dd a {
   color: var(--rw-accent);
   text-decoration: none;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
 }
 
 .assumptions-group dd a:hover {
@@ -71,6 +69,6 @@
 
 .assumptions-note {
   margin: 10px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
 }

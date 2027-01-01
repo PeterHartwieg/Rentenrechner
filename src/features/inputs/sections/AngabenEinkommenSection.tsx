@@ -39,7 +39,7 @@ import {
  *  - combine mode → renders **no** bAV gross control at all. The singleton
  *    projection used to write such an edit onto the first active bAV
  *    instance (or silently drop it with zero instances); per-contract bAV
- *    inputs live in Schritt 2 (`/eingaben/produkte`) and `/vertrag/:instanceId`.
+ *    inputs live on `/eingaben/produkte` and `/vertrag/:instanceId`.
  *
  * This preserves the fair-comparison invariant: every compare-mode product
  * still invests `bavFunding.monthlyNetCost`, and the only public knob for
@@ -56,7 +56,6 @@ interface Props {
   /** Read-only view of the active singleton assumptions; supplies the
    *  contribution anchor for the compare-mode derived bAV gross. */
   assumptions: ScenarioAssumptions
-  num: string
   id: string
   title: string
 }
@@ -67,7 +66,6 @@ export function AngabenEinkommenSection({
   setProfile,
   setSalary,
   assumptions,
-  num,
   id,
   title,
 }: Props) {
@@ -89,16 +87,10 @@ export function AngabenEinkommenSection({
   return (
     <section className="angaben-section">
       <div className="angaben-section-head">
-        <span className="angaben-section-num">{num}</span>
         <h2 id={id} className="angaben-section-title">
           {title}
         </h2>
       </div>
-      <p className="angaben-section-lead">
-        Gib dein jährliches Bruttogehalt und deine Krankenversicherungsbeiträge
-        an. Daraus schätzen wir dein verfügbares Einkommen und mögliche Förderung.
-      </p>
-
       <div className="angaben-fields">
         <div className="angaben-field">
           <NumberField
@@ -107,7 +99,7 @@ export function AngabenEinkommenSection({
             min={0}
             step={500}
             groupingDot
-            suffix="EUR p.a."
+            suffix="€"
             // Commit, not per keystroke: a valid prefix of a longer amount
             // (`50.00` of `50.000,50`) must never reach the plan, and the
             // pension-point re-estimate must run on the finished salary only.
@@ -119,11 +111,6 @@ export function AngabenEinkommenSection({
               else setProfile((p) => ({ ...p, grossSalaryYear }))
             }}
           />
-          <span className="angaben-field-meta">
-            <span className="angaben-field-hint">
-              Dein Jahresgehalt vor Steuern und Abgaben.
-            </span>
-          </span>
         </div>
 
         {mode === 'compare' ? (
@@ -139,8 +126,7 @@ export function AngabenEinkommenSection({
             </span>
             <div className="angaben-field-meta angaben-field-meta--detail">
               <span className="angaben-field-hint">
-                Wird aus deinem monatlichen Netto-Beitrag unter Annahmen berechnet.
-                Dort kannst du den Betrag ändern.
+                Ergibt sich aus deinem Netto-Beitrag.
               </span>
               <details className="angaben-field-detail">
                 <summary>Grenzen der bAV-Förderung</summary>
@@ -170,15 +156,14 @@ export function AngabenEinkommenSection({
             className="angaben-field-hint"
             data-testid="angaben-bav-combine-hint"
           >
-            bAV-Verträge pflegst du pro Vertrag in Schritt 2 („Deine
-            Verträge“) — dort gehört die Brutto-Umwandlung hin.
+            Betriebsrente: unter „Verträge“.
           </p>
         )}
 
         {profile.publicHealthInsurance && (
           <div className="angaben-field">
             <NumberField
-              label="GKV-Zusatzbeitrag"
+              label="Zusatzbeitrag deiner Krankenkasse"
               value={profile.healthAdditionalContributionPct}
               min={0}
               max={5}
@@ -197,22 +182,17 @@ export function AngabenEinkommenSection({
                 }))
               }
             />
-            <span className="angaben-field-meta">
-              <span className="angaben-field-hint">
-                Den Zusatzbeitrag findest du bei deiner Krankenkasse.
-              </span>
-            </span>
           </div>
         )}
 
         {!profile.publicHealthInsurance && (
           <div className="angaben-field">
             <NumberField
-              label="PKV-Prämie (KV)"
+              label="Private Krankenversicherung pro Monat"
               value={profile.pkvMonthlyPremium}
               min={0}
               step={10}
-              suffix="EUR mtl."
+              suffix="€"
               onChange={(value) =>
                 setProfile((p) => ({
                   ...p,
@@ -220,11 +200,6 @@ export function AngabenEinkommenSection({
                 }))
               }
             />
-            <span className="angaben-field-meta">
-              <span className="angaben-field-hint">
-                Trage deinen monatlichen Beitrag zur privaten Krankenversicherung ein.
-              </span>
-            </span>
           </div>
         )}
       </div>

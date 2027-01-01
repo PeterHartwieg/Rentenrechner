@@ -33,7 +33,7 @@ function makeWhatIf(overrides: Partial<WhatIfScenario> = {}): WhatIfScenario {
   }
 }
 
-const ARCHIVE_LABEL = 'Aktuellen Stand als Baseline speichern und neu starten'
+const ARCHIVE_LABEL = 'Stand archivieren und neu starten'
 
 describe('CombineWhatIfSection', () => {
   it('shows the stale badge with re-base/freeze when baseline edited after snapshot', () => {
@@ -49,10 +49,10 @@ describe('CombineWhatIfSection', () => {
         onArchiveAndRestart={vi.fn()}
       />,
     )
-    expect(getByText('Baseline hat sich geändert')).toBeTruthy()
-    fireEvent.click(getByText('Auf aktuellen Stand re-basen'))
+    expect(getByText('Dein Plan hat sich geändert')).toBeTruthy()
+    fireEvent.click(getByText('Auf aktuellen Stand bringen'))
     expect(onRebase).toHaveBeenCalledWith('wi1')
-    fireEvent.click(getByText('Snapshot beibehalten'))
+    fireEvent.click(getByText('Alten Stand behalten'))
     expect(onFreeze).toHaveBeenCalledWith('wi1')
   })
 
@@ -67,7 +67,7 @@ describe('CombineWhatIfSection', () => {
         onArchiveAndRestart={vi.fn()}
       />,
     )
-    expect(queryByText('Baseline hat sich geändert')).toBeNull()
+    expect(queryByText('Dein Plan hat sich geändert')).toBeNull()
   })
 
   it('shows the frozen badge when frozenAt post-dates the baseline edit', () => {

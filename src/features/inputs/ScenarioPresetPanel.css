@@ -6,8 +6,8 @@
 
 .preset-intro {
   margin: 0 10px 8px;
-  font-size: 0.75rem;
-  color: #64748b;
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-faint);
 }
 
 .scenario-preset-buttons {
@@ -19,19 +19,19 @@
 
 .scenario-preset-btn {
   padding: 4px 10px;
-  font-size: 0.75rem;
+  font-size: var(--rw-text-xs);
   font-weight: 500;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--rw-rule);
+  border-radius: var(--rw-radius);
+  background: var(--rw-bg-paper);
+  color: var(--rw-ink-soft);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.1s, border-color 0.1s;
 }
 
 .scenario-preset-btn:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background: var(--rw-accent-bg);
+  border-color: var(--rw-accent);
+  color: var(--rw-accent);
 }

@@ -22,7 +22,7 @@ export const metadata = {
   id: 'versicherung' as const,
   label: 'Private Rentenversicherung',
   shortLabel: 'Private Rente',
-  color: '#b45309',
+  color: '#c98500',
   order: 2,
   lockedCapital: false,
   hasFees: true,

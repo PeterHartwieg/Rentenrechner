@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { copyEditorPlugin } from './scripts/copyEditorPlugin'
+import { rehypeArticleTables } from './scripts/rehypeArticleTables'
 
 // Static-host SPA fallback — Cloudflare Workers serves dist/404.html for any
 // unmatched path. The legacy `copyFileSync('dist/index.html', 'dist/404.html')`
@@ -33,7 +34,7 @@ export default defineConfig({
     // through `@vitejs/plugin-react`'s fast-refresh transform.
     // remarkPlugins: remark-gfm enables pipe tables used in topic-page
     // comparison tables (issue #04 and onwards).
-    { enforce: 'pre', ...mdx({ remarkPlugins: [remarkGfm] }) },
+    { enforce: 'pre', ...mdx({ remarkPlugins: [remarkGfm], rehypePlugins: [rehypeArticleTables] }) },
     react({ include: /\.(jsx|tsx|mdx)$/ }),
     // Tests use Node/jsdom, not workerd. The Cloudflare dev plugin replaces
     // server.config, breaking Vitest 5's config-identity lookup (#15969 in

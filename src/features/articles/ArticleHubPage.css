@@ -1,28 +1,24 @@
 /* ==========================================================================
-   ArticleHubPage — `/artikel`. Editorial cream + Newsreader serif index
-   over the clustered topic-page set (PR 3).
-
-   Visual companion to ArticleLayout.css. Tokens come from src/App.css.
+   ArticleHubPage — `/artikel`: every topic page, grouped by theme.
+   Values come from src/ui/tokens.css.
    ========================================================================== */
 
 .hub-shell {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--rw-bg-cream);
-  color: var(--rw-ink-editorial);
+  background: var(--rw-bg-page);
+  color: var(--rw-ink);
   font-family: var(--rw-font-sans);
 }
 
 .hub-main {
   flex: 1;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 48px 56px 32px;
   display: flex;
   flex-direction: column;
   gap: 36px;
+  width: 100%;
+  padding: var(--rw-space-6) var(--rw-page-inset) var(--rw-space-8);
 }
 
 /* --- Lead block ------------------------------------------------------ */
@@ -34,30 +30,32 @@
 }
 
 .hub-kicker {
-  font-family: var(--rw-font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 1.4px;
-  color: var(--rw-ink-editorial-faint);
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-sm);
+  color: var(--rw-ink-faint);
+  line-height: 1.5;
 }
 
 .hub-headline {
   margin: 0;
-  font-family: var(--rw-font-serif);
-  font-weight: 400;
-  font-size: clamp(2.4rem, 4vw, 3rem);
-  letter-spacing: -0.8px;
-  line-height: 1.05;
-  color: var(--rw-ink-editorial);
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-3xl);
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--rw-ink);
+  text-wrap: balance;
 }
 
 .hub-dek {
   margin: 8px 0 0;
-  font-family: var(--rw-font-serif);
-  font-weight: 300;
-  font-size: clamp(1rem, 1.4vw, 1.1rem);
+  font-family: var(--rw-font-sans);
+  font-weight: 400;
+  font-size: var(--rw-text-md);
   line-height: 1.55;
-  color: var(--rw-ink-editorial-soft);
+  color: var(--rw-ink-soft);
+  max-width: var(--rw-measure);
 }
 
 /* --- Groups ---------------------------------------------------------- */
@@ -72,72 +70,73 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  border-top: 2px solid var(--rw-rule);
-  padding-top: 10px;
+  border-top: 1px solid var(--rw-rule-soft);
+  padding-top: var(--rw-space-5);
   margin-bottom: 14px;
 }
 
 .hub-group-heading {
   margin: 0;
-  font-family: var(--rw-font-serif);
-  font-weight: 500;
-  font-size: 1.4rem;
-  color: var(--rw-ink-editorial);
-  letter-spacing: -0.3px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-xl);
+  color: var(--rw-ink);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .hub-group-count {
-  font-family: var(--rw-font-mono);
-  font-size: 0.7rem;
-  color: var(--rw-ink-editorial-faint);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+  font-family: var(--rw-font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-faint);
 }
 
 .hub-group-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 40px;
+  columns: 2;
+  column-gap: var(--rw-space-7);
 }
 
 /* --- Card ------------------------------------------------------------ */
 .hub-card {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--rw-rule-cream);
+  break-inside: avoid;
+  padding-bottom: var(--rw-space-5);
+  max-width: 56ch;
 }
 
 .hub-card-title {
   margin: 0;
-  font-family: var(--rw-font-serif);
-  font-weight: 500;
-  font-size: 1.08rem;
-  letter-spacing: -0.2px;
+  font-family: var(--rw-font-sans);
+  font-weight: 600;
+  font-size: var(--rw-text-md);
+  letter-spacing: -0.01em;
   line-height: 1.25;
 }
 
 .hub-card-link {
-  color: var(--rw-ink-editorial);
+  color: var(--rw-accent);
   text-decoration: none;
 }
 
 .hub-card-link:hover {
-  color: var(--rw-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .hub-card-dek {
   margin: 6px 0 0;
-  font-family: var(--rw-font-serif);
-  font-weight: 300;
-  font-size: 0.92rem;
+  font-family: var(--rw-font-sans);
+  font-weight: 400;
+  font-size: var(--rw-text-base);
   line-height: 1.5;
-  color: var(--rw-ink-editorial-soft);
+  color: var(--rw-ink-soft);
 }
 
 .hub-card-meta {
   margin-top: 6px;
   font-family: var(--rw-font-sans);
-  font-size: 0.72rem;
-  color: var(--rw-ink-editorial-faint);
+  font-size: var(--rw-text-xs);
+  color: var(--rw-ink-faint);
 }
 
 /* ==========================================================================
@@ -146,17 +145,11 @@
 @media (max-width: 1023px) {
   .hub-main {
     /* Canvas TBase: padding 22px 24px 18px; align hub to 24px side gutters. */
-    padding: 36px 24px 28px;
     gap: 28px;
   }
 
-  .hub-headline {
-    font-size: clamp(2rem, 3.4vw, 2.4rem);
-    letter-spacing: -0.6px;
-  }
-
   .hub-group-grid {
-    gap: 12px 24px;
+    column-gap: var(--rw-space-5);
   }
 }
 
@@ -165,17 +158,7 @@
    ========================================================================== */
 @media (max-width: 639px) {
   .hub-main {
-    padding: 28px 16px 28px;
     gap: 24px;
-  }
-
-  .hub-headline {
-    font-size: 1.85rem;
-    letter-spacing: -0.5px;
-  }
-
-  .hub-dek {
-    font-size: 1rem;
   }
 
   .hub-groups {
@@ -183,11 +166,6 @@
   }
 
   .hub-group-grid {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .hub-group-heading {
-    font-size: 1.2rem;
+    columns: 1;
   }
 }

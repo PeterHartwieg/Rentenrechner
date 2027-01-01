@@ -9,6 +9,11 @@ export interface UnknownNumberFieldProps {
   value: number | null
   status: InputStatus
   onChange: (next: number | null, status: 'entered' | 'unknown') => void
+  /**
+   * Handles unticking "Weiß ich nicht". Without it `onChange` reports `value`
+   * as entered, so pass this when `value` may be a default nobody typed.
+   */
+  onUnknownCleared?: () => void
   decimals?: number
   step?: number
   min?: number
@@ -22,7 +27,7 @@ export interface UnknownNumberFieldProps {
 
 /** The parent retains the previous numeric value when status becomes unknown. */
 export function UnknownNumberField({
-  label, value, status, onChange, decimals, step = 1, min, max, unit, disabled, placeholder, groupingDot = false,
+  label, value, status, onChange, onUnknownCleared, decimals, step = 1, min, max, unit, disabled, placeholder, groupingDot = false,
 }: UnknownNumberFieldProps) {
   const id = useId()
   const [draft, setDraft] = useState<string | null>(null)
@@ -90,7 +95,8 @@ export function UnknownNumberField({
           aria-label={`${label}: Weiß ich nicht`} aria-describedby={description}
           onChange={(event) => {
             setDraft(null)
-            onChange(event.target.checked ? null : value, event.target.checked ? 'unknown' : 'entered')
+            if (!event.target.checked && onUnknownCleared) onUnknownCleared()
+            else onChange(event.target.checked ? null : value, event.target.checked ? 'unknown' : 'entered')
           }}
         />
         Weiß ich nicht

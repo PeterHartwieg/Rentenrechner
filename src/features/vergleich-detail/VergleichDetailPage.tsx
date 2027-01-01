@@ -14,7 +14,6 @@ import { RULES_YEAR } from '../../rules'
 import { formatCurrency } from '../../utils/format'
 import type { ScenarioAssumptions, PersonalProfile } from '../../domain'
 import { VergleichDetailCard } from './VergleichDetailCard'
-import { LegalFooter } from '../legal/LegalFooter'
 import {
   buildVergleichDetailCardData,
   type VergleichDetailCardData,
@@ -241,35 +240,6 @@ export function VergleichDetailPage({ navigate, selectedScenarioId, onSelectScen
     <div className="vd-shell">
       <div className="vd-main">
         <article className="vd-body">
-          <div className="vd-kicker">
-            {isDemo ? `Beispielrechnung · Standardannahmen ${RULES_YEAR}` : 'Vergleich › Wohin geht das Geld'}
-          </div>
-          <h1 className="vd-headline">Wohin geht jeder Euro?</h1>
-          {isDemo ? (
-            <p className="vd-lead">
-              Diese Seite zeigt für jede Sparform, wohin jeder eingezahlte Euro
-              fließt — Eigenanteil, Förderung oder Arbeitgeberzuschuss, Kosten und
-              Steuer — und was im Alter monatlich übrig bleibt. Solange noch kein
-              eigener Vergleich angelegt ist, rechnen wir mit Standardannahmen für
-              {RULES_YEAR}: monatlicher Netto-Aufwand{' '}
-              <strong>{formatCurrency(monthlyContribution, 0)}</strong>, Laufzeit{' '}
-              <strong>{runtimeYears} Jahre</strong>, Renteneintritt mit{' '}
-              <strong>{retirementAge}</strong>. Eigene Werte ändern die
-              Aufschlüsselung sofort.
-            </p>
-          ) : (
-            <p className="vd-lead">
-              Jede Sparform verteilt deinen monatlichen Aufwand anders auf
-              Eigenanteil, Förderung, Kosten und Steuer. Bei einem Netto-Aufwand
-              von <strong>{formatCurrency(monthlyContribution, 0)}</strong> pro
-              Monat, Laufzeit <strong>{runtimeYears} Jahre</strong> und
-              Renteneintritt mit <strong>{retirementAge}</strong> zeigt jede
-              Karte: was eingezahlt wird, was am Renteneintritt steht und was im
-              Alter monatlich übrig bleibt.
-            </p>
-          )}
-          <p className="vd-lead">Kapital und Rentenbeträge zum Rentenbeginn (nominal), ohne Umrechnung in heutige Kaufkraft. Beiträge beziehen sich auf die Einzahlungen in die Sparform.</p>
-
           <div className="vd-backline">
             <a
               href={routeToHref(ROUTES.vergleich)}
@@ -280,9 +250,17 @@ export function VergleichDetailPage({ navigate, selectedScenarioId, onSelectScen
                 navigate(ROUTES.vergleich)
               }}
             >
-              ← Zurück zum Vergleich
+              ← Vergleich
             </a>
           </div>
+          <h1 className="vd-headline">Wohin geht jeder Euro?</h1>
+          <p className="vd-lead">
+            {isDemo && <><strong>Beispielrechnung</strong> mit Standardannahmen {RULES_YEAR}. </>}
+            Eigenanteil, Förderung, Kosten und Steuer je Sparform, bei{' '}
+            <strong>{formatCurrency(monthlyContribution, 0)}</strong> netto im Monat über{' '}
+            <strong>{runtimeYears} Jahre</strong>, Rente mit <strong>{retirementAge}</strong>.
+            {' '}Beträge zum Rentenbeginn (nominal).
+          </p>
 
           <div
             className="vd-card-grid"
@@ -301,7 +279,6 @@ export function VergleichDetailPage({ navigate, selectedScenarioId, onSelectScen
           </div>
         </article>
       </div>
-      <LegalFooter navigate={navigate} />
     </div>
   )
 }
@@ -319,11 +296,9 @@ function EmptyComparisonState({ navigate }: EmptyComparisonProps) {
     <div className="vd-shell">
       <div className="vd-main">
         <article className="vd-empty">
-          <h1 className="vd-empty-title">Noch keine Produkte ausgewählt</h1>
+          <h1 className="vd-empty-title">Noch keine Sparform ausgewählt</h1>
           <p className="vd-empty-body">
-            Wähle im Vergleich mindestens ein Produkt aus, um die Aufschlüsselung
-            pro Euro zu sehen — wer wie viel zahlt, was Kosten und Steuer
-            wegnehmen und was monatlich im Alter übrig bleibt.
+            Wähle im Vergleich mindestens eine Sparform.
           </p>
           <a
             href={routeToHref(ROUTES.vergleich)}
@@ -338,7 +313,6 @@ function EmptyComparisonState({ navigate }: EmptyComparisonProps) {
           </a>
         </article>
       </div>
-      <LegalFooter navigate={navigate} />
     </div>
   )
 }

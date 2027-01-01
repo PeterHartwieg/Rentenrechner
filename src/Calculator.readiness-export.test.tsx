@@ -11,7 +11,7 @@
 // number. It leaves an empty cell plus one Hinweis line naming what is missing.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { addInstanceToWorkspace } from './features/inventory/inventoryHelpers'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
@@ -58,54 +58,33 @@ function saveCompletePlan(): void {
 }
 
 describe('Calculator — readiness reaches the export layer', () => {
-  it('leads with PlanOverview and keeps secondary controls in three closed disclosures', async () => {
+  it('leads with the result and keeps assumptions, tables and exports in one closed section', async () => {
     saveCompletePlan()
     render(<App />)
-    await waitFor(() => expect(document.querySelector('.plan-overview')).not.toBeNull(), {
-      timeout: 8000,
-    })
+    const total = await screen.findByTestId('plan-total', undefined, { timeout: 8000 })
 
-    const host = document.querySelector('.mein-plan-host')!
-    expect(host.firstElementChild).toHaveClass('mein-plan-shell')
-    const overview = host.querySelector('.plan-overview')!
-    expect(host.firstElementChild).toContainElement(overview as HTMLElement)
-    expect(within(overview as HTMLElement).getByRole('heading', { level: 1 })).toHaveTextContent('Deine Rente im Überblick')
+    const page = document.querySelector('.plan-page') as HTMLElement
+    expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('Dein Ergebnis')
+    // One "advanced" area for the whole page, after the result.
+    const [advanced, ...others] = Array.from(page.querySelectorAll('details'))
+    expect(others).toHaveLength(0)
+    expect(advanced.querySelector('summary')).toHaveTextContent('Erweitert')
+    expect(advanced.open).toBe(false)
+    expect(total.compareDocumentPosition(advanced) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const hidden of ['CSV exportieren', 'PDF drucken', 'Beiträge anpassen']) expect(screen.queryByText(hidden)).toBeNull()
 
-    const disclosures = Array.from(document.querySelectorAll<HTMLDetailsElement>('.rw-plan-disclosure'))
-    expect(disclosures.map((details) => details.querySelector('summary')?.textContent)).toEqual([
-      'Annahmen & Risiko',
-      'Empfehlung: Wo geht mein nächster Euro hin?',
-      'Details & Export',
-    ])
-    for (const details of disclosures) {
-      expect(details.open).toBe(false)
-      expect(overview.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
-    const [risk, recommendation, exports] = disclosures
-    expect(risk!.querySelector('.toolbar')).toBeInTheDocument()
-    expect(risk!.querySelector('.toolbar')).not.toBeVisible()
-    expect(risk!.querySelector('.assumptions-section')).toBeInTheDocument()
-    expect(risk!.querySelector('.warnings-panel')).not.toBeVisible()
-    const cta = within(recommendation!).getByText('Beiträge anpassen')
-    expect(cta).not.toBeVisible()
-    expect(exports!.closest('section')).toHaveAttribute('id', 'details')
-    const csv = within(exports!).getByText('CSV exportieren')
-    const print = within(exports!).getByText('PDF drucken')
-    expect(csv).not.toBeVisible()
-    expect(print).not.toBeVisible()
-
-    fireEvent.click(risk!.querySelector('summary')!)
-    expect(risk!.querySelector('.toolbar')).toBeVisible()
-    fireEvent.click(recommendation!.querySelector('summary')!)
-    expect(cta).toBeVisible()
-    fireEvent.click(exports!.querySelector('summary')!)
+    fireEvent.click(advanced.querySelector('summary')!)
+    const csv = await within(advanced).findByText('CSV exportieren')
     expect(csv).toBeVisible()
+    expect(within(advanced).getByText('Beiträge anpassen')).toBeVisible()
+    for (const part of ['.toolbar', '.assumptions-section', '.warnings-panel', '#details']) {
+      expect(advanced.querySelector(part), part).toBeInTheDocument()
+    }
     const printWindow = vi.spyOn(window, 'print').mockImplementation(() => {})
-    fireEvent.click(print)
+    fireEvent.click(within(advanced).getByText('PDF drucken'))
     expect(printWindow).toHaveBeenCalledOnce()
 
-    fireEvent.click(exports!.querySelector('summary')!)
-    expect(print).not.toBeVisible()
+    // The report prints whether or not the section is open.
     const report = document.querySelector('#print-report')!
     expect(report).toBeInTheDocument()
     expect(report.closest('details')).toBeNull()
@@ -121,7 +100,7 @@ describe('Calculator — readiness reaches the export layer', () => {
 
     const report = document.querySelector('#print-report')
     expect(report?.textContent).toContain('Netto-Gesamtrente nicht berechnet')
-    expect(report?.textContent).toContain('Die Angaben zu deiner gesetzlichen Rente stehen noch aus.')
+    expect(report?.textContent).toContain('Deine gesetzliche Rente ist noch offen.')
   })
 
   it('prints a dash — never a figure — for every net a blocked total is made of', async () => {

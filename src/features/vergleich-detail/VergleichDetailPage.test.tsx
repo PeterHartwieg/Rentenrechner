@@ -96,21 +96,20 @@ function seedCompareModeWithoutComparison(): void {
 }
 
 describe('VergleichDetailPage — demo-mode (R3.3 audit decision Q4)', () => {
-  it('renders the demo kicker + populated card grid when no saved state exists at all', () => {
+  it('names the example + populated card grid when no saved state exists at all', () => {
     // Audit decision Q4 (locked 2026-05-21): the prerender pass + first-time
     // visitor branch must show a populated grid so SEO indexes real content.
     // `localStorage.clear()` runs in `beforeEach`, so this test inherits an
     // empty storage. `detectSavedMode()` returns `null` → demo path fires.
     const { container } = render(inShell(<VergleichDetailPage navigate={() => {}} selectedScenarioId="basis" onSelectScenario={() => {}} />))
-    const kicker = container.querySelector('.vd-kicker')
-    expect(kicker?.textContent ?? '').toContain('Beispielrechnung')
+    expect(container.querySelector('.vd-lead')?.textContent).toContain('Beispielrechnung')
     const cards = container.querySelectorAll('.vd-card')
     expect(cards.length).toBeGreaterThanOrEqual(2)
   })
 
   it('shows the empty-comparison state (not demo) when saved state selects nothing', () => {
     // Saved state exists, so the demo seed must not fire; with nothing
-    // selected the page offers the "Noch keine Produkte ausgewählt" state.
+    // selected the page offers the "Noch keine Sparform ausgewählt" state.
     seedCompareModeWithoutComparison()
     const { container } = render(inShell(<VergleichDetailPage navigate={() => {}} selectedScenarioId="basis" onSelectScenario={() => {}} />))
     expect(container.textContent ?? '').not.toContain('Beispielrechnung')
@@ -125,10 +124,9 @@ describe('VergleichDetailPage — demo-mode (R3.3 audit decision Q4)', () => {
     const { container } = render(inShell(<VergleichDetailPage navigate={() => {}} selectedScenarioId="basis" onSelectScenario={() => {}} />))
     const cards = container.querySelectorAll('.vd-card')
     expect(cards.length).toBe(2)
-    // Kicker shows the live (non-demo) copy.
-    const kicker = container.querySelector('.vd-kicker')
-    expect(kicker?.textContent ?? '').not.toContain('Beispielrechnung')
-    expect(kicker?.textContent ?? '').toContain('Vergleich')
+    // The lead shows the live (non-demo) copy.
+    expect(container.querySelector('.vd-lead')?.textContent).toContain('je Sparform')
+    expect(container.querySelector('.vd-lead')?.textContent).not.toContain('Beispielrechnung')
   })
 
   it('the empty-comparison state points back to /vergleich', () => {

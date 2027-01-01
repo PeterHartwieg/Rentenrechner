@@ -25,7 +25,7 @@ export const metadata = {
   id: 'riester' as const,
   label: 'Riester-Rente',
   shortLabel: 'Riester',
-  color: '#be185d',
+  color: '#e11d74',
   order: 5,
   lockedCapital: true,
   hasFees: true,

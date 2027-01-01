@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react'
 import './AngabenPage.css'
 import './AngabenProduktePage.css'
-import { LegalFooter } from '../legal/LegalFooter'
 import { ContractDecisionMenu } from '../dashboard/ContractDecisionMenu'
 import { ProdukteEingabenPanel } from '../produkte/ProdukteEingabenPanel'
 import { CombineHaushaltSection } from '../produkte/CombineHaushaltSection'
 import { CombineWhatIfSection } from '../produkte/CombineWhatIfSection'
 import { countWorkspaceInstances } from '../inventory/inventoryHelpers'
 import { GlossaryPanel } from './GlossaryPanel'
-import { DStepIndicator } from './DStepIndicator'
+import { FROM_CONTRACTS_SEARCH, PENSION_PROMPT_SEARCH } from '../../app/angabenPlanHandoff'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
-import { shouldUseSpaNavigation } from '../../app/spaNavigation'
 import {
   useAngabenState,
   type UseAngabenStateApi,
@@ -27,9 +25,9 @@ import { formatRelativeTime } from '../../utils/format'
 import { useNowSnapshot } from './useNowSnapshot'
 
 /**
- * `/eingaben/produkte` — Schritt 2 of the two-page `/eingaben` wizard.
+ * `/eingaben/produkte` — the contracts behind the result.
  *
- * Schritt 1 (`AngabenPage` at `/eingaben`) collects person / Einkommen /
+ * `AngabenPage` at `/eingaben` collects person / Einkommen /
  * Renteneintritt / Annahmen. This page hosts the per-contract input surface
  * that previously lived in § 5 ("Produkt-Eingaben" / "Meine Verträge")
  * of the single-page version.
@@ -39,18 +37,18 @@ import { useNowSnapshot } from './useNowSnapshot'
  * `src/features/produkte/` — the new Sober D Produkte family ported from the
  * v3 design bundle. The combine branch passes through the workspace
  * `baseline.assumptions` instance arrays and wires the per-instance
- * "Bearbeiten" CTA to `ROUTES.vertrag(:instanceId)` plus the "Weitere
- * Optionen" kebab to the page-hosted `<ContractDecisionMenu>` modal. The
+ * "Bearbeiten" CTA to the shared form at `ROUTES.vertragBearbeiten(:instanceId)`
+ * plus the "Weitere Optionen" kebab to the page-hosted `<ContractDecisionMenu>` modal. The
  * legacy `<CombineDashboardSidebar>` (with its per-card editing UI) is
  * retired in this PR.
  *
- * The `<GlossaryPanel>` lives at the bottom of the article (above
- * `<LegalFooter>`) inside a single `<details>` disclosure. It used to live
+ * The `<GlossaryPanel>` lives at the bottom of the article inside
+ * a single `<details>` disclosure. It used to live
  * inside `<InputsPanel>`; this page is the appropriate host because the
  * glossary is page-scope context, not panel-scope.
  *
- * **Architectural invariant: one `useAngabenState` per page.** Both Schritt 1
- * and Schritt 2 mount this hook directly and rely on localStorage to
+ * **Architectural invariant: one `useAngabenState` per page.** Both `/eingaben`
+ * pages mount this hook directly and rely on localStorage to
  * round-trip edits between the pages. We must NEVER mount a second
  * `useCalculatorState` / `usePortfolioState` here — that was the Codex R2 P1
  * finding on PR #322 (parallel stores caused last-write-wins data loss when
@@ -60,7 +58,7 @@ import { useNowSnapshot } from './useNowSnapshot'
  * consuming `useAngabenState` exactly once and threading the relevant slice
  * into the panel.
  *
- * Receipt strip (right-rail bottom) is mode-aware (PR 4):
+ * Receipt strip (page bottom) is mode-aware (PR 4):
  *   - combine-mode: live "{N} Verträge erfasst · zuletzt geändert vor {X} ·
  *     gespeichert im Browser" derived from
  *     `workspace.baseline.assumptions` instance arrays +
@@ -71,12 +69,11 @@ import { useNowSnapshot } from './useNowSnapshot'
  */
 
 interface Props {
-  navigate?: (target: Route) => void
+  navigate?: (target: Route, search?: string, hash?: string) => void
   workspaceUi?: WorkspaceUiState
 }
 
 export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
-  const navigateOrNoop: (target: Route) => void = navigate ?? (() => {})
 
   const localWorkspaceUi = useWorkspaceUiState()
   const effectiveWorkspaceUi = workspaceUi ?? localWorkspaceUi
@@ -87,38 +84,8 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
   return (
     <div className="angaben-shell">
       <div className="angaben-main">
-        <nav className="angaben-breadcrumb" aria-label="Pfad">
-          <a
-            href="/"
-            className="angaben-breadcrumb-back"
-            onClick={(event) => {
-              if (!navigate) return
-              if (!shouldUseSpaNavigation(event)) return
-              event.preventDefault()
-              navigate(ROUTES.home)
-            }}
-          >
-            Startseite
-          </a>
-          <span className="angaben-breadcrumb-sep" aria-hidden="true">›</span>
-          <span className="angaben-breadcrumb-cluster">Verträge</span>
-        </nav>
-
-        <div className="angaben-step-header">
-          <div className="angaben-kicker">Mein Plan · Schritt 2 von 2</div>
-          <DStepIndicator current={2} />
-        </div>
-
-        <div className="angaben-grid angaben-grid--produkte">
           <article className="angaben-body">
             <h1 className="angaben-headline">Deine Verträge und Sparformen</h1>
-            <p className="angaben-summary">
-              Erfasse hier alle Verträge, die du heute schon hast — gesetzliche
-              Rente, ETF-Sparpläne, Betriebs- oder Privatrenten. Fehlt eine
-              Sparform, lässt du sie einfach weg. Du kannst Einträge jederzeit
-              ergänzen oder entfernen. Auch nur die gesetzliche Rente ist ein
-              gültiger Stand — wir zeigen dir dann, was üblicherweise fehlt.
-            </p>
 
             <div className="angaben-produkte-body">
               {mode === 'combine' ? (
@@ -127,6 +94,7 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                 <CompareBody
                   angabenState={angabenState}
                   workspaceUi={effectiveWorkspaceUi}
+                  navigate={navigate}
                 />
               )}
             </div>
@@ -138,17 +106,17 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                 onClick={() => {
                   // QA-06: open the same saved plan the quick estimate ends in.
                   angabenState.saveAndStartPlan()
-                  navigate?.(ROUTES.home)
+                  navigate?.(ROUTES.home, PENSION_PROMPT_SEARCH)
                 }}
               >
-                Speichern und Plan ansehen
+                Ergebnis anzeigen
               </button>
               <button
                 type="button"
                 className="angaben-footer__btn angaben-footer__btn--secondary"
                 onClick={() => navigate?.(ROUTES.eingaben)}
               >
-                ← Zurück zu Schritt 1
+                ← Deine Angaben
               </button>
               <button
                 type="button"
@@ -166,7 +134,7 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
             </div>
 
             {/* Glossary — relocated from the bottom of <InputsPanel> in PR 3.
-                Schritt 2 is the appropriate host because the glossary is
+                This page is the appropriate host because the glossary is
                 page-scope context (compare and combine both want to reach
                 it), not panel-scope. Single `<details>` so the body stays
                 collapsed by default. Compare-mode only: combine-mode users
@@ -180,18 +148,9 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                 <GlossaryPanel />
               </details>
             )}
-          </article>
 
-          {/* Right rail — documents checklist + out-of-scope notes + the
-              mode-aware receipt strip. PR 4 wires the strip to live workspace
-              data (instance count + lastEditedAt) in combine-mode and hides
-              it in compare-mode (singleton state model has no contract count
-              metric). */}
-          <aside className="angaben-aside">
-            <div className="angaben-aside-card">
-              <div className="angaben-aside-kicker">
-                Welche Unterlagen du brauchst
-              </div>
+            <details className="angaben-aside">
+              <summary>Welche Unterlagen helfen</summary>
               <ul className="angaben-aside-list">
                 <li className="angaben-aside-list-item">
                   <span className="angaben-aside-list-key">DRV-Rentenauskunft</span>
@@ -218,12 +177,10 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                   </span>
                 </li>
               </ul>
-            </div>
+            </details>
 
-            <div className="angaben-aside-card">
-              <div className="angaben-aside-kicker">
-                Was wir hier nicht abfragen
-              </div>
+            <details className="angaben-aside">
+              <summary>Was wir hier nicht abfragen</summary>
               <ul className="angaben-produkte-exclude-list">
                 <li className="angaben-produkte-exclude-item">
                   <span className="angaben-produkte-exclude-mark" aria-hidden="true">×</span>
@@ -242,16 +199,14 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
                   Kapitalbildende Lebensversicherungen (Schicht 4)
                 </li>
               </ul>
-            </div>
+            </details>
 
             {mode === 'combine' && workspace && (
               <ReceiptStrip workspace={workspace} />
             )}
-          </aside>
-        </div>
+          </article>
       </div>
 
-      <LegalFooter navigate={navigateOrNoop} />
     </div>
   )
 }
@@ -263,11 +218,13 @@ export function AngabenProduktePage({ navigate, workspaceUi }: Props) {
 interface CompareBodyProps {
   angabenState: UseAngabenStateApi
   workspaceUi: WorkspaceUiState
+  navigate?: (target: Route, search?: string, hash?: string) => void
 }
 
 function CompareBody({
   angabenState,
   workspaceUi,
+  navigate,
 }: CompareBodyProps) {
   const { profile, setProfile, assumptions, setAssumptions } = angabenState
   const resetToDefaults = angabenState.resetToDefaults
@@ -309,6 +266,7 @@ function CompareBody({
       insuranceResult={insuranceResult}
       tarifgebunden={ui.tarifgebunden}
       onTarifgebundenChange={ui.setTarifgebunden}
+      onAddContract={() => navigate?.(ROUTES.home, undefined, '#vorsorge')}
     />
   )
 }
@@ -321,7 +279,7 @@ function CompareBody({
 
 interface CombineBodyProps {
   angabenState: UseAngabenStateApi
-  navigate?: (target: Route) => void
+  navigate?: (target: Route, search?: string, hash?: string) => void
 }
 
 function CombineBody({
@@ -332,7 +290,6 @@ function CombineBody({
     workspace,
     baseline,
     whatIfs,
-    addInstance,
     removeInstance,
     patchBaseline,
     addWhatIf,
@@ -344,7 +301,6 @@ function CombineBody({
     !workspace ||
     !baseline ||
     !whatIfs ||
-    !addInstance ||
     !removeInstance ||
     !patchBaseline ||
     !addWhatIf ||
@@ -379,8 +335,9 @@ function CombineBody({
         assumptions={baseline.assumptions}
         statutoryPensionResult={combineSimulation.statutoryPension}
         onPatchBaseline={patchBaseline}
-        addInstance={addInstance}
+        onAddContract={() => navigate?.(ROUTES.home, undefined, '#vorsorge')}
         removeInstance={removeInstance}
+        onEditContract={(instanceId) => navigate?.(ROUTES.vertragBearbeiten(instanceId), FROM_CONTRACTS_SEARCH)}
         onEditInstance={(_productId, instanceId) => {
           if (navigate) navigate(ROUTES.vertrag(instanceId))
         }}

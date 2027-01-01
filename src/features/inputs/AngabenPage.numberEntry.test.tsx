@@ -2,7 +2,7 @@
 /**
  * Review round 1 on the QA-03 / QA-07 fix (#506): number entry on
  * "Alle Eingaben" (`/eingaben`), typed character by character and saved with
- * the real "Speichern und weiter zu Verträgen" button.
+ * the real "Ergebnis anzeigen" button.
  *
  *  - A valid prefix of a longer salary (`50.00` of `50.00,50`) must never be
  *    saved; a still-unreadable field keeps the user on the page.
@@ -92,7 +92,7 @@ function backspaceAll(input: HTMLInputElement) {
 }
 
 function save() {
-  const button = screen.getByRole('button', { name: 'Speichern und weiter zu Verträgen' })
+  const button = screen.getByRole('button', { name: 'Ergebnis anzeigen' })
   // A real click blurs the focused field before the click lands.
   if (document.activeElement instanceof HTMLElement && document.activeElement !== button) {
     fireEvent.blur(document.activeElement)
@@ -182,10 +182,10 @@ describe('Alle Eingaben vs Persönliche Angaben: salary 0 (Sol-r1-2)', () => {
   })
 })
 
-describe('Alle Eingaben: GKV-Zusatzbeitrag with a dot decimal (Sol-r1-3)', () => {
+describe('Alle Eingaben: Zusatzbeitrag deiner Krankenkasse with a dot decimal (Sol-r1-3)', () => {
   it('saves 2.950 as 2.95 %, not as 2 950 clamped to 5 %', () => {
     const navigate = mount(roughPlan())
-    typeKeys(field(/^GKV-Zusatzbeitrag/), '2.950')
+    typeKeys(field(/^Zusatzbeitrag deiner Krankenkasse/), '2.950')
     save()
     expect(navigate).toHaveBeenCalledOnce()
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace

@@ -6,8 +6,7 @@
 //   - ArticleHubPage to render the cream/serif `/artikel` index.
 //   - ArticleLayout to render the breadcrumb cluster + "Stand:" line.
 //
-// Mirrors the fail-fast pattern from `src/features/landing/hubClusters.ts`
-// (`resolveFeaturedArticles`): any drift between the two sources of truth
+// Fails fast: any drift between the two sources of truth
 // throws at module-evaluation time so a missing entry can never silently
 // shrink the hub.
 //
@@ -150,9 +149,7 @@ export function getLatestArticleModified(): string {
 }
 
 /**
- * Total number of clustered articles. Mirrors `countHubArticles()` from
- * `hubClusters.ts` but kept here so article-side callers don't have to reach
- * across the feature boundary into landing.
+ * Total number of clustered articles.
  */
 export function countAllArticles(): number {
   return HUB_CLUSTERS.reduce((acc, c) => acc + c.links.length, 0)

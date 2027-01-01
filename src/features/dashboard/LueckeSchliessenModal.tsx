@@ -470,7 +470,7 @@ export function LueckeSchliessenModal({
             <h3 {...stepHeadingTargetProps}>Alternative gespeichert</h3>
             <p className="luecke-modal__saved-summary">
               <strong>{savedCandidate.label}</strong> wurde als gespeicherte Alternative angelegt.
-              Zu finden unter Mein Plan → Gespeicherte Alternativen.
+              Zu finden unter Mein Ergebnis → Gespeicherte Alternativen.
             </p>
             {/* Audit F02: the confirmation renders the same shared rows as the
                 card, so the numbers a user just saw cannot change here. */}

@@ -1,6 +1,7 @@
 import './DetailComparisonTable.css'
 import './CombineDetailView.css'
 import { Download, Printer } from 'lucide-react'
+import { ProductIcon } from '../../ui/ProductIcon'
 import type { ProductResult } from '../../domain/results'
 import type { Workspace } from '../../domain/workspace'
 import type { ProductId } from '../../domain'
@@ -107,7 +108,7 @@ export function CombineDetailView({
       <div className="section-header">
         <div className="combine-detail-heading">
           <div className="combine-detail-kicker">§ Detail</div>
-          <h2>Detailansicht (Mein Plan)</h2>
+          <h2>Detailansicht</h2>
         </div>
         <div className="section-actions">
           <span className="combine-detail-scenario-pill" aria-label="Aktives Szenario">
@@ -126,7 +127,7 @@ export function CombineDetailView({
 
       {rows.length === 0 ? (
         <p className="combine-detail-empty">
-          Noch keine Verträge erfasst. In „Mein Plan“ Bestandsverträge hinzufügen oder eine
+          Noch keine Verträge erfasst. Unter „Verträge“ Bestandsverträge hinzufügen oder eine
           Vorlage öffnen.
         </p>
       ) : (
@@ -222,8 +223,8 @@ function CombineDetailRowView({
         <div className="combine-detail-instance-label">{row.instanceLabel}</div>
       </td>
       <td>
-        <span className="combine-detail-product-pill" style={{ background: meta.color }}>
-          {meta.shortLabel}
+        <span className="combine-detail-product-pill">
+          <ProductIcon kind={row.productId} size="sm" />{meta.shortLabel}
         </span>
       </td>
       <td>

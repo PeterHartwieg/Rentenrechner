@@ -16,10 +16,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { STORAGE_KEY_V1, STORAGE_KEY_V2 } from '../storageKeys'
+import { defaultWorkspace } from '../storage'
+import { INVENTORY_PRODUCT_REGISTRY } from '../features/inventory/inventoryProductRegistry'
+import { hasStartedPlan, withoutPlanInstances } from './portfolioState'
 import {
   appViewFromUrl,
   appViewFromMode,
   detectSavedMode,
+  hasSavedPlan,
   pathToRoute,
   routeToPath,
   routeToHref,
@@ -195,6 +199,45 @@ describe('detectSavedMode', () => {
 
     const restored = appViewFromMode(detectSavedMode())
     expect(restored).toBe('compare')
+  })
+})
+
+describe('hasSavedPlan', () => {
+  let saved: string | null = null
+  beforeEach(() => {
+    saved = null
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === STORAGE_KEY_V2 ? saved : null) })
+    vi.stubGlobal('window', { location: { search: '' } })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['nothing saved', null, false],
+    ['a compare-mode save', { mode: 'compare', baseline: { lastEditedAt: 1 } }, false],
+    ['an opened but unfilled form', { mode: 'combine', baseline: { assumptions: { etf: [], inflationRate: 0.02 } } }, false],
+    ['a save without a baseline', { mode: 'combine' }, false],
+    ['a list of something other than contracts', { mode: 'combine', baseline: { assumptions: { visibleProducts: ['etf', null] } } }, false],
+    ['edited personal data', { mode: 'combine', baseline: { lastEditedAt: 1, assumptions: { etf: [] } } }, true],
+    ['one contract', { mode: 'combine', baseline: { assumptions: { etf: [{ instanceId: 'etf-1' }] } } }, true],
+  ])('%s', (_name, workspace, expected) => {
+    saved = workspace && JSON.stringify(workspace)
+    expect(hasSavedPlan()).toBe(expected)
+  })
+
+  it('treats an unreadable save as no plan', () => {
+    saved = '{"mode":"combine"'
+    expect(hasSavedPlan()).toBe(false)
+  })
+
+  it('agrees with the full plan check on real workspaces', () => {
+    const empty = { ...structuredClone(defaultWorkspace), mode: 'combine' as const }
+    const filled = structuredClone(empty)
+    filled.baseline.assumptions.etf = [INVENTORY_PRODUCT_REGISTRY.etf.createDefault(2026, 1, () => 'etf-1')]
+    for (const workspace of [withoutPlanInstances(empty), filled]) {
+      saved = JSON.stringify(workspace)
+      expect(hasSavedPlan()).toBe(hasStartedPlan(workspace))
+    }
+    expect(hasStartedPlan(filled)).toBe(true)
   })
 })
 

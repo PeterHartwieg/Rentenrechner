@@ -261,15 +261,9 @@ export const publicRouteRegistry = {
       label: 'Rentenlücke jetzt berechnen',
       href: '/?topic=rentenluecke-rechner',
     },
-    // Topic-preselection: arrive at the calculator with ETF preselected as the
-    // sole comparison product. GRV is always shown alongside the comparison
-    // (it's universal and not a `ProductId` in the engine registry), so we do
-    // not list it here — the existing always-on GRV display handles the
-    // "Rentenlücke (GRV vs ETF)" framing the topic page promises.
-    preselection: {
-      mode: 'compare',
-      visibleProducts: ['etf'],
-    },
+    // The pension gap is on the result page, so this opens the short form that
+    // leads there instead of a product comparison.
+    preselection: { mode: 'combine' },
   },
   // ---------------------------------------------------------------------------
   // Issue #04 — bAV ↔ ETF cluster
@@ -473,7 +467,7 @@ export const publicRouteRegistry = {
   //
   //   '/bav-rechner':                       { mode: 'compare', visibleProducts: ['etf', 'bav'] },
   //   '/etf-vs-bav':                        { mode: 'compare', visibleProducts: ['etf', 'bav'] },
-  //   '/rente-netto-berechnen':             { mode: 'compare', visibleProducts: [] },  // GRV-only landing
+  //   '/rente-netto-berechnen':             { mode: 'combine' },  // opens the short form
   //   '/altersvorsorgeprodukte-vergleichen':{ mode: 'combine' },  // omit visibleProducts: user adds via wizard
   // ---------------------------------------------------------------------------
   // Issue #06: Basisrente + private RV topic cluster
@@ -567,13 +561,8 @@ export const publicRouteRegistry = {
       label: 'Rente netto jetzt berechnen',
       href: '/?topic=rente-netto-berechnen',
     },
-    // Natural seed: ETF supplement alongside the implicit GRV baseline.
-    // This is the most common "Rentenlücke schließen" framing:
-    // statutory pension net (always shown) + ETF savings as supplement.
-    preselection: {
-      mode: 'compare',
-      visibleProducts: ['etf'],
-    },
+    // Net pension is the result page's lead figure: open the short form.
+    preselection: { mode: 'combine' },
   },
   '/altersvorsorgeprodukte-vergleichen': {
     canonical: '/altersvorsorgeprodukte-vergleichen',

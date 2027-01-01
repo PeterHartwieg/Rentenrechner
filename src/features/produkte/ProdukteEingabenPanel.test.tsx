@@ -179,12 +179,12 @@ describe('ProdukteEingabenPanel — § 1 DRV card (live data)', () => {
     expect(container.textContent ?? '').toContain('42,52')
   })
 
-  it('toggles the GRV override disclosure when "Manuell überschreiben" is clicked', () => {
+  it('toggles the GRV override disclosure when "Rente anpassen" is clicked', () => {
     const { getByRole, queryByTestId } = render(
       <ProdukteEingabenPanel {...defaultProps()} />,
     )
     expect(queryByTestId('produkte-grv-disclosure')).toBeNull()
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     expect(queryByTestId('produkte-grv-disclosure')).not.toBeNull()
   })
 })
@@ -307,7 +307,7 @@ describe('ProdukteEingabenPanel — § 1 DRV card honest provenance (plan 3)', (
         {...makeCombineProps({ onPatchBaseline, statutoryPensionResult })}
       />,
     )
-    fireEvent.click(getAllByRole('button', { name: 'Manuell überschreiben' })[0]!)
+    fireEvent.click(getAllByRole('button', { name: 'Rente anpassen' })[0]!)
     expect(queryByTestId('produkte-grv-disclosure')).not.toBeNull()
     // The disclosure labels manual input honestly (shared GRVInputs selector).
     expect(queryByTestId('produkte-grv-disclosure')!.textContent).toContain(
@@ -393,7 +393,10 @@ describe('ProdukteEingabenPanel — § 2 contract rows', () => {
 
 describe('ProdukteEingabenPanel — § 3 quick-add tiles', () => {
   it('renders tiles for every product NOT in visibleProducts', () => {
-    const { container } = render(<ProdukteEingabenPanel {...defaultProps()} />)
+    const { container, getByText, getByRole } = render(<ProdukteEingabenPanel {...defaultProps()} />)
+    expect(getByText(/Weitere Sparformen vergleichen/)).toBeTruthy()
+    // The tile changes the comparison, not the plan, and is named accordingly.
+    expect(getByRole('button', { name: 'Riester-Rente in den Vergleich aufnehmen' })).toBeTruthy()
     // Defaults: etf + bav enabled → 4 tiles remain (versicherung, basisrente,
     // altersvorsorgedepot, riester). § 3 section is rendered because at
     // least one tile is present.
@@ -441,7 +444,7 @@ describe('ProdukteEingabenPanel — § 3 quick-add tiles', () => {
         {...defaultProps({ visibleProducts: allProducts })}
       />,
     )
-    expect(queryByText(/Sparformen, die du noch hinzufügen kannst/)).toBeNull()
+    expect(queryByText(/Weitere Sparformen vergleichen/)).toBeNull()
   })
 })
 
@@ -455,7 +458,7 @@ describe('ProdukteEingabenPanel — empty state', () => {
       <ProdukteEingabenPanel {...defaultProps({ visibleProducts: [] })} />,
     )
     expect(
-      getByText(/Du hast aktuell keine Verträge ausgewählt/),
+      getByText(/Noch keine Sparform ausgewählt/),
     ).toBeTruthy()
   })
 })
@@ -570,8 +573,8 @@ describe('ProdukteEingabenPanel — CX-PR3-1 PKV label regression', () => {
 // ---------------------------------------------------------------------------
 
 /**
- * CR-PR4-R1-3: derive the canonical first multi-instance product id and the
- * total tile count from PRODUCT_REGISTRY instead of hardcoding `'etf'` / `6`.
+ * CR-PR4-R1-3: derive the canonical first multi-instance product id from
+ * PRODUCT_REGISTRY instead of hardcoding `'etf'`.
  * Adding or reordering a product in the registry then automatically flows
  * through to these assertions.
  */
@@ -633,7 +636,8 @@ function makeCombineProps(
     mode: 'combine' as const,
     baseline,
     assumptions: overrides.assumptions ?? baseline.assumptions,
-    addInstance: overrides.addInstance ?? vi.fn(),
+    onAddContract: overrides.onAddContract ?? vi.fn(),
+    onEditContract: overrides.onEditContract ?? vi.fn(),
     removeInstance: overrides.removeInstance ?? vi.fn(),
     onEditInstance: overrides.onEditInstance ?? vi.fn(),
     onOpenDecisionMenu: overrides.onOpenDecisionMenu ?? vi.fn(),
@@ -752,7 +756,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
     const { getByRole, getByLabelText } = render(
       <ProdukteEingabenPanel {...comparePropsFor(assumptions, { onAssumptionsChange })} />,
     )
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     // The NumberField suffix ("EP") is part of the label text, hence the regex.
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), {
       target: { value: '25.5' },
@@ -783,7 +787,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
         {...makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions, onPatchBaseline, statutoryPensionResult })}
       />,
     )
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), {
       target: { value: '25.5' },
     })
@@ -816,7 +820,7 @@ describe('ProdukteEingabenPanel — Entgeltpunkte state transition (#409)', () =
       : makeCombineProps({ baseline: ws.baseline, assumptions: ws.baseline.assumptions, onPatchBaseline, statutoryPensionResult: makeSimulation(assumptions).statutoryPension })
     const { container, getByRole, getByLabelText, rerender } = render(<ProdukteEingabenPanel {...props()} />)
     expect(drvCard(container).textContent).toContain('Grob aus Berufsstart geschätzt')
-    fireEvent.click(getByRole('button', { name: 'Manuell überschreiben' }))
+    fireEvent.click(getByRole('button', { name: 'Rente anpassen' }))
     fireEvent.change(getByLabelText(/Entgeltpunkte bisher \(EP\)/), { target: { value: '25.5' } })
     if (mode === 'compare') {
       Object.assign(assumptions, onAssumptionsChange.mock.calls[0]![0](assumptions))
@@ -842,12 +846,8 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     expect(rowGroups.length).toBe(3)
   })
 
-  it('clicking "Bearbeiten" opens the inline instance editor disclosure', () => {
-    // CX-PR4-2 R1: "Bearbeiten" no longer navigates — it toggles an inline
-    // disclosure that mounts PRODUCT_UI_REGISTRY[productId].renderInstanceInputs.
-    // Editing inside the disclosure dispatches via onPatchBaseline; navigation
-    // is now a separate "Details ansehen ›" affordance (covered in its own
-    // test below).
+  it('"Bearbeiten" opens the shared contract form, "Alle Felder" the inline editor', () => {
+    const onEditContract = vi.fn()
     const onEditInstance = vi.fn()
     const ws = buildCombineWorkspaceWithInstances()
     const firstInstanceId =
@@ -857,21 +857,23 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
         {...makeCombineProps({
           baseline: ws.baseline,
           assumptions: ws.baseline.assumptions,
+          onEditContract,
           onEditInstance,
         })}
       />,
     )
-    expect(
-      queryByTestId(`produkte-instance-disclosure-${firstInstanceId}`),
-    ).toBeNull()
-    const editButtons = getAllByRole('button', { name: 'Bearbeiten' })
-    fireEvent.click(editButtons[0]!)
-    // Disclosure mounts.
-    expect(
-      queryByTestId(`produkte-instance-disclosure-${firstInstanceId}`),
-    ).not.toBeNull()
-    // Navigation does NOT fire on Bearbeiten.
+    const disclosure = () => queryByTestId(`produkte-instance-disclosure-${firstInstanceId}`)
+    fireEvent.click(getAllByRole('button', { name: 'Bearbeiten' })[0]!)
+    expect(onEditContract).toHaveBeenCalledExactlyOnceWith(firstInstanceId)
+    expect(disclosure()).toBeNull()
+
+    const allFields = getAllByRole('button', { name: /^Alle Felder für / })[0]!
+    expect(allFields).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(allFields)
+    expect(allFields).toHaveAttribute('aria-expanded', 'true')
+    expect(disclosure()).not.toBeNull()
     expect(onEditInstance).not.toHaveBeenCalled()
+    expect(onEditContract).toHaveBeenCalledOnce()
   })
 
   it('clicking "Details ansehen ›" calls onEditInstance(productId, instanceId)', () => {
@@ -899,7 +901,7 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
     )
   })
 
-  it('toggling "Bearbeiten" twice unmounts the inline disclosure', () => {
+  it('toggling "Alle Felder" twice unmounts the inline disclosure', () => {
     const ws = buildCombineWorkspaceWithInstances()
     const firstInstanceId =
       instancesForProduct(ws.baseline.assumptions, FIRST_COMBINE_PRODUCT_ID)[0]!.instanceId
@@ -911,15 +913,13 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
         })}
       />,
     )
-    const editButtons = getAllByRole('button', { name: 'Bearbeiten' })
-    fireEvent.click(editButtons[0]!)
+    const toggle = getAllByRole('button', { name: /^Alle Felder für / })[0]!
+    fireEvent.click(toggle)
     expect(
       queryByTestId(`produkte-instance-disclosure-${firstInstanceId}`),
     ).not.toBeNull()
-    // The button label flips to "Schließen" when the disclosure is open;
-    // clicking it again collapses the disclosure.
-    const closeButtons = getAllByRole('button', { name: 'Schließen' })
-    fireEvent.click(closeButtons[0]!)
+    expect(toggle).toHaveTextContent('Felder schließen')
+    fireEvent.click(toggle)
     expect(
       queryByTestId(`produkte-instance-disclosure-${firstInstanceId}`),
     ).toBeNull()
@@ -945,7 +945,7 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
       />,
     )
     // Open the bAV editor.
-    fireEvent.click(getAllByRole('button', { name: 'Bearbeiten' })[0]!)
+    fireEvent.click(getAllByRole('button', { name: /^Alle Felder für / })[0]!)
     // Find the disclosure host and the monthlyGrossConversion <input> inside
     // it. The editor uses a labelled `Brutto-Umwandlung` field for bAV.
     const disclosure = getByTestId(
@@ -1031,20 +1031,35 @@ describe('ProdukteEingabenPanel — § 2 combine-mode contract rows', () => {
   })
 })
 
-describe('ProdukteEingabenPanel — § 3 combine-mode quick-add tiles', () => {
-  it('clicking a § 3 tile calls addInstance(productId) with the correct id', () => {
-    const addInstance = vi.fn()
-    const { container } = render(
-      <ProdukteEingabenPanel {...makeCombineProps({ addInstance })} />,
+describe('ProdukteEingabenPanel — one way to add an own contract', () => {
+  it('combine-mode: "Vorsorge hinzufügen" opens the form and no tile adds a contract by itself', () => {
+    const onAddContract = vi.fn()
+    const onPatchBaseline = vi.fn()
+    const { container, getAllByRole } = render(
+      <ProdukteEingabenPanel {...makeCombineProps({ onAddContract, onPatchBaseline })} />,
     )
-    // The first tile id matches the first entry of REGISTRY_MULTI_INSTANCE_IDS.
-    const firstTile = container.querySelector(
-      'button.d-sparform-option',
-    ) as HTMLButtonElement
-    expect(firstTile).not.toBeNull()
-    fireEvent.click(firstTile)
-    expect(addInstance).toHaveBeenCalledOnce()
-    expect(addInstance).toHaveBeenCalledWith(FIRST_COMBINE_PRODUCT_ID)
+    const buttons = getAllByRole('button', { name: /hinzufügen/ })
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]).toHaveTextContent(/^Vorsorge hinzufügen$/)
+    fireEvent.click(buttons[0]!)
+    expect(onAddContract).toHaveBeenCalledOnce()
+    expect(onPatchBaseline).not.toHaveBeenCalled()
+    // The former tiles put a contract with model values into the result.
+    expect(container.querySelectorAll('.d-sparform-option')).toHaveLength(0)
+  })
+
+  it('compare-mode: keeps own contracts apart from the products of the comparison', () => {
+    const onAddContract = vi.fn()
+    const base = defaultProps({ visibleProducts: ['etf'] })
+    const { container, getByRole, getByText } = render(
+      <ProdukteEingabenPanel {...base} onAddContract={onAddContract} />,
+    )
+    expect(getByText('Sparformen im Vergleich')).toBeTruthy()
+    expect(container.textContent).toContain('Zählen nicht zu deinem Ergebnis.')
+    expect(container.textContent).not.toContain('Eigene Verträge')
+    fireEvent.click(getByRole('button', { name: 'Vorsorge hinzufügen' }))
+    expect(onAddContract).toHaveBeenCalledOnce()
+    expect(base.onAssumptionsChange).not.toHaveBeenCalled()
   })
 })
 
@@ -1053,8 +1068,7 @@ describe('ProdukteEingabenPanel — § 1 combine-mode DRV card', () => {
     const { getByText, container } = render(
       <ProdukteEingabenPanel {...makeCombineProps()} />,
     )
-    expect(getByText('§ 1 · Gesetzliche Rente')).toBeTruthy()
-    expect(getByText('Gesetzliche Rentenversicherung')).toBeTruthy()
+    expect(getByText('Gesetzliche Rente')).toBeTruthy()
     // Without a simulation result the projected EP / gross monthly cells show
     // an em-dash placeholder.
     const fieldValues = Array.from(
@@ -1099,7 +1113,7 @@ describe('ProdukteEingabenPanel — combine-mode empty state', () => {
       />,
     )
     const text = container.textContent ?? ''
-    expect(text).toContain('Du hast noch keinen Vertrag erfasst')
+    expect(text).toContain('Noch nichts eingetragen.')
   })
 })
 
@@ -1147,27 +1161,6 @@ describe('ProdukteEingabenPanel — CX-PR4-1 registry-derived order (R0)', () =>
 
     // Each product should appear once (one instance seeded per product).
     expect(renderedOrder).toEqual(registryOrder)
-  })
-
-  it('§ 3 tiles cover exactly the set of multi-instance product ids from PRODUCT_REGISTRY', () => {
-    // With an empty workspace every product tile is present.
-    const ws: Workspace = { ...defaultWorkspace, mode: 'combine' }
-    const registryOrder = PRODUCT_REGISTRY
-      .map((e) => e.metadata.id)
-      .filter((id): id is keyof typeof INVENTORY_PRODUCT_REGISTRY => id in INVENTORY_PRODUCT_REGISTRY)
-
-    const { container } = render(
-      <ProdukteEingabenPanel
-        {...makeCombineProps({
-          baseline: ws.baseline,
-          assumptions: ws.baseline.assumptions,
-        })}
-      />,
-    )
-
-    const tiles = container.querySelectorAll('.d-sparform-option')
-    // The tile count must equal the registry-derived multi-instance product count.
-    expect(tiles.length).toBe(registryOrder.length)
   })
 })
 

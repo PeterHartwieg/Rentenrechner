@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { preloadCurrentPage } from './app/pages'
 import { applyShareStateNoindex } from './seo/dynamicRobots'
 
 // Issue #02 (SEO/GEO discovery): when a user opens a share-URL (`?s=<base64>`),
@@ -24,5 +25,7 @@ const tree = (
 if (rootEl.dataset.rentenwikiPrerendered === '1') {
   hydrateRoot(rootEl, tree)
 } else {
-  createRoot(rootEl).render(tree)
+  // Mounting replaces what the HTML already shows (the prerendered page or its
+  // outline). Wait for the page's code first, so there is no empty page between.
+  void preloadCurrentPage().then(() => createRoot(rootEl).render(tree))
 }

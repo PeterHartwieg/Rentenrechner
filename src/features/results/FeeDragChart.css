@@ -16,8 +16,8 @@
   padding: 6px 10px;
   background: var(--rw-bg-paper);
   border: 1px solid var(--rw-rule-soft);
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: var(--rw-radius);
+  font-size: var(--rw-text-xs);
   color: var(--rw-ink-faint);
   pointer-events: none;
 }
@@ -33,7 +33,7 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--rw-radius);
   flex-shrink: 0;
 }
 

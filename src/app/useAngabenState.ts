@@ -27,10 +27,9 @@ import { singletonViewOfWorkspace } from '../engine/portfolioProjection'
 import { readUrlState } from '../utils/urlShare'
 import {
   addInstanceToWorkspace,
-  removeInstanceFromWorkspace,
 } from './workspaceIdentity'
 import {
-  commitWorkspace,
+  removeContract,
   getWorkspaceSnapshot,
   rebaseWhatIf as rebaseWhatIfPure,
   setWorkspaceStore,
@@ -737,16 +736,13 @@ export function useAngabenState(): UseAngabenStateApi {
   }, [])
 
   // Removal is the one mutation here that must be reversible: it destroys a
-  // contract the user entered. Routing it through `commitWorkspace` (rather
+  // contract the user entered. Routing it through `removeContract` (rather
   // than the plain store write the other mutators use) records the shared
   // one-level undo handle, so the plan — and the § 2 status line on
   // `/eingaben/produkte` — can offer "Rückgängig" afterwards.
   const removeInstance = useCallback(
     (productId: MultiInstanceProductId, instanceId: string) => {
-      commitWorkspace(
-        'Vertrag entfernt',
-        removeInstanceFromWorkspace(getWorkspaceSnapshot(), productId, instanceId),
-      )
+      removeContract(productId, instanceId)
     },
     [],
   )
