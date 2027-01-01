@@ -35,6 +35,7 @@ import {
   validateDraft,
   visibleFieldSpecs,
 } from './contractDraft'
+import { RULES_YEAR } from '../../rules'
 import { INSTANCE_VALIDATOR_BY_PRODUCT } from '../../utils/scenarioSchema'
 import { INVENTORY_PRODUCT_REGISTRY } from './inventoryProductRegistry'
 
@@ -521,7 +522,7 @@ describe('unticking "Weiß ich nicht"', () => {
     const remembered = draftFromInstance('etf', etfInstance({ currentValueEUR: 9_000, inputStatus }))
     expect(draftFieldValue(restoreDraftField(remembered, 'currentValueEUR'), 'currentValueEUR')).toBe(9_000)
     // #534: outside the core fields the default was on screen, so it returns as the assumption it was.
-    const base = insuranceInstance()
+    const base = { ...insuranceInstance(), contractStartYear: RULES_YEAR }
     const year = restoreDraftField(
       draftFromInstance('versicherung', { ...base, inputStatus: { contractStartYear: 'unknown' } }), 'contractStartYear')
     expect(draftFieldValue(year, 'contractStartYear')).toBe(base.contractStartYear)
