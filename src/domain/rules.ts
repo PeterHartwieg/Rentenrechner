@@ -131,13 +131,14 @@ export interface GermanRules {
     /**
      * GKV (KV) Beitragsbemessungsgrenze, annual EUR. In 2026 the §6 Abs. 7
      * SGB V value; from 2027 set separately under §223 Abs. 4 SGB V (raised
-     * above the §6 Abs. 7 base by the GKV-BStabG). Pflege uses `careCapYear`.
+     * above the §6 Abs. 7 base). Pflege uses `careCapYear`.
      */
     healthCareCapYear: number
     /**
      * Soziale Pflegeversicherung Beitragsbemessungsgrenze, annual EUR
-     * (§55 Abs. 2 SGB XI → §6 Abs. 7 SGB V). Equal to `healthCareCapYear`
-     * through 2026; diverges from 2027 unless a separate law raises it.
+     * (§55 Abs. 2 SGB XI). Equal to `healthCareCapYear` in 2026 and in 2027
+     * (the PNOG points §55 Abs. 2 to §223 Abs. 4 SGB V); kept separate because
+     * the two ceilings have different legal bases.
      */
     careCapYear: number
     pensionEmployeeRate: number
@@ -155,15 +156,15 @@ export interface GermanRules {
     careRetirementChildlessRate: number
     kvFreibetragVersorgungMonthly: number
     // KV Beitragsbemessungsgrenze monthly ceiling (= healthCareCapYear / 12). The name is
-    // historical (KV and PV shared one ceiling through 2026); PV uses `careCapMonth`.
+    // historical (from when KV and PV had a single field); PV uses `careCapMonth`.
     healthAndCareCapMonth: number
     // §55 Abs. 2 SGB XI PV Beitragsbemessungsgrenze monthly ceiling (= careCapYear / 12)
     careCapMonth: number
-    // §18 SGB IV Bezugsgröße West — used for bAV minimum entitlement (§1a BetrAVG)
+    // §18 SGB IV Bezugsgröße — used for bAV minimum entitlement (§1a BetrAVG)
     bezugsgroesseMonthly: number
     // SGB VI Anlage 1 vorläufiges Durchschnittsentgelt — denominator for Entgeltpunkte
     durchschnittsentgelt: number
-    // Aktueller Rentenwert West (monthly EUR per Entgeltpunkt) — for GRV pension estimation
+    // Aktueller Rentenwert (monthly EUR per Entgeltpunkt) — for GRV pension estimation
     aktuellerRentenwert: number
   }
   bav: {
@@ -179,10 +180,10 @@ export interface GermanRules {
   }
   /**
    * Legacy Riester / Altersvorsorgevertrag constants (§84–§86, §10a EStG old law).
-   * Applies to existing contracts in 2026. No new contracts from 2027 under the reform.
+   * Applies to existing contracts. No new contracts from 2027 under the reform.
    */
   riester: {
-    /** §84 EStG Grundzulage per year (175 EUR in 2026). */
+    /** §84 EStG Grundzulage per year (175 EUR). */
     grundzulage: number
     /** §85 EStG Kinderzulage for children born before 2008 (185 EUR/year). */
     childAllowancePre2008: number

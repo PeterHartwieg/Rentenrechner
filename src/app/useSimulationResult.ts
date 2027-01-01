@@ -4,9 +4,9 @@
 
 import { useMemo } from 'react'
 import type { PersonalProfile, ScenarioAssumptions } from '../domain'
-import { runMonteCarlo } from '../engine/monteCarlo'
+import type { MonteCarloResult, MonteCarloRunInput } from '../engine/monteCarlo'
 import { simulateRetirementComparison } from '../engine/simulate'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import {
   deriveTaxModes,
   resolveEffectiveScenarioId,
@@ -14,12 +14,17 @@ import {
 } from './simulationSelectors'
 import { DEFAULT_MONTHLY_NETTO_BELASTUNG_EUR } from '../data/defaultScenario'
 import { normalizeMonthlyNettoBelastung, syncMonthlyContributions } from './syncContributions'
+import { useMonteCarloResult, type MonteCarloStatus } from './useMonteCarloResult'
 
 export interface SimulationResultBundle {
   /** Full simulation result (all scenarios, all products). */
   simulation: ReturnType<typeof simulateRetirementComparison>
-  /** Monte Carlo run for the active scenario, or null when MC is disabled / empty. */
-  monteCarloResult: ReturnType<typeof runMonteCarlo> | null
+  /** Monte Carlo run for the active scenario, or null when MC is disabled / empty / pending. */
+  monteCarloResult: MonteCarloResult | null
+  /** Execution state of the Monte Carlo overlay ('idle' | 'pending' | 'ready' | 'error'). */
+  monteCarloStatus?: MonteCarloStatus
+  /** Error message when Monte Carlo calculation failed, or null otherwise. */
+  monteCarloError?: string | null
   /** Active scenario id (falls back to 'basis' when the user just removed a row). */
   effectiveScenarioId: string
   /** The matching scenario object, if any. */
@@ -33,9 +38,9 @@ export interface SimulationResultBundle {
  *
  * Inputs are intentionally narrow — `selectedScenarioId` is passed because we
  * also need the resolved scenario for derivation downstream, and re-running
- * Monte Carlo requires it. Monte Carlo and tax-mode derivation are inexpensive
- * compared to the main simulation; the dep arrays are tuned so UI-only changes
- * never re-trigger them.
+ * Monte Carlo requires it. Monte Carlo runs asynchronously in a dedicated Web
+ * Worker when available (falling back synchronously in jsdom/SSR); the dep
+ * arrays are tuned so UI-only changes never re-trigger simulation work.
  */
 export function useSimulationResult(
   profile: PersonalProfile,
@@ -50,13 +55,13 @@ export function useSimulationResult(
         ),
         assumptions,
         profile,
-        de2026Rules,
+        activeRules,
       ),
     [profile, assumptions],
   )
 
   const simulation = useMemo(
-    () => simulateRetirementComparison(profile, activeAssumptions, de2026Rules),
+    () => simulateRetirementComparison(profile, activeAssumptions, activeRules),
     [profile, activeAssumptions],
   )
 
@@ -65,28 +70,36 @@ export function useSimulationResult(
     (scenario) => scenario.id === effectiveScenarioId,
   )
 
-  const monteCarloResult = useMemo(
+  const monteCarloInput = useMemo<MonteCarloRunInput | null>(
     () =>
       activeAssumptions.monteCarlo.enabled && activeAssumptions.visibleProducts.length > 0
-        ? runMonteCarlo({
+        ? {
             profile,
             assumptions: activeAssumptions,
-            rules: de2026Rules,
+            rules: activeRules,
             scenarioId: effectiveScenarioId,
             visibleProducts: activeAssumptions.visibleProducts,
-          })
+          }
         : null,
     [profile, activeAssumptions, effectiveScenarioId],
   )
 
+  const {
+    result: monteCarloResult,
+    status: monteCarloStatus,
+    error: monteCarloError,
+  } = useMonteCarloResult(monteCarloInput)
+
   const taxModes = useMemo(
-    () => deriveTaxModes(profile, activeAssumptions, de2026Rules),
+    () => deriveTaxModes(profile, activeAssumptions, activeRules),
     [profile, activeAssumptions],
   )
 
   return {
     simulation,
     monteCarloResult,
+    monteCarloStatus,
+    monteCarloError,
     effectiveScenarioId,
     selectedScenario,
     taxModes,

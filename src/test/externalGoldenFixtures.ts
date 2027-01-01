@@ -51,16 +51,24 @@ export const validationSources = [
   },
   {
     id: 'bmas-sv-rechengroessen-2027',
-    label: 'Sozialversicherungsrechengrößen-Verordnung 2027 (BR-Drs. 576/26)',
+    label: 'Sozialversicherungsrechengrößen-Verordnung 2027 (BGBl. 2026 I Nr. 387)',
     kind: 'official-table',
-    url: 'https://www.bundesrat.de/SharedDocs/drucksachen/2026/0501-0600/576-26.pdf?__blob=publicationFile&v=1',
-    capturedAt: '2026-11-29',
+    url: 'https://www.recht.bund.de/bgbl/1/2026/387/regelungstext.pdf?__blob=publicationFile&v=1',
+    capturedAt: '2026-12-30',
     notes:
-      'Verordnung der Bundesregierung (Kabinett 07.10.2026), Bundesrat consent 20.11.2026 ' +
-      '(1070. Sitzung). §1 Bezugsgröße 4 130 EUR/month; §2 Abs. 2 JAEG §6 Abs. 7 SGB V ' +
-      '72 900 EUR (= Pflege-BBG via §55 Abs. 2 SGB XI); §3 KV-BBG §223 Abs. 4 SGB V 76 500 EUR; ' +
-      '§4 Abs. 2 vorläufiges Durchschnittsentgelt 53 452 EUR; §5 BBG RV 106 200 / KnRV 130 800 EUR. ' +
-      'BGBl. promulgation not yet listed on recht.bund.de at capture. TODO(2027-01-15): add BGBl. citation.',
+      'Verordnung vom 18.12.2026. §1 Bezugsgröße 4 130 EUR/month; §3 KV-BBG §223 Abs. 4 SGB V ' +
+      '76 500 EUR (6 375 EUR/month); ' +
+      '§4 Abs. 2 vorläufiges Durchschnittsentgelt 53 452 EUR; §5 BBG RV 106 200 / KnRV 130 800 EUR.',
+  },
+  {
+    id: 'pnog-2026',
+    label: 'Pflegeneuordnungsgesetz (BGBl. 2026 I Nr. 438), in force 2027-01-01',
+    kind: 'official-table',
+    url: 'https://www.recht.bund.de/bgbl/1/2026/438/regelungstext.pdf?__blob=publicationFile&v=1',
+    capturedAt: '2026-12-30',
+    notes:
+      'Art. 1 Nr. 47: §55 Abs. 1 SGB XI base rate 3.6 %; Abs. 2 Pflege-BBG = §223 Abs. 4 SGB V ' +
+      'ceiling (KV-BBG); Abs. 3 Satz 1 childless supplement 0.6 → 0.9 points.',
   },
   {
     id: 'bmg-zusatzbeitrag-2027',
@@ -375,23 +383,27 @@ export const socialSecurity2026GoldenValues = [
 ] as const
 
 /**
- * 2027 official-table pins for `de2027Rules` (#488). Only values that changed
+ * 2027 official-table pins for `de2027Rules` (#488, #563). Only values set
  * by official act for 2027 are listed; carried-forward 2026 law (tariff,
- * Basiszins, Rentenwert, Pflege rates) stays pinned by the 2026 fixtures.
+ * Basiszins, Rentenwert) stays pinned by the 2026 fixtures.
  * No official 2027 calculator capture (BMF Lohnsteuer-/ESt-Rechner) was
- * available at the 2026-11-29 cut-off. TODO(2027-01-15): add those captures.
+ * available on 2026-12-30. TODO(2027-01-31): add those captures.
  */
 export const socialSecurity2027GoldenValues = [
   { id: 'rv-av-bbg-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'pensionCapYear', expected: 106_200 },
   { id: 'kv-bbg-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'healthCareCapYear', expected: 76_500 },
   { id: 'kv-bbg-monthly-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'healthAndCareCapMonth', expected: 6_375 },
-  { id: 'pv-bbg-annual-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'careCapYear', expected: 72_900 },
-  { id: 'pv-bbg-monthly-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'careCapMonth', expected: 6_075 },
+  { id: 'pv-bbg-annual-2027', sourceId: 'pnog-2026', field: 'careCapYear', expected: 76_500 },
+  { id: 'pv-bbg-monthly-2027', sourceId: 'pnog-2026', field: 'careCapMonth', expected: 6_375 },
   { id: 'bezugsgroesse-monthly-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'bezugsgroesseMonthly', expected: 4_130 },
   // §226 Abs. 2 SGB V / §57 Abs. 1 SGB XI: 1/20 of the 2027 Bezugsgröße.
   { id: 'kv-freibetrag-versorgung-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'kvFreibetragVersorgungMonthly', expected: 206.50 },
   { id: 'durchschnittsentgelt-2027', sourceId: 'bmas-sv-rechengroessen-2027', field: 'durchschnittsentgelt', expected: 53_452 },
   { id: 'zusatzbeitrag-average-2027', sourceId: 'bmg-zusatzbeitrag-2027', field: 'healthAverageAdditionalRate', expected: 0.029 },
+  { id: 'pv-base-employee-2027', sourceId: 'pnog-2026', field: 'careEmployeeBaseRate', expected: 0.018 },
+  { id: 'pv-base-employer-2027', sourceId: 'pnog-2026', field: 'careEmployerRate', expected: 0.018 },
+  { id: 'pv-childless-employee-2027', sourceId: 'pnog-2026', field: 'careEmployeeChildlessRate', expected: 0.027 },
+  { id: 'pv-childless-pensioner-2027', sourceId: 'pnog-2026', field: 'careRetirementChildlessRate', expected: 0.045 },
 ] as const
 
 /**

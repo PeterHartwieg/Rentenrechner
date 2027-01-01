@@ -2,6 +2,29 @@
   gap: 14px;
 }
 
+.mc-status-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  padding: 24px 16px;
+  border: 1px dashed var(--rw-rule-soft);
+  border-radius: 8px;
+  background: var(--rw-bg-paper-soft);
+  color: var(--rw-ink-faint);
+  font-size: 0.9rem;
+}
+
+.mc-status-error {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--rw-rule-soft);
+  border-radius: 8px;
+  background: var(--rw-bg-paper-soft);
+  color: var(--rw-ink-soft);
+  font-size: 0.88rem;
+}
+
 .mc-heading-title {
   display: inline-flex;
   align-items: center;

@@ -9,7 +9,8 @@
  */
 
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
+import type { GermanRules } from '../../domain'
 import { migrateV1ToV2 } from '../../storage'
 import { runCombineSimulation } from '../useCombineSimulation'
 import { buildCombineContext } from '../../engine/combineContext'
@@ -70,6 +71,7 @@ export function buildGeneratorContext(
   workspace: ReturnType<typeof buildBerndWorkspace>,
   marginalMonthlyEUR: number,
   bavOffer: ResolvedBavOffer = DEFAULT_BAV_OFFER,
+  rules: GermanRules = activeRules,
 ): GeneratorContext {
   const profile = workspace.baseline.profile
   const yearsToRetirement = Math.max(1, profile.retirementAge - profile.age)
@@ -80,18 +82,18 @@ export function buildGeneratorContext(
     scenarioId: basisScenario.id,
     annualReturn: basisScenario.annualReturn,
   }
-  const bundle = runCombineSimulation(workspace, de2026Rules)
+  const bundle = runCombineSimulation(workspace, rules)
   const baselineCombined = bundle.combinedByScenarioId[basis.scenarioId]
   const combineCtx = buildCombineContext({
     profile,
-    rules: de2026Rules,
+    rules,
     statutoryPension: wsa.statutoryPension,
     grvGrossMonthlyPension: bundle.statutoryPension.grossMonthlyPension,
     hasPartner: workspace.baseline.partner !== undefined,
   })
   return {
     workspace,
-    rules: de2026Rules,
+    rules,
     marginalMonthlyEUR,
     basis,
     yearsToRetirement,

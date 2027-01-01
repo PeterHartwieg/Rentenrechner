@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './MethodePage.css'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
-import { RULES_YEAR, activeRules, legalConstants } from '../../rules'
+import { RULES_YEAR, activeRules, legalConstants, ruleAreaValueYear } from '../../rules'
 import {
   aktienfondsTeilfreistellungPrivat,
   besteuerungsanteilGrv,
@@ -97,7 +97,7 @@ const RESOLVED_RENDITEN: Readonly<Record<(typeof REQUIRED_SCENARIO_IDS)[number],
  *   - center: H1 (from registry) + lead paragraph + § sections.
  *   - right rail: Quellen + Mitwirkende + Lizenz cards.
  *
- * All statutory numbers are pulled from `src/rules/de2026.ts` /
+ * All statutory numbers are pulled from `activeRules` (`src/rules/index.ts`) /
  * `src/rules/legalConstants.ts` and rendered through `formatCurrency` /
  * `formatPercent`. No statutory literal lives in this component (P0 guardrail).
  *
@@ -159,25 +159,29 @@ export function MethodePage({ navigate }: Props) {
   ]
 
   // ─── Statutorische Werte (RULES_YEAR) ─────────────────────────────────
-  // Every value below comes from `activeRules` (= `de2026.ts`). The cohort
+  // Every value below comes from `activeRules`. The cohort
   // helpers (`besteuerungsanteilGrv`, `versorgungsfreibetrag`) are read at
   // `RULES_YEAR` for the headline figures the page advertises.
   const cohortBesteuerungsanteil = besteuerungsanteilGrv(RULES_YEAR)
   const cohortVersorgungsfreibetrag = versorgungsfreibetrag(RULES_YEAR)
 
-  // §3 Nr. 63 EStG / §1 SvEV: 8 % / 4 % of pension-cap West, annualised.
+  // §3 Nr. 63 EStG / §1 SvEV: 8 % / 4 % of the RV pension cap, annualised.
+  // Values carried forward from an earlier year name that year (de2027: 2026).
+  const tariffYear = ruleAreaValueYear('incomeTax')
+  const basiszinsYear = ruleAreaValueYear('capitalGains.basiszins')
+
   const bavSteuerfreiAnnual =
     activeRules.socialSecurity.pensionCapYear * activeRules.bav.taxFreePctOfPensionCap
   const bavSvFreiAnnual =
     activeRules.socialSecurity.pensionCapYear *
     activeRules.bav.socialSecurityFreePctOfPensionCap
 
-  // KV and PV shared one ceiling through 2026; from 2027 the KV-BBG
-  // (§223 Abs. 4 SGB V) sits above the PV-BBG (§55 Abs. 2 SGB XI).
+  // One row while KV (§223 Abs. 4 SGB V) and PV (§55 Abs. 2 SGB XI, which
+  // refers to it since the PNOG) share a ceiling; two rows if they ever differ.
   const { healthCareCapYear, careCapYear } = activeRules.socialSecurity
   const healthCareCapRows =
     healthCareCapYear === careCapYear
-      ? [{ label: 'Beitragsbemessungsgrenze KV/PV', value: healthCareCapYear, basis: '§ 6 Abs. 7 SGB V / § 55 Abs. 2 SGB XI' }]
+      ? [{ label: 'Beitragsbemessungsgrenze KV/PV', value: healthCareCapYear, basis: '§ 223 Abs. 4 SGB V / § 55 Abs. 2 SGB XI' }]
       : [
           { label: 'Beitragsbemessungsgrenze KV', value: healthCareCapYear, basis: '§ 223 Abs. 4 SGB V' },
           { label: 'Beitragsbemessungsgrenze PV', value: careCapYear, basis: '§ 55 Abs. 2 SGB XI' },
@@ -352,6 +356,8 @@ export function MethodePage({ navigate }: Props) {
                     Grundtarif § 32a EStG, mit Solidaritätszuschlag oberhalb
                     der Freigrenze von {formatCurrency(activeRules.incomeTax.solidarityFreeTax)}{' '}
                     (Einzelveranlagung).
+                    {tariffYear < RULES_YEAR &&
+                      ` Der Tarif ${tariffYear} gilt nach aktuellem Recht ${RULES_YEAR} unverändert weiter.`}
                   </span>
                 </li>
                 <li>
@@ -500,12 +506,12 @@ export function MethodePage({ navigate }: Props) {
                 </thead>
                 <tbody>
                   <tr>
-                    <td data-label="Wert">Beitragsbemessungsgrenze RV (West/Ost)</td>
+                    <td data-label="Wert">Beitragsbemessungsgrenze RV (bundesweit)</td>
                     <td data-label={RULES_YEAR.toString()} className="methode-table-num">
                       {formatCurrency(activeRules.socialSecurity.pensionCapYear)} / Jahr
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      SVBezGrV {RULES_YEAR} § 2 Abs. 1{' '}
+                      SVBezGrV {RULES_YEAR} § 5 Abs. 1{' '}
                       <sup className="methode-footnote-ref">[8]</sup>
                     </td>
                   </tr>
@@ -522,7 +528,7 @@ export function MethodePage({ navigate }: Props) {
                     </tr>
                   ))}
                   <tr>
-                    <td data-label="Wert">Bezugsgröße West (monatlich)</td>
+                    <td data-label="Wert">Bezugsgröße (monatlich)</td>
                     <td data-label={RULES_YEAR.toString()} className="methode-table-num">
                       {formatCurrency(activeRules.socialSecurity.bezugsgroesseMonthly)}
                     </td>
@@ -536,7 +542,7 @@ export function MethodePage({ navigate }: Props) {
                       {formatCurrency(activeRules.socialSecurity.durchschnittsentgelt)}
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      SGB VI Anlage 1; SVBezGrV {RULES_YEAR} § 3 Abs. 2
+                      SGB VI Anlage 1; SVBezGrV {RULES_YEAR} § 4 Abs. 2
                     </td>
                   </tr>
                   <tr>
@@ -545,7 +551,7 @@ export function MethodePage({ navigate }: Props) {
                       {formatCurrency(activeRules.socialSecurity.aktuellerRentenwert, 2)} / EP
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      § 69 SGB VI; Rentenwertbestimmungsverordnung {RULES_YEAR}{' '}
+                      § 69 SGB VI; Rentenwertbestimmungsverordnung 2026 (gültig bis 30.06.2027){' '}
                       <sup className="methode-footnote-ref">[9]</sup>
                     </td>
                   </tr>
@@ -555,7 +561,7 @@ export function MethodePage({ navigate }: Props) {
                       {formatCurrency(bavSteuerfreiAnnual)} / Jahr
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      {formatPercent(activeRules.bav.taxFreePctOfPensionCap, 0)} BBG RV West{' '}
+                      {formatPercent(activeRules.bav.taxFreePctOfPensionCap, 0)} BBG RV{' '}
                       <sup className="methode-footnote-ref">[6]</sup>
                     </td>
                   </tr>
@@ -565,7 +571,7 @@ export function MethodePage({ navigate }: Props) {
                       {formatCurrency(bavSvFreiAnnual)} / Jahr
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      {formatPercent(activeRules.bav.socialSecurityFreePctOfPensionCap, 0)} BBG RV West{' '}
+                      {formatPercent(activeRules.bav.socialSecurityFreePctOfPensionCap, 0)} BBG RV{' '}
                       <sup className="methode-footnote-ref">[6]</sup>
                     </td>
                   </tr>
@@ -622,7 +628,9 @@ export function MethodePage({ navigate }: Props) {
                       {formatPercent(activeRules.capitalGains.basiszins, 2)}
                     </td>
                     <td data-label="Grundlage" className="methode-table-note">
-                      § 18 InvStG; BMF-Schreiben (jährlich){' '}
+                      § 18 InvStG; BMF-Schreiben (jährlich)
+                      {basiszinsYear < RULES_YEAR &&
+                        `; Wert ${basiszinsYear}, Basiszins ${RULES_YEAR} noch nicht veröffentlicht`}{' '}
                       <sup className="methode-footnote-ref">[7]</sup>
                     </td>
                   </tr>

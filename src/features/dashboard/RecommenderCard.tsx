@@ -24,7 +24,7 @@ import {
 } from '../../app/recommender'
 import { confidenceLanguage } from '../../app/evidence'
 import { confidenceForResult } from '../../app/evidence'
-import { de2026Rules } from '../../rules/de2026'
+import { activeRules } from '../../rules'
 import { countContractsWithOwnReturn } from '../../app/contractReturns'
 import { InfoTip } from '../../ui/InfoTip'
 import { formatCurrency } from '../../utils/format'
@@ -111,7 +111,7 @@ export function RecommenderCard({
     if (marginalMonthlyEUR <= 0) return []
     return recommendNextEuro({
       workspace,
-      rules: de2026Rules,
+      rules: activeRules,
       marginalMonthlyEUR,
       baselinePerInstance,
       baselineCombined,
@@ -150,7 +150,7 @@ export function RecommenderCard({
   }, [sorted, ranking, baselineReal])
 
   const figuresContext = useMemo(
-    () => ({ workspace, baselineCombined, rules: de2026Rules, selectedScenarioId }),
+    () => ({ workspace, baselineCombined, rules: activeRules, selectedScenarioId }),
     [workspace, baselineCombined, selectedScenarioId],
   )
   const scenario = selectedScenario(workspace, selectedScenarioId)

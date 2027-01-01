@@ -70,7 +70,7 @@ interface ApiDiagnostic {
 
 ### Rule year resolution
 
-Most functions accept an optional `ruleYear` parameter. When omitted, the currently active rule year is used (2026). If an unsupported year is requested, the function returns an error with code `UNSUPPORTED_RULE_YEAR`. Discover supported years via `getManifest()`.
+Most functions accept an optional `ruleYear` parameter. When omitted, the currently active rule year is used (2027). If an unsupported year is requested, the function returns an error with code `UNSUPPORTED_RULE_YEAR`. Discover supported years via `getManifest()`.
 
 ### Precision guarantee
 
@@ -88,8 +88,8 @@ Returns the full capability surface in a single call: API version, active rule y
 const { data } = getManifest()
 
 data.apiVersion           // 'v1'
-data.activeRuleYear       // 2026
-data.supportedRuleYears   // [2026]
+data.activeRuleYear       // 2027
+data.supportedRuleYears   // [2026, 2027]
 data.productIds           // ['etf', 'bav', 'insurance', 'basisrente', 'altersvorsorgedepot', 'riester']
 data.products             // Full manifest entries with id, label, color, order, ...
 data.defaultProfile       // Deep-cloned snapshot of built-in default profile
@@ -109,7 +109,7 @@ Use this for feature detection (supported products, rule years, Monte Carlo ceil
 
 #### `calculateIncomeTax(request)`
 
-Computes German income tax (Einkommensteuer) for a given taxable income using the statutory 2026 tariff.
+Computes German income tax (Einkommensteuer) for a given taxable income using the §32a EStG tariff of the selected rule year (2027 carries the 2026 tariff).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -515,7 +515,7 @@ Four standalone validators are exported for pre-flight input checking. Each retu
 | `kvFreibetragVersorgungMonthly` | `number` | KV Freibetrag for Versorgungsbezuege. |
 | `pvFreigrenzeVersorgungMonthly` | `number` | PV Freigrenze for Versorgungsbezuege. |
 | `monthlyKvPvBbg` | `number` | Monthly KV BBG (also the PV BBG unless `monthlyPvBbg` is given). |
-| `monthlyPvBbg` | `number?` | Optional monthly PV BBG (§55 Abs. 2 SGB XI). Defaults to `monthlyKvPvBbg`; from 2027 the PV ceiling sits below the KV ceiling. |
+| `monthlyPvBbg` | `number?` | Optional monthly PV BBG (§55 Abs. 2 SGB XI). Defaults to `monthlyKvPvBbg`; both ceilings are equal in 2026 and 2027. |
 | `healthRate` | `number` | Combined KV rate (employer + employee share + Zusatzbeitrag). |
 | `careRate` | `number` | PV contribution rate. |
 

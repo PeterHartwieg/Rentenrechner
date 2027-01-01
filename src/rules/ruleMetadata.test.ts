@@ -125,7 +125,7 @@ describe('active rule-set metadata (#376)', () => {
     // ride on the golden pin. taxRate/saverAllowance carry their own literal
     // tripwires in src/engine/tax.test.ts ("statutory-pin"); the soli alias
     // is pinned through the same constant.
-    const byArea = new Map(activeRulesMetadata.areas.map(area => [area.area, area]))
+    const byArea = new Map(de2026RulesMetadata.areas.map(area => [area.area, area]))
     expect(byArea.get('capitalGains.basiszins')?.pinnedBy).toBe('external-golden')
     expect(byArea.get('capitalGains.basiszins')?.effectiveFrom).toBe('2026-01-01')
     for (const area of [
@@ -139,10 +139,26 @@ describe('active rule-set metadata (#376)', () => {
     expect(byArea.has('capitalGains')).toBe(false)
   })
 
+  it('does not present the carried 2026 Basiszins as an externally captured 2027 value (#563)', () => {
+    const byArea = new Map(de2027RulesMetadata.areas.map(area => [area.area, area]))
+    const basiszins = byArea.get('capitalGains.basiszins')
+    expect(basiszins?.pinnedBy).toBe('statutory-pin')
+    expect(basiszins?.effectiveFrom).toBe('2026-01-01')
+    expect(basiszins?.source).toMatch(/Carried 2026 value/)
+    for (const area of [
+      'capitalGains.taxRate',
+      'capitalGains.saverAllowance',
+      'capitalGains.solidarityRate',
+    ]) {
+      expect(byArea.get(area)?.pinnedBy, area).toBe('statutory-pin')
+    }
+    expect(byArea.has('capitalGains')).toBe(false)
+  })
+
   it('lookup rejects unknown rule-set IDs instead of passing them through', () => {
     expect(rulesMetadataById(activeRuleSetIdentity)).toBe(activeRulesMetadata)
     expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: 'de2025' })).toBeNull()
-    expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: 'de2027' })).toBeNull()
+    expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: 'de2026' })).toBeNull()
     expect(rulesMetadataById({ ...activeRuleSetIdentity, ruleSetId: '' })).toBeNull()
   })
 })
@@ -174,8 +190,8 @@ describe('compiled year-file metadata (#488)', () => {
     expect(metadata.areas.length).toBeGreaterThan(0)
   })
 
-  it('starts the 2027 rule set at revision 1 and keeps it distinct from 2026', () => {
-    expect(de2027RulesMetadata.revision).toBe(1)
+  it('bumps the 2027 revision for the PNOG amendment and keeps it distinct from 2026', () => {
+    expect(de2027RulesMetadata.revision).toBe(2)
     expect(ruleSetFingerprint(de2027Rules, legalRuleData)).not.toBe(
       ruleSetFingerprint(de2026Rules, legalRuleData),
     )

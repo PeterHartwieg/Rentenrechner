@@ -1,6 +1,7 @@
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
-import { de2026Rules } from '../rules/de2026'
+import { activeRules } from '../rules'
 import type {
+  GermanRules,
   PersonalProfile,
   ProductId,
   ProductResult,
@@ -22,11 +23,13 @@ export function makeAssumptions(overrides?: Partial<ScenarioAssumptions>): Scena
 export function simulateDefault(overrides?: {
   profile?: Partial<PersonalProfile>
   assumptions?: Partial<ScenarioAssumptions>
+  /** Rule set; pass a year file to pin a past year's snapshot. */
+  rules?: GermanRules
 }): SimulationResult {
   return simulateRetirementComparison(
     makeProfile(overrides?.profile),
     makeAssumptions(overrides?.assumptions),
-    de2026Rules,
+    overrides?.rules ?? activeRules,
   )
 }
 

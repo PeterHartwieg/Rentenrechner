@@ -8,6 +8,17 @@
  * quoted here are descriptive; the engine reads them from `src/rules/`.
  */
 
+import { activeRules, ruleAreaValueYear, RULES_YEAR } from '../rules'
+
+const tariffYear = ruleAreaValueYear('incomeTax')
+const basiszinsYear = ruleAreaValueYear('capitalGains.basiszins')
+const tariffNote = tariffYear < RULES_YEAR ? ` (Tarif ${tariffYear}, gilt ${RULES_YEAR} unverändert weiter)` : ''
+const basiszinsNote = basiszinsYear < RULES_YEAR
+  ? ` Der Basiszins ${RULES_YEAR} ist noch nicht veröffentlicht; bis dahin rechnet das Modell mit dem Wert ${basiszinsYear}.`
+  : ''
+const basiszinsPct = (activeRules.capitalGains.basiszins * 100).toLocaleString('de-DE', { minimumFractionDigits: 2 })
+const schicht1Cap = activeRules.basisrente.schicht1CapSingle.toLocaleString('de-DE')
+
 export type WarningStatus = 'implementiert' | 'vereinfacht' | 'nicht-modelliert'
 
 export interface CalculationNote {
@@ -18,9 +29,9 @@ export interface CalculationNote {
 
 export const CALCULATION_NOTES: readonly CalculationNote[] = [
   {
-    category: '2026 Steuerregeln',
+    category: `Steuer- und SV-Regeln ${RULES_YEAR}`,
     status: 'implementiert',
-    note: 'EStG §32a Tarif, SV-Beiträge 2026, bAV §3 Nr. 63 EStG. KV-Freibetrag §226(2) SGB V und PV-Freigrenze §57(1) SGB XI für Versorgungsbezüge.',
+    note: `EStG §32a Tarif${tariffNote}, SV-Beiträge ${RULES_YEAR}, bAV §3 Nr. 63 EStG. KV-Freibetrag §226(2) SGB V und PV-Freigrenze §57(1) SGB XI für Versorgungsbezüge.`,
   },
   {
     category: 'bAV-Förderung',
@@ -30,12 +41,12 @@ export const CALCULATION_NOTES: readonly CalculationNote[] = [
   {
     category: 'Lohnsteuer',
     status: 'implementiert',
-    note: 'BMF-PAP 2026 Vorsorgepauschale (RV + GKV + PV, ohne AV) für Steuerklasse I. PKV: Prämien als KV/PV-Teilbetrag der Vorsorgepauschale (§39b EStG), AG-Zuschuss §257 SGB V steuerfrei (§3 Nr. 62 EStG). Kirchensteuer wird nicht berechnet: die Angabe im Profil wird gespeichert, alle Ergebnisse gelten aber ohne Kirchensteuer.',
+    note: 'BMF-PAP 2026 (laut BMF-Schreiben vom 04.12.2026 vorerst auch ab Januar 2027 anzuwenden), Vorsorgepauschale (RV + GKV + PV, ohne AV) für Steuerklasse I. PKV: Prämien als KV/PV-Teilbetrag der Vorsorgepauschale (§39b EStG), AG-Zuschuss §257 SGB V steuerfrei (§3 Nr. 62 EStG). Kirchensteuer wird nicht berechnet: die Angabe im Profil wird gespeichert, alle Ergebnisse gelten aber ohne Kirchensteuer.',
   },
   {
     category: 'ETF-Vorabpauschale',
     status: 'implementiert',
-    note: 'Jährliche Vorabpauschale nach InvStG §18; Jahresanfangswert (Vollperiode) + Monatsbeiträge × (verbleibende Monate / 12) als Basisertrag-Bemessungsgrundlage; begrenzt auf tatsächliches Jahreswachstum; Sparerpauschbetrag 1.000 EUR p.a. angesetzt; vorausgezahlte VP mindert den Veräußerungsgewinn bei Entnahme (§19 InvStG). Basiszins 2026: 3,20 % (BMF-Schreiben 2026-01-13), für alle Projektionsjahre konstant angesetzt.',
+    note: `Jährliche Vorabpauschale nach InvStG §18; Jahresanfangswert (Vollperiode) + Monatsbeiträge × (verbleibende Monate / 12) als Basisertrag-Bemessungsgrundlage; begrenzt auf tatsächliches Jahreswachstum; Sparerpauschbetrag 1.000 EUR p.a. angesetzt; vorausgezahlte VP mindert den Veräußerungsgewinn bei Entnahme (§19 InvStG). Basiszins ${basiszinsYear}: ${basiszinsPct} % (BMF-Schreiben 2026-01-13), für alle Projektionsjahre konstant angesetzt.${basiszinsNote}`,
   },
   {
     category: 'ETF-Sparerpauschbetrag',
@@ -70,7 +81,7 @@ export const CALCULATION_NOTES: readonly CalculationNote[] = [
   {
     category: 'Basisrente (Rürup)',
     status: 'vereinfacht',
-    note: 'Schicht-1-Abzug: §10 Abs. 3 EStG Höchstbetrag 30.826 EUR; GRV-Beiträge (AN+AG) reduzieren den Restbetrag; 100% Abzugsfähigkeit (§10 Abs. 3 Satz 1 EStG 2026). Steuerpipeline: §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil (identisch GRV). KV/PV: §240 SGB V (voller GKV-Beitragssatz ohne §226(2)-Freibetrag). Vereinfachungen: freiwillig-Pfad für KV unabhängig vom tatsächlichen GKV-Status im Rentenalter; kein Kapitalwahlrecht modelliert.',
+    note: `Schicht-1-Abzug: §10 Abs. 3 EStG Höchstbetrag ${RULES_YEAR}: ${schicht1Cap} EUR; GRV-Beiträge (AN+AG) reduzieren den Restbetrag; 100% Abzugsfähigkeit (§10 Abs. 3 EStG). Steuerpipeline: §22 Nr. 1 Satz 3 a aa EStG Besteuerungsanteil (identisch GRV). KV/PV: §240 SGB V (voller GKV-Beitragssatz ohne §226(2)-Freibetrag). Vereinfachungen: freiwillig-Pfad für KV unabhängig vom tatsächlichen GKV-Status im Rentenalter; kein Kapitalwahlrecht modelliert.`,
   },
   {
     category: 'Altersvorsorgedepot (Schicht 2)',

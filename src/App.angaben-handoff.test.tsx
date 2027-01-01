@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import App from './App'
 import { defaultWorkspace, STORAGE_KEY_V2 } from './storage'
 import { defaultProfile } from './data/defaultScenario'
+import { RULES_YEAR } from './rules'
 import { selectResultReadiness } from './app/resultReadiness'
 import type { Workspace } from './domain/workspace'
 
@@ -20,6 +21,9 @@ afterEach(() => {
   sessionStorage.clear()
   window.history.pushState(null, '', '/')
 })
+
+/** A child entered by count only is assumed to be five in the rule year. */
+const ASSUMED_BIRTH_YEAR = RULES_YEAR - 5
 
 function setNumber(name: string, value: string) {
   const input = screen.getByRole('spinbutton', { name })
@@ -235,7 +239,7 @@ describe('QA-11: children entered by count only', () => {
     const details = screen.getByText('Weitere Angaben').closest('details')!
     details.open = true
     fireEvent(details, new Event('toggle'))
-    expect((await screen.findByTestId('onboarding-child-birth-years'))).toHaveTextContent('2021 (angenommen), 2021 (angenommen)')
+    expect((await screen.findByTestId('onboarding-child-birth-years'))).toHaveTextContent(`${ASSUMED_BIRTH_YEAR} (angenommen), ${ASSUMED_BIRTH_YEAR} (angenommen)`)
   })
 
   it('treats typed birth years as entered and drops the marker', async () => {
@@ -279,7 +283,7 @@ describe('QA-11: children entered by count only', () => {
     await waitFor(() => expect(document.querySelector('.plan-page')).not.toBeNull(), { timeout: 8000 })
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_V2)!) as Workspace
-    expect(saved.baseline.profile.childBirthYears).toEqual([2015, 2021])
+    expect(saved.baseline.profile.childBirthYears).toEqual([2015, ASSUMED_BIRTH_YEAR])
     expect(saved.baseline.assumptions.inputStatus).toMatchObject({
       'profile.childBirthYears.0': 'entered',
       'profile.childBirthYears.1': 'assumed',
@@ -289,6 +293,6 @@ describe('QA-11: children entered by count only', () => {
     const details = screen.getByText('Weitere Angaben').closest('details')!
     details.open = true
     fireEvent(details, new Event('toggle'))
-    expect(await screen.findByTestId('onboarding-child-birth-years')).toHaveTextContent('2015, 2021 (angenommen)')
+    expect(await screen.findByTestId('onboarding-child-birth-years')).toHaveTextContent(`2015, ${ASSUMED_BIRTH_YEAR} (angenommen)`)
   })
 })

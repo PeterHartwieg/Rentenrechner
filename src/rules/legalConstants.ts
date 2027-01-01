@@ -4,7 +4,7 @@
  * Rentenwert, durchschnittsentgelt, Basiszins).
  *
  * Update only when the underlying law changes (e.g. an amendment to §229
- * SGB V or §34 EStG). For yearly rate updates see `de2026.ts` (or the
+ * SGB V or §34 EStG). For yearly rate updates see `de2027.ts` (or the
  * corresponding year-specific file).
  */
 
@@ -213,7 +213,7 @@ export const legalConstants = {
     fuenftelregelungDivisor: 5,
     /**
      * §1a Abs. 1 Satz 1 BetrAVG: minimum entitlement = 1/160 of the ANNUAL
-     * Bezugsgröße West (§18 Abs. 1 SGB IV; value from the rules). Citation
+     * Bezugsgröße (§18 Abs. 1 SGB IV; value from the rules). Citation
      * moved from src/engine/bavWarnings.ts (#376 review).
      */
     minimumEntitlementDivisor: 160,

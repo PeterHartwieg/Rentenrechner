@@ -184,7 +184,7 @@ export function ArticleLayout({
     setToc(items)
 
     // Direct-fragment-load retry: when the user arrives at e.g.
-    // `/bav-rechner/#steuer-und-sv-grenzen-2026`, the browser fires its
+    // `/bav-rechner/#steuer-und-sv-grenzen-2027`, the browser fires its
     // fragment scroll before this effect assigns the ids — so the initial
     // scroll lands at the top. Now that ids exist, scroll the matching
     // heading into view. Guarded so an unrelated hash (e.g. an MDX-internal

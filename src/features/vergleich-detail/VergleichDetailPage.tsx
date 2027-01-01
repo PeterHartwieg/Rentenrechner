@@ -10,6 +10,7 @@ import { detectSavedMode } from '../../app/useRoute'
 import { PRODUCT_REGISTRY } from '../../engine/productRegistry'
 import { defaultAssumptions, defaultProfile } from '../../data/defaultScenario'
 import { PRIMARY_PRODUCT_IDS } from '../../content/triggers'
+import { RULES_YEAR } from '../../rules'
 import { formatCurrency } from '../../utils/format'
 import type { ScenarioAssumptions, PersonalProfile } from '../../domain'
 import { VergleichDetailCard } from './VergleichDetailCard'
@@ -254,7 +255,7 @@ export function VergleichDetailPage({ navigate, selectedScenarioId, onSelectScen
           </div>
           <h1 className="vd-headline">Wohin geht jeder Euro?</h1>
           <p className="vd-lead">
-            {isDemo && <><strong>Beispielrechnung</strong> mit Standardannahmen 2026. </>}
+            {isDemo && <><strong>Beispielrechnung</strong> mit Standardannahmen {RULES_YEAR}. </>}
             Eigenanteil, Förderung, Kosten und Steuer je Sparform, bei{' '}
             <strong>{formatCurrency(monthlyContribution, 0)}</strong> netto im Monat über{' '}
             <strong>{runtimeYears} Jahre</strong>, Rente mit <strong>{retirementAge}</strong>.

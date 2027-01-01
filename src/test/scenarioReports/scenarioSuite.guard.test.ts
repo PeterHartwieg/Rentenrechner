@@ -214,10 +214,10 @@ describe('input and provenance rejection', () => {
     expect(provenanceStatusOf('{"different":true}', rulesIdentityJson(activeRules))).toBe('drift')
     expect(provenanceStatusOf(rulesIdentityJson(activeRules), rulesIdentityJson(activeRules))).toBe('match')
 
-    const run = runSuite([suiteCase], de2026Rules)
-    // de2026Rules IS the active rules today, so identity matches…
-    expect(rulesIdentityJson(de2026Rules)).toBe(rulesIdentityJson(activeRules))
+    const run = runSuite([suiteCase], activeRules)
     expect(run.ok).toBe(true)
+    // A past compiled year is not what the baselines were captured under…
+    expect(runSuite([suiteCase], de2026Rules).rulesProvenanceStatus).toBe('drift')
     // …but a mutated rules object must trip the drift gate:
     const driftedRules: typeof activeRules = {
       ...activeRules,

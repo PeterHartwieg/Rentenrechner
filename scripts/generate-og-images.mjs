@@ -124,7 +124,7 @@ function stripBrandSuffix(title) {
 }
 
 /** Build the SVG string for a route's OG card. */
-function buildSvg(route) {
+function buildSvg(route, rulesYear) {
   // Card body: prefer the H1 over the title because H1 is the topic-focused
   // copy users actually land on. For the homepage where H1 is "Deine
   // Altersvorsorge im Blick", the title-stripped variant carries more SEO
@@ -134,7 +134,7 @@ function buildSvg(route) {
   const lines = wrapTitle(headline)
   const totalHeight = lines.length * TITLE_LINE_HEIGHT
   // Vertically center the title block in the card body, between the wordmark
-  // (top) and the "Stand 2026" footer.
+  // (top) and the "Stand <rules year>" footer.
   const startY = (CARD_HEIGHT - totalHeight) / 2 + TITLE_FONT_SIZE * 0.7
   const titleSpans = lines
     .map((line, i) => {
@@ -144,7 +144,7 @@ function buildSvg(route) {
     .join('\n  ')
 
   const wordmark = `<text x="${PADDING}" y="${WORDMARK_Y}" font-size="32" fill="${COLOR_ACCENT}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700">RentenWiki.de</text>`
-  const stand = `<text x="${CARD_WIDTH - PADDING}" y="${CARD_HEIGHT - PADDING}" font-size="24" fill="${COLOR_MUTED}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="500" text-anchor="end">Stand 2026</text>`
+  const stand = `<text x="${CARD_WIDTH - PADDING}" y="${CARD_HEIGHT - PADDING}" font-size="24" fill="${COLOR_MUTED}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="500" text-anchor="end">Stand ${rulesYear}</text>`
   const accentBar = `<rect x="${PADDING}" y="${WORDMARK_Y + 16}" width="80" height="4" fill="${COLOR_ACCENT}" />`
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -183,7 +183,8 @@ async function loadRegistry() {
   })
   try {
     const seoMod = await server.ssrLoadModule('/src/seo/publicRouteRegistry.ts')
-    return { server, seoMod }
+    const { RULES_YEAR } = await server.ssrLoadModule('/src/rules/index.ts')
+    return { server, seoMod, rulesYear: RULES_YEAR }
   } catch (err) {
     await server.close()
     throw err
@@ -191,7 +192,7 @@ async function loadRegistry() {
 }
 
 async function main() {
-  const { server, seoMod } = await loadRegistry()
+  const { server, seoMod, rulesYear } = await loadRegistry()
   try {
     const { PUBLIC_ROUTE_IDS, publicRouteRegistry } = seoMod
 
@@ -204,7 +205,7 @@ async function main() {
       if (!entry.inSitemap || entry.canonical === '/404') {
         continue
       }
-      const svg = buildSvg(entry)
+      const svg = buildSvg(entry, rulesYear)
       // Pin resvg options for determinism.
       const resvg = new Resvg(svg, {
         fitTo: { mode: 'width', value: CARD_WIDTH },
@@ -212,7 +213,9 @@ async function main() {
         font: {
           // Allow system fonts (no external loading) and fall back deterministically.
           loadSystemFonts: true,
-          defaultFontFamily: 'Arial',
+          // resvg uses only this family once the stack's first names are missing.
+          // Linux has no Arial; Liberation Sans is its metric-compatible stand-in.
+          defaultFontFamily: process.platform === 'linux' ? 'Liberation Sans' : 'Arial',
         },
       })
       const png = resvg.render().asPng()

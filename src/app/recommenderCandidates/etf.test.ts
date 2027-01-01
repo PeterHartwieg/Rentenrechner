@@ -22,7 +22,14 @@ import {
 } from '../recommender'
 import { runCombineSimulation } from '../useCombineSimulation'
 import { makeEtfCandidate } from './etf'
-import { buildBerndWorkspace, buildGeneratorContext } from './testHelpers'
+import { buildBerndWorkspace, buildGeneratorContext as buildContextForRules } from './testHelpers'
+
+/** This file pins 2026-rule behaviour, including the 2026 → 2027 switch year. */
+const buildGeneratorContext = (
+  workspace: Parameters<typeof buildContextForRules>[0],
+  marginalMonthlyEUR: number,
+  bavOffer?: Parameters<typeof buildContextForRules>[2],
+) => buildContextForRules(workspace, marginalMonthlyEUR, bavOffer, de2026Rules)
 
 describe('makeEtfCandidate — visible candidate behavior', () => {
   it('produces a candidate when at least one active ETF instance exists', () => {

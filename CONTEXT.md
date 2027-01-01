@@ -3,7 +3,7 @@
 First-read map for agents and contributors. Compact by design: it links out
 rather than duplicating.
 
-- For developer commands and product guardrails: `CLAUDE.md` / `AGENTS.md`.
+- For developer commands and product guardrails: `AGENTS.md` (imported by `CLAUDE.md`).
 - For deeper domain-area maps: `docs/context/{products,rules-and-tax,ui}.md`.
 - For binding migration / schema designs: `docs/portfolio-schema-design.md`,
   `docs/golden-coverage-audit.md`.
@@ -14,7 +14,7 @@ rather than duplicating.
 German retirement calculator (publicly: **RentenWiki.de**, internal codename
 `Rentenrechner`). Compares ETF, bAV, private insurance, Basisrente,
 Altersvorsorgedepot (AVD), and Riester against the GRV statutory baseline,
-using BMF-/DRV-/GKV-published 2026 statutory values.
+using BMF-/DRV-/GKV-published 2027 statutory values.
 
 - **Stack:** React + TypeScript + Vite. Calculator is frontend-only — no auth,
   no telemetry. State is localStorage + share-URLs. The QA feedback Worker
@@ -25,8 +25,7 @@ using BMF-/DRV-/GKV-published 2026 statutory values.
 - **Output:** illustrations, never advice. The session-only disclaimer banner
   is a publication-blocking compliance contract.
 
-See `CLAUDE.md` → "About this project", "Critical guardrails", and
-"Backend boundary" for the long form.
+See `AGENTS.md` → "Compliance & Product Guardrails" for the binding policy.
 
 ## Domain glossary
 
@@ -192,14 +191,15 @@ should be flagged in review.
   `productUiRegistry.tsx`, `inventoryProductRegistry.ts`) live in `src/features/**`.
 - **Statutory rounding only where the law requires it.** UI rounding happens at
   the display boundary (`<NumberField>`, `formatCurrency`, `formatPercent`).
-  See `CLAUDE.md` → "UI rounding boundary".
+  See `AGENTS.md` → "Core Calculation & Architecture Invariants" and
+  `docs/engineering-reference.md`.
 - **Disclaimer is session-only.** `DisclaimerBanner` uses `sessionStorage`,
   never `localStorage`. Regressing this is publication-blocking.
 - **Public copy uses RentenWiki.de.** `Rentenrechner` is fine in code symbols,
   npm package, internal docs, ADRs, and design notes — never in user-facing
   page titles, marketing copy, OG tags, or share-URL slugs.
 - **Fair-comparison invariant** applies to compare-mode only (see
-  `CLAUDE.md` → "Non-obvious architecture"). In combine mode,
+  `AGENTS.md` → "Core Calculation & Architecture Invariants"). In combine mode,
   ETF and insurance honor independent per-instance monthly contributions.
   All six contract types may set optional `InstanceCommon.expectedReturn`
   (decimal ratio, −0.5 to 0.5). `scenarioForInstance` in
@@ -241,14 +241,14 @@ should be flagged in review.
 | Plan future schema changes | `docs/portfolio-schema-design.md` |
 | Audit oracle / integration coverage | `docs/golden-coverage-audit.md` |
 | Extend property tests / run the mutation pilot | `docs/property-and-mutation-testing.md` |
-| Update annual statutory values | `src/rules/de2026.ts` |
+| Update annual statutory values | `src/rules/de2027.ts` (active year; swap in `src/rules/index.ts`) |
 | Edit Impressum / Datenschutz / footer | `src/features/legal/` |
 | Extend the printable A4 report (compare or combine mode) | `src/features/results/PrintReport.tsx`, plus row builders in `src/features/results/printReportRows.ts` |
 
 ## Out of scope (do not introduce here)
 
-- Backend / fetch / cookies / telemetry / analytics — see "Backend boundary"
-  in `CLAUDE.md`.
+- Backend / fetch / cookies / telemetry / analytics — see "Compliance &
+  Product Guardrails" in `AGENTS.md`.
 - Commercial-license enforcement gates (default to free until product reasons
   exist).
 - Renaming the npm package, code symbols, or historical "Rentenrechner"

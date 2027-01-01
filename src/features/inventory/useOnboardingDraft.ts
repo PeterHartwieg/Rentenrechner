@@ -48,7 +48,7 @@ export interface UseOnboardingDraftOptions {
    * give the host component a `key`.
    */
   scenario: Scenario
-  /** Rule set override; defaults to the active `de2026Rules` inside the pure helpers. */
+  /** Rule set override; defaults to the `activeRules` inside the pure helpers. */
   rules?: GermanRules
   /**
    * Onboarding mode: core fields still carrying a model default (`assumed`) are

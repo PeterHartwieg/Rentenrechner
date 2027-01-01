@@ -13,6 +13,7 @@ import {
 import { Activity } from 'lucide-react'
 import type { ProductId } from '../../domain'
 import type { MonteCarloResult, ProductMonteCarloSummary } from '../../engine/monteCarlo'
+import type { MonteCarloStatus } from '../../app/useMonteCarloResult'
 import { InfoTip } from '../../ui/InfoTip'
 import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { useChartDensity } from '../../ui/charts/useChartDensity'
@@ -21,6 +22,7 @@ import { useQaMode } from '../qa-feedback/useQaMode'
 
 interface Props {
   result: MonteCarloResult | null
+  status?: MonteCarloStatus
 }
 
 function bestByProbability(
@@ -42,7 +44,7 @@ function clampPct(value: number): number {
   return Math.max(0, Math.min(100, value))
 }
 
-export function MonteCarloPanel({ result }: Props) {
+export function MonteCarloPanel({ result, status }: Props) {
   const [selectedProductId, setSelectedProductId] = useState<ProductId | null>(null)
   const [chartWidth, setChartWidth] = useState(0)
   const handleChartResize = useCallback((w: number) => setChartWidth(w), [])
@@ -76,6 +78,49 @@ export function MonteCarloPanel({ result }: Props) {
     label: 'Monte-Carlo-Simulation',
     precision: 'section',
   })
+
+  const effectiveStatus: MonteCarloStatus = status ?? (result ? 'ready' : 'idle')
+
+  if (effectiveStatus === 'pending') {
+    return (
+      <section
+        className="chart-panel monte-carlo-panel monte-carlo-panel--pending"
+        aria-label="Monte-Carlo-Simulation"
+        aria-busy="true"
+        {...containerTargetProps}
+      >
+        <div className="section-heading">
+          <Activity size={18} aria-hidden="true" />
+          <div>
+            <h2 className="mc-heading-title">Monte-Carlo-Simulation</h2>
+          </div>
+        </div>
+        <div className="mc-status-placeholder" role="status" aria-live="polite">
+          Simulation wird berechnet …
+        </div>
+      </section>
+    )
+  }
+
+  if (effectiveStatus === 'error') {
+    return (
+      <section
+        className="chart-panel monte-carlo-panel monte-carlo-panel--error"
+        aria-label="Monte-Carlo-Simulation"
+        {...containerTargetProps}
+      >
+        <div className="section-heading">
+          <Activity size={18} aria-hidden="true" />
+          <div>
+            <h2 className="mc-heading-title">Monte-Carlo-Simulation</h2>
+          </div>
+        </div>
+        <p className="mc-status-error" role="alert">
+          Die Monte-Carlo-Simulation konnte nicht berechnet werden.
+        </p>
+      </section>
+    )
+  }
 
   if (!result || result.summaries.length === 0) return null
 

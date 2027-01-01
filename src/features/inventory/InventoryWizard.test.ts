@@ -46,6 +46,7 @@ import {
   saveWorkspace,
   loadSavedWorkspace,
 } from '../../storage'
+import { activeRules, RULES_YEAR } from '../../rules'
 import type { GrvDraft, BavDraft, RiesterDraft, EtfDraft } from './types'
 
 // ---------------------------------------------------------------------------
@@ -154,13 +155,13 @@ describe('buildWorkspaceFromDraft — Anna (clean-slate, no contracts)', () => {
       basisrenteDraft: null,
       avdDraft: null,
       etfDraft: null,
-      grossSalaryYear: 51_944, // = active de2026 Durchschnittsentgelt → 1 EP/year
+      grossSalaryYear: activeRules.socialSecurity.durchschnittsentgelt, // the active Durchschnittsentgelt → 1 EP/year
     })
 
     const ep = ws.baseline.assumptions.statutoryPension.currentEntgeltpunkte
     // At the Durchschnittsentgelt, 10 years ≈ 10 EP (±rounding). The constant
-    // changed from the obsolete hardcoded 47_079 to the active de2026 value
-    // 51_944 when `estimateEpFromYears` started reading the rule set; the old
+    // changed from the obsolete hardcoded 47_079 to the active rule-set value
+    // when `estimateEpFromYears` started reading the rule set; the old
     // literal overstated EP by 10.33 %.
     expect(ep).toBeCloseTo(10, 1)
   })
@@ -335,7 +336,7 @@ describe('per-product draft → instance Layer-1 fields', () => {
   })
 
   it('derives career-starter eligibility from profile age and contract year', () => {
-    const currentYear = new Date().getFullYear()
+    const currentYear = RULES_YEAR
     const ws = buildWorkspaceFromDraft({
       grvDraft: makeGrvDraft(),
       bavDraft: null,

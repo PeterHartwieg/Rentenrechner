@@ -92,6 +92,16 @@ render neither their own `<main>` nor a footer.
 - One typeface, IBM Plex Sans, with tabular figures. JetBrains Mono is for code
   and the printed report. Text is 13px or larger.
 
+Product colours come from the registry's `metadata.color` and the matching
+`--rw-product-*` token in `src/ui/tokens.css`; `ProductIcon.test.ts` pins both,
+plus contrast and uniqueness. Icons live in `src/ui/ProductIcon.tsx`, the
+statutory-pension colour is `GRV_COLOR` in `src/app/productPresentation.ts`.
+
+Page loading and transitions: `src/app/pages.ts` (every lazy page + preload),
+`src/app/lazyPage.tsx`, `src/app/viewTransition.ts`, `src/ui/loading/`. The
+first paint for a saved plan is `public/boot.js`. `src/seo/prerenderShell.tsx`
+must mirror the wrappers in `App.tsx`.
+
 Markdown tables in `*.body.mdx` are wrapped in a labelled, focusable scroll
 region at build time by `scripts/rehypeArticleTables.ts`. Write plain tables.
 
