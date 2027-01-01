@@ -53,11 +53,13 @@ of them produces a stale public site even though the engine is current.
 - [ ] **Registry `dateModified`.** Update `dateModified` in
       `src/seo/publicRouteRegistry.ts` for every registered public route.
       The sitemap `<lastmod>` is generated from this field, so the
-      registry is the single source of truth.
-- [ ] **Visible "Stand 2026" copy.** Search and replace "Stand 2026" →
-      "Stand YYYY" in all topic-page MDX/TSX bodies under
-      `src/features/publicPages/`. Use sentence-case for the new year
-      (e.g. "Stand 2027").
+      registry is the single source of truth. Pages show it as DD.MM.YYYY.
+- [ ] **Site Stand.** Set `SITE_STAND_ISO` in `src/content/siteStand.ts`. It
+      feeds the status bar, "Werte Stand …" notes, print report, CSV export,
+      `llms.txt` and OG cards. Dates on which a source or provider was checked
+      change only with a new check; `/datenschutz` keeps its own date.
+- [ ] **Visible Stand copy.** Topic pages under `src/features/publicPages/`
+      use `{SITE_STAND}`; do not hardcode the date or year.
 - [ ] **Verify no stale "Stand 2026" copy remains.** Run:
 
       ```sh
@@ -76,8 +78,8 @@ of them produces a stale public site even though the engine is current.
       not change, or pages reviewed for the new values just before the switch.
 
 - [ ] **`llms.txt` purpose statement.** Open `src/seo/llmsTxt.ts` and
-      check the header purpose-statement string for "Stand 2026" or other
-      year references. Update if present.
+      check the header purpose-statement string for hardcoded years. Its
+      Stand comes from `SITE_STAND`.
 - [ ] **Run the production build.** `npm run build` regenerates
       `dist/sitemap.xml`, `dist/robots.txt`, `dist/llms.txt`,
       `dist/llms-full.txt`, OG cards (if applicable), and prerendered
@@ -87,7 +89,7 @@ of them produces a stale public site even though the engine is current.
       embedded JSON-LD `dateModified` reflects the new year. Repeat for
       one additional route to catch registry-drift bugs.
 - [ ] **OG cards: regenerate and commit.** The card footer shows
-      "Stand <rules year>" (derived from `RULES_YEAR`). `npm run build`
+      the site Stand (`SITE_STAND`). `npm run build`
       rewrites `public/og/*.png`; commit them with the year switch.
 
 ## 4. Post-deploy validation

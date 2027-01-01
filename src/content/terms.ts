@@ -11,6 +11,7 @@
  */
 
 import { activeRules, RULES_YEAR } from '../rules'
+import { SITE_STAND } from './siteStand'
 
 // Statutory figures shown in the glossary come from the active rule set (like
 // the Methode page), so the text cannot drift from the values the engine uses.
@@ -106,7 +107,7 @@ export const TERMS_LIST: Term[] = [
     plainLabel: 'Aktueller Rentenwert',
     expertLabel: 'Aktueller Rentenwert',
     shortHelp:
-      `Wert eines Entgeltpunkts in EUR/Monat. Wird jährlich zum 1. Juli angepasst. Der Rechner nutzt ${formatGermanNumber(aktuellerRentenwert, 2)} EUR/EP (Rechenstand ${RULES_YEAR}). Bruttorente = EP × Rentenwert.`,
+      `Wert eines Entgeltpunkts in EUR/Monat. Wird jährlich zum 1. Juli angepasst. Der Rechner nutzt ${formatGermanNumber(aktuellerRentenwert, 2)} EUR/EP (Stand ${SITE_STAND}). Bruttorente = EP × Rentenwert.`,
     legalReference: '§68, §69 SGB VI',
     category: 'grv',
   },

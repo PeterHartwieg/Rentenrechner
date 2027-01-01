@@ -107,7 +107,7 @@ describe('MethodePage — /methode route content', () => {
     const stand = container.querySelector('.methode-stand')
     expect(stand).not.toBeNull()
     expect(stand!.textContent).toContain(
-      `Stand: ${publicRouteRegistry['/methode'].dateModified}`,
+      'Stand 01.01.2027',
     )
     expect(stand!.textContent).toContain(`Werte für Deutschland ${RULES_YEAR}`)
   })

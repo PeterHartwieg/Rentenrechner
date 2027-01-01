@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { RULES_YEAR } from '../rules'
 import {
   LLMS_TXT_PURPOSE,
   LLMS_TXT_SECTION_HEADING,
@@ -23,7 +22,7 @@ describe('generateLlmsTxt — content and structure', () => {
     expect(txt).toContain(`> ${LLMS_TXT_PURPOSE}`)
     expect(LLMS_TXT_PURPOSE).toMatch(/keine Steuer-, Rechts- oder Anlageberatung/i)
     expect(LLMS_TXT_PURPOSE).toMatch(/PolyForm Noncommercial/i)
-    expect(LLMS_TXT_PURPOSE).toContain(`Stand ${RULES_YEAR}`)
+    expect(LLMS_TXT_PURPOSE).toContain('Stand 01.01.2027')
   })
 
   it('contains the German section heading for the route list', () => {

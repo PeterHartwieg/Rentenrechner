@@ -24,7 +24,7 @@
 // Treated as experimental — see `docs/seo/llms-txt.md`.
 // ---------------------------------------------------------------------------
 
-import { RULES_YEAR } from '../rules'
+import { SITE_STAND } from '../content/siteStand'
 import {
   PUBLIC_ROUTE_IDS,
   buildCanonicalUrl,
@@ -42,7 +42,7 @@ import {
 export const LLMS_TXT_PURPOSE =
   'Kostenloser Modellrechner für die Altersvorsorge in Deutschland. ' +
   'Keine Steuer-, Rechts- oder Anlageberatung. ' +
-  `Quelloffen, nicht-kommerziell (PolyForm Noncommercial 1.0.0). Stand ${RULES_YEAR}.`
+  `Quelloffen, nicht-kommerziell (PolyForm Noncommercial 1.0.0). Stand ${SITE_STAND}.`
 
 /**
  * Heading for the route list section. German to match the rest of the site.

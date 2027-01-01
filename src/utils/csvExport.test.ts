@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { buildCombinePortfolioCsv, buildExportCsv, type InstanceTaxModes } from './csvExport'
+import { activeRules } from '../rules'
 import { de2026Rules } from '../rules/de2026'
 import { defaultAssumptions, defaultProfile } from '../data/defaultScenario'
 import type { EtfProductResult, ProductResult, YearlyProjection } from '../domain'
@@ -133,6 +134,12 @@ describe('buildExportCsv', () => {
     expect(lines[2]).toContain('Modellrechnung mit Stand 2026')
     expect(lines[3]).toContain('Steuers')
     expect(lines[4]).toContain('Annahmen')
+  })
+
+  it('dates the disclaimer with the site Stand when the active rules are used', () => {
+    const lines = buildExportCsv({ ...BASE_OPTS, rules: activeRules }).split('\n')
+    expect(lines[2]).toContain('Modellrechnung mit Stand 01.01.2027')
+    expect(lines[3]).toContain('auf den Stand 01.01.2027 fixiert')
   })
 
   it('Section 1 header contains a "Datenqualität" column (German, not raw English)', () => {

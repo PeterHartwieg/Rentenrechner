@@ -41,7 +41,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Die angeforderte URL existiert nicht. Über den Link unten gelangst du zurück zum Rechner.",
   "url": "https://rentenwiki.de/404",
   "inLanguage": "de-DE",
-  "dateModified": "2026-05-06",
+  "dateModified": "2027-01-01",
   "@type": "WebSite"
 }
 </script>"
@@ -70,7 +70,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Portfolio-Modus für mehrere Vorsorgeverträge gleichzeitig (ETF, bAV, Riester, Basisrente, AVD, private Rente) mit Transfer-Ereignissen und Haushaltsperspektive.",
   "url": "https://rentenwiki.de/altersvorsorgeprodukte-vergleichen/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "Article",
   "headline": "Altersvorsorgeprodukte vergleichen: ETF, bAV, Riester und mehr gemeinsam planen 2027",
   "image": "https://rentenwiki.de/og/altersvorsorgeprodukte-vergleichen.png",
@@ -116,7 +116,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Übersicht aller Themen rund um die deutsche Altersvorsorge. Jede Seite ist quelloffen und kann auf GitHub kommentiert oder verbessert werden.",
   "url": "https://rentenwiki.de/artikel/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebPage"
 }
 </script>"
@@ -145,7 +145,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Erklärt die Basisrente (Rürup): Sonderausgabenabzug nach § 10 Abs. 3 EStG, kohortenbezogener Besteuerungsanteil und gesetzliche Auszahlungsbeschränkung (keine Kapitalauszahlung).",
   "url": "https://rentenwiki.de/basisrente-rechner/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -180,7 +180,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Zeigt, wie sich Entgeltumwandlung mit Steuer- und SV-Vorteil, Arbeitgeberzuschuss und nachgelagerter Besteuerung rechnet und wo bAV gegenüber einem ETF-Sparplan profitiert oder zurückfällt.",
   "url": "https://rentenwiki.de/bav-rechner/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -244,7 +244,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Person, Einkommen, geplanter Renteneintritt und wirtschaftliche Annahmen. Die Rechnerwerte bleiben lokal in deinem Browser; nichts wird an Server übertragen.",
   "url": "https://rentenwiki.de/eingaben/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebPage"
 }
 </script>"
@@ -273,7 +273,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Schritt 2 des RentenWiki-Eingabe-Flows: trage deine bestehenden Verträge ein. Du kannst Einträge jederzeit ergänzen oder entfernen.",
   "url": "https://rentenwiki.de/eingaben/produkte/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebPage"
 }
 </script>"
@@ -302,7 +302,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Vergleicht ETF-Sparplan und bAV bei identischer Nettokostenbasis: Steuervorteil, Arbeitgeberzuschuss, GRV-Reduktion, Kosten sowie Steuer und KV/PV in der Auszahlphase.",
   "url": "https://rentenwiki.de/etf-vs-bav/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "Article",
   "headline": "ETF vs. bAV: Vergleich der Altersvorsorge bei gleicher Nettokostenbasis 2027",
   "image": "https://rentenwiki.de/og/etf-vs-bav.png",
@@ -348,7 +348,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Anbieterangaben gemäß § 5 TMG, Kontakt, Hinweis zur beruflichen Stellung sowie Haftungs- und Lizenzhinweise für RentenWiki.de.",
   "url": "https://rentenwiki.de/impressum/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-25",
+  "dateModified": "2027-01-01",
   "@type": "AboutPage"
 }
 </script>"
@@ -377,7 +377,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Diese Seite dokumentiert alle Berechnungsmodelle, Annahmen und Datenquellen, die RentenWiki.de verwendet. Sämtliche Algorithmen sind quelloffen auf GitHub einsehbar.",
   "url": "https://rentenwiki.de/methode/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebPage"
 }
 </script>"
@@ -406,7 +406,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Modelliert die private Rentenversicherung: Mantel- und Fondskosten, Steuerregime je nach Vertragsbeginn (vor 2005, Halbeinkünfte, Abgeltungsteuer) und Leibrente vs. Kapitalverzehr.",
   "url": "https://rentenwiki.de/private-rentenversicherung-rechner/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -441,7 +441,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Rechnet die gesetzliche Rente netto: nachgelagerte Besteuerung nach § 22 EStG, KVdR (§ 226 SGB V) oder freiwillige GKV (§ 240 SGB V) und Pflegeversicherung.",
   "url": "https://rentenwiki.de/rente-netto-berechnen/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -476,7 +476,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Berechnet die Rentenlücke aus Wunschrente, gesetzlicher Rente und privater Vorsorge. Zeigt, welche Werte aus deiner Renteninformation der Rechner braucht.",
   "url": "https://rentenwiki.de/rentenluecke-rechner/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -511,7 +511,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Modelliert Riester-Förderung (Zulagen plus Sonderausgabenabzug § 10a EStG mit Günstigerprüfung) und die Auszahlung nach § 22 Nr. 5 EStG. Werte 2027.",
   "url": "https://rentenwiki.de/riester-rechner/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -546,7 +546,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Stellt Riester und Altersvorsorgedepot (AVD) gegenüber: Förderstruktur, Produktform (Versicherung oder Depot), Übertragungsmöglichkeiten und nachgelagerte Auszahlung.",
   "url": "https://rentenwiki.de/riester-vs-altersvorsorgedepot/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "Article",
   "headline": "Riester oder Altersvorsorgedepot? Vergleich der geförderten Schicht-2-Wege 2027",
   "image": "https://rentenwiki.de/og/riester-vs-altersvorsorgedepot.png",
@@ -592,7 +592,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Vergleicht die gewählten Sparformen bei gleichem eigenem Monatsbeitrag und zeigt für jede, was nach Kosten, Steuern und Krankenversicherung im Alter übrig bleibt. Der Vergleich ist eigenständig — dein persönlicher Plan bleibt unverändert.",
   "url": "https://rentenwiki.de/vergleich/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebApplication",
   "applicationCategory": "FinanceApplication",
   "offers": {
@@ -627,7 +627,7 @@ exports[`renderRouteHeadHtml — JSON-LD parses + visible-content alignment > ke
   "description": "Pro-Produkt-Aufschlüsselung der sechs Sparformen entlang dreier Phasen — Ansparphase, Rentenbeginn und laufender Bezug. Modell-Werte 2027 mit Beispielannahmen, wenn noch kein eigener Vergleich angelegt ist.",
   "url": "https://rentenwiki.de/vergleich/details/",
   "inLanguage": "de-DE",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "@type": "WebPage"
 }
 </script>"

@@ -90,3 +90,10 @@ describe('draftToInstance dispatch helper', () => {
     ).toThrow(/unknown productId "grv"/)
   })
 })
+
+describe('new private Rentenversicherung', () => {
+  it('starts without Abschlusskosten, like the net tariff behind the default', () => {
+    const contract = INVENTORY_PRODUCT_REGISTRY.versicherung.createDefault(2027, 1, (id) => id)
+    expect(contract.fees.acquisitionCostPct).toBe(0)
+  })
+})

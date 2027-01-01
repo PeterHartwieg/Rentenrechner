@@ -244,7 +244,7 @@ export const defaultAssumptions: ScenarioAssumptions = {
       fundAssetFee: 0.002,      // 0,20 % ETF-Fondskosten — total 0,50 % p.a.
       contributionFee: 0,
       fixedMonthlyFee: 3,       // 36 EUR/Jahr Fixgebühr
-      acquisitionCostPct: 0.025,
+      acquisitionCostPct: 0,    // Nettotarif: keine Abschluss- und Vertriebskosten
       acquisitionCostSpreadYears: 5,
       pensionPayoutFeePct: 0.015,
     },
