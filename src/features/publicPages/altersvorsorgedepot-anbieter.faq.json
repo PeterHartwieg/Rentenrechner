@@ -1,7 +1,7 @@
 [
   {
     "q": "Kann ich ein Altersvorsorgedepot schon abschließen?",
-    "a": "Frühestens ab dem 1. Januar 2027. Geförderte Altersvorsorgedepots gibt es nach dem Altersvorsorgereformgesetz erst ab diesem Tag. Jedes Produkt muss vorher zertifiziert sein. Nach der Liste des BZSt vom 23.12.2026 sind 262 Altersvorsorgeprodukte zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem 10.12.2026 wirksam. Zum Stand 24.12.2026 ist in unserer Übersicht noch kein Angebot abschließbar. Viele Anbieter führen Wartelisten oder haben ein Angebot angekündigt.",
+    "a": "Ja, seit dem 1. Januar 2027. Geförderte Altersvorsorgedepots gibt es nach dem Altersvorsorgereformgesetz ab diesem Tag. Jedes Produkt muss vorher zertifiziert sein. Nach der Liste des BZSt vom 23.12.2026 sind 262 Altersvorsorgeprodukte zertifiziert, davon 261 ab dem 01.01.2027 und eines (Upvest, 006843) bereits seit dem 10.12.2026 wirksam. Zum Stand 01.01.2027 führen wir 12 Anbieter als abschließbar, weil ihre eigene Seite sagt, dass du dort jetzt eröffnen oder beantragen kannst. Bei anderen Anbietern haben wir das nicht auf deren eigener Seite bestätigt; einige nennen einen späteren Start im Januar 2027 oder führen weiter eine Warteliste. Ob ein Anbieter abschließbar ist, siehst du in unserer Übersicht.",
     "sources": [
       "https://www.recht.bund.de/bgbl/1/2026/156/VO.html",
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode",
@@ -9,8 +9,8 @@
     ]
   },
   {
-    "q": "Welche Anbieter haben ein Altersvorsorgedepot angekündigt?",
-    "a": "Unsere Übersicht enthält zum Stand 24.12.2026 104 Anbieter: 35 mit Warteliste oder Vormerkung, 64 mit angekündigtem Angebot oder Zertifikat und 5 unbestätigte Einträge. Dazu gehören zum Beispiel Trade Republic, Scalable Capital und ING (Warteliste) sowie Deka/Sparkassen, DKB und Union Investment (angekündigt). Die Reihenfolge ist alphabetisch und keine Bewertung.",
+    "q": "Welche Anbieter bieten ein Altersvorsorgedepot an?",
+    "a": "Unsere Übersicht enthält zum Stand 01.01.2027 104 Anbieter: 12 abschließbare, 28 mit Warteliste oder Vormerkung, 59 mit angekündigtem Angebot oder Zertifikat und 5 unbestätigte Einträge. Als abschließbar führen wir zum Beispiel Trade Republic, Scalable Capital, comdirect, DKB und Consorsbank. ING steht weiter bei Warteliste, Deka/Sparkassen und Union Investment bei angekündigt. „Abschließbar“ heißt: Die eigene Seite des Anbieters sagt, dass du dort jetzt eröffnen oder beantragen kannst. Die Reihenfolge ist alphabetisch und keine Bewertung.",
     "sources": [
       "https://rentenwiki.de/altersvorsorgedepot-anbieter#methode"
     ]

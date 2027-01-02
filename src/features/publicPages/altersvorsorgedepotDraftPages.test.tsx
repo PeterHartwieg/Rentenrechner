@@ -76,6 +76,28 @@ describe('/altersvorsorgedepot-anbieter', () => {
     }
   })
 
+  it('shows the status counts and the start wording of 01.01.2027', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    expect(Array.from(container.querySelectorAll('.avd-status dt'), (el) => el.textContent)).toEqual([
+      '12 Abschließbar', '28 Warteliste', '59 Angekündigt', '5 Unbestätigt',
+    ])
+    expect(container.querySelector('.avd-punkte')?.textContent)
+      .toContain('Am 01.01.2027 führen wir 12 Anbieter als abschließbar.')
+    expect(container.textContent).not.toContain('noch kein Angebot abschließbar')
+  })
+
+  it('shows the date and source of the status check apart from the Stand of the other facts', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const status = fact(container, 'scalable-capital', 'Status / Anmeldung')
+    expect(status?.textContent).toBe('Abschließbar Status geprüft am 01.01.2027, Quelle zum Status')
+    expect(status?.querySelector('a')?.getAttribute('href')).toMatch(/^https:\/\/help\.scalable\.capital\//)
+    expect(status?.querySelector('a')?.getAttribute('rel')).toBe('nofollow noopener')
+    const links = detailsOf(container, 'scalable-capital')?.querySelector('.avd-links')
+    expect(links?.textContent).toContain('Stand 07.11.2026')
+    expect(links?.querySelector('a[href="https://de.scalable.capital/altersvorsorgedepot"]')).not.toBeNull()
+    expect(fact(container, 'ing', 'Status / Anmeldung')?.textContent).toBe('Warteliste / Vormerkung')
+  })
+
   it('has a target for every in-page link', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const targets = Array.from(container.querySelectorAll('a[href^="#"]'), (a) => a.getAttribute('href')?.slice(1) ?? '')
@@ -165,7 +187,7 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(container.querySelector('.avd-ergebnis')?.textContent).toContain('46 von 104 Anbietern (Versicherer)')
     fireEvent.click(screen.getByRole('button', { name: 'Alle anzeigen' }))
     expect(slugsOf(container)).toHaveLength(104)
-    expect(slugsOf(container)[0]).toBe('apobank')
+    expect(slugsOf(container)[0]).toBe('allianz')
   })
 
   it('finds a provider by certified product name and resets the search', () => {
@@ -214,10 +236,10 @@ describe('/altersvorsorgedepot-anbieter', () => {
     it('filters by status, also when the same link is used again', () => {
       const { container } = render(<AltersvorsorgedepotAnbieterPage />)
       goTo('#status-warteliste')
-      expect(slugsOf(container)).toHaveLength(35)
+      expect(slugsOf(container)).toHaveLength(28)
       fireEvent.click(screen.getByRole('button', { name: 'Alle anzeigen' }))
       fireEvent.click(screen.getByRole('link', { name: 'Warteliste' }))
-      expect(slugsOf(container)).toHaveLength(35)
+      expect(slugsOf(container)).toHaveLength(28)
     })
 
     it('opens the collapsed changelog and glossary', () => {

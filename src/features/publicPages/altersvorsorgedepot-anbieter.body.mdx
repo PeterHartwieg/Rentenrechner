@@ -37,7 +37,7 @@ import {
 
 Ein Altersvorsorgedepot (AV-Depot) ist ein staatlich gefördertes Depot mit Fonds und ETFs für die Rente. Eine Beitragsgarantie hat es nicht. An das geförderte Geld kommst du vor der Rente nur in Ausnahmefällen.
 
-Unsere Liste enthält {ANBIETER_TOTAL} Anbieter. So weit sind sie am {TABLE_DATE}:
+Unsere Liste enthält {ANBIETER_TOTAL} Anbieter. So weit sind sie am {TABLE_DATE}, nach den Angaben auf den eigenen Seiten der Anbieter:
 
 <StatusUebersicht />
 
@@ -77,7 +77,7 @@ Die Grundreihenfolge ist fest: nach Status gruppiert und innerhalb jeder Gruppe 
 - **Laufende Kosten p. a.** zeigt eine Prozentzahl nur, wenn der Anbieter selbst eine nennt. Daneben steht, was die Zahl umfasst, zum Beispiel nur die ETF-Kosten (TER), eine Verwaltungsgebühr oder die Effektivkosten, und ob sie erst nach einer Aktion gilt. Die Zahlen sind deshalb nicht direkt vergleichbar. Fehlt eine Angabe, steht dort „k. A.“ (keine Angabe). Manchmal nennt der Anbieter nur eine Spanne oder die Kosten einzelner Fonds; daraus leiten wir keine einzelne Zahl ab. Dann steht dort „siehe Details“, und die veröffentlichten Werte findest du unter „Kosten laut Anbieter“.
 - **Depotgebühr** zeigt die Depotgebühr in Euro im Jahr, soweit der Anbieter sie beziffert.
 - **Mindestbeitrag** ist der Mindestbeitrag des Anbieters, soweit veröffentlicht. Monatsangaben rechnen wir zum Sortieren auf ein Jahr um (× 12). Für die Zulagen gilt unabhängig davon ein gesetzlicher Mindesteigenbeitrag von {AVD_MINIMUM_OWN_CONTRIBUTION} Euro im Jahr.
-- **Stand** ist das Datum, an dem wir die Angabe zuletzt geprüft haben oder an dem die Quelle veröffentlicht wurde.
+- **Stand** ist das Datum, an dem wir die Angabe zuletzt geprüft haben oder an dem die Quelle veröffentlicht wurde. „Stand“ und „Quelle“ gelten für Kosten, Mindestbeitrag und Produktangaben. Haben wir den Status getrennt davon geprüft, stehen Datum und Quelle dafür direkt beim Status.
 - **Zertifizierung** zeigt, ob die BZSt-Liste (Stand {BZST_LIST_DATE}) für den Anbieter ein Zertifikat nach den neuen Regeln nennt. „Nicht in BZSt-Liste“ heißt: kein Zertifikat unter dem Namen dieses Anbieters. Produkte können unter dem Namen eines Partners, zum Beispiel einer Depotbank, zertifiziert sein. „Zuordnung unklar“ steht dort, wo die Liste einen möglichen Bezug nennt, den wir nicht sicher zuordnen können. Wir nennen Zertifikatsnummern und Produktnamen laut BZSt.
 - **Link** führt über rentenwiki.de/go/… zur Seite des Anbieters. Dabei zählen wir derzeit keine Klicks. Du verlässt dann rentenwiki.de. Abschluss und Vertrag laufen ausschließlich beim Anbieter.
 
@@ -298,6 +298,8 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 <details className="avd-fold">
 <summary>Alle Änderungen anzeigen</summary>
 
+- **02.01.2027:** Angaben von apoBank, Finanzguru und Raisin auf deren Seiten geprüft: Anlageauswahl bei allen drei aktualisiert, bei Raisin die ETF-Kosten ergänzt. Bei allen abschließbaren Anbietern stehen Datum und Quelle der Statusprüfung jetzt getrennt vom Stand der übrigen Angaben.
+- **01.01.2027:** Status der Anbieter zum Start geprüft. 12 Anbieter stehen jetzt unter „Abschließbar“, weil ihre eigene Seite sagt, dass man dort jetzt eröffnen oder beantragen kann: apoBank, comdirect, Finanzguru, Raisin, Scalable Capital, Trade Republic und Trading 212 (vorher Warteliste) sowie Allianz, Consorsbank, DKB, R+V und Württembergische (vorher angekündigt). Alle anderen Status bleiben unverändert. Kosten, Mindestbeiträge und Produktangaben haben wir dabei nicht erneut geprüft. Die BZSt-Liste ist gegenüber dem 23.12.2026 unverändert.
 - **25.12.2026:** Seite neu gegliedert: Überblick nach Status und Anbietertyp am Anfang, danach eine Liste mit aufklappbaren Angaben je Anbieter statt der breiten Tabelle. Nach laufenden Kosten wird nur noch innerhalb derselben Kostenart sortiert, bei nicht bekannter Kostenart gar nicht nach Höhe. Am Computer lässt sich die Liste als Tabelle mit allen Anbietern und Spalten im Vollbild öffnen. Die Angaben zu den Anbietern sind unverändert.
 - **24.12.2026:** Übersicht ergänzt, was Anbieter zu Kinderverträgen für die Frühstart-Rente sagen. Seiten weiterer Anbieter geprüft (Stand in der Tabelle). Neue Kostenangaben bei Fidelity, R+V, bevestor, Sunrise und Trade Republic, neuer Mindestbeitrag bei LV 1871 und Sunrise. bevestor, beatvest und InterRisk stehen jetzt unter „Warteliste“, die Versicherungskammer Bayern unter „Angekündigt“. Entfernt: onvista bank (Geschäftsbetrieb eingestellt) und LYNX (Seite zum Altersvorsorgedepot nicht mehr abrufbar). Wo wir keine Kosten kennen, steht das jetzt so in der Tabelle; vorher hieß es, der Anbieter habe nichts veröffentlicht.
 - **23.12.2026:** Zertifizierungsstatus auf die BZSt-Liste vom 23.12.2026 umgestellt. Zwölf Zertifikatsinhaber neu aufgenommen. Produkte, die auf eine Partnerbank zertifiziert sind, stehen jetzt beim Anbieter, wenn Produktname oder Anbieterseite das belegen (zum Beispiel comdirect, finanzen.net zero, Traders Place, Tomorrow, UnitPlus). Das Zertifikat der Provinzial Lebensversicherung Hannover steht jetzt bei VGH. Kosten und Mindestbeiträge für die Anbieter aktualisiert, deren Seiten wir an diesem Tag geprüft haben (Stand in der Tabelle). Suche nach Anbieter und Produktname ergänzt. Abschnitt zur Frühstart-Rente nach der Verkündung des Gesetzes überarbeitet.
@@ -314,4 +316,4 @@ Beachte: Ab 2027 werden höchstens {AVD_MAX_CONTRACTS_WORD} neu abgeschlossene g
 
 **Keine Anlageberatung.** Diese Seite informiert allgemein über die gesetzlichen Regeln und über öffentliche Angaben der Anbieter. Sie ersetzt keine individuelle Beratung und ist keine Empfehlung für ein bestimmtes Produkt oder einen bestimmten Anbieter. Alle Angaben ohne Gewähr; maßgeblich sind Gesetz, Vertragsbedingungen und Produktinformationsblatt.
 
-*Stand: {TABLE_DATE}*
+*Stand: 02.01.2027 · Status der Anbieter: {TABLE_DATE}*

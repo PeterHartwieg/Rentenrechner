@@ -22,7 +22,7 @@ describe('ArticleHubPage — /artikel route content', () => {
   it('shows German dates in the header and on the cards', () => {
     const { container } = render(<ArticleHubPage />)
     expect(container.querySelector('.hub-kicker')!.textContent).toContain(
-      'zuletzt aktualisiert 01.01.2027',
+      'zuletzt aktualisiert 02.01.2027',
     )
     expect(container.querySelector('.hub-card')!.textContent).toContain('Stand 01.01.2027')
   })

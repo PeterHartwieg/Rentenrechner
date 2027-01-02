@@ -27,9 +27,13 @@ export interface AnbieterRow {
   readonly anbieter: string
   readonly typ: string
   readonly status: AnbieterStatus
+  /** Date and page of a separate status check; null when `stand` and `source_url` cover the status too. */
+  readonly status_stand: string | null
+  readonly status_source_url: string | null
   readonly produktarten: readonly string[]
   readonly kosten_laut_anbieter: string
   readonly mindestbeitrag: string | null
+  /** Last check of costs, minimum and product facts, backed by `source_url`. */
   readonly stand: string
   readonly source_url: string
   readonly typ_gruppe: string
@@ -117,6 +121,8 @@ const ROW_SCHEMA: Readonly<Record<keyof AnbieterRow, FieldKind>> = {
   anbieter: 'string',
   typ: 'string',
   status: 'status',
+  status_stand: 'string?',
+  status_source_url: 'string?',
   produktarten: 'string[]',
   kosten_laut_anbieter: 'string',
   mindestbeitrag: 'string?',
@@ -218,6 +224,13 @@ export function parseAnbieterTable(data: unknown, filename = 'anbieter-table.jso
     if (!SLUG.test(r.slug) || seenSlugs.has(r.slug)) throw new Error(`${where}.slug: invalid or duplicate`)
     seenSlugs.add(r.slug)
     if (!ISO_DATE.test(r.stand)) throw new Error(`${where}.stand: expected YYYY-MM-DD`)
+    if ((r.status_stand === null) !== (r.status_source_url === null)) {
+      throw new Error(`${where}: status_stand and status_source_url must both be set or null`)
+    }
+    if (r.status_stand !== null && !ISO_DATE.test(r.status_stand)) throw new Error(`${where}.status_stand: expected YYYY-MM-DD`)
+    if (r.status_source_url !== null && !r.status_source_url.startsWith('https://')) {
+      throw new Error(`${where}.status_source_url: expected https`)
+    }
     if (!typGruppen.includes(r.typ_gruppe)) throw new Error(`${where}.typ_gruppe: not in .typGruppen`)
     if (!r.source_url.startsWith('https://')) throw new Error(`${where}.source_url: expected https`)
     if (r.url !== null && !r.url.startsWith('https://')) throw new Error(`${where}.url: expected https`)

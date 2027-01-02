@@ -424,8 +424,9 @@ export const publicRouteRegistry = {
       .map(({ q, a }) => ({ question: q, answer: a })),
     canonical: '/altersvorsorgedepot-anbieter',
     ...AVD_ANBIETER_PAGE_COPY,
-    // BZSt certificate list of 23.12.2026; provider pages and Frühstart-Rente of 24.12.2026.
-    dateModified: '2027-01-01',
+    // BZSt certificate list of 23.12.2026; provider status checked on 01.01.2027,
+    // details of apoBank, Finanzguru and Raisin on 02.01.2027.
+    dateModified: '2027-01-02',
     datePublished: '2026-11-07',
     robots: 'index,follow',
     inSitemap: true,

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatCurrency, formatPercent } from '../../utils/format'
-import { Zertifizierung } from './AnbieterBausteine'
+import { Status, Zertifizierung } from './AnbieterBausteine'
 import type { AnbieterRow, AnbieterTable } from './anbieterTable'
 
 export function kostenProzent(row: AnbieterRow): string | null {
@@ -25,7 +25,7 @@ export function fakten(row: AnbieterRow, table: AnbieterTable): readonly (readon
   const prozent = kostenProzent(row)
   const mindest = mindestbeitragText(row)
   return [
-    ['Status / Anmeldung', table.statusLabels[row.status]],
+    ['Status / Anmeldung', <Status key="s" row={row} table={table} />],
     ['Produktarten', row.produktarten.length > 0 ? row.produktarten.join(', ') : null],
     ['Kosten laut Anbieter', row.kosten_laut_anbieter],
     ['Laufende Kosten p. a.', prozent === null ? null : (

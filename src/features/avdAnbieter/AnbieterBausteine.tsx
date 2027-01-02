@@ -1,4 +1,26 @@
 import { providerLinkRel, type AnbieterRow, type AnbieterTable } from './anbieterTable'
+import { germanDate } from './bzstKennzahlen'
+
+/** Status, with its own date and source when it was checked apart from the other facts. */
+export function Status({ row, table }: { row: AnbieterRow; table: AnbieterTable }) {
+  return (
+    <>
+      {table.statusLabels[row.status]}
+      {row.status_stand !== null && row.status_source_url !== null && (
+        <span className="avd-notiz">
+          {' '}Status geprüft am {germanDate(row.status_stand)},{' '}
+          <a
+            href={row.status_source_url}
+            rel="nofollow noopener"
+            aria-label={`Quelle zum Status von ${row.anbieter} (externe Seite)`}
+          >
+            Quelle zum Status
+          </a>
+        </span>
+      )}
+    </>
+  )
+}
 
 export function KeineAngabe() {
   return <abbr title="keine Angabe">k. A.</abbr>

@@ -6,8 +6,8 @@ import {
 } from '../publicPages/avdDraftRuleCopy'
 import type { AnbieterStatus } from './anbieterTable'
 import {
-  ANBIETER_CERTIFIED, ANBIETER_NOT_LISTED, ANBIETER_TOTAL, ANBIETER_UNCLEAR, BZST_LIST_DATE, COST_PCT_KNOWN,
-  GUARANTEE_PROVIDERS, MINIMUM_HIGHEST, MINIMUM_KNOWN, MINIMUM_LOWEST, PRODUCT_TYPE_UNKNOWN, STATUS_GROUPS,
+  ANBIETER_CERTIFIED, ANBIETER_LIVE, ANBIETER_NOT_LISTED, ANBIETER_TOTAL, ANBIETER_UNCLEAR, BZST_LIST_DATE,
+  COST_PCT_KNOWN, GUARANTEE_PROVIDERS, MINIMUM_HIGHEST, MINIMUM_KNOWN, MINIMUM_LOWEST, PRODUCT_TYPE_UNKNOWN, STATUS_GROUPS,
   TABLE_DATE, TYPE_GROUPS,
 } from './anbieterStats'
 
@@ -15,7 +15,7 @@ import {
 // the links open the list filtered to that group (see AnbieterListe).
 
 const STATUS_TEXT: Readonly<Record<AnbieterStatus, string>> = {
-  live: 'Verträge sind frühestens ab dem 01.01.2027 möglich, nur mit zertifizierten Produkten.',
+  live: 'Die eigene Seite des Anbieters sagt, dass du dort jetzt eröffnen oder beantragen kannst.',
   waitlist: 'Du kannst dich beim Anbieter vormerken lassen.',
   announced: 'Der Anbieter hat ein Angebot genannt oder ein Zertifikat. Eine Vormerkung kennen wir nicht.',
   rumoured: 'Es gibt nur allgemeine Informationen oder einen Medienbericht.',
@@ -101,7 +101,8 @@ export function Vergleichspunkte() {
         <a href="#methode">Mehr zur Zuordnung</a>
       </Punkt>
       <Punkt titel="Start">
-        Verträge sind frühestens ab dem 01.01.2027 möglich. Am {TABLE_DATE} war noch kein Angebot abschließbar.
+        Altersvorsorgedepots können seit dem 01.01.2027 abgeschlossen werden, nur mit zertifizierten Produkten.
+        Am {TABLE_DATE} führen wir {ANBIETER_LIVE} Anbieter als abschließbar.
       </Punkt>
     </dl>
   )
