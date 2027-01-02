@@ -297,16 +297,20 @@ export function defaultOrder(table: AnbieterTable): AnbieterRow[] {
   return indexed.map(({ row }) => row)
 }
 
-/** False for "laufende Kosten (Art k. A.)": the label is no shared cost basis. */
-function kostenartBekannt(row: AnbieterRow): boolean {
-  return row.kosten_pct_art !== null && !row.kosten_pct_art.includes('k. A.')
+/**
+ * Costs are comparable only when this key is equal. Null when the cost type is
+ * unknown: "laufende Kosten (Art k. A.)" is no shared basis, not even with itself.
+ */
+export function kostenBasis(row: AnbieterRow): string | null {
+  return row.kosten_pct_art === null || row.kosten_pct_art.includes('k. A.') ? null : alphaKey(row.kosten_pct_art)
 }
 
 /** Order of the cost-type blocks: known types A–Z, then all unknown ones as one block. */
 function compareKostenart(a: AnbieterRow, b: AnbieterRow): number {
-  const bekannt = kostenartBekannt(a)
-  if (bekannt !== kostenartBekannt(b)) return bekannt ? -1 : 1
-  return bekannt ? compareValues(alphaKey(a.kosten_pct_art ?? ''), alphaKey(b.kosten_pct_art ?? '')) : 0
+  const basisA = kostenBasis(a)
+  const basisB = kostenBasis(b)
+  if (basisA === null || basisB === null) return Number(basisA === null) - Number(basisB === null)
+  return compareValues(basisA, basisB)
 }
 
 /**
@@ -336,7 +340,7 @@ export function sortRows(
     } else {
       const byCostType = key === 'kosten_pct_jahr' ? compareKostenart(a, b) : 0
       if (byCostType !== 0) return byCostType
-      const comparable = key !== 'kosten_pct_jahr' || kostenartBekannt(a)
+      const comparable = key !== 'kosten_pct_jahr' || kostenBasis(a) !== null
       const diff = comparable ? compareValues(va, vb) : 0
       if (diff !== 0) return sign * diff
     }
@@ -358,7 +362,7 @@ function gruppenTitel(table: AnbieterTable, row: AnbieterRow, key: SortKey | nul
     case 'typ_gruppe': return row.typ_gruppe
     case 'kosten_pct_jahr':
       if (row.kosten_pct_jahr === null) return 'Ohne einzelne Prozentzahl'
-      return kostenartBekannt(row) ? `Kostenart: ${row.kosten_pct_art}` : KOSTENART_UNBEKANNT
+      return kostenBasis(row) !== null ? `Kostenart: ${row.kosten_pct_art}` : KOSTENART_UNBEKANNT
     case 'depotgebuehr_eur_jahr': return row.depotgebuehr_eur_jahr === null ? 'Depotgebühr: k. A.' : 'Depotgebühr bekannt'
     case 'mindestbeitrag_eur_jahr':
       return row.mindestbeitrag_eur_jahr === null ? 'Kein Betrag im Jahr oder Monat bekannt' : 'Mindestbeitrag bekannt'

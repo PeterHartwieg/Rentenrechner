@@ -1,16 +1,19 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { FocusTrap } from '../../ui/FocusTrap'
-import { AnbieterLink, Hinweise, KeineAngabe, Kostenhinweis, QuelleLink } from './AnbieterBausteine'
+import { AnbieterLink, Farblegende, Hinweise, KeineAngabe, Kostenhinweis, QuelleLink } from './AnbieterBausteine'
 import { fakten, hatWeitereKostenzahlen } from './anbieterFakten'
 import type { AnbieterGruppe, AnbieterRow, AnbieterTable } from './anbieterTable'
 import { germanDate } from './bzstKennzahlen'
+import type { Marken } from './extremwerte'
 
 interface Props {
   readonly table: AnbieterTable
   readonly texte: Readonly<Record<string, string>>
   /** The rows of the list, already filtered, sorted and grouped. */
   readonly groups: readonly AnbieterGruppe[]
+  /** Lowest and highest known values over all providers, by slug. */
+  readonly marken: ReadonlyMap<string, Marken>
   readonly filter: ReactNode
   readonly ergebnis: ReactNode
   /** Must be stable: the focus trap restarts when it changes. */
@@ -36,9 +39,14 @@ const SPALTEN = [
 const ANBIETER_BREITE = 10
 const GESAMTBREITE = SPALTEN.reduce((summe, [, breite]) => summe + breite, ANBIETER_BREITE)
 
-function Zeile({ row, table, text }: { row: AnbieterRow; table: AnbieterTable; text: string | undefined }) {
+function Zeile({ row, table, text, marken }: {
+  row: AnbieterRow
+  table: AnbieterTable
+  text: string | undefined
+  marken: Marken
+}) {
   const werte = new Map<string, ReactNode>([
-    ...fakten(row, table),
+    ...fakten(row, table, marken),
     ['Typ', row.typ],
     ['Stand', germanDate(row.stand)],
     ['Link / Quelle', (
@@ -67,7 +75,7 @@ function Zeile({ row, table, text }: { row: AnbieterRow; table: AnbieterTable; t
  * everything else. Same rows, order and groups as the list, so costs stay
  * separated by cost type here too.
  */
-export function AnbieterVollbild({ table, texte, groups, filter, ergebnis, onClose }: Props) {
+export function AnbieterVollbild({ table, texte, groups, marken, filter, ergebnis, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titelId = useId()
 
@@ -111,6 +119,7 @@ export function AnbieterVollbild({ table, texte, groups, filter, ergebnis, onClo
         <p className="avd-kostenhinweis">
           <Kostenhinweis table={table} /> Keine Anlage-, Steuer- oder Rechtsberatung.
         </p>
+        <Farblegende table={table} />
 
         {/* Focusable so that the arrow keys scroll it. */}
         <div className="avd-vollbild-scroll" role="region" aria-label="Anbietertabelle" tabIndex={0}>
@@ -136,7 +145,13 @@ export function AnbieterVollbild({ table, texte, groups, filter, ergebnis, onClo
                     </th>
                   </tr>
                   {group.rows.map((row) => (
-                    <Zeile key={row.slug} row={row} table={table} text={texte[row.slug]} />
+                    <Zeile
+                      key={row.slug}
+                      row={row}
+                      table={table}
+                      text={texte[row.slug]}
+                      marken={marken.get(row.slug) ?? {}}
+                    />
                   ))}
                 </tbody>
               ))}
