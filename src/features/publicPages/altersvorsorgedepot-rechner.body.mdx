@@ -1,6 +1,7 @@
 import { Faq } from './Faq'
 import faq from './altersvorsorgedepot-rechner.faq.json'
-import { activeRules, RULES_YEAR } from '../../rules'
+import { activeRules } from '../../rules'
+import { SITE_STAND } from '../../content/siteStand'
 
 export const AVD_SPECIAL_EXPENSE_OWN_CAP = activeRules.altersvorsorgedepot.specialExpenseOwnContributionCap.toLocaleString('de-DE')
 export const AVD_CONTRACT_CONTRIBUTION_CAP = activeRules.altersvorsorgedepot.contractContributionCapAnnual.toLocaleString('de-DE')
@@ -39,7 +40,7 @@ export const RIESTER_PAYOUT_PLAN_END_AGE = activeRules.riester.payoutPlanMinEndA
 
 Das Altersvorsorgedepot (AVD) ist ein beschlossenes, ab {AVD_PRODUCT_START_YEAR} startendes Altersvorsorgeprodukt der zweiten Schicht: ein reines Wertpapierdepot ohne Versicherungsmantel mit eigener zweistufiger Zulagenförderung und einem gesetzlich vorgeschriebenen Glidepath. Der Rechner bildet die gesetzlichen Rahmenwerte als Modell ab.
 
-> *Hinweis: Modellrechnung, keine Steuer-, Rechts- oder Anlageberatung. Werte Stand {RULES_YEAR}.*
+> *Hinweis: Modellrechnung, keine Steuer-, Rechts- oder Anlageberatung. Werte Stand {SITE_STAND}.*
 
 > **Status (Stand 23.12.2026):** Der Bundestag beschloss das Altersvorsorgereformgesetz am 27. März 2026; der Bundesrat stimmte am 8. Mai 2026 zu ([Plenarprotokoll 1065, TOP&nbsp;5](https://dserver.bundestag.de/brp/1065.pdf)). Das Gesetz wurde am 29. Mai 2026 verkündet ([BGBl. 2026 I Nr.&nbsp;156](https://www.recht.bund.de/bgbl/1/2026/156/regelungstext.pdf?__blob=publicationFile&v=1)); die neuen Altersvorsorgeprodukte starten ab 1. Januar {AVD_PRODUCT_START_YEAR}. Welche Produkte das Bundeszentralamt für Steuern bereits zertifiziert hat und was die Anbieter zu ihren Kosten angeben, zeigt die Übersicht [Altersvorsorgedepot-Anbieter](/altersvorsorgedepot-anbieter/). Einzelne Produkte können vom Modell abweichen.
 

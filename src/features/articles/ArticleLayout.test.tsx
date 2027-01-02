@@ -32,14 +32,14 @@ describe('ArticleLayout — chrome and metadata invariants', () => {
     expect(container.textContent).toContain(expected.summary.slice(0, 40))
   })
 
-  it('renders the "Stand:" line tied to the registry dateModified', () => {
+  it('renders the "Stand" line tied to the registry dateModified', () => {
     const { container } = render(
       <ArticleLayout routeId="/bav-rechner">
         <p>body</p>
       </ArticleLayout>,
     )
     expect(container.textContent).toContain(
-      `Stand: ${publicRouteRegistry['/bav-rechner'].dateModified}`,
+      'Stand 01.01.2027',
     )
   })
 

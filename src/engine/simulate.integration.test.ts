@@ -238,21 +238,22 @@ describe('default-profile end-to-end snapshot', () => {
     expect(Math.round(o.netMonthlyPayout)).toBe(648)
   })
 
+  // #576: re-pinned when the default dropped its 2.5 % Abschlusskosten (net tariff).
   it('private insurance: capitalAtRetirement, afterTaxLumpSum, netMonthlyPayout per scenario', () => {
     const k = find('versicherung', 'konservativ')
-    expect(Math.round(k.capitalAtRetirement)).toBe(80_842)
-    expect(Math.round(k.afterTaxLumpSum!)).toBe(76_407)
-    expect(Math.round(k.netMonthlyPayout)).toBe(212)
+    expect(Math.round(k.capitalAtRetirement)).toBe(83_999)
+    expect(Math.round(k.afterTaxLumpSum!)).toBe(79_043)
+    expect(Math.round(k.netMonthlyPayout)).toBe(221)
 
     const b = find('versicherung', 'basis')
-    expect(Math.round(b.capitalAtRetirement)).toBe(126_219)
-    expect(Math.round(b.afterTaxLumpSum!)).toBe(113_466)
-    expect(Math.round(b.netMonthlyPayout)).toBe(332)
+    expect(Math.round(b.capitalAtRetirement)).toBe(132_602)
+    expect(Math.round(b.afterTaxLumpSum!)).toBe(118_536)
+    expect(Math.round(b.netMonthlyPayout)).toBe(348)
 
     const o = find('versicherung', 'optimistisch')
-    expect(Math.round(o.capitalAtRetirement)).toBe(203_158)
-    expect(Math.round(o.afterTaxLumpSum!)).toBe(172_811)
-    expect(Math.round(o.netMonthlyPayout)).toBe(534)
+    expect(Math.round(o.capitalAtRetirement)).toBe(215_905)
+    expect(Math.round(o.afterTaxLumpSum!)).toBe(182_564)
+    expect(Math.round(o.netMonthlyPayout)).toBe(567)
   })
 })
 

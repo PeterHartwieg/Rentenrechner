@@ -2,6 +2,7 @@ import { useCallback, useEffect, type SetStateAction } from 'react'
 import './AngabenPage.css'
 import { publicRouteRegistry } from '../../seo/publicRouteRegistry'
 import { RULES_YEAR } from '../../rules'
+import { germanDate } from '../../utils/format'
 import { defaultAssumptions } from '../../data/defaultScenario'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
@@ -425,7 +426,7 @@ export function AngabenPage({ navigate }: Props) {
       </div>
 
       <p className="angaben-stand">
-        Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
+        Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
       </p>
 
     </div>

@@ -16,8 +16,9 @@ import { defaultAssumptions } from '../../data/defaultScenario'
 import type { Route } from '../../app/useRoute'
 import { ROUTES } from '../../app/useRoute'
 import { shouldUseSpaNavigation } from '../../app/spaNavigation'
-import { formatCurrency, formatPercent } from '../../utils/format'
+import { formatCurrency, formatPercent, germanDate } from '../../utils/format'
 import { MethodeMonteCarloSection } from './MethodeMonteCarloSection'
+import { SITE_STAND } from '../../content/siteStand'
 import { SUPPORT_PLEDGE } from '../../content/support'
 
 interface Props {
@@ -42,7 +43,7 @@ interface Section {
 // `id` must remain year-free.
 const SECTIONS: ReadonlyArray<Section> = [
   { id: 'renditeannahmen', n: '§ 1', title: 'Renditeannahmen' },
-  { id: 'steuer-modell', n: '§ 2', title: `Steuer-Modell (Stand ${RULES_YEAR})` },
+  { id: 'steuer-modell', n: '§ 2', title: `Steuer-Modell (Stand ${SITE_STAND})` },
   { id: 'sozialversicherung', n: '§ 3', title: 'Sozialversicherung (KV/PV/RV)' },
   { id: 'statutorische-werte', n: '§ 4', title: `Statutorische Werte ${RULES_YEAR}` },
   { id: 'nicht-modelliert', n: '§ 5', title: 'Was wir bewusst nicht modellieren' },
@@ -250,7 +251,7 @@ export function MethodePage({ navigate }: Props) {
                 <strong className="methode-meta-label">Wartung:</strong> Peter Hartwieg
               </span>
               <span className="methode-meta-sep" aria-hidden="true">·</span>
-              <span className="methode-meta-item">Stand: {route.dateModified}</span>
+              <span className="methode-meta-item">Stand {germanDate(route.dateModified)}</span>
               <span className="methode-meta-sep" aria-hidden="true">·</span>
               <span className="methode-meta-item">Werte für Deutschland {RULES_YEAR}</span>
             </div>
@@ -762,7 +763,7 @@ export function MethodePage({ navigate }: Props) {
       </div>
 
       <p className="methode-stand">
-        Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
+        Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
       </p>
 
     </div>

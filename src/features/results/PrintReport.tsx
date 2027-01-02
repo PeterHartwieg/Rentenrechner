@@ -39,6 +39,7 @@ import type { CombinedResult } from '../../engine/portfolioCombine'
 import { householdAtRetirementNominal, realDeflator } from '../../engine/moneyBasis'
 import { formatCurrency, formatNumber, formatPercent } from '../../utils/format'
 import { RULES_YEAR } from '../../rules'
+import { SITE_STAND } from '../../content/siteStand'
 import { getProductMeta } from '../../app/productPresentation'
 import { resolveEffectiveScenarioId } from '../../app/simulationSelectors'
 import { simulateRetirementComparison } from '../../engine/simulate'
@@ -371,7 +372,7 @@ export function PrintReport({
       <section className="pr-section pr-disclaimer pr-disclaimer-top">
         <div className="pr-section-title">Modellrechnung. Keine Anlage-, Steuer- oder Rechtsberatung</div>
         <p className="pr-disclaimer-lead">
-          Diese Berechnung ist eine Modellrechnung mit Stand {RULES_YEAR} und ersetzt keine
+          Diese Berechnung ist eine Modellrechnung mit Stand {SITE_STAND} und ersetzt keine
           individuelle Anlage-, Steuer- oder Rechtsberatung. Vor Vertragsabschluss
           sollten Sie einen unabhängigen Berater hinzuziehen. Tatsächliche Werte zum
           Renteneintritt können erheblich abweichen; Annahmen wie Rendite, Inflation,
@@ -503,7 +504,7 @@ export function PrintReport({
           </li>
           <li>
             <strong>Rechtsstand {RULES_YEAR}:</strong> Steuersätze, Sozialversicherungsbeiträge
-            und Rentenwert sind auf den Stand {RULES_YEAR} fixiert (Quellen: BMF, Deutsche
+            und Rentenwert sind auf den Stand {SITE_STAND} fixiert (Quellen: BMF, Deutsche
             Rentenversicherung, GKV-Spitzenverband). Tatsächliche Werte zum Renteneintritt
             können erheblich abweichen.
           </li>
@@ -675,7 +676,7 @@ function CombinePrintReport({
       <section className="pr-section pr-disclaimer pr-disclaimer-top">
         <div className="pr-section-title">Modellrechnung. Keine Anlage-, Steuer- oder Rechtsberatung</div>
         <p className="pr-disclaimer-lead">
-          Diese Berechnung ist eine Modellrechnung mit Stand {RULES_YEAR} und ersetzt keine
+          Diese Berechnung ist eine Modellrechnung mit Stand {SITE_STAND} und ersetzt keine
           individuelle Anlage-, Steuer- oder Rechtsberatung. Vor Vertragsabschluss
           sollten Sie einen unabhängigen Berater hinzuziehen. Tatsächliche Werte zum
           Renteneintritt können erheblich abweichen; Annahmen wie Rendite, Inflation,
@@ -930,7 +931,7 @@ function CombinePrintReport({
           </li>
           <li>
             <strong>Rechtsstand {RULES_YEAR}:</strong> Steuersätze, Sozialversicherungsbeiträge
-            und Rentenwert sind auf den Stand {RULES_YEAR} fixiert.
+            und Rentenwert sind auf den Stand {SITE_STAND} fixiert.
           </li>
           <li>
             <strong>Annahmen sind Schätzungen:</strong> Jahresrendite, Inflation, Gehaltsentwicklung,

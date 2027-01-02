@@ -7,11 +7,10 @@
 // `anbieterStats.test.ts` checks it against the snapshot.
 // ---------------------------------------------------------------------------
 
+import { germanDate } from '../../utils/format'
 import kennzahlen from './bzstKennzahlen.json'
 
-export function germanDate(iso: string): string {
-  return iso.split('-').reverse().join('.')
-}
+export { germanDate }
 
 const { zertifikate, vorRegelstart } = kennzahlen
 const early = vorRegelstart[0]

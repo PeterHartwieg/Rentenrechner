@@ -19,6 +19,7 @@ import {
 import { HUB_CLUSTERS } from './hubClusters'
 import type { HubCluster } from './hubClusters'
 import { RULES_YEAR } from '../../rules'
+import { germanDate } from '../../utils/format'
 import { copy, resolveLang, DEFAULT_LANG } from '../../content/copy'
 import type { CopyLang } from '../../content/copy'
 import { QuickStartForm } from '../inventory/QuickStartForm'
@@ -250,7 +251,7 @@ export function LandingPage({ onChoice }: Props) {
           {/* Visible "Stand" line for JSON-LD `dateModified` (Google structured-data
               guideline: every JSON-LD field must have a visible counterpart). */}
           <p className="landing-stand">
-            Stand: {route.dateModified} · Werte für Deutschland {RULES_YEAR}
+            Stand {germanDate(route.dateModified)} · Werte für Deutschland {RULES_YEAR}
           </p>
           {/* Runtime language pilot (Slice 6): display-only DE/EN switch. Exports
               and legal text stay German; this only re-renders catalog strings. */}

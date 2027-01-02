@@ -40,14 +40,14 @@ afterEach(() => {
 })
 
 describe('StatusBar', () => {
-  it('names the site, the project status and the build date at every viewport', () => {
+  it('names the site, the project status and the Stand at every viewport', () => {
     eachViewport(() => {
       const { container, unmount } = render(<StatusBar />)
       const bar = container.querySelector('.rw-status-bar')
       expect(bar?.textContent).toContain('rentenwiki.de')
       expect(bar?.textContent).toContain('Unabhängiges Projekt')
       expect(bar?.textContent).toContain('Quellcode offen')
-      expect(bar?.textContent).toMatch(/Stand \S+/)
+      expect(bar?.textContent).toContain('Stand 01.01.2027')
       expect(bar?.textContent).not.toContain('v0.0.0')
       // P0 guardrail: the internal working name must not appear in public chrome.
       expect(bar?.textContent).not.toContain('Rentenrechner')
