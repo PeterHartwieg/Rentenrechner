@@ -31,7 +31,6 @@ describe('anbieter table data (refresh 2027-01-01, BZSt list 23.12.2026)', () =>
       'allianz', 'apobank', 'comdirect', 'consorsbank', 'dkb', 'finanzguru', 'raisin', 'ruv', 'scalable-capital',
       'trade-republic', 'trading-212', 'wuerttembergische',
     ])
-    expect(table.rows.filter((r) => r.stand === '2027-01-01').every((r) => r.status === 'live')).toBe(true)
     // 08:32 input update: Debeka's 1 % is the statutory Standarddepot cap, not its price.
     expect(table.rows.find((r) => r.slug === 'debeka')?.kosten_pct_jahr).toBeNull()
     expect(table.rows.filter((r) => r.kosten_pct_jahr !== null)).toHaveLength(15)
@@ -39,6 +38,30 @@ describe('anbieter table data (refresh 2027-01-01, BZSt list 23.12.2026)', () =>
     expect(table.typGruppen).toHaveLength(6)
     expect(table.statusOrder).toEqual(['live', 'waitlist', 'announced', 'rumoured'])
     expect([...table.sortableColumns].sort()).toEqual([...SORT_KEYS].sort())
+  })
+
+  it('dates and sources the status check of 01.01.2027 apart from costs and product facts', () => {
+    for (const row of table.rows) {
+      expect(row.status_stand, row.slug).toBe(row.status === 'live' ? '2027-01-01' : null)
+      expect(row.status_source_url !== null, row.slug).toBe(row.status === 'live')
+    }
+    // Only these live rows had their other facts checked at the start as well.
+    expect(table.rows.filter((r) => r.stand >= '2027-01-01').map((r) => r.slug).sort()).toEqual(['apobank', 'finanzguru', 'raisin'])
+    // The help article backs the status only; the cost claim is on the product page.
+    expect(table.rows.find((r) => r.slug === 'scalable-capital')).toMatchObject({
+      stand: '2026-11-07', source_url: 'https://de.scalable.capital/altersvorsorgedepot',
+    })
+
+    const live = rawTable.rows.findIndex((r) => r.status === 'live')
+    for (const [key, value, message] of [
+      ['status_source_url', null, /both be set or null/],
+      ['status_source_url', 'http://example.de', /status_source_url: expected https/],
+      ['status_stand', '01.01.2027', /status_stand: expected YYYY-MM-DD/],
+    ] as const) {
+      const bad = clone()
+      bad.rows[live][key] = value
+      expect(() => parseAnbieterTable(bad)).toThrow(message)
+    }
   })
 
   it('keeps every link plain: affiliate false, /go/<slug> only, no logging', () => {

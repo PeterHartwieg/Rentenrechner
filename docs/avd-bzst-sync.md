@@ -44,6 +44,9 @@ The script never changes costs, links or provider status. `/go/` redirects in
 
 A row's `stand` is the date its costs and minimums were last read on the
 provider's page. A BZSt sync alone does not change it.
+`source_url` is the page that backs those facts. When only the provider status was
+checked, leave both as they are and set `status_stand` and `status_source_url`
+instead (both null otherwise).
 
 `kindervertraege.json` (what providers say about children's contracts) is
 maintained by hand: each entry quotes the provider's own page with its own date.

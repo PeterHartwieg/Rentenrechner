@@ -86,6 +86,18 @@ describe('/altersvorsorgedepot-anbieter', () => {
     expect(container.textContent).not.toContain('noch kein Angebot abschließbar')
   })
 
+  it('shows the date and source of the status check apart from the Stand of the other facts', () => {
+    const { container } = render(<AltersvorsorgedepotAnbieterPage />)
+    const status = fact(container, 'scalable-capital', 'Status / Anmeldung')
+    expect(status?.textContent).toBe('Abschließbar Status geprüft am 01.01.2027, Quelle zum Status')
+    expect(status?.querySelector('a')?.getAttribute('href')).toMatch(/^https:\/\/help\.scalable\.capital\//)
+    expect(status?.querySelector('a')?.getAttribute('rel')).toBe('nofollow noopener')
+    const links = detailsOf(container, 'scalable-capital')?.querySelector('.avd-links')
+    expect(links?.textContent).toContain('Stand 07.11.2026')
+    expect(links?.querySelector('a[href="https://de.scalable.capital/altersvorsorgedepot"]')).not.toBeNull()
+    expect(fact(container, 'ing', 'Status / Anmeldung')?.textContent).toBe('Warteliste / Vormerkung')
+  })
+
   it('has a target for every in-page link', () => {
     const { container } = render(<AltersvorsorgedepotAnbieterPage />)
     const targets = Array.from(container.querySelectorAll('a[href^="#"]'), (a) => a.getAttribute('href')?.slice(1) ?? '')
